@@ -1,0 +1,161 @@
+{
+ "causal_schedule": {
+  "nodes": {
+   "11111111-2222-3333-4444-555555555555": [
+    "one",
+    "__stream_96ec5dd4-ee93-427d-a2f5-00447fda6fc8_in",
+    "sum",
+    "__stream_da0f7e97-e9e7-4f28-b7bb-99780bfcbea2_out"
+   ],
+   "33333333-4444-5555-6666-777777777777": [
+    "__stream_96ec5dd4-ee93-427d-a2f5-00447fda6fc8_out",
+    "__stream_da0f7e97-e9e7-4f28-b7bb-99780bfcbea2_in",
+    "half"
+   ]
+  },
+  "version": 1
+ },
+ "document_kind": "s7.diagram",
+ "dt": 0.001,
+ "runtime_nodes": [
+  {
+   "endpoint": "wss://127.0.0.1:9201",
+   "name": "cpp",
+   "node_uuid": "11111111-2222-3333-4444-555555555555"
+  },
+  {
+   "endpoint": "wss://127.0.0.1:9202",
+   "name": "python",
+   "node_uuid": "33333333-4444-5555-6666-777777777777"
+  }
+ ],
+ "schema": {
+  "connections": [
+   {
+    "from_element": "one",
+    "from_port": 0,
+    "to_element": "sum",
+    "to_port": 0
+   },
+   {
+    "from_element": "fb",
+    "from_port": 0,
+    "to_element": "sum",
+    "to_port": 1
+   },
+   {
+    "from_element": "sum",
+    "from_port": 0,
+    "to_element": "half",
+    "to_port": 0
+   },
+   {
+    "from_element": "half",
+    "from_port": 0,
+    "to_element": "fb",
+    "to_port": 0
+   }
+  ],
+  "elements": [
+   {
+    "id": "one",
+    "node": "11111111-2222-3333-4444-555555555555",
+    "params": {
+     "value": 1.0
+    },
+    "type": "Constant"
+   },
+   {
+    "id": "sum",
+    "node": "11111111-2222-3333-4444-555555555555",
+    "params": {},
+    "type": "Adder"
+   },
+   {
+    "id": "half",
+    "node": "33333333-4444-5555-6666-777777777777",
+    "params": {
+     "factor": 0.5
+    },
+    "type": "Gain"
+   },
+   {
+    "id": "fb",
+    "node": "33333333-4444-5555-6666-777777777777",
+    "params": {
+     "initial_value": 0.0
+    },
+    "type": "Delay"
+   }
+  ],
+  "name": "feedback"
+ },
+ "streams": [
+  {
+   "consumers": [
+    {
+     "element": "sum",
+     "node_uuid": "11111111-2222-3333-4444-555555555555",
+     "port": 1
+    }
+   ],
+   "data_type": "F64",
+   "max_batch_latency_ms": 10,
+   "max_elements_per_packet": 1024,
+   "max_wait_ms": 2000,
+   "producer": {
+    "element": "fb",
+    "node_uuid": "33333333-4444-5555-6666-777777777777",
+    "port": 0
+   },
+   "sample_rate": {
+    "denominator": 1,
+    "numerator": 1000
+   },
+   "send_log": {
+    "max_block_ms": 2000,
+    "max_packets": 4096
+   },
+   "stream_id": "96ec5dd4-ee93-427d-a2f5-00447fda6fc8",
+   "timestamps": [
+    {
+     "clock_domain": "model",
+     "role": "MODEL_TIME"
+    }
+   ]
+  },
+  {
+   "consumers": [
+    {
+     "element": "half",
+     "node_uuid": "33333333-4444-5555-6666-777777777777",
+     "port": 0
+    }
+   ],
+   "data_type": "F64",
+   "max_batch_latency_ms": 10,
+   "max_elements_per_packet": 1024,
+   "max_wait_ms": 2000,
+   "producer": {
+    "element": "sum",
+    "node_uuid": "11111111-2222-3333-4444-555555555555",
+    "port": 0
+   },
+   "sample_rate": {
+    "denominator": 1,
+    "numerator": 1000
+   },
+   "send_log": {
+    "max_block_ms": 2000,
+    "max_packets": 4096
+   },
+   "stream_id": "da0f7e97-e9e7-4f28-b7bb-99780bfcbea2",
+   "timestamps": [
+    {
+     "clock_domain": "model",
+     "role": "MODEL_TIME"
+    }
+   ]
+  }
+ ]
+}

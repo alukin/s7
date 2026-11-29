@@ -198,7 +198,73 @@ def extract_node_schema(diagram: dict, node_uuid: str) -> dict:
             raise SchemaError(f"Connection {described} leaves this node without a stream.")
         elif to_here and link not in consumed:
             raise SchemaError(f"Connection {described} enters this node without a stream.")
-    return {"name": f"{name}@{node_uuid}", "elements": elements, "connections": connections}
+    part = {"name": f"{name}@{node_uuid}", "elements": elements, "connections": connections}
+    if "causal_schedule" in diagram:
+        validate_schedule(diagram)
+        order = diagram["causal_schedule"]["nodes"].get(node_uuid)
+        if not isinstance(order, list):
+            raise SchemaError(f"causal_schedule has no element order for node {node_uuid}")
+        part["causal_order"] = order
+    return part
+
+
+def validate_schedule(diagram: dict) -> None:
+    """The diagram's causal_schedule (ADR-027) as s7net checks it: version 1, one order per placed
+    node, no element twice, and no cycle in the serial orders joined by every stream (a
+    stream's sink before its sources)."""
+    schedule = diagram["causal_schedule"]
+    if not isinstance(schedule, dict):
+        raise SchemaError("causal_schedule must be an object.")
+    version = schedule.get("version")
+    if isinstance(version, bool) or not isinstance(version, int) or version != 1:
+        raise SchemaError("Unsupported causal_schedule version.")
+    nodes = schedule.get("nodes")
+    if not isinstance(nodes, dict):
+        raise SchemaError("causal_schedule.nodes must be an object.")
+    placed = placed_nodes(diagram)
+    if len(nodes) != len(placed):
+        raise SchemaError("causal_schedule node membership mismatch.")
+    index: dict[tuple[str, str], int] = {}
+    edges: list[list[int]] = []
+    degree: list[int] = []
+
+    def add_edge(source, target):
+        if source not in index or target not in index:
+            raise SchemaError("causal_schedule is missing a stream endpoint.")
+        edges[index[source]].append(index[target])
+        degree[index[target]] += 1
+
+    for node in placed:
+        order = nodes.get(node)
+        if not isinstance(order, list):
+            raise SchemaError(f"causal_schedule has no order for node {node}")
+        previous = None
+        for element_id in order:
+            if not isinstance(element_id, str):
+                raise SchemaError("causal_schedule element IDs must be strings.")
+            key = (node, element_id)
+            if key in index:
+                raise SchemaError(f"Duplicate causal_schedule element: {element_id}")
+            index[key] = len(index)
+            edges.append([])
+            degree.append(0)
+            if previous is not None:
+                add_edge(previous, key)
+            previous = key
+    for stream in parse_streams(diagram):
+        for node in sorted({c.node_uuid for c in stream.consumers}):
+            add_edge((stream.producer.node_uuid, stream_element_id(stream, "out")), (node, stream_element_id(stream, "in")))
+    ready = [i for i, d in enumerate(degree) if d == 0]
+    visited = 0
+    while ready:
+        n = ready.pop()
+        visited += 1
+        for child in edges[n]:
+            degree[child] -= 1
+            if degree[child] == 0:
+                ready.append(child)
+    if visited != len(degree):
+        raise SchemaError("causal_schedule introduces a cross-node wait cycle.")
 
 
 def producer_endpoints(diagram: dict, node_uuid: str) -> list:

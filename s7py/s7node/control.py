@@ -330,6 +330,9 @@ class ControlPlane:
                         "estimated_error_ns": sync.estimated_error_ns, "source": sync.source,
                         "max_error_bound_ns": self.clock.max_error_bound_ns, "usable": usable},
             clock_domains=[{"id": "model", "kind": "model", "continuous_across_restart": True}, utc_domain],
+            # Static causal schedules this node executes (ADR-027): the deployment client
+            # refuses a network graph for a node without version 1.
+            causal_schedule_versions=[1],
             network={"listen_url": d.listen_url, "control_path": "/control", "data_path": "/data"},
             libraries=d.libraries(),
             elements={

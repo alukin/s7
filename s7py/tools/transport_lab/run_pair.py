@@ -18,8 +18,9 @@ consumer. After --seconds the drops stop, the stream catches up for 3 s, and the
 GET_STREAM_STATUS of every end (s7ctl streams; the Java node writes the same form to a file) and
 the last watched values, and prints them as JSON.
 
-s7ctl check assigns the streams; deploy_nodes.py prepares and commits the nodes that have a
-control plane, and a Java node starts on the same activation time from the deployed diagram.
+s7ctl check assigns the streams and the causal schedule; s7ctl deploy prepares and commits every
+node. With a Java node, which has no control plane, deploy_nodes.py prepares and commits the others
+and the Java node starts on the same activation time from the deployed diagram.
 
 Needs: a C++ build (--build, with s7runtime and s7ctl), Python with the cryptography package,
 openssl (the observer's certificate is issued at run time by the test CA), and for Java nodes
@@ -223,11 +224,18 @@ def main():
             wait_port(ports[name])
         started = time.time()
         controlled = [f"wss://127.0.0.1:{ports[n]}" for n in ("a", "b", "c") if kinds[n] != "java"]
-        result = subprocess.run([PYTHON, str(HERE / "deploy_nodes.py"), str(deployed), *controlled],
-                                capture_output=True, text=True, timeout=60)
-        if result.returncode != 0:
-            raise RuntimeError(f"deploy failed: {result.stdout}{result.stderr}")
-        activate_at = int(result.stdout.split("activate_at_ns=")[1].split()[0])
+        if "java" in kinds.values():
+            # The Java node has no control plane: prepare and commit the others directly.
+            result = subprocess.run([PYTHON, str(HERE / "deploy_nodes.py"), str(deployed), *controlled],
+                                    capture_output=True, text=True, timeout=60)
+            if result.returncode != 0:
+                raise RuntimeError(f"deploy failed: {result.stdout}{result.stderr}")
+            activate_at = int(result.stdout.split("activate_at_ns=")[1].split()[0])
+        else:
+            # The production path (as Studio): s7ctl deploy checks every node's capabilities,
+            # including the static causal schedule (ADR-027), then prepares and commits.
+            output = lab.ctl("deploy", str(deployed), *STUDIO_TLS)
+            activate_at = int(next(line.split()[1] for line in output.splitlines() if line.startswith("activate_at_ns ")))
         for name in ("a", "b"):
             if kinds[name] == "java":
                 processes.append(lab.start("java", name, watches[name], deployed, activate_at))

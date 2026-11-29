@@ -11,7 +11,7 @@ It is a manual tool, not part of the test suite: a run takes about 30 s and need
 |---|---|
 | `run_pair.py` | Starts three nodes over mTLS on localhost, deploys the lab diagram, runs it, and prints the stream status of every end and the value check as JSON. |
 | `chaos_proxy.py` | A TCP proxy on the A → B data path that resets every open connection each `period` seconds (linger 0, so the close is an RST and the data in flight is lost). It forwards bytes unchanged, so TLS stays end to end. SIGUSR1 stops the drops. |
-| `deploy_nodes.py` | PREPARE / COMMIT to the nodes that have a control plane, as the Studio certificate, with one activation time. `s7ctl deploy` cannot be used when a Java node takes part, because the Java node has no control plane yet. |
+| `deploy_nodes.py` | PREPARE / COMMIT to the nodes that have a control plane, as the Studio certificate, with one activation time. Used only when a Java node takes part, because the Java node has no control plane yet; otherwise `run_pair.py` deploys with `s7ctl deploy`, the production path, which also checks every node's capabilities. |
 
 ## The diagram and the check
 

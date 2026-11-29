@@ -16,6 +16,7 @@ from collections.abc import Mapping
 from fractions import Fraction
 
 from .element import Element
+from .errors import SchemaError
 from .rate_groups import require_model_time_rate, resolve_rates
 from .schedule import causal_order
 from .trapezoid import TrapezoidStage
@@ -34,11 +35,32 @@ class Graph:
         self.wiring = build_wiring(schema, types)
         self.name, self.elements, self.drivers = self.wiring.name, self.wiring.elements, self.wiring.drivers
         self.causal_order = causal_order(self.wiring)
+        if "causal_order" in schema:   # a deployment's static schedule (ADR-027)
+            self.causal_order = self._requested_order(schema["causal_order"])
         self.memory_order = [e for e in self.elements.values() if e.memory]
         resolve_rates(self.wiring, rate)
         self.trapezoid_stage = TrapezoidStage(self.wiring, self.memory_order, self.causal_order)
         self._staged: list[list[float]] | None = None  # memory outputs to publish at the next step
         self.steps = 0
+
+    def _requested_order(self, requested) -> list[Element]:
+        """The schema's causal_order, checked as by s7core's compiler: every direct-feedthrough
+        element exactly once, and every connection between two of them in order."""
+        if not isinstance(requested, list) or not all(isinstance(i, str) for i in requested):
+            raise SchemaError("'causal_order' must be an array of element IDs.")
+        if len(requested) != len(self.causal_order):
+            raise SchemaError("causal_order must contain every flattened direct-feedthrough element exactly once.")
+        rank = {}
+        for index, element_id in enumerate(requested):
+            element = self.elements.get(element_id)
+            if element is None or element.memory or element_id in rank:
+                raise SchemaError(f"causal_order contains an unknown, memory or duplicate element: '{element_id}'.")
+            rank[element_id] = index
+        for element in self.causal_order:
+            for driver in self.drivers[element.id]:
+                if driver is not None and not driver[0].memory and rank[driver[0].id] >= rank[element.id]:
+                    raise SchemaError(f"causal_order violates dependency '{driver[0].id}' -> '{element.id}'.")
+        return [self.elements[element_id] for element_id in requested]
 
     @property
     def trapezoids(self) -> list[Element]:

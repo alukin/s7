@@ -736,6 +736,8 @@ class PlainWebSocketTest(unittest.TestCase):
         self.assertEqual(sorted(info["data_protocol"]["signal_types"]), sorted(
             ["I8", "U8", "I12", "U12", "I16", "U16", "I32", "U32", "I64", "U64", "I128", "U128", "F16", "F32", "F64",
              "F128", "C16", "C32", "C64", "C128", "CI8", "CU8", "CI16", "CI32", "CI64", "CI128", "CI12"]))
+        # Static causal schedule v1 (ADR-027): without it the deployment client refuses the node.
+        self.assertEqual(info["causal_schedule_versions"], [1])
 
 
 OFFSET_LIBRARY = """
