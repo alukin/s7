@@ -135,6 +135,10 @@ Performance figures are measurements, not guarantees:
 
 Reported on 2026-11-29; the maintainer's architectural decision is pending.
 
+**Full audit, with the experiment and a remedy:** [EXPLICIT_NETWORK_BOUNDARIES_AUDIT.md](EXPLICIT_NETWORK_BOUNDARIES_AUDIT.md).
+In short: deployment inserts the boundaries itself, and explicitly placed
+`NetSink` / `NetSource` elements deploy but never connect.
+
 - **The design documents:**
   - `S7_Architecture_Overview.md`, "Explicit Network Boundaries": "Network
     communication is represented explicitly using NetSource and NetSink
