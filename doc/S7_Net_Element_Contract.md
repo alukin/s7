@@ -30,13 +30,33 @@ Both elements are generic over the stream type `T` (all signal types). The type 
 | `send_log_max_packets` | 4096 | Producer: packets kept until every consumer acknowledged them |
 | `max_block_ms` | 2000 | Producer: how long a step may block on a full send log before the stream faults (`SEND_LOG_OVERFLOW`) |
 | `max_wait_ms` | 2000 | Consumer: how long a step may wait for data before the stream faults (`UNDERRUN`) |
-| `producer_node` | (any) | `NetSource`: the node UUID allowed to produce the stream |
-| `consumer_nodes` | (any) | `NetSink`: the node UUIDs allowed to consume the stream |
+| `producer_node` | Nil UUID | `NetSource`: the node UUID allowed to produce the stream. Set by deployment (read-only in Studio); the Nil UUID `00000000-0000-0000-0000-000000000000` means "not deployed yet" and is never a node |
+| `consumer_nodes` | `[]` | `NetSink`: the node UUIDs allowed to consume the stream. Set by deployment (read-only in Studio) |
 | `max_latency_ms` | (none) | `NetSource`: packets arriving later than this end to end are counted late (`LATE`) |
 | `sample_rate` | (none) | `[numerator, denominator]` elements per second: a uniformly sampled stream, whose element times are derived |
 | `timestamps` | (none) | Timestamp roles of the stream (`MODEL_TIME`, `SOURCE_TIME`, `PROCESSING_TIME`) |
 
-A deployed diagram sets `producer_node` and `consumer_nodes` from its stream descriptors, so each stream travels only between its configured nodes, and the timing parameters from the diagram's model-time step (`S7_Network_Wire_Protocol_v1.md`, section 12.1 item 1).
+A deployed diagram sets `producer_node` and `consumer_nodes` from the pairing of its explicitly placed boundaries (below), so each stream travels only between its configured nodes. A value in the diagram is ignored and overwritten (maintainer, 2026-11-29). Deployment generates no stream ends: a connection between elements on different nodes, and a `streams` list saved by an earlier version, are refused (2026-11-29). A boundary's timing is its own `sample_rate` / `timestamps`; `s7ctl insert-boundaries` and Studio's "Insert Network Boundary" set `sample_rate` = 1 / `dt` with `MODEL_TIME` for a diagram with a `dt`, otherwise `PROCESSING_TIME`. Studio's local Run, one process without a network, replaces each complete pair by direct connections (`local_equivalent`): the values a lossless deployment delivers in the same step.
+
+**Explicit boundaries in a deployed diagram** (`S7_Architecture_Overview.md`, "Explicit Network Boundaries"; implemented 2026-11-29). The diagram places a sink on one node and a source with the same `stream_id` on each consumer node:
+- **Pairing:** deployment pairs them (`s7net` `explicit_boundaries`, s7py `explicit_boundaries`). A pair has one sink and at most one source per node, all on different nodes than the sink. Kind, pinned `type`, `shape` and packet settings must agree, or the diagram is refused, naming the elements.
+- **What deployment adds:** each consumer node's data connection to the sink's node (`producer_endpoints`), the pair's edge in the static causal schedule (ADR-027), and the capability checks before PREPARE. It inserts no element.
+- **External streams:** a boundary whose partner is not in the diagram is neither connected nor scheduled.
+
+**Array-valued wires: `NetArraySink` / `NetArraySource`** (implemented 2026-11-29). Same delivery, faults and recovery as `NetSink` / `NetSource`; the ports are array ports.
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `type`, `shape` | `F32`, `[2]` | The array's element type and fixed extents (any rank); equal on both ends |
+| `max_arrays_per_packet` | 1 | Whole arrays per packet |
+| `execution_slots` | 3 | `NetArraySource`: preallocated output buffers (a `VectorDelay` downstream holds one for a step) |
+
+The other parameters are those of `NetSink` / `NetSource`, except `max_elements_per_packet` and `timestamps`.
+- **On the wire** (wire protocol v1): one array value is `element_count` consecutive elements, row-major.
+- **Whole arrays per packet:** every packet holds whole arrays (`StreamConfig::array_elements`). A latency flush never seals part of an array, and a consumer counts a packet holding part of one as malformed.
+- **Size limit in 0.2.0:** an array must fit one packet's payload (256 KiB), and a larger one is refused when the element is created. Splitting an array across packets is a 0.3.0 item.
+- **Capability:** nodes advertise array streams in `NODE_INFO.data_protocol.array_streams: [1]`, and the deployment client refuses an array pair on a node without it. s7py, which has no array ports, does not advertise it.
+- **Provenance:** a received array carries no source provenance.
 
 **Timestamps.** With `sample_rate` no timestamps travel: element `n` has time `n / sample_rate` in each declared role. Without it, every packet carries one element and its times; a `NetSink` stamps `PROCESSING_TIME` from the system clock (UTC nanoseconds, clock domain `utc`) and refuses other roles without a sample rate. `NetSource::last_timestamps()` gives the times of the value it output last (empty when unknown: an untimed stream, or a uniformly sampled stream after a recovered fault, whose element count is no longer known). Neither declared roles nor a rate: an untimed stream (tests and hand-written schemas).
 

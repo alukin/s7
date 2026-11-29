@@ -131,38 +131,30 @@ Performance figures are measurements, not guarantees:
   The mixed tests run at 50–100 Hz. Diagrams for s7py nodes should stay
   within that range until measured otherwise.
 
-## 7. Discrepancy: generated stream ends contradict explicit network boundaries
+## 7. Explicit network boundaries (resolved 2026-11-29)
 
-Reported on 2026-11-29; the maintainer's architectural decision is pending.
+Reported on 2026-11-29 as a discrepancy: deployment generated the network
+boundaries itself, against `S7_Architecture_Overview.md` ("Network
+communication is never inserted implicitly by deployment tools"). Audit:
+[EXPLICIT_NETWORK_BOUNDARIES_AUDIT.md](EXPLICIT_NETWORK_BOUNDARIES_AUDIT.md).
 
-**Full audit, with the experiment and a remedy:** [EXPLICIT_NETWORK_BOUNDARIES_AUDIT.md](EXPLICIT_NETWORK_BOUNDARIES_AUDIT.md).
-In short: deployment inserts the boundaries itself, and explicitly placed
-`NetSink` / `NetSource` elements deploy but never connect.
-
-- **The design documents:**
-  - `S7_Architecture_Overview.md`, "Explicit Network Boundaries": "Network
-    communication is represented explicitly using NetSource and NetSink
-    elements. Network communication is never inserted implicitly by
-    deployment tools."
-  - The same principle appears in `S7_Terminology.md`, `S7_VISION.md` and
-    the ADR "Explicit Network Boundaries".
-- **The implementation and the wire protocol document:**
-  - `s7net/src/diagram_deployment.cpp` (`assign_streams`,
-    `extract_node_schema`) turns every connection between elements placed
-    on different nodes into a generated stream: `__stream_<id>_out` and
-    `_in` elements, recorded in the diagram's `streams`.
-  - Studio's Deploy to Nodes, `s7ctl check` and `s7ctl deploy` use it.
-  - `S7_Network_Wire_Protocol_v1.md` section 12.1 item 6 describes this as
-    implemented on 2026-10-05.
-- **What relies on it:**
-  - the G2 two-node equalizer and its failure scenarios;
-  - `tools/test_two_node_deployment.sh` and `tools/test_mixed_streams.py`;
-  - the static causal schedule (ADR-027);
-  - this matrix's rows that cite those tests.
-
-  Hand-written `NetSink` / `NetSource` elements remain supported
-  (`DISTRIBUTED_CAUSAL_SCHEDULE.md`).
-- **New designs follow the explicit principle.** The local audio loop
-  places its network boundary elements explicitly
-  (`LOCAL_AUDIO_LOOP_DESIGN.md`, L1).
+**Resolved the same day (maintainer decisions):**
+- Deployment pairs explicitly placed boundaries (packet, frame and array) by
+  `stream_id`, connects and schedules them, and sets their node bindings.
+- Generated stream ends are removed: a wire between nodes, or a `streams`
+  list from an earlier version, is refused before anything is prepared
+  (C++ `check_network_boundaries` / `extract_node_schema`, s7py and s7java
+  node parts).
+- `NetArraySink` / `NetArraySource` carry array-valued wires (C++ nodes
+  only).
+- Placing a boundary is an explicit user action: Studio's Insert Network
+  Boundary on a wire, `s7ctl insert-boundaries`, and
+  `tools/update_diagrams.py --s7ctl` for saved files.
+- Studio's local Run executes each complete pair as a direct connection.
+- Migrated: the G2 example and its tools, `test_two_node_deployment.sh`,
+  `test_mixed_streams.py`, the s7py schedule fixtures and transport lab, and
+  the C++, Studio and Java tests.
+- Tests: `s7_explicit_*` (scalar pairs across C++/s7py, array pairs, a
+  vector loop across nodes, refusals) and the rows above, which now deploy
+  explicit pairs.
 

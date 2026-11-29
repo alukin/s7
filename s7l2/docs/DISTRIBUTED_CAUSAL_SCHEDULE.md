@@ -8,9 +8,14 @@ Real-loop/hardware timing qualification is still pending.
 
 Studio **Deploy to Nodes** and `s7ctl deploy` now derive an outgoing-first
 static schedule for the actual diagram. `s7ctl check` performs the same
-planning offline and `--write` saves the streams and schedule for inspection.
+planning offline and `--write` saves the planned diagram for inspection.
+Network boundaries are explicit (since 2026-11-29): the planner pairs each
+`NetSink` / `NetFrameSink` / `NetArraySink` with its sources by `stream_id`
+and adds a send-before-receive edge per pair; a connection between nodes is
+refused, never turned into a stream.
 An invalid cycle fails before any control request, including PREPARE.
-Elements and streams are named in the error. No stream supplies a guessed
+The elements on or behind a loop through network boundaries are named in the
+error. No stream supplies a guessed
 initial value: feedback needs explicit causal memory, including inside nested
 schemas. An unrelated memory element or stateful direct-feedthrough block
 does not validate a direct cycle elsewhere in the graph.
@@ -19,7 +24,7 @@ does not validate a direct cycle elsewhere in the graph.
 
 Planning uses registered factories, existing type validation and ADR-024
 flattening. Each node fragment contributes its direct-feedthrough elements,
-including generated stream ends. Memory outputs are already available at
+including its explicit boundary elements. Memory outputs are already available at
 step entry. Sends precede receives through explicit dependency edges; eligible
 sends have priority over other ready work. Node UUID and flattened element ID
 break ties. The global order is projected onto each node, excluding virtual
@@ -31,7 +36,7 @@ The committed diagram contains:
 "causal_schedule": {
   "version": 1,
   "nodes": {
-    "<node_uuid>": ["<flattened_element_id>", "<generated_stream_end_id>"]
+    "<node_uuid>": ["<flattened_element_id>", "<boundary_element_id>"]
   }
 }
 ```
@@ -68,10 +73,10 @@ runtime.
   manufacturing timing. Final node compilation remains strict about rates;
   a structurally schedulable graph can still fail preparation for missing
   timing or resources.
-- Hand-written external network elements without diagram cross-node connections
-  retain their existing compilation path; the planner does not infer hidden
-  dependencies by matching their stream IDs. Generated diagram stream ends
-  require the versioned schedule.
+- A boundary element whose partner is not in the diagram is an external
+  stream: it keeps its existing compilation path and is not scheduled. A node
+  in a pair requires the versioned schedule (C++ `runtime_service.cpp`, s7py
+  `check_network_part`).
 - This does not implement global step atomicity, durable replay, distributed
   numerical solves or a general readiness scheduler. Arbitrary fan-out,
   process restart and deployment revision transitions need broader real-loop
@@ -90,9 +95,9 @@ runtime.
    Inspect `causal_schedule.nodes` if diagnosing ordering. Removing the loop's
    memory should produce a cycle error before any node is prepared.
 4. For the first latency-sensitive cross-host feedback check, use
-   `max_elements_per_packet: 1` on its stream descriptors and adequate send-log
-   capacity (the automated socket test uses 64 packets). `check --write`
-   preserves valid existing stream settings. A feedback loop with only one
+   `max_elements_per_packet: 1` on both ends of each boundary pair and an
+   adequate `send_log_max_packets` on the sink (the automated socket test uses
+   64 packets). A feedback loop with only one
    initialized token cannot fill a large packet with future values; the batch
    timer can dominate its wall-clock rate. These are test settings, not an
    automatic change to transport defaults.

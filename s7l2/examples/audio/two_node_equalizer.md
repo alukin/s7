@@ -11,10 +11,12 @@ produced. Every recorded sample is then checked.
 
 | Node | Elements | Role |
 | --- | --- | --- |
-| A, `source` | `ChirpGenerator`, five `AnalogOscillator`s, `StepGenerator` gates | The programme: a logarithmic sine sweep from 20 Hz to 20 kHz for 10 s (amplitude 0.25), then steady tones at 100, 400, 1600, 6000 and 12000 Hz (0.08 each). |
-| B, `equalizer` | `AudioEqualizer`, five gain `Constant`s, two `RecordingSink`s | The bundled 5-band equalizer with gains +6, 0, −9, +3 and −6 dB; `record_in.s7b` holds the stream as received, `record_out.s7b` the equalizer output. |
+| A, `source` | `ChirpGenerator`, five `AnalogOscillator`s, `StepGenerator` gates, `NetSink` `programme_send` | The programme: a logarithmic sine sweep from 20 Hz to 20 kHz for 10 s (amplitude 0.25), then steady tones at 100, 400, 1600, 6000 and 12000 Hz (0.08 each), sent to node B. |
+| B, `equalizer` | `NetSource` `programme_receive`, `AudioEqualizer`, five gain `Constant`s, two `RecordingSink`s | The bundled 5-band equalizer with gains +6, 0, −9, +3 and −6 dB; `record_in.s7b` holds the stream as received, `record_out.s7b` the equalizer output. |
 
-The stream between the nodes is buffered: packets of up to 4800 samples
+The network boundary is explicit: `programme_send` on node A and
+`programme_receive` on node B share a `stream_id` (S7_Architecture_Overview.md,
+"Explicit Network Boundaries"). The stream is buffered: packets of up to 4800 samples
 (100 ms), a 100 ms batch limit, and a 5 s wait on node B. Node B runs about one
 batch behind node A. When A stalls, B waits; no sample is lost or invented.
 
@@ -67,7 +69,8 @@ changed coefficient or value fails the second and third checks.
 
 - Opening the diagram shows both nodes' elements; the `node` property of each
   element is its placement.
-- **Run** executes the same graph locally in one process. The Scope shows the
+- **Run** executes the same graph locally in one process, the boundary pair
+  replaced by a direct connection. The Scope shows the
   programme and the equalized signal. The recordings are written into Studio's
   working directory.
 - **Deploy** sends it to the two nodes in the Nodes panel.

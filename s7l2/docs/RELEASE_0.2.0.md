@@ -46,6 +46,10 @@ This file states the release contract, not a claim that any gate has passed.
   must contain explicit causal memory. The graph is validated before PREPARE;
   nodes verify schedule capability, membership, dependency order and the
   combined stream wait graph. No dynamically inferred network dependencies.
+  Network boundaries are explicit elements placed in the diagram, paired by
+  `stream_id`; deployment inserts none and refuses a wire between nodes
+  (maintainer, 2026-11-29; [support matrix](DISTRIBUTED_SUPPORT_MATRIX_0.2.0.md),
+  section 7).
   See [ADR-027](../../doc/S7_Architectural_Decisions.md#adr-027) and the
   [implemented schedule contract](DISTRIBUTED_CAUSAL_SCHEDULE.md).
 - **Language interoperability:** C++/Python control and F64 stream
@@ -132,7 +136,10 @@ diagram and independent numeric/pixel and UI verification are required for
 each. The test fixture may be synthetic or recorded: this amendment
 **does not** promote video camera providers, file decoding/encoding,
 FFmpeg/GStreamer, arbitrary media formats or remote array transport into
-0.2.0.
+0.2.0. *Amended 2026-11-29 (maintainer):* array-valued wires cross nodes
+through the explicit `NetArraySink` / `NetArraySource` boundary elements
+(whole arrays per packet over packet streams, C++ nodes); remote video/frame
+transport beyond that stays out of scope.
 
 Both viewers must be included in print/PDF snapshot and installed-package
 qualification under G4/P **P08/P09**, alongside the separately required existing **P01–P07** printing cases. The [live work plan](RELEASE_0.2.0_WORKPLAN.md)

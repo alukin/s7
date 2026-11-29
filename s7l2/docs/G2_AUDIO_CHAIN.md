@@ -28,6 +28,9 @@ check` and `s7ctl deploy`, and measures for a fixed window after a warm-up:
     direct-form-I biquad built from existing primitives (one 5-input
     `Adder` and four `Delay`s, so the feedback goes through causal memory);
   - `RecordingSink`s for the stream as received and for the equalizer output.
+- **Network boundary:** an explicit `NetSink` on node A and `NetSource` on
+  node B (since 2026-11-29; the runs below used the then-generated stream ends
+  with the same settings).
 - **Pacing:** the nodes step on the deployment's UTC grid at `dt = 1/rate`.
   When a node falls behind, every step still runs; the lag is reported.
 

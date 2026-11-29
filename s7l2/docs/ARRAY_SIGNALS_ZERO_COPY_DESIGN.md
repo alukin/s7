@@ -144,6 +144,15 @@ own design).
 - **0.3.0:** audio block convolution (existing C64 processor refactoring where appropriate), real hardware/audio/SDR/whole-frame video and production GStreamer adapters, optional FFmpeg adapter, basic image transforms, broader buffer/plane/stride support, performance and clock provenance, use/reuse 0.2.0 viewers. Keep video and audio sample clocks explicit.
 - **Later:** FFT2D/3D, general strided tensor transforms/convolution, tiled processing, accelerated CPU/GPU memory domains, spatial grid geometry and differential operators (eventual spatial S7 goal). A vector field is not automatically an RGB frame or a collocated Yee-grid field.
 - **Distributed:** existing NetFrameSource/Sink and packet wire profiles are not equivalent to a general tensor transport. Specify schema/shape/layout/capability, partial progress, clock, buffer ownership, backpressure and boundaries separately before claiming remote array support.
+  - **0.2.0 slice, maintainer decision of 2026-11-29:** `NetArraySink` / `NetArraySource` are explicit boundary elements for array-valued wires (`doc/S7_Net_Element_Contract.md`). Their contract:
+    - **Shape:** fixed, equal on both ends, and checked when the pair is formed.
+    - **Layout:** dense row-major elements on the existing packet stream, whole arrays per packet.
+    - **Capability:** `data_protocol.array_streams: [1]`.
+    - **Size:** at most one packet's payload (256 KiB).
+    - **Backpressure, faults and recovery:** those of packet streams.
+    - **Ownership:** a received array is copied into the source's own lease pool.
+    - **Provenance:** a received array carries none.
+  - **Not covered:** splitting arrays across packets (video frames), zero-copy networking and a per-array clock envelope. They stay 0.3.0+ items.
 - **Testing principle:** compare saved diagrams against independent references, examine numerical and presentation results, inject failures and resource pressure, and record the actual candidate SHA, tested profiles, exclusions and limits.
 
 ## 7. Independent-review architectural reconciliation (2026-11-23)

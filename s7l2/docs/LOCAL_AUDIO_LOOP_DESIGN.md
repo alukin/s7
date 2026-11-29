@@ -239,9 +239,9 @@ counted):
     is never inserted implicitly by deployment tools."). The loop's network
     boundaries are elements placed in the saved diagram (for example
     `NetFrameSink` / `NetFrameSource`), whose parameters declare the block
-    size and packet policy. The loop does not use the deployment tools'
-    generated stream ends (see the discrepancy in the
-    [support matrix](DISTRIBUTED_SUPPORT_MATRIX_0.2.0.md), section 7). The runtime never infers a "cut" from the
+    size and packet policy. Deployment tools generate no stream ends
+    (removed 2026-11-29; [support matrix](DISTRIBUTED_SUPPORT_MATRIX_0.2.0.md),
+    section 7). The runtime never infers a "cut" from the
     graph's structure. Block-wise execution applies only at these explicit
     boundary elements, and their block size and the resulting latency are
     visible in the diagram, Studio and the saved file.

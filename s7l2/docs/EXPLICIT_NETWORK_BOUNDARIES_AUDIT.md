@@ -11,10 +11,40 @@ Network Boundaries"):
     (multichannel frames).
 - Network communication "is never inserted implicitly by deployment tools".
 
-**Result:** the deployed-diagram path does the opposite. It inserts the
-network boundaries itself, and an explicitly placed boundary pair is accepted
-but cannot work. No code was changed by this audit; the remedy needs the
-maintainer's decision (section 5).
+**Result (at the time of the audit):** the deployed-diagram path did the
+opposite. It inserted the network boundaries itself, and an explicitly placed
+boundary pair was accepted but could not work. Sections 1–4 record that state.
+
+**Resolved, 2026-11-29 (maintainer decisions, implemented the same day):**
+- **Deployment pairs every explicit boundary** (packet, frame and array)
+  by `stream_id`. It checks the pair, derives the data connections, adds the
+  schedule edges and runs the capability checks (section 2 fixed:
+  `tools/test_explicit_boundaries.py`, ctest `s7_explicit_*`, and
+  `s7net_diagram_deployment_smoke`).
+- **New elements for array-valued wires:** `NetArraySink` /
+  `NetArraySource`, over packet streams, whole arrays per packet.
+- **Bindings set by deployment:** a boundary's `producer_node` /
+  `consumer_nodes` are ignored in the diagram and overwritten. Studio shows
+  them read-only, with the Nil UUID `00000000-0000-0000-0000-000000000000`
+  until deployment.
+- **Generated stream ends removed** (section 5, items 1–4):
+  - `check_network_boundaries` (Studio, `s7ctl`, the deployment client) and
+    every node part (C++ `extract_node_schema`, s7py, s7java) refuse a
+    connection between nodes and a `streams` list, with the hint to place a
+    boundary; nothing is inserted. A node in a pair requires the causal
+    schedule.
+  - Explicit user actions place a pair: Studio's **Insert Network Boundary**
+    on a wire (`wire_context_menu.cpp`, one undoable edit, sink reused for a
+    second wire from the same output), `s7ctl insert-boundaries`
+    (`insert_network_boundaries`) and `tools/update_diagrams.py --s7ctl` for
+    saved files; a saved stream keeps its id and settings.
+  - Studio's local Run replaces each complete pair by direct connections
+    (`local_equivalent`), the values a lossless deployment delivers in the
+    same step.
+  - Migrated: the G2 example (`programme_send` / `programme_receive`) and its
+    generator and tools, the C++, Studio, s7py and s7java tests and
+    fixtures, the two-node and mixed scripts, the transport lab, and the
+    documents in section 4.
 
 ## 1. Confirmed: deployment tools insert network communication
 

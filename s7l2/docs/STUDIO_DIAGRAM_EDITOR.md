@@ -131,6 +131,7 @@ Deleting a wire deletes the connection to its input; wires hanging on it move up
 - **Elements and observers:** move by dragging (the element's wires and their branches are rerouted at each grid step; other wires the element now covers are rerouted on release); Delete removes the selection. Double-click or select and press F4/Enter: element properties with metadata-driven fields, inline validation and Advanced JSON; ports and deployment are expandable; `Scope` opens a multi-channel plot window; `TextFrame` edits text.
 - **Element Library tool window:** double-click adds an element; schema libraries can be loaded and saved from the File menu.
 - **Placement:** the element properties dialog has a Node field listing the nodes found in the Headless Nodes tool window; placed elements show `@ <node>` under them.
+- **Network boundaries are explicit.** A wire between elements placed on different nodes cannot be deployed: right-click it and choose **Insert Network Boundary**. Studio replaces it, as one undoable edit, by a `NetSink` on the driving element's node and a `NetSource` with the same new `stream_id` on the consumer's node (`NetArraySink` / `NetArraySource` with the shape for a vector wire), typed with the driver's resolved type; a second wire from the same output reuses the sink. Their `producer_node` / `consumer_nodes` are set by deployment and shown read-only. A local Run executes each complete pair as a direct connection.
 - Nodes → Deploy to Nodes…: deploys the diagram to the nodes its elements are placed on, over mTLS with the CA, certificate and key set in the Headless Nodes tool window (the Studio certificate pinned by the nodes). It runs off the UI thread; the Deploy tool window shows each node's outcome; nothing is committed unless every node is ready.
 - Nodes → Open Deployed Diagram…: loads the diagram a node runs (`GET_NETWORK_CONFIGURATION`) into the editor.
 
@@ -161,7 +162,7 @@ Deleting a wire deletes the connection to its input; wires hanging on it move up
 - A wire's `from` is an output port or a junction on another wire; `to` is an input port. `bends` are the bends placed by hand. Optional `route` points are the current routed path in grid coordinates and act as a cache; older diagrams without them remain valid and Studio routes their wires on load. Structurally invalid cached routes are rerouted.
 - On load the connections the wires make must equal `schema.connections`, otherwise loading fails naming the connection. A layout without `wires` is wired automatically (one trunk per output, further connections as branches); a document without `diagram` (a plain runtime schema) is also laid out by data flow (columns from inputs to outputs, rows by the mean row of the inputs).
 - The format is not versioned before 0.2.0, and Studio keeps no compatibility code for earlier layouts: when the format changes, `python3 s7l2/tools/update_diagrams.py --write` updates every saved diagram in the repository (without `--write` it lists the files that need it and exits 1). Saving records `design_rate_hz` on rate-designed elements from the document's `dt` (ADR-022). `s7studio --normalize <in> <out>` loads a diagram or schema and writes it as Studio saves it.
-- Deployment: each schema element may carry `node` (the node_uuid it runs on); the root keeps `runtime_nodes` (`node_uuid`, `name`, `endpoint`) and `streams` (stream descriptors, so redeployments continue the streams). See `S7_Network_Wire_Protocol_v1.md`, section 12.1, items 1 and 6.
+- Deployment: each schema element may carry `node` (the node_uuid it runs on); the root keeps `runtime_nodes` (`node_uuid`, `name`, `endpoint`). Network boundaries are boundary elements in the schema; a `streams` list from an earlier version is refused (`tools/update_diagrams.py --s7ctl` migrates the file). See `S7_Network_Wire_Protocol_v1.md`, section 12.1, items 1 and 6.
 
 ## Tests and tools
 
@@ -173,7 +174,7 @@ Deleting a wire deletes the connection to its input; wires hanging on it move up
 | `s7studio --wire-types <file>` | Type labels (`s7studio_wire_types`) |
 | `s7studio_scope_view` | Scope preview resolution and bounded size at 1/10/100 kHz; latest endpoint and Auto Y preserving a zoomed time range |
 | `s7studio --scope-run-check` (`s7studio_scope_run`) | Actual `examples/2int_osc.s7diagram` through the embedded runner at 1/10/100 kHz, ten-second extent/curve checks, late opening and close/reopen |
-| `s7studio --deployment-diagram <in> <out>` | Placement and stream assignment as Deploy does it (`s7studio_deployment_diagram`) |
+| `s7studio --deployment-diagram <in> <out>` | Placement, explicit boundaries and the causal schedule as Deploy checks and plans them (`s7studio_deployment_diagram`) |
 
 ## Known gaps
 
