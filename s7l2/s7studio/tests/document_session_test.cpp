@@ -15,19 +15,18 @@ int main()
     diagram.runConfiguration = {{"runtime_seconds", 12.5}, {"clear_scope_traces", false}};
     diagram.dt = 0.002;
     diagram.runtimeNodes = {boost::json::object{{"node_uuid", "node-a"}}};
-    diagram.streams = {boost::json::object{{"stream_id", "stream-a"}}};
     session.openDiagram(diagram, QStringLiteral("network.s7diagram"));
     if (session.description() != diagram.description || session.runtimeSeconds() != 12.5 ||
         session.clearScopesBeforeRun() || session.frequencyHz() != 500.0) return 2;
-    if (session.complete({}).runtimeNodes != diagram.runtimeNodes || session.complete({}).streams != diagram.streams) return 3;
+    if (session.complete({}).runtimeNodes != diagram.runtimeNodes) return 3;
 
     const auto savePoint = boost::json::object{{"revision", 1}};
     session.markSaved(savePoint);
     if (session.modified(savePoint) || !session.modified(boost::json::object{{"revision", 2}})) return 4;
-    session.setDeployment({boost::json::object{{"node_uuid", "node-b"}}}, {});
-    if (session.complete({}).runtimeNodes == diagram.runtimeNodes || !session.complete({}).streams.empty()) return 5;
+    session.setDeployment({boost::json::object{{"node_uuid", "node-b"}}});
+    if (session.complete({}).runtimeNodes == diagram.runtimeNodes) return 5;
     session.reset();
-    if (!session.path().isEmpty() || !session.runtimeNodes().empty() || !session.streams().empty() ||
+    if (!session.path().isEmpty() || !session.runtimeNodes().empty() ||
         session.runtimeSeconds() != 60.0 || !session.clearScopesBeforeRun()) return 6;
     return 0;
 }

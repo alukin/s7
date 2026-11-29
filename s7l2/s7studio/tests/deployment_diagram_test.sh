@@ -2,8 +2,9 @@
 # SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 # SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
 
-# Placement survives Studio's editor round trip and Studio assigns the
-# streams of a diagram as "Deploy to Nodes" does (offscreen).
+# Placement and explicit network boundaries survive Studio's editor round
+# trip, and Studio checks and plans the diagram as "Deploy to Nodes" does
+# (offscreen). A wire between nodes is refused: nothing is inserted.
 set -euo pipefail
 # In a cross build, S7_RUN runs the target's programs (Wine); run drops the
 # \r of their \r\n output.
@@ -18,23 +19,35 @@ python3 - "$OUT" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))
 nodes = {e["id"]: e.get("node") for e in d["schema"]["elements"]}
-assert nodes == {"src": "11111111-2222-3333-4444-555555555555", "gain": "33333333-4444-5555-6666-777777777777"}, nodes
+A, B = "11111111-2222-3333-4444-555555555555", "33333333-4444-5555-6666-777777777777"
+assert nodes == {"src": A, "send": A, "receive": B, "gain": B}, nodes
 assert [n["name"] for n in d["runtime_nodes"]] == ["a", "b"], d["runtime_nodes"]
-assert len(d["streams"]) == 1, d["streams"]
-s = d["streams"][0]
-assert s["data_type"] == "I16" and s["producer"]["element"] == "src" and s["consumers"][0]["element"] == "gain", s
+assert "streams" not in d, "nothing generated"
+assert d["causal_schedule"]["nodes"] == {A: ["src", "send"], B: ["receive", "gain"]}, d["causal_schedule"]
 assert "nodes" in d["diagram"], "layout kept"
 PY
 
-# A second pass keeps the stream id.
+# A second pass plans the same schedule.
 run "$STUDIO" --deployment-diagram "$OUT" "$OUT.2"
-python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert a['streams'][0]['stream_id']==b['streams'][0]['stream_id']" "$OUT" "$OUT.2"
+python3 -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert a['causal_schedule']==b['causal_schedule']" "$OUT" "$OUT.2"
+
+# A wire between nodes is refused, with the hint to place a boundary.
+python3 - "$TESTS/deployment_diagram.json" "$OUT" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+d["schema"]["elements"].append({"id": "sum", "type": "Adder", "node": "33333333-4444-5555-6666-777777777777"})
+d["schema"]["connections"] += [{"from_element": "src", "from_port": 0, "to_element": "sum", "to_port": 0},
+                               {"from_element": "receive", "from_port": 0, "to_element": "sum", "to_port": 1}]
+json.dump(d, open(sys.argv[2], "w"))
+PY
+if out=$(run "$STUDIO" --deployment-diagram "$OUT" "$OUT.2"); then echo "wire between nodes accepted"; exit 1; fi
+grep -q "^error: Connection src:0 -> sum:0 crosses nodes" <<< "$out" || { echo "missing crossing error: $out"; exit 1; }
 
 # An element without a node is reported.
 python3 - "$TESTS/deployment_diagram.json" "$OUT" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))
-del d["schema"]["elements"][1]["node"]
+del d["schema"]["elements"][3]["node"]
 json.dump(d, open(sys.argv[2], "w"))
 PY
 if out=$(run "$STUDIO" --deployment-diagram "$OUT" "$OUT.2"); then echo "unplaced element accepted"; exit 1; fi

@@ -22,7 +22,7 @@ public:
     void openSchema(boost::json::value schema, QString sourceLabel);
     void openDiagram(const diagram::DiagramDocument& document, QString sourceLabel);
     void reset();
-    void setDeployment(boost::json::array runtimeNodes, boost::json::array streams);
+    void setDeployment(boost::json::array runtimeNodes);
     void markSaved(boost::json::value document);
     [[nodiscard]] bool modified(const boost::json::value& current) const;
     [[nodiscard]] auto complete(diagram::DiagramDocument document) const -> diagram::DiagramDocument;
@@ -37,7 +37,6 @@ public:
     void setPath(QString value) { path_ = std::move(value); }
     void clearPath() { path_.clear(); }
     [[nodiscard]] auto runtimeNodes() const -> const boost::json::array& { return runtimeNodes_; }
-    [[nodiscard]] auto streams() const -> const boost::json::array& { return streams_; }
     [[nodiscard]] auto runtimeSeconds() const -> double { return runtimeSeconds_; }
     void setRuntimeSeconds(double value) { runtimeSeconds_ = value; }
     [[nodiscard]] auto frequencyHz() const -> double { return frequencyHz_; }
@@ -54,7 +53,6 @@ private:
     QString sourceLabel_;
     QString path_;
     boost::json::array runtimeNodes_;
-    boost::json::array streams_;
     boost::json::value savedDocument_;
     bool hasSavedDocument_ = false;
     double frequencyHz_ = 1000.0;

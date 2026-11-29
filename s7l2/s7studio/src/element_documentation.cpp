@@ -76,7 +76,8 @@ QString elementDocumentation(const s7::ElementMetadata& metadata)
     lines << "" << "JSON parameters";
     if (metadata.parameters.empty()) lines << "  No configurable JSON parameters are declared by this element.";
     for (const auto& parameter : metadata.parameters) {
-        const auto presence = parameter.required ? QStringLiteral("required; must be supplied%1").arg(
+        const auto presence = parameter.set_by_deployment ? QStringLiteral("set by deployment; read-only")
+            : parameter.required ? QStringLiteral("required; must be supplied%1").arg(
             parameter.default_value.is_null() ? QString() : QStringLiteral("; suggested value %1").arg(json(parameter.default_value)))
             : parameter.default_value.is_null() ? QStringLiteral("optional; omitted unless set")
             : QStringLiteral("optional; default %1").arg(json(parameter.default_value));

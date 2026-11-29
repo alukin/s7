@@ -37,10 +37,10 @@ struct DiagramDocument {
     DiagramPageLayout pageLayout;
     boost::json::value runtimeSchema;  // The embedded runtime schema (elements + connections)
     boost::json::object diagram;       // Layout: element positions, wires, text frames (empty: none)
-    // Deployment (s7/diagram_deployment.hpp): the nodes elements are placed on
-    // and the streams between them, kept so redeployments continue them.
+    // Deployment (s7/diagram_deployment.hpp): the nodes elements are placed on.
+    // Network boundaries are elements of the schema (NetSink / NetSource ...);
+    // an old file's generated `streams` list is not read.
     boost::json::array runtimeNodes;
-    boost::json::array streams;
     boost::json::object runConfiguration; // Studio local run settings, outside the functional graph
     // Observation points (DiagramProbe, ADR-011/012): not part of the
     // Functional Graph, so not inside `schema`.

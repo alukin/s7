@@ -9,8 +9,13 @@
     "name": "split_demo",
     "elements": [
       { "id": "src", "type": "Constant", "params": { "type": "I16", "value": 3 }, "node": "11111111-2222-3333-4444-555555555555" },
+      { "id": "send", "type": "NetSink", "params": { "type": "I16", "stream_id": "4f3e2d1c-0b9a-4876-9543-210fedcba987" }, "node": "11111111-2222-3333-4444-555555555555" },
+      { "id": "receive", "type": "NetSource", "params": { "type": "I16", "stream_id": "4f3e2d1c-0b9a-4876-9543-210fedcba987" }, "node": "33333333-4444-5555-6666-777777777777" },
       { "id": "gain", "type": "Gain", "params": { "factor": 2 }, "node": "33333333-4444-5555-6666-777777777777" }
     ],
-    "connections": [ { "from_element": "src", "from_port": 0, "to_element": "gain", "to_port": 0 } ]
+    "connections": [
+      { "from_element": "src", "from_port": 0, "to_element": "send", "to_port": 0 },
+      { "from_element": "receive", "from_port": 0, "to_element": "gain", "to_port": 0 }
+    ]
   }
 }

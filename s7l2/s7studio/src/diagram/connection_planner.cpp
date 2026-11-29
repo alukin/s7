@@ -37,23 +37,6 @@ auto resolveError(const boost::json::object& schema) -> std::optional<QString>
     }
 }
 
-bool declaresArrayPort(const ElementNode& node, int index, bool output)
-{
-    if (index < 0) return false;
-    const auto port = static_cast<std::size_t>(index);
-    const auto& element = node.element();
-    if (element.schema.is_object()) {
-        const auto* bindings = element.schema.as_object().if_contains(output ? "exposed_outputs" : "exposed_inputs");
-        return bindings && bindings->is_array() && port < bindings->as_array().size() &&
-               bindings->as_array()[port].is_object() && bindings->as_array()[port].as_object().contains("shape");
-    }
-    const auto* descriptor = s7::ElementRegistry::instance().find(element.type);
-    if (!descriptor) return false;
-    const auto& metadata = descriptor->metadata();
-    const auto& ports = output ? metadata.output_ports : metadata.input_ports;
-    return port < ports.size() && ports[port].array.has_value();
-}
-
 } // namespace
 
 ConnectionPlanner::ConnectionPlanner(std::vector<std::shared_ptr<ElementNode>> nodes,

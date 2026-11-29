@@ -38,7 +38,6 @@ auto deploymentDiagram(const DiagramDocument& document, const QMap<QString, Node
         nodes.push_back(std::move(entry));
     }
     diagram["runtime_nodes"] = std::move(nodes);
-    diagram["streams"] = document.streams;
     return diagram;
 }
 

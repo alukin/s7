@@ -254,6 +254,9 @@ public:
     // partway along the wire; empty when the net has none (DiagramProbe).
     void setProbeLabel(const QString& name);
     [[nodiscard]] const QString& probeLabel() const { return probeLabel_; }
+    // Whether the net's driving output is an array port (a vector wire,
+    // drawn thicker and dark blue).
+    [[nodiscard]] bool carriesArray() const;
 
     std::shared_ptr<QSchematic::Items::Item> deepCopy() const override;
     QRectF boundingRect() const override;
@@ -273,5 +276,9 @@ private:
     QString problem_;
     QString probeLabel_;
 };
+
+// Whether port `index` of the element is an array port: from its metadata, or
+// for a nested schema from its exposed port's shape.
+[[nodiscard]] bool declaresArrayPort(const ElementNode& node, int index, bool output);
 
 } // namespace s7studio::diagram

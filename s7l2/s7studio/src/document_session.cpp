@@ -19,7 +19,6 @@ void DocumentSession::openSchema(boost::json::value schema, QString sourceLabel)
     sourceLabel_ = std::move(sourceLabel);
     path_.clear();
     runtimeNodes_.clear();
-    streams_.clear();
     runtimeSeconds_ = 60.0;
     clearScopesBeforeRun_ = true;
     recordingMayDrop_ = false;
@@ -33,7 +32,6 @@ void DocumentSession::openDiagram(const diagram::DiagramDocument& document, QStr
     sourceLabel_ = std::move(sourceLabel);
     path_.clear();
     runtimeNodes_ = document.runtimeNodes;
-    streams_ = document.streams;
     runtimeSeconds_ =
         document.runConfiguration.contains("runtime_seconds") ? document.runConfiguration.at("runtime_seconds").to_number<double>() : 60.0;
     clearScopesBeforeRun_ =
@@ -52,17 +50,15 @@ void DocumentSession::reset()
     sourceLabel_.clear();
     path_.clear();
     runtimeNodes_.clear();
-    streams_.clear();
     runtimeSeconds_ = 60.0;
     clearScopesBeforeRun_ = true;
     recordingMayDrop_ = false;
     hasSavedDocument_ = false;
 }
 
-void DocumentSession::setDeployment(boost::json::array runtimeNodes, boost::json::array streams)
+void DocumentSession::setDeployment(boost::json::array runtimeNodes)
 {
     runtimeNodes_ = std::move(runtimeNodes);
-    streams_ = std::move(streams);
 }
 
 void DocumentSession::markSaved(boost::json::value document)
@@ -80,7 +76,6 @@ auto DocumentSession::complete(diagram::DiagramDocument document) const -> diagr
     // Written only when chosen, so existing documents keep their bytes.
     if (recordingMayDrop_) document.runConfiguration["recording_overflow"] = "drop";
     document.runtimeNodes = runtimeNodes_;
-    document.streams = streams_;
     return document;
 }
 

@@ -1137,6 +1137,24 @@ private slots:
         QCOMPARE(invalid.findChild<QTabWidget*>("element.parameterTabs")->currentWidget(),
                  invalid.findChild<QPlainTextEdit*>("element.parameters"));
         QVERIFY(!invalid.readParameters(values, error)); // never coerced to the string "123"
+        // A network boundary's producer_node / consumer_nodes are set by deployment: read-only,
+        // showing the Nil UUID until deployed, and neither tab can change them.
+        const auto& net = s7::ElementRegistry::instance().find("NetSource")->metadata();
+        s7studio::ui::ParameterEditor bound(net, {{"stream_id", "6a5b4c3d-2e1f-4a0b-9c8d-7e6f5a4b3c2d"}, {"type", "F64"}});
+        auto* boundTabs = bound.findChild<QTabWidget*>("element.parameterTabs");
+        boundTabs->setCurrentIndex(1);
+        auto* producer = bound.findChild<QLineEdit*>("parameter.producer_node"); QVERIFY(producer);
+        QVERIFY(producer->isReadOnly());
+        QCOMPARE(producer->text(), QStringLiteral("00000000-0000-0000-0000-000000000000"));
+        QVERIFY(!bound.findChild<QCheckBox*>("parameter.set.producer_node"));
+        producer->setText("33333333-4444-5555-6666-777777777777"); // programmatic; the user cannot type here
+        QVERIFY(bound.readParameters(values, error));
+        QVERIFY(!values.contains("producer_node"));
+        boundTabs->setCurrentWidget(bound.findChild<QPlainTextEdit*>("element.parameters"));
+        bound.findChild<QPlainTextEdit*>("element.parameters")->setPlainText(
+            "{\"stream_id\":\"6a5b4c3d-2e1f-4a0b-9c8d-7e6f5a4b3c2d\",\"type\":\"F64\",\"producer_node\":\"33333333-4444-5555-6666-777777777777\"}");
+        QVERIFY(bound.readParameters(values, error));
+        QVERIFY(!values.contains("producer_node")); // the JSON tab cannot set it either
     }
     void editingIntegrity() {
         QVERIFY(fileAction("action.open", QString(S7_GUI_EXAMPLES_DIR) + "/linear/rlc_step_symplectic.s7diagram"));

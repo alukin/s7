@@ -159,6 +159,7 @@ QWidget* ParameterEditor::buildForm(std::vector<Field>& fields, bool controls)
         const QString prefix = controls ? QStringLiteral("control.") : QStringLiteral("parameter.");
         editor->setObjectName(prefix + name); editor->setAccessibleName(name);
         QString help = QString::fromStdString(spec.description) + "\nType: " + QString::fromStdString(spec.type);
+        if (spec.set_by_deployment) help += QStringLiteral("\nSet by deployment: read-only here.");
         if (spec.min_value) help += QStringLiteral("; minimum %1").arg(*spec.min_value);
         if (spec.max_value) help += QStringLiteral("; maximum %1").arg(*spec.max_value);
         editor->setToolTip(help); editor->setAccessibleDescription(help);
@@ -174,10 +175,17 @@ QWidget* ParameterEditor::buildForm(std::vector<Field>& fields, bool controls)
         if (form) column->setContentsMargins(0, 0, 0, 0);
         auto* row = new QHBoxLayout;
         QCheckBox* enabled = nullptr;
-        if (!spec.required && spec.default_value.is_null()) {
+        if (!spec.required && spec.default_value.is_null() && !spec.set_by_deployment) {
             enabled = new QCheckBox(QStringLiteral("Set"), field); enabled->setObjectName(prefix + "set." + name);
             enabled->setAccessibleName(QStringLiteral("Set optional %1").arg(name));
             connect(enabled, &QCheckBox::toggled, editor, &QWidget::setEnabled); row->addWidget(enabled);
+        }
+        if (spec.set_by_deployment) {
+            // Deployment fills this in from the diagram (e.g. a network boundary's pairing).
+            if (auto* line = qobject_cast<QLineEdit*>(editor)) {
+                line->setReadOnly(true);
+                line->setPlaceholderText(QStringLiteral("set by deployment"));
+            } else editor->setEnabled(false);
         }
         if (controls && (spec.type == "real" || spec.type == "value"))
             row->addWidget(tuningDial(qobject_cast<QLineEdit*>(editor), enabled, spec, field));
@@ -201,6 +209,9 @@ QWidget* ParameterEditor::buildForm(std::vector<Field>& fields, bool controls)
 void ParameterEditor::loadForm(const std::vector<Field>& fields, const boost::json::object& params) {
     for (const auto& field : fields) {
         const auto* value = params.if_contains(field.spec.name);
+        // A value set by deployment shows its "not deployed" default (the Nil UUID) until then.
+        if ((!value || value->is_null()) && field.spec.set_by_deployment && !field.spec.default_value.is_null())
+            value = &field.spec.default_value;
         const bool present = value && !value->is_null();
         if (field.enabled) { field.enabled->setChecked(present); field.editor->setEnabled(present); }
         const auto text = !present ? QString() : (field.spec.type == "string" || field.spec.type == "type" || field.spec.type == "enum") && value->is_string()
@@ -213,9 +224,19 @@ void ParameterEditor::loadForm(const std::vector<Field>& fields, const boost::js
     }
 }
 bool ParameterEditor::readTab(int index, boost::json::object& result, QString& error) const {
-    if (index == AdvancedJson) return parseObject(json_->toPlainText(), result, error);
+    if (index == AdvancedJson) {
+        if (!parseObject(json_->toPlainText(), result, error)) return false;
+        // Values set by deployment are read-only in Studio: the JSON tab cannot change them either.
+        if (metadata_) for (const auto& spec : metadata_->parameters) {
+            if (!spec.set_by_deployment) continue;
+            if (const auto* value = original_.if_contains(spec.name)) result[spec.name] = *value;
+            else result.erase(spec.name);
+        }
+        return true;
+    }
     result = original_;
     for (const auto& field : index == Controls ? controls_ : fields_) {
+        if (field.spec.set_by_deployment) continue; // read-only: the original value stays
         if (field.enabled && !field.enabled->isChecked()) { result.erase(field.spec.name); continue; }
         const auto* line = qobject_cast<QLineEdit*>(field.editor);
         const auto text = line ? line->text() : qobject_cast<QComboBox*>(field.editor)->currentText();

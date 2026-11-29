@@ -6,6 +6,7 @@
 #include "s7studio_build_identity.hpp"
 #include <s7/core.hpp>
 #include <s7/net.hpp>
+#include <s7/diagram_deployment.hpp>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QJsonArray>
@@ -86,6 +87,9 @@ PreparedRun prepareRunProvenance(const RunConfiguration& config) {
     s7::register_builtin_elements(s7::ElementRegistry::instance());
     s7::register_net_elements(s7::ElementRegistry::instance());
     auto effective = config.schemaJson;
+    // One process, no network: explicit boundary pairs become the direct
+    // connections a lossless deployment is equivalent to.
+    if (effective.is_object()) effective = s7::deployment::local_equivalent(effective.as_object());
     // The run dt is authoritative, exactly as in LocalSchemaRunner.
     effective.as_object()["dt"] = config.dt;
     QJsonArray versions, seeds, initial, probes;

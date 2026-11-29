@@ -13,10 +13,12 @@
 #include "viewers/viewer_registry.hpp"
 #include "viewers/waterfall_history.hpp"
 #include "wire_type_labels.hpp"
+#include "diagram/wire_context_menu.hpp"
 
 #include <s7/audio.hpp>
 #include <s7/builtin_element_registry.hpp>
 #include <s7/compiler.hpp>
+#include <s7/net.hpp>
 #include <s7/plugin_loader.hpp>
 #include <s7/schema_library.hpp>
 
@@ -45,6 +47,7 @@
 #include <numbers>
 #include <functional>
 #include <iostream>
+#include <set>
 #include <stdexcept>
 #include <string_view>
 
@@ -263,6 +266,125 @@ void check_wiring()
     require(graph.connections().size() == 1 && graph.observationConnections().size() == 2 &&
                 restored.elementNode("waterfall") && restored.elementNode("video"),
             "Viewer bindings were lost on reopen or entered the functional graph");
+}
+
+// Explicit network boundaries for vector wires (NetArraySink / NetArraySource):
+// registered for Studio, wired like any array port (shape-checked) and saved.
+void check_network_arrays()
+{
+    auto& registry = s7::ElementRegistry::instance();
+    s7::register_net_elements(registry);
+    for (const char* type : {"NetArraySink", "NetArraySource"}) {
+        const auto* descriptor = registry.find(type);
+        require(descriptor && descriptor->metadata().category == "network", "array network element is not registered for Studio");
+    }
+    DiagramScene scene;
+    const auto add = [&](const char* id, const char* type, object params, int x) {
+        ElementNode::Element element;
+        element.id = id;
+        element.type = type;
+        element.params = std::move(params);
+        return scene.addElement(std::move(element), QPointF(x, 0));
+    };
+    const auto vector = add("vector", "VectorConstant", {{"values", array{1, 2, 3}}}, 0);
+    const auto sink = add("send", "NetArraySink",
+                          {{"type", "F32"}, {"shape", array{3}}, {"stream_id", "6c5d4e3f-2a1b-4c0d-9e8f-7a6b5c4d3e2f"}}, 300);
+    const auto narrow = add("narrow", "NetArraySink",
+                            {{"type", "F32"}, {"shape", array{2}}, {"stream_id", "7d6e5f4a-3b2c-4d1e-8f9a-8b7c6d5e4f3a"}}, 600);
+    const auto source = add("receive", "NetArraySource",
+                            {{"type", "F32"}, {"shape", array{3}}, {"stream_id", "6c5d4e3f-2a1b-4c0d-9e8f-7a6b5c4d3e2f"}}, 900);
+    const auto unpack = add("unpack", "UnpackVector", {{"components", 3}}, 1200);
+    const auto out = WireEnd::onPort(vector, PortDirection::Output, 0);
+    const auto input = [](const auto& node) { return WireEnd::onPort(node, PortDirection::Input, 0); };
+    require(!scene.connectEnds(out, input(narrow)).isEmpty(), "Studio wired an F32[3] vector into an F32[2] network boundary");
+    require(scene.connectEnds(out, input(sink)).isEmpty(), "Studio rejected a vector matching NetArraySink's shape");
+    require(scene.connectEnds(WireEnd::onPort(source, PortDirection::Output, 0), input(unpack)).isEmpty(),
+            "Studio rejected NetArraySource's output into a matching vector input");
+    // Vector wires are drawn thicker and dark blue (SignalWire::carriesArray); scalar ones are not.
+    const auto scalar_source = add("scalar_source", "Constant", {}, 1500);
+    const auto scalar_target = add("scalar_target", "Gain", {}, 1800);
+    require(scene.connectEnds(WireEnd::onPort(scalar_source, PortDirection::Output, 0), input(scalar_target)).isEmpty(),
+            "a scalar wire was rejected");
+    for (const auto& wire : scene.signalWires()) {
+        const auto from = wire->upstream.node.lock();
+        const bool scalar = from && from->element().id == "scalar_source";
+        require(wire->carriesArray() != scalar, "a wire is drawn as the wrong kind (vector or scalar)");
+    }
+    QString error;
+    const auto labels = updateWireTypeLabels(scene, &error);
+    require(error.isEmpty() && labels.size() == 3 &&
+                std::ranges::count_if(labels, [](const auto& label) { return label.type == QStringLiteral("F32[3]"); }) == 2,
+            "network array wires do not show F32[3]");
+
+    SceneSerializer serializer;
+    const auto document = serializer.serialize(scene, {});
+    DiagramScene restored;
+    serializer.deserialize(DiagramDocument::fromJson(document.toJson()), restored);
+    const NetModel graph(restored);
+    const auto receive = restored.elementNode("receive");
+    require(graph.connections().size() == 3 && receive && receive->element().params.at("shape") == value(array{3}),
+            "network array elements or their wires changed on reopen");
+}
+
+// "Insert Network Boundary" on a wire between nodes: a typed explicit pair,
+// one undoable edit; a second wire from the same driver reuses the sink.
+void check_insert_network_boundary()
+{
+    DiagramScene scene;
+    const char* a = "aaaaaaaa-0000-4000-8000-000000000001";
+    const char* b = "bbbbbbbb-0000-4000-8000-000000000002";
+    const auto add = [&](const char* id, const char* type, object params, const char* node, int x, int y = 0) {
+        ElementNode::Element element;
+        element.id = id;
+        element.type = type;
+        element.params = std::move(params);
+        element.placement = node;
+        return scene.addElement(std::move(element), QPointF(x, y));
+    };
+    const auto source = add("x", "Constant", {{"type", "I16"}, {"value", 3}}, a, 0);
+    const auto local = add("local", "Gain", {}, a, 300);
+    const auto remote = add("g", "Gain", {}, b, 900);
+    const auto remote2 = add("h", "Gain", {}, b, 900, 300);
+    const auto vectors = add("v", "VectorConstant", {{"values", array{1, 2, 3}}}, a, 0, 600);
+    const auto unpack = add("unpack", "UnpackVector", {{"components", 3}}, b, 900, 600);
+    const auto out = [](const auto& node) { return WireEnd::onPort(node, PortDirection::Output, 0); };
+    const auto in = [](const auto& node) { return WireEnd::onPort(node, PortDirection::Input, 0); };
+    require(scene.connectEnds(out(source), in(local)).isEmpty() && scene.connectEnds(out(source), in(remote)).isEmpty() &&
+                scene.connectEnds(out(source), in(remote2)).isEmpty() && scene.connectEnds(out(vectors), in(unpack)).isEmpty(),
+            "wires between nodes are drawn");
+    const auto wireInto = [&](const std::string& id) {
+        for (const auto& wire : scene.signalWires())
+            if (wire->downstream.isInput() && wire->downstream.node.lock()->id() == id) return wire;
+        throw std::runtime_error("no wire into " + id);
+    };
+    require(!crossesNodes(scene, *wireInto("local")) && crossesNodes(scene, *wireInto("g")), "crossing wires are recognized");
+    require(!insertNetworkBoundary(scene, wireInto("local")).isEmpty(), "a boundary on a wire within one node");
+    require(insertNetworkBoundary(scene, wireInto("g")).isEmpty(), "boundary inserted on x -> g");
+    const auto sink = scene.elementNode("x_send");
+    const auto receive = scene.elementNode("x_receive");
+    require(sink && receive && sink->element().type == "NetSink" && sink->element().placement == a &&
+                receive->element().placement == b && sink->element().params.at("type") == "I16" &&
+                sink->element().params.at("stream_id") == receive->element().params.at("stream_id"),
+            "a typed NetSink / NetSource pair, placed on the two nodes");
+    require(insertNetworkBoundary(scene, wireInto("h")).isEmpty(), "boundary inserted on x -> h");
+    require(!scene.elementNode("x_send_2") && !scene.elementNode("x_receive_2"), "the sink and B's source are reused");
+    require(insertNetworkBoundary(scene, wireInto("unpack")).isEmpty(), "boundary inserted on the vector wire");
+    const auto arraySink = scene.elementNode("v_send");
+    require(arraySink && arraySink->element().type == "NetArraySink" && arraySink->element().params.at("shape") == value(array{3}) &&
+                scene.elementNode("v_receive")->element().type == "NetArraySource",
+            "a vector wire gets a NetArraySink / NetArraySource pair with its shape");
+    std::set<std::string> connections;
+    for (const auto& c : NetModel(scene).connections())
+        connections.insert(c.from.element + ">" + c.to.element);
+    require(connections == std::set<std::string>{"x>local", "x>x_send", "x_receive>g", "x_receive>h", "v>v_send", "v_receive>unpack"},
+            "the wiring after the insertion");
+    QString error;
+    static_cast<void>(updateWireTypeLabels(scene, &error));
+    require(error.isEmpty(), "the types resolve after the insertion: " + error.toStdString());
+    scene.undoStack()->undo();
+    scene.undoStack()->undo();
+    scene.undoStack()->undo();
+    require(!scene.elementNode("x_send") && NetModel(scene).connections().size() == 4, "undo restores the wires between nodes");
 }
 
 void check_delivery()
@@ -684,6 +806,8 @@ int main(int argc, char** argv) try {
     check_save_open();
     check_rejected_metadata();
     check_wiring();
+    check_network_arrays();
+    check_insert_network_boundary();
     check_delivery();
     check_spectrum_routing();
     checkPdfError();

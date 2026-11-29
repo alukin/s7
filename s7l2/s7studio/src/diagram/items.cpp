@@ -44,6 +44,10 @@ constexpr double kHandle = 3.5;
 const QColor kNodeBorder(0x3c, 0x4a, 0x60);
 const QColor kSelected(0x4f, 0x6f, 0x9c);
 const QColor kWire(0x20, 0x20, 0x20);
+// Vector (array-valued) wires: dark blue and thicker than scalar wires.
+const QColor kArrayWire(0x1b, 0x3a, 0x8c);
+constexpr double kWireWidth = 1.4, kSelectedWireWidth = 2.0;
+constexpr double kArrayWireWidth = 3.0, kSelectedArrayWireWidth = 3.6;
 const QColor kProblem(0xc6, 0x28, 0x28);
 const QColor kTypeLabel(0x30, 0x30, 0x90);
 const QColor kProbeMarker(0x2e, 0x7d, 0x32);
@@ -958,6 +962,37 @@ QRectF SignalWire::boundingRect() const
         .adjusted(-kHandle, -kHandle, kHandle, kHandle);
 }
 
+bool declaresArrayPort(const ElementNode& node, int index, bool output)
+{
+    if (index < 0) return false;
+    const auto port = static_cast<std::size_t>(index);
+    const auto& element = node.element();
+    if (element.schema.is_object()) {
+        const auto* bindings = element.schema.as_object().if_contains(output ? "exposed_outputs" : "exposed_inputs");
+        return bindings && bindings->is_array() && port < bindings->as_array().size() &&
+               bindings->as_array()[port].is_object() && bindings->as_array()[port].as_object().contains("shape");
+    }
+    const auto* descriptor = s7::ElementRegistry::instance().find(element.type);
+    if (!descriptor) return false;
+    const auto& metadata = descriptor->metadata();
+    const auto& ports = output ? metadata.output_ports : metadata.input_ports;
+    return port < ports.size() && ports[port].array.has_value();
+}
+
+bool SignalWire::carriesArray() const
+{
+    // Follow junctions up to the net's driving output (a net is a tree; bounded walk).
+    const SignalWire* wire = this;
+    std::shared_ptr<SignalWire> hold;
+    for (int depth = 0; wire && wire->upstream.isJunction() && depth < 4096; ++depth) {
+        hold = wire->upstream.wire.lock();
+        wire = hold.get();
+    }
+    if (!wire || !wire->upstream.isOutput()) return false;
+    const auto node = wire->upstream.node.lock();
+    return node && declaresArrayPort(*node, wire->upstream.index, true);
+}
+
 void SignalWire::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*)
 {
     const auto points = pointsRelative();
@@ -967,15 +1002,20 @@ void SignalWire::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidg
     painter->setRenderHint(QPainter::Antialiasing);
     const auto target = downstream.node.lock();
     const bool observationLink = target && isObserverElementType(target->element().type);
-    const QColor color = !problem_.isEmpty() ? kProblem : (isSelected() ? kSelected : (observationLink ? kProbeMarker : kWire));
-    painter->setPen(QPen(color, isSelected() ? 2.0 : 1.4, observationLink ? Qt::DashLine : Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    const bool vector = carriesArray();
+    const QColor color = !problem_.isEmpty() ? kProblem
+        : isSelected() ? kSelected : observationLink ? kProbeMarker : vector ? kArrayWire : kWire;
+    const double width = vector ? (isSelected() ? kSelectedArrayWireWidth : kArrayWireWidth)
+                                : (isSelected() ? kSelectedWireWidth : kWireWidth);
+    painter->setPen(QPen(color, width, observationLink ? Qt::DashLine : Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     painter->setBrush(Qt::NoBrush);
     painter->drawPolyline(points.constData(), static_cast<int>(points.size()));
 
     if (upstream.isJunction()) {
         painter->setPen(Qt::NoPen);
         painter->setBrush(color);
-        painter->drawEllipse(points.first(), 3.5, 3.5);
+        const double radius = vector ? 4.5 : 3.5;
+        painter->drawEllipse(points.first(), radius, radius);
     }
 
     if (isSelected()) {

@@ -125,8 +125,8 @@ void MainWindow::deployToNodes()
                 appendLog(QStringLiteral("[deploy] ") + line);
             }
             if (!resultValue.diagram.empty()) {
-                // Keep the streams so the next deployment continues them.
-                document_.setDeployment(resultValue.diagram.at("runtime_nodes").as_array(), resultValue.diagram.at("streams").as_array());
+                // Keep the placement; streams are explicit boundary elements of the diagram.
+                document_.setDeployment(resultValue.diagram.at("runtime_nodes").as_array());
                 refreshPlacementLabels();
             }
             std::vector<ui::DeployPanel::NodeRow> rows;

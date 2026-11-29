@@ -131,9 +131,6 @@ auto DiagramDocument::fromJson(const boost::json::value& json) -> DiagramDocumen
     if (auto it = root.find("runtime_nodes"); it != root.end() && it->value().is_array()) {
         doc.runtimeNodes = it->value().as_array();
     }
-    if (auto it = root.find("streams"); it != root.end() && it->value().is_array()) {
-        doc.streams = it->value().as_array();
-    }
     if (auto it = root.find("probes"); it != root.end() && it->value().is_array()) {
         for (const auto& value : it->value().as_array()) {
             if (!value.is_object()) {
@@ -205,9 +202,6 @@ auto DiagramDocument::toJson() const -> boost::json::value {
     }
     if (!runtimeNodes.empty()) {
         root["runtime_nodes"] = runtimeNodes;
-    }
-    if (!streams.empty()) {
-        root["streams"] = streams;
     }
     if (!probes.empty()) {
         boost::json::array probesJson;

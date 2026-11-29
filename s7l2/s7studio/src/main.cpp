@@ -384,7 +384,6 @@ int runNormalize(int argc, char** argv)
     document.description = loaded.description;
     document.runConfiguration = loaded.runConfiguration;
     document.runtimeNodes = loaded.runtimeNodes;
-    document.streams = loaded.streams;
     // Root keys of the schema other than its elements and connections stay.
     if (loaded.runtimeSchema.is_object()) {
         auto schema = loaded.runtimeSchema.as_object();
@@ -400,9 +399,10 @@ int runNormalize(int argc, char** argv)
 }
 
 // --deployment-diagram <diagram> <out>: loads the diagram into an (offscreen)
-// editor, serializes it back as Studio saves it, assigns its streams as
-// "Deploy to Nodes" does, and writes the result (placement and streams
-// included). Prints "error: ..." lines for placement problems.
+// editor, serializes it back as Studio saves it, checks its explicit network
+// boundaries and plans it as "Deploy to Nodes" does, and writes the result
+// (placement and causal schedule included). Prints "error: ..." lines for
+// placement and boundary problems.
 int runDeploymentDiagram(int argc, char** argv)
 {
     QApplication app(argc, argv);
@@ -415,7 +415,6 @@ int runDeploymentDiagram(int argc, char** argv)
     options.schemaName = loaded.id;
     auto document = s7studio::diagram::SceneSerializer{}.serialize(*editor.scene(), options);
     document.runtimeNodes = loaded.runtimeNodes;
-    document.streams = loaded.streams;
 
     auto diagram = s7studio::diagram::deploymentDiagram(document, {});
     // Optional picture with the placement labels, for checking the rendering.
@@ -427,7 +426,7 @@ int runDeploymentDiagram(int argc, char** argv)
         s7studio::diagram::updatePlacementLabels(*editor.scene(), names);
         renderScene(*editor.scene(), QString::fromLocal8Bit(png));
     }
-    auto errors = s7::deployment::assign_streams(diagram, s7studio::diagram::studioOutputTypes(diagram));
+    auto errors = s7::deployment::check_network_boundaries(diagram);
     if (errors.empty()) errors = s7::deployment::plan_causal_schedule(diagram);
     for (const auto& error : errors) {
         std::cout << "error: " << error << '\n';
