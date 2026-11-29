@@ -62,7 +62,6 @@ add_library(s7studio_diagram STATIC
     src/wire_type_labels.hpp
     src/element_requirements.cpp
     src/element_requirements.hpp
-    ${PROJECT_SOURCE_DIR}/s7runtime/src/plugin_loader.cpp
 )
 target_include_directories(s7studio_diagram PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
@@ -82,8 +81,8 @@ target_link_libraries(s7studio_diagram PUBLIC
     s7core
     s7net
     s7observe
+    s7plugins
     Boost::json
-    ${CMAKE_DL_LIBS}
 )
 set_target_properties(s7studio_diagram PROPERTIES AUTOMOC ON)
 s7_enable_project_warnings(s7studio_diagram)
@@ -418,8 +417,6 @@ endforeach()
 
 # Diagram editing: connection rules, wire trees, routing, undo, file round trips.
 s7_add_test_executable(s7studio_array_persistence_test tests/array_persistence_test.cpp)
-target_sources(s7studio_array_persistence_test PRIVATE ${PROJECT_SOURCE_DIR}/s7runtime/src/plugin_loader.cpp)
-target_include_directories(s7studio_array_persistence_test PRIVATE ${PROJECT_SOURCE_DIR}/s7runtime/include)
 target_compile_definitions(s7studio_array_persistence_test PRIVATE S7_ARRAY_VIEW_EXAMPLES="${PROJECT_SOURCE_DIR}/examples")
 target_link_libraries(s7studio_array_persistence_test PRIVATE s7studio_diagram s7studio_local_runner s7studio_viewers s7audio s7net)
 s7_add_test_executable(s7studio_diagram_print_test tests/diagram_print_test.cpp)

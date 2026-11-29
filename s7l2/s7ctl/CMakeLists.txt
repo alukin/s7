@@ -1,13 +1,8 @@
 # SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 # SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
 
-add_executable(s7ctl
-    src/main.cpp
-    ${PROJECT_SOURCE_DIR}/s7runtime/src/plugin_loader.cpp
-)
-
-target_include_directories(s7ctl PRIVATE ${PROJECT_SOURCE_DIR}/s7runtime/include)
-target_link_libraries(s7ctl PRIVATE s7net s7io ${CMAKE_DL_LIBS})
+add_executable(s7ctl src/main.cpp)
+target_link_libraries(s7ctl PRIVATE s7net s7io s7plugins)
 
 add_test(NAME s7ctl_smoke COMMAND s7ctl help)
 

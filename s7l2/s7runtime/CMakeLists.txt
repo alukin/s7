@@ -1,58 +1,45 @@
 # SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
-add_executable(s7runtime
-    src/main.cpp
+# Plugin discovery and loading (PLUGIN_INTERFACE.md), shared by nodes, Studio and tools.
+add_library(s7plugins STATIC src/plugin_loader.cpp)
+target_include_directories(s7plugins PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_link_libraries(s7plugins PUBLIC s7core Boost::json ${CMAKE_DL_LIBS})
+s7_enable_project_warnings(s7plugins)
+
+# The S7 node (ADR-030): used by the headless s7runtime executable, its tests
+# and Studio's embedded node.
+add_library(s7node STATIC
     src/runtime_service.cpp
     src/control_plane.cpp
-    src/plugin_loader.cpp
 )
-
-target_include_directories(s7runtime PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${PROJECT_SOURCE_DIR}/s7core/include
-    ${PROJECT_SOURCE_DIR}/s7net/include
-    ${PROJECT_SOURCE_DIR}/s7io/include
-)
-
-target_compile_definitions(s7runtime PRIVATE
-    S7RUNTIME_DEFAULT_SCHEMA_PATH="${CMAKE_CURRENT_SOURCE_DIR}/examples/schema_minimal.json"
-)
-
-target_link_libraries(s7runtime PRIVATE
-    s7core
-    s7net
-    s7transport
-    s7io
-    Boost::json
-    Boost::system
-    ${CMAKE_DL_LIBS}
-    Threads::Threads
-)
-
-s7_add_test_executable(s7runtime_control_smoke
-    tests/control_plane_smoke.cpp
-    src/control_plane.cpp
-    src/runtime_service.cpp
-)
-
-target_include_directories(s7runtime_control_smoke PRIVATE
+target_include_directories(s7node PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
     ${PROJECT_SOURCE_DIR}/s7core/include
     ${PROJECT_SOURCE_DIR}/s7net/include
     ${PROJECT_SOURCE_DIR}/s7io/include
     ${PROJECT_SOURCE_DIR}/s7transport/include
 )
-
-target_link_libraries(s7runtime_control_smoke PRIVATE
+target_link_libraries(s7node PUBLIC
     s7core
-    s7transport
     s7net
+    s7transport
     s7io
+    s7plugins
     Boost::json
     Boost::system
     Threads::Threads
 )
+s7_enable_project_warnings(s7node)
+
+add_executable(s7runtime src/main.cpp)
+target_compile_definitions(s7runtime PRIVATE
+    S7RUNTIME_DEFAULT_SCHEMA_PATH="${CMAKE_CURRENT_SOURCE_DIR}/examples/schema_minimal.json"
+)
+target_link_libraries(s7runtime PRIVATE s7node)
+
+s7_add_test_executable(s7runtime_control_smoke tests/control_plane_smoke.cpp)
+target_link_libraries(s7runtime_control_smoke PRIVATE s7node)
 
 target_compile_definitions(s7runtime_control_smoke PRIVATE
     S7_TEST_CERT_DIR="${PROJECT_SOURCE_DIR}/s7runtime/examples/certs"
@@ -60,29 +47,8 @@ target_compile_definitions(s7runtime_control_smoke PRIVATE
 
 add_test(NAME s7runtime_control_smoke COMMAND s7runtime_control_smoke)
 
-s7_add_test_executable(s7runtime_deployment_smoke
-    tests/deployment_smoke.cpp
-    src/control_plane.cpp
-    src/runtime_service.cpp
-)
-
-target_include_directories(s7runtime_deployment_smoke PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${PROJECT_SOURCE_DIR}/s7core/include
-    ${PROJECT_SOURCE_DIR}/s7net/include
-    ${PROJECT_SOURCE_DIR}/s7io/include
-    ${PROJECT_SOURCE_DIR}/s7transport/include
-)
-
-target_link_libraries(s7runtime_deployment_smoke PRIVATE
-    s7core
-    s7transport
-    s7net
-    s7io
-    Boost::json
-    Boost::system
-    Threads::Threads
-)
+s7_add_test_executable(s7runtime_deployment_smoke tests/deployment_smoke.cpp)
+target_link_libraries(s7runtime_deployment_smoke PRIVATE s7node)
 
 target_compile_definitions(s7runtime_deployment_smoke PRIVATE
     S7_TEST_CERT_DIR="${PROJECT_SOURCE_DIR}/s7runtime/examples/certs"
@@ -92,9 +58,8 @@ add_test(NAME s7runtime_deployment_smoke COMMAND s7runtime_deployment_smoke)
 add_test(NAME s7runtime_array_schema_smoke COMMAND s7runtime_deployment_smoke --array-schema)
 
 # The control protocol conformance script, run against the control plane.
-s7_add_test_executable(s7runtime_control_fixtures_smoke tests/control_fixtures_smoke.cpp src/control_plane.cpp)
-target_include_directories(s7runtime_control_fixtures_smoke PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_link_libraries(s7runtime_control_fixtures_smoke PRIVATE s7core s7transport s7net Boost::json Threads::Threads)
+s7_add_test_executable(s7runtime_control_fixtures_smoke tests/control_fixtures_smoke.cpp)
+target_link_libraries(s7runtime_control_fixtures_smoke PRIVATE s7node)
 target_compile_definitions(s7runtime_control_fixtures_smoke PRIVATE
     S7_TEST_CERT_DIR="${PROJECT_SOURCE_DIR}/s7runtime/examples/certs"
     S7_CONTROL_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/control_v1.json")
@@ -108,12 +73,8 @@ endif()
 
 
 # Third-party plugin path: build s7spectral against the installed SDK and load it.
-s7_add_test_executable(s7runtime_plugin_sdk_smoke
-    tests/plugin_sdk_smoke.cpp
-    src/plugin_loader.cpp
-)
-target_include_directories(s7runtime_plugin_sdk_smoke PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_link_libraries(s7runtime_plugin_sdk_smoke PRIVATE s7core Boost::json ${CMAKE_DL_LIBS})
+s7_add_test_executable(s7runtime_plugin_sdk_smoke tests/plugin_sdk_smoke.cpp)
+target_link_libraries(s7runtime_plugin_sdk_smoke PRIVATE s7plugins)
 add_test(NAME s7spectral_sdk_smoke
     COMMAND ${PROJECT_SOURCE_DIR}/tools/test_third_party_plugin.sh
         ${CMAKE_BINARY_DIR} ${PROJECT_SOURCE_DIR}
@@ -140,12 +101,8 @@ target_compile_definitions(s7_test_plugin_failing PRIVATE S7_TEST_PLUGIN_FAIL)
 add_library(s7_test_plugin_wrong_abi MODULE EXCLUDE_FROM_ALL tests/test_plugin.cpp)
 target_link_libraries(s7_test_plugin_wrong_abi PRIVATE s7core)
 target_compile_definitions(s7_test_plugin_wrong_abi PRIVATE S7_TEST_PLUGIN_WRONG_ABI)
-s7_add_test_executable(s7runtime_plugin_loader_smoke
-    tests/plugin_loader_smoke.cpp
-    src/plugin_loader.cpp
-)
-target_include_directories(s7runtime_plugin_loader_smoke PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_link_libraries(s7runtime_plugin_loader_smoke PRIVATE s7core Boost::json ${CMAKE_DL_LIBS})
+s7_add_test_executable(s7runtime_plugin_loader_smoke tests/plugin_loader_smoke.cpp)
+target_link_libraries(s7runtime_plugin_loader_smoke PRIVATE s7plugins)
 target_compile_definitions(s7runtime_plugin_loader_smoke PRIVATE
     S7_TEST_PLUGIN="$<TARGET_FILE:s7_test_plugin>"
     S7_FAILING_PLUGIN="$<TARGET_FILE:s7_test_plugin_failing>"
