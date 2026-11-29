@@ -7,7 +7,13 @@
 # and checks that the stream continues without a fault; finally restarts the
 # producer node, which restores its deployment, and recovers the stream.
 #
-# Usage: test_two_node_deployment.sh <build dir> <source dir> [mtls|trusted_plaintext]
+# Usage: test_two_node_deployment.sh <build dir> <source dir> [shared|mtls|trusted_plaintext] [cpp-cpp|cpp-py|py-cpp|py-py]
+# S7_TEST_KEEP=1 keeps the work directory (node logs, diagrams) for inspection.
+#
+# The fourth argument picks each node's implementation: s7runtime (cpp) or
+# the s7py headless node (py, needs Python's cryptography package). With an
+# s7py node the stream is F64 (s7py carries F64 graphs), the feedback graph is
+# flat (s7py has no nested schemas) and only C++ nodes record values.
 set -euo pipefail
 # In a cross build, S7_RUN runs the target's programs (Wine) and
 # S7_EXE_SUFFIX is their file suffix; run drops the \r of their \r\n output.
@@ -18,6 +24,15 @@ run() { if [ -n "${S7_RUN:-}" ]; then "$S7_RUN" "$@" | tr -d '\r'; else "$@"; fi
 BUILD="$(cd "$1" && pwd)"
 SRC="$(cd "$2" && pwd)"
 DATA_SECURITY="${3:-shared}"
+KINDS="${4:-cpp-cpp}"
+KIND_A="${KINDS%-*}"
+KIND_B="${KINDS#*-}"
+for kind in "$KIND_A" "$KIND_B"; do
+  case "$kind" in cpp|py) ;; *) echo "node kinds must be cpp-cpp, cpp-py, py-cpp or py-py, not $KINDS" >&2; exit 2;; esac
+done
+S7PY="$SRC/../s7py"
+WITH_PY=false
+if [ "$KIND_A" = py ] || [ "$KIND_B" = py ]; then WITH_PY=true; fi
 CERTS="$SRC/s7runtime/examples/certs"
 RUNTIME="$BUILD/s7runtime/s7runtime${S7_EXE_SUFFIX:-}"
 CTL="$BUILD/s7ctl/s7ctl${S7_EXE_SUFFIX:-}"
@@ -26,12 +41,22 @@ PIDS=()
 cleanup() {
   for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
   wait 2>/dev/null || true
-  rm -rf "$WORK"
+  if [ -n "${S7_TEST_KEEP:-}" ]; then echo "kept $WORK"; else rm -rf "$WORK"; fi
 }
 trap cleanup EXIT
 
 # Ports below the Linux ephemeral range, so outgoing connections cannot hold them.
-PORT_A=$((20000 + RANDOM % 5000))
+# Each profile/node-kind combination has its own block of 400 ports in
+# 20000-24799, so the combinations can run in parallel (ctest -j) without
+# colliding; other S7 test scripts use 25000 and up. A node uses PORT_x and,
+# for a separate data listener, PORT_x + 2.
+SLOT=0
+for combination in shared-cpp-cpp mtls-cpp-cpp trusted_plaintext-cpp-cpp shared-cpp-py mtls-cpp-py \
+    trusted_plaintext-cpp-py shared-py-cpp mtls-py-cpp trusted_plaintext-py-cpp shared-py-py mtls-py-py trusted_plaintext-py-py; do
+  [ "$combination" = "$DATA_SECURITY-$KINDS" ] && break
+  SLOT=$((SLOT + 1))
+done
+PORT_A=$((20000 + SLOT * 400 + (RANDOM % 100) * 4))
 PORT_B=$((PORT_A + 1))
 NODE_A="11111111-2222-3333-4444-555555555555"
 NODE_B="33333333-4444-5555-6666-777777777777"
@@ -44,6 +69,17 @@ PY
 )"
 TLS=(--cert "$CERTS/s7_studio.cert.pem" --key "$CERTS/s7_studio.key.pem" --ca "$CERTS/s7_root_ca.cert.pem")
 cd "$WORK" # recordings and any relative graph I/O stay in the test directory
+
+# start_node <cpp|py> <a|b> <log name>: one node process in the background.
+start_node() {
+  if [ "$1" = py ]; then
+    PYTHONPATH="$S7PY" python3 -B -m s7node --schema "$WORK/$2.json" --state-dir "$WORK/state-$2" --serve-seconds 60 \
+      > "$WORK/$3.log" 2>&1 &
+  else
+    "${RUN[@]}" "$RUNTIME" --schema "$WORK/$2.json" --state-dir "$WORK/state-$2" --serve-seconds 60 > "$WORK/$3.log" 2>&1 &
+  fi
+  PIDS+=($!)
+}
 
 # node_config <cert name> <port>: a node's startup schema (an idle graph).
 node_config() {
@@ -76,7 +112,7 @@ diagram() {
   "schema": {
     "name": "two_nodes",
     "elements": [
-      { "id": "source", "type": "Constant", "params": { "type": "I32", "value": 21 }, "node": "$NODE_A" },
+      { "id": "source", "type": "Constant", "params": { $SOURCE_TYPE"value": 21 }, "node": "$NODE_A" },
       { "id": "double", "type": "Gain", "params": { "factor": 2 }, "node": "$NODE_A" },
       { "id": "scale", "type": "Gain", "params": { "factor": $1 }, "node": "$NODE_B" },
       { "id": "out", "type": "Gain", "params": { "factor": 1 }, "node": "$NODE_B" }
@@ -91,6 +127,9 @@ diagram() {
 }
 EOF
 }
+STREAM_TYPE=I32
+SOURCE_TYPE='"type": "I32", '
+if $WITH_PY; then STREAM_TYPE=F64; SOURCE_TYPE=''; fi
 diagram 10 > "$WORK/diagram.json"
 
 if [ "$DATA_SECURITY" != shared ]; then
@@ -114,10 +153,8 @@ for index, (name, control_port) in enumerate(zip(('a', 'b'), map(int, sys.argv[3
 PY
 fi
 
-"${RUN[@]}" "$RUNTIME" --schema "$WORK/a.json" --state-dir "$WORK/state-a" --serve-seconds 60 > "$WORK/a.log" 2>&1 &
-PIDS+=($!)
-"${RUN[@]}" "$RUNTIME" --schema "$WORK/b.json" --state-dir "$WORK/state-b" --serve-seconds 60 > "$WORK/b.log" 2>&1 &
-PIDS+=($!)
+start_node "$KIND_A" a a
+start_node "$KIND_B" b b
 for port in "$PORT_A" "$PORT_B"; do
   for _ in $(seq 50); do (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null && break; sleep 0.1; done
 done
@@ -164,7 +201,8 @@ sleep 1
 run "$CTL" info "wss://127.0.0.1:$PORT_A" "${TLS[@]}" > "$WORK/info-a.json"
 run "$CTL" info "wss://127.0.0.1:$PORT_B" "${TLS[@]}" > "$WORK/info-b.json"
 if [ "$DATA_SECURITY" != shared ]; then
-  python3 "$SRC/tools/check_split_listeners.py" "wss://127.0.0.1:$PORT_A" "$CERTS" "$NODE_A" || fail "Python split-listener peer"
+  python3 "$SRC/tools/check_split_listeners.py" "wss://127.0.0.1:$PORT_A" "$CERTS" "$NODE_A" || fail "Python split-listener peer (node A, $KIND_A)"
+  python3 "$SRC/tools/check_split_listeners.py" "wss://127.0.0.1:$PORT_B" "$CERTS" "$NODE_B" || fail "Python split-listener peer (node B, $KIND_B)"
   python3 - "$WORK/info-a.json" "$WORK/info-b.json" "$DATA_SECURITY" <<'PY' || fail "split transport not advertised"
 import json, sys
 for path in sys.argv[1:3]:
@@ -192,8 +230,8 @@ json_check() { python3 -c "import json,sys; r=json.load(open(sys.argv[1])); sys.
 
 run "$CTL" streams "wss://127.0.0.1:$PORT_B" "${TLS[@]}" > "$WORK/streams-b.json"
 json_check "$WORK/streams-b.json" \
-  "len(r['streams'])==1 and r['streams'][0]['role']=='consumer' and r['streams'][0]['data_type']=='I32' and r['streams'][0]['fault']=='NONE' and r['streams'][0]['elements']>10" \
-  || fail "node B consumes the I32 stream: $(cat "$WORK/streams-b.json")"
+  "len(r['streams'])==1 and r['streams'][0]['role']=='consumer' and r['streams'][0]['data_type']=='$STREAM_TYPE' and r['streams'][0]['fault']=='NONE' and r['streams'][0]['elements']>10" \
+  || fail "node B consumes the $STREAM_TYPE stream: $(cat "$WORK/streams-b.json")"
 STREAM_ID="$(python3 -c "import json; print(json.load(open('$WORK/streams-b.json'))['streams'][0]['stream_id'])")"
 json_check "$WORK/streams-b.json" \
   "r['streams'][0]['latency']['samples']>0 and 0<=r['streams'][0]['latency']['p50_ns']<1000000000" \
@@ -236,8 +274,7 @@ grep -q "runtime.execution.stopped=error" "$WORK/a.log" "$WORK/b.log" && fail "a
 #    resumes it.
 kill "${PIDS[0]}"
 wait "${PIDS[0]}" 2>/dev/null || true
-"${RUN[@]}" "$RUNTIME" --schema "$WORK/a.json" --state-dir "$WORK/state-a" --serve-seconds 60 > "$WORK/a2.log" 2>&1 &
-PIDS+=($!)
+start_node "$KIND_A" a a2
 for _ in $(seq 50); do (exec 3<>"/dev/tcp/127.0.0.1/$PORT_A") 2>/dev/null && break; sleep 0.1; done
 grep -q "deployment.restored deployment_id=.* revision=2" "$WORK/a2.log" || fail "node A did not restore its deployment: $(cat "$WORK/a2.log")"
 run "$CTL" config "wss://127.0.0.1:$PORT_A" "${TLS[@]}" > "$WORK/config-a2.json"
@@ -263,10 +300,10 @@ json_check "$WORK/streams-b4.json" \
 
 # 4) Deploy an actual feedback graph through Studio/s7ctl's shared planner.
 # Nested memory on A closes the loop; recordings independently verify values.
-python3 - "$WORK" "$NODE_A" "$NODE_B" <<'PY'
+python3 - "$WORK" "$NODE_A" "$NODE_B" "$KIND_A" "$KIND_B" <<'PY'
 import copy, json, sys
 from pathlib import Path
-work, a, b = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+work, a, b, kind_a, kind_b = Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
 d = json.loads((work / 'deployed.json').read_text())
 def element(id, type, node, params=None, **extra):
     return dict(id=id, type=type, node=node, params=params or {}, **extra)
@@ -283,14 +320,27 @@ d['schema'] = dict(name='nested_feedback', elements=[
     element('record_b', 'RecordingSink', b, dict(file_path='feedback-b.gnuplot', sample_rate_hz=50, format='gnuplot-text'))],
     connections=[wire('state','first'),wire('first','sum'),wire('one','sum',1),
         wire('sum','state'),wire('first','record_a'),wire('sum','record_b')])
+if 'py' in (kind_a, kind_b):
+    # s7py: no nested schemas, and RecordingSink only on C++ nodes. The flat Delay on A is
+    # the loop's causal memory; A's record of `first` is n only if B computed sum = first + 1.
+    elements = [e for e in d['schema']['elements'] if not (e['id'] == 'record_a' and kind_a == 'py')
+                and not (e['id'] == 'record_b' and kind_b == 'py')]
+    elements[0] = element('state', 'Delay', a, dict(initial_value=0))
+    d['schema']['elements'] = elements
+    d['schema']['connections'] = [c for c in d['schema']['connections'] if c['to_element'] in {e['id'] for e in elements}]
 (work / 'feedback.json').write_text(json.dumps(d))
 bad = copy.deepcopy(d)
-bad['schema']['elements'][0]['schema']['elements'][0] = dict(id='hold', type='Gain', params=dict(factor=1))
+if 'py' in (kind_a, kind_b):
+    bad['schema']['elements'][0] = element('state', 'Gain', a, dict(factor=1))
+else:
+    bad['schema']['elements'][0]['schema']['elements'][0] = dict(id='hold', type='Gain', params=dict(factor=1))
 (work / 'invalid-loop.json').write_text(json.dumps(bad))
 PY
+CYCLE_PATTERN='Cycle detected without causal memory.*state/hold'
+if $WITH_PY; then CYCLE_PATTERN="Cycle detected without causal memory"; fi
 for command in check deploy; do
   if run "$CTL" "$command" "$WORK/invalid-loop.json" "${TLS[@]}" > "$WORK/invalid-$command.log" 2>&1; then fail "$command accepted an uninitialized loop"; fi
-  grep -q 'Cycle detected without causal memory.*state/hold' "$WORK/invalid-$command.log" || fail "missing nested cycle diagnostic: $(cat "$WORK/invalid-$command.log")"
+  grep -q "$CYCLE_PATTERN" "$WORK/invalid-$command.log" || fail "missing cycle diagnostic: $(cat "$WORK/invalid-$command.log")"
 done
 run "$CTL" config "wss://127.0.0.1:$PORT_A" "${TLS[@]}" > "$WORK/config-unchanged.json"
 json_check "$WORK/config-unchanged.json" "r['revision']==2" || fail "invalid loop changed the active revision"
@@ -322,12 +372,14 @@ done
 # prefixes need not have equal lengths: a network step is not globally atomic.
 for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
 wait 2>/dev/null || true
-python3 - "$WORK" <<'PY' || fail "feedback values differ from the independent recurrence"
+python3 - "$WORK" "$KIND_A" "$KIND_B" <<'PY' || fail "feedback values differ from the independent recurrence"
 from pathlib import Path
 import sys
-for name, offset in [('a',0),('b',1)]:
+for name, offset, kind in [('a',0,sys.argv[2]),('b',1,sys.argv[3])]:
+    if kind == 'py':
+        continue  # recorded on the C++ node only
     rows=[line.split() for line in (Path(sys.argv[1])/f'feedback-{name}.gnuplot').read_text().splitlines() if line and not line.startswith('#')]
     assert len(rows)>=20,(name,len(rows))
     assert all(int(index)==n and float(value)==n+offset for n,(index,value) in enumerate(rows)),(name,rows[:10])
 PY
-echo "two-node deployment: OK (stream $STREAM_ID; nested feedback checked)"
+echo "two-node deployment ($KINDS, $DATA_SECURITY): OK (stream $STREAM_ID; feedback checked)"

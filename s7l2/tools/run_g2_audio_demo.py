@@ -43,6 +43,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import shlex
 import shutil
 import signal
@@ -105,7 +106,7 @@ def cmd_node(args):
     started = time.monotonic()
     (work / f"runtime-{args.role}.pid").write_text(str(process.pid))   # for crash injection
     try:
-        wait_port("127.0.0.1" if args.bind in ("0.0.0.0", "127.0.0.1") else args.bind, args.port, process)
+        wait_listening(work / f"node-{args.role}.log", args.port, process)
         print("ready", flush=True)
         while process.poll() is None and not stopping["signal"] and not (work / "stop").exists() \
                 and time.monotonic() - started < args.seconds:
@@ -127,6 +128,19 @@ def cmd_node(args):
     (work / f"node-{args.role}-metrics.json").write_text(json.dumps(metrics, indent=1))
     print("stopped", flush=True)
     return 0
+
+
+def wait_listening(log_path, port, process, timeout=15.0):
+    """Until the runtime reports its control listener on port (after its data listener, if any,
+    has bound too): a connection to the port alone could reach another process holding it."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError(f"node on port {port} exited with {process.returncode}: {Path(log_path).read_text()[-500:]}")
+        if re.search(rf"^websocket\.server\.listening at \S+:{port}\b", Path(log_path).read_text(errors="replace"), re.M):
+            return
+        time.sleep(0.05)
+    raise RuntimeError(f"the node did not report listening on port {port}")
 
 
 # ---------------------------------------------------------------- deploy
@@ -521,6 +535,26 @@ def start_node(command, label):
     return process
 
 
+def start_local_nodes(args, directories, attempts=5):
+    """Nodes A and B on this host, on free ports: (ports, {role: process}). A port that another
+    process takes between choosing and binding it fails the start; then both start again on new
+    ports (parallel tests choose ports at random)."""
+    for attempt in range(attempts):
+        ports = free_port_pair()
+        nodes = {}
+        try:
+            for role, port in zip("ab", ports):
+                nodes[role] = start_node(node_command(args, role, port, directories[role], "127.0.0.1", args.runtime,
+                                                      args.certs), role)
+            return ports, nodes
+        except RuntimeError as error:
+            for role, process in nodes.items():
+                finish_node(process, lambda r=role: (directories[r] / "stop").touch(), role)
+            if attempt == attempts - 1:
+                raise
+            print(f"  node start failed on ports {ports}, retrying: {str(error)[:200]}", file=sys.stderr)
+
+
 def finish_node(process, stop, label):
     stop()
     try:
@@ -562,12 +596,9 @@ def cmd_local(args):
 
 
 def run_local(args, out):
-    ports = free_port_pair()
+    ports, nodes = start_local_nodes(args, {role: out / f"node-{role}" for role in "ab"})
     args.endpoint_a, args.endpoint_b = (f"wss://127.0.0.1:{p}" for p in ports)
-    nodes = {}
     try:
-        for role, port in zip("ab", ports):
-            nodes[role] = start_node(node_command(args, role, port, out / f"node-{role}", "127.0.0.1", args.runtime, args.certs), role)
         cmd_deploy(args, out)
     finally:
         # Consumer first: stopping the producer first would underrun node B.
@@ -713,8 +744,6 @@ def run_failure(args, out):
     """One failure scenario on this host: inject the fault, apply the documented operator step, check."""
     scenario = SCENARIOS[args.scenario]
     args.data_security, args.max_wait_ms = "mtls", scenario["max_wait_ms"]
-    ports = free_port_pair()
-    args.endpoint_a, args.endpoint_b = (f"wss://127.0.0.1:{p}" for p in ports)
     proxy_port = free_port()
     events, polls = [], []
 
@@ -740,11 +769,11 @@ def run_failure(args, out):
                 action = None
             time.sleep(max(0.0, min(POLL_INTERVAL, deadline - time.time())))
 
-    nodes, proxy = {}, None
+    proxy = None
     node_dir = {role: out / f"node-{role}" for role in "ab"}
+    ports, nodes = start_local_nodes(args, node_dir)
+    args.endpoint_a, args.endpoint_b = (f"wss://127.0.0.1:{p}" for p in ports)
     try:
-        for role, port in zip("ab", ports):
-            nodes[role] = start_node(node_command(args, role, port, node_dir[role], "127.0.0.1", args.runtime, args.certs), role)
         proxy = FaultProxy(proxy_port, ports[0] + 2, out / "proxy.jsonl")
         stream_id, activate = deploy_revision(args, out, through_proxy)
         event("deployed", revision=1, stream_id=stream_id, activate_utc=activate)

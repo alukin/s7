@@ -114,6 +114,8 @@ class Descriptor:
     runtime_version: str
     element_types: list[str]
     certificate: dict = field(default_factory=dict)  # common_name, fingerprint_sha256 of the node's own certificate
+    data_listen_url: str = ""   # a separate data listener (SPLIT_TRANSPORT.md), once bound
+    data_security: str = ""
     hardware_capabilities: list[str] = field(default_factory=list)
 
     @property
@@ -333,7 +335,9 @@ class ControlPlane:
             # Static causal schedules this node executes (ADR-027): the deployment client
             # refuses a network graph for a node without version 1.
             causal_schedule_versions=[1],
-            network={"listen_url": d.listen_url, "control_path": "/control", "data_path": "/data"},
+            network={"listen_url": d.listen_url, "control_path": "/control", "data_path": "/data",
+                     **({"data_listen_url": d.data_listen_url, "data_security": d.data_security,
+                         "separate_data_listener": True} if d.data_listen_url else {})},
             libraries=d.libraries(),
             elements={
                 "summary": {"count": len(d.element_types)},
@@ -460,6 +464,25 @@ class ControlPlane:
         now = time.monotonic()
         self.transfers = {k: t for k, t in self.transfers.items() if t.expires > now}
 
+    def check_network_part(self, diagram: dict, node_schema: dict, data_peers) -> None:
+        """What GraphHost::stage checks before compiling a node's part (runtime_service.cpp)."""
+        elements = node_schema.get("elements", [])
+        network_graph = any(e.get("type") in ("NetSink", "NetSource") for e in elements)
+        policy = self.data.data_security if self.data is not None else None
+        if network_graph and policy is not None:
+            own = next((n for n in diagrams.parse_runtime_nodes(diagram) if n.node_uuid == self.descriptor.node_uuid), None)
+            if own is None or not own.data_endpoint or own.data_security != policy:
+                raise SchemaError("Deployed node data_endpoint/data_security must match its separate data listener policy.")
+        if self.data is not None:
+            try:
+                self.data.check_peers(data_peers)
+            except ValueError as ex:
+                raise SchemaError(str(ex)) from None
+        generated = any(e.get("id", "").startswith("__stream_") and e.get("type") in ("NetSource", "NetSink") for e in elements)
+        if generated and "causal_order" not in node_schema:
+            raise SchemaError("A deployed network graph requires a validated causal schedule; deploy it with the "
+                              "current Studio or s7ctl.")
+
     def prepare(self, request_id, request):
         def invalid(message, details=None):
             return error(request_id, "INVALID_REQUEST", message, details)
@@ -555,11 +578,7 @@ class ControlPlane:
                 raise SchemaError(f"No element of the diagram is placed on this node ({self.descriptor.node_uuid}).")
             node_schema = diagrams.extract_node_schema(diagram, self.descriptor.node_uuid)
             data_peers = diagrams.producer_endpoints(diagram, self.descriptor.node_uuid)
-            if self.data is not None:
-                try:
-                    self.data.check_peers(data_peers)
-                except ValueError as ex:
-                    raise SchemaError(str(ex)) from None
+            self.check_network_part(diagram, node_schema, data_peers)
             staged = self.host.stage(node_schema, diagrams.model_time_step_ns(diagram), data_peers)
         except SchemaError as ex:
             return not_ready([self._issue("INVALID_CONFIGURATION", "configuration", deployment_id, str(ex))])
@@ -842,7 +861,9 @@ class ControlPlane:
                 raise ValueError("configuration.diagram must be an object")
             node_schema = diagrams.extract_node_schema(diagram, self.descriptor.node_uuid)
             step_ns = diagrams.model_time_step_ns(diagram)
-            staged = self.host.stage(node_schema, step_ns, diagrams.producer_endpoints(diagram, self.descriptor.node_uuid))
+            data_peers = diagrams.producer_endpoints(diagram, self.descriptor.node_uuid)
+            self.check_network_part(diagram, node_schema, data_peers)
+            staged = self.host.stage(node_schema, step_ns, data_peers)
             # The next slot of the original activation time; steps missed while down are not caught up.
             original = record.get("activate_at_ns") if is_int(record.get("activate_at_ns")) else None
             activate_at = None

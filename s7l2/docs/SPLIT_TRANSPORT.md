@@ -118,8 +118,11 @@ data connection to the control listener.
 
 A control client connects only to `/control`; it does not need to open a data
 socket. In C++, use `configure_client(url, tls, false)` or `BeastControlRequester`.
-Python and other implementations can implement control before adding a data
-plane. A data client selects the explicitly configured URL and implements the
+Other implementations can implement control before adding a data plane.
+The s7py headless node implements both listeners and both profiles
+(`../../s7py/README.md`); `tools/test_two_node_deployment.sh` runs this
+document's scenario with s7py nodes beside s7runtime
+(`s7_two_node_<profile>_<cpp-py|py-cpp|py-py>`). A data client selects the explicitly configured URL and implements the
 existing binary packet, ACK and RESUME protocol on `/data`. Trusted plaintext
 connections announce the node UUID in the `S7-Node` WebSocket handshake header.
 

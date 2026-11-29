@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Independent Python WebSocket peer checking C++ split-listener isolation."""
+"""Independent Python WebSocket peer checking split-listener isolation (s7runtime or s7py node)."""
 
 import base64
 import hashlib
@@ -43,7 +43,10 @@ def connect(url, context, path, node_uuid):
             head.extend(exact(connection, 1))
             assert len(head) < 16384, 'Oversized HTTP response'
         lines = head.decode().split('\r\n')
-        assert lines[0].split()[1] == '101', lines[0]
+        if lines[0].split()[1] != '101':
+            # An HTTP refusal (e.g. 404 for a path this listener does not serve) is a refusal,
+            # like a closed connection.
+            raise ConnectionRefusedError(lines[0])
         headers = {name.lower(): value.strip() for name, value in
                    (line.split(':', 1) for line in lines[1:] if ':' in line)}
         expected = base64.b64encode(hashlib.sha1((key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode()

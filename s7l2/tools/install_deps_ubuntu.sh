@@ -59,6 +59,7 @@ PACKAGES=(
   pkg-config
   ca-certificates
   python3          # wire/control fixture tests (skipped without it)
+  python3-cryptography  # s7py nodes in the cross-language tests (skipped without it)
   diffutils        # cmp, used by the fixture tests
 )
 

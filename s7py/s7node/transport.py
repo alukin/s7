@@ -335,11 +335,14 @@ def data_path(path: str) -> str:
 
 
 class DataEndpoint:
-    def __init__(self, table: StreamTable, node_uuid: str, *, client_ssl=None, tls_enabled: bool = False, log=print):
+    def __init__(self, table: StreamTable, node_uuid: str, *, client_ssl=None, tls_enabled: bool = False, log=print,
+                 data_security: str | None = None):
         self.table = table
         self.node_uuid = node_uuid
         self.client_ssl = client_ssl  # factory: () -> ssl.SSLContext with this node's certificate (mTLS)
         self.tls_enabled = tls_enabled
+        # The separate data listener's policy, "mtls" or "trusted_plaintext"; None: a shared listener.
+        self.data_security = data_security
         self.log = log
         self.loop: asyncio.AbstractEventLoop | None = None
         self.connections: set[Connection] = set()
@@ -355,6 +358,12 @@ class DataEndpoint:
     def start(self) -> asyncio.Task:
         self.loop = asyncio.get_running_loop()
         return asyncio.create_task(self._ticks())
+
+    def close_all(self) -> None:
+        """Closes every data connection and forgets the data peers (the node is stopping)."""
+        self.links.clear()
+        for connection in list(self.connections):
+            self._close(connection)
 
     def record_error(self, error: str) -> None:
         self.errors.append(error)
@@ -418,7 +427,12 @@ class DataEndpoint:
             while (message := await connection.ws.recv()) is not None:
                 self.messages_received += 1
                 if isinstance(message, str):
-                    continue  # the data channel carries binary messages only
+                    # The data channel carries binary packets only; like s7transport, which decodes
+                    # every message as one, a text message (a JSON control request) is malformed.
+                    self.malformed_messages += 1
+                    self.record_error("malformed message from peer: a text message on the data channel")
+                    self._close(connection)
+                    break
                 self._on_message(connection, message)
                 if connection.closed:
                     break
@@ -607,12 +621,13 @@ class DataEndpoint:
     # ---- data peers (consumer side) --------------------------------------------------------
 
     def check_peers(self, peers: list[DataPeer]) -> None:
-        """PREPARE (runtime_service.cpp stage): this node has no trusted_plaintext data listener, and
-        with TLS credentials a plaintext endpoint needs that explicit policy."""
+        """PREPARE (runtime_service.cpp stage): a trusted_plaintext producer needs this node's own
+        trusted_plaintext data listener (the local opt-in), and with TLS credentials a plaintext
+        endpoint needs that explicit policy. An encrypted endpoint never falls back to plaintext."""
         for peer in peers:
-            if peer.trusted_plaintext:
+            if peer.trusted_plaintext and self.data_security != "trusted_plaintext":
                 raise ValueError("This node has not enabled trusted_plaintext data transport.")
-            if self.tls_enabled and not _parse_ws_url(peer.url)[0]:
+            if not peer.trusted_plaintext and self.tls_enabled and not _parse_ws_url(peer.url)[0]:
                 raise ValueError("Plaintext data endpoints require explicit trusted_plaintext policy.")
 
     def set_data_peers(self, peers: list[DataPeer]) -> None:

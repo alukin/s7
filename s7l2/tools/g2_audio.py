@@ -161,9 +161,12 @@ def sha256_file(path):
 
 
 def free_port_pair():
-    """Two consecutive free local ports (plus two for split data listeners)."""
+    """Two consecutive free local ports (plus two for split data listeners), in 25000-29999:
+    below the Linux ephemeral range, and apart from tools/test_two_node_deployment.sh's
+    20000-24799, so these tests can run beside it. Free when chosen; another process can
+    still take one before a node binds it, so callers retry a node that fails to start."""
     for _ in range(100):
-        base = random.randrange(20000, 24990, 4)
+        base = random.randrange(25000, 29996, 4)
         try:
             for port in range(base, base + 4):
                 with socket.socket() as s:

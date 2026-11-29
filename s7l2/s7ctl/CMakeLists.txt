@@ -42,6 +42,34 @@ if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
                     --runtime $<TARGET_FILE:s7runtime> --ctl $<TARGET_FILE:s7ctl>)
         set_tests_properties(s7_g2_failure_${scenario} PROPERTIES TIMEOUT 300 LABELS "integration")
     endforeach()
+    # Cross-language checks with the s7py headless node (../s7py), beside s7runtime:
+    # s7py's unit and conformance tests, its fixtures against this build's C++
+    # planner and runtime, and the two-node scenario with s7py nodes in every
+    # data profile. s7py nodes need Python's cryptography package (TLS).
+    set(S7PY_DIR ${PROJECT_SOURCE_DIR}/../s7py)
+    if(EXISTS ${S7PY_DIR}/s7node)
+        add_test(NAME s7py_unit_tests
+            COMMAND ${Python3_EXECUTABLE} -B -m unittest discover -s tests
+            WORKING_DIRECTORY ${S7PY_DIR})
+        add_test(NAME s7py_schedule_fixtures_current
+            COMMAND ${Python3_EXECUTABLE} -B ${S7PY_DIR}/tools/gen_schedule_fixtures.py --s7ctl $<TARGET_FILE:s7ctl> --check)
+        add_test(NAME s7py_element_fixtures_current
+            COMMAND ${Python3_EXECUTABLE} -B ${S7PY_DIR}/tools/gen_element_fixtures.py --runtime $<TARGET_FILE:s7runtime> --check)
+        execute_process(COMMAND ${Python3_EXECUTABLE} -c "import cryptography"
+                        RESULT_VARIABLE S7PY_CRYPTOGRAPHY OUTPUT_QUIET ERROR_QUIET)
+        if(S7PY_CRYPTOGRAPHY EQUAL 0)
+            foreach(kinds IN ITEMS cpp-py py-cpp py-py)
+                foreach(data_security IN ITEMS shared mtls trusted_plaintext)
+                    add_test(NAME s7_two_node_${data_security}_${kinds}
+                        COMMAND ${PROJECT_SOURCE_DIR}/tools/test_two_node_deployment.sh ${CMAKE_BINARY_DIR} ${PROJECT_SOURCE_DIR}
+                                ${data_security} ${kinds})
+                    set_tests_properties(s7_two_node_${data_security}_${kinds} PROPERTIES TIMEOUT 120 LABELS "integration")
+                endforeach()
+            endforeach()
+        else()
+            message(STATUS "Python cryptography package not found: two-node tests with s7py nodes are not registered")
+        endif()
+    endif()
     # The saved example matches its generator (tools/generate_g2_audio_example.py).
     add_test(NAME s7_g2_audio_example_current
         COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/generate_g2_audio_example.py --check)

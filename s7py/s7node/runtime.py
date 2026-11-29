@@ -53,6 +53,7 @@ class Executor:
         self.lag_ns = 0
         self.max_lag_ns = 0
         self.stopped = False  # a step failed
+        self.rebases = 0  # grid rebases after recoveries (skipped slots)
         self.pending: tuple[Staged, int] | None = None
         self._wake = asyncio.Event()
         self._watches: list[str] = []
@@ -99,7 +100,7 @@ class Executor:
         steps = self.graph.steps if self.graph else 0
         if self.graph and self.step_ns:
             return {"pacing": "grid", "period_ns": self.step_ns, "origin_utc_ns": self.origin_ns, "steps": steps,
-                    "lag_ns": self.lag_ns, "max_lag_ns": self.max_lag_ns, "rebases": 0}
+                    "lag_ns": self.lag_ns, "max_lag_ns": self.max_lag_ns, "rebases": self.rebases}
         pacing = "rate" if self.graph and self.step_rate_hz > 0 else "none"
         return {"pacing": pacing, "step_rate_hz": self.step_rate_hz, "steps": steps}
 
@@ -112,10 +113,19 @@ class Executor:
         self._watches = element_ids
 
     def resume(self) -> None:
-        """After RECOVER_STREAM: a stopped graph steps again."""
+        """After RECOVER_STREAM: a stopped graph steps again, at the next slot of its grid; the
+        slots missed while stopped are skipped, not caught up (RuntimeService::serve)."""
         if self.stopped:
             self.stopped = False
             self.log("runtime.execution.resumed")
+            period = self._period_ns()
+            if period and self.graph is not None:
+                slot = max(0, -(-(utc_now_ns() - self.origin_ns) // period))   # the next slot due
+                if slot > self.graph.steps:
+                    skipped = slot - self.graph.steps
+                    self.origin_ns += skipped * period   # step graph.steps lands on that slot
+                    self.rebases += 1
+                    self.log(f"runtime.execution.grid_rebased skipped_steps={skipped}")
         self._wake.set()
 
     def _swap(self, staged: Staged, origin_ns: int) -> None:
@@ -124,6 +134,7 @@ class Executor:
             self._release_retired()
         self.graph, self.step_ns, self.origin_ns = staged.graph, staged.step_ns, origin_ns
         self.lag_ns = self.max_lag_ns = 0
+        self.rebases = 0
         self.stopped = False
         self.log(f"runtime.graph.active name={staged.graph.name} elements={len(staged.graph.elements)} "
                  f"pacing={self.timing()['pacing']}")

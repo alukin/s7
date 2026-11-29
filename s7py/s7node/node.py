@@ -8,6 +8,7 @@ import json
 import os
 import platform
 import signal
+import ssl
 import sys
 import time
 import uuid
@@ -48,9 +49,28 @@ class NodeConfig:
         self.ca_file = tls.get("ca_file", "") if self.tls else ""
         if self.tls and not (self.cert_file and self.key_file and self.ca_file):
             raise ValueError("websocket.server.tls needs cert_file, key_file and ca_file")
+        self.require_client_cert = bool(tls.get("require_client_cert", True)) if self.tls else False
         self.port = int(server.get("port", 9002))
         # Plain WebSocket is for local development: loopback only unless asked otherwise.
         self.bind_address = server.get("bind_address", "0.0.0.0" if self.tls else "127.0.0.1")
+        self.advertise_address = server.get("advertise_address", "")
+        # A separate data listener (s7l2/docs/SPLIT_TRANSPORT.md, ADR-020).
+        data = document.get("websocket", {}).get("data_server", {})
+        if not isinstance(data, dict):
+            raise ValueError("websocket.data_server must be an object")
+        self.data_enabled = bool(data.get("enabled", False))
+        self.data_port = int(data.get("port", 0))
+        self.data_bind_address = data.get("bind_address", "") or "127.0.0.1"
+        self.data_advertise_address = data.get("advertise_address", "")
+        self.data_security = data.get("security", "mtls")
+        if self.data_security not in ("mtls", "trusted_plaintext"):
+            raise ValueError("websocket.data_server.security must be 'mtls' or 'trusted_plaintext'.")
+        if self.data_enabled:
+            if not self.tls or not self.require_client_cert:
+                raise ValueError("A separate data listener requires an enabled mTLS control server with required "
+                                 "client certificates.")
+            if self.data_port and self.data_port == self.port:
+                raise ValueError("Separate control and data listeners must use different ports.")
 
         control = document.get("control", {})
         self.authorization = Authorization(
@@ -110,6 +130,19 @@ class StateDirectory:
         return identity
 
 
+def listener_url(secure: bool, bind_address: str, advertise_address: str, port: int) -> str:
+    """runtime_service.cpp listener_url: the advertised address, else the bound one; a wildcard
+    advertises loopback, and IPv6 hosts are bracketed."""
+    host = advertise_address or bind_address
+    if not host or host == "0.0.0.0":
+        host = "127.0.0.1"
+    if host == "::":
+        host = "::1"
+    if ":" in host:
+        host = f"[{host}]"
+    return f"{'wss' if secure else 'ws'}://{host}:{port}"
+
+
 def os_family() -> str:
     return {"linux": "linux", "win32": "windows", "darwin": "macos"}.get(sys.platform, sys.platform)
 
@@ -127,13 +160,12 @@ class Node:
         self.config = config
         certificate = load_certificate_file(config.cert_file) if config.tls else None
         node_uuid = state.node_uuid(certificate_node_uuid(certificate) if certificate else None)
-        host = config.bind_address if config.bind_address not in ("0.0.0.0", "::") else "127.0.0.1"
         self.descriptor = Descriptor(
             node_uuid=node_uuid,
             node_name=config.node_name or f"node-{node_uuid[:8]}",
             instance_id=str(uuid.uuid4()),
             started_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            listen_url=f"{'wss' if config.tls else 'ws'}://{host}:{config.port}",
+            listen_url=listener_url(config.tls, config.bind_address, config.advertise_address, config.port),
             os_family=os_family(),
             architecture=architecture(),
             runtime_version=f"s7py-{__version__}",
@@ -148,17 +180,38 @@ class Node:
         self.executor = Executor(config.step_rate_hz if step_rate_hz is None else step_rate_hz, log=log,
                                  types=types, streams=self.streams)
         client_ssl = (lambda: client_context(config.ca_file, config.cert_file, config.key_file)) if config.tls else None
-        self.data = DataEndpoint(self.streams, node_uuid, client_ssl=client_ssl, tls_enabled=config.tls, log=log)
+        self.data = DataEndpoint(self.streams, node_uuid, client_ssl=client_ssl, tls_enabled=config.tls, log=log,
+                                 data_security=config.data_security if config.data_enabled else None)
         self.executor.network = self.data
         self.control = ControlPlane(
             self.descriptor, self.executor, config.clock, state_dir=state.path, authorization=config.authorization,
             max_configuration_bytes=config.max_configuration_bytes, streams=self.streams, data=self.data, log=log,
         )
         self.ssl = server_context(config.cert_file, config.key_file, config.ca_file) if config.tls else None
+        if config.data_enabled:
+            # Split listeners: control requires client certificates, as in s7runtime, and the data
+            # listener uses the control server's TLS credentials for mtls, none for trusted_plaintext.
+            self.ssl.verify_mode = ssl.CERT_REQUIRED
+            self.data_ssl = None
+            if config.data_security == "mtls":
+                self.data_ssl = server_context(config.cert_file, config.key_file, config.ca_file)
+                self.data_ssl.verify_mode = ssl.CERT_REQUIRED
+
+    async def _serve_data_connection(self, reader, writer) -> None:
+        """The separate data listener: /data only; JSON control is never served here."""
+        try:
+            ws = await accept(reader, writer, paths=("/data",), max_message_bytes=MAX_CONTROL_MESSAGE_BYTES,
+                              response_headers={NODE_HEADER: self.descriptor.node_uuid})
+        except (WebSocketError, ConnectionError, OSError):
+            writer.close()
+            return
+        if ws is not None:
+            await self.data.serve_inbound(ws, ws.headers.get(NODE_HEADER.lower(), ""))
 
     async def _serve_connection(self, reader, writer) -> None:
+        paths = ("/control",) if self.config.data_enabled else ("/control", "/data")
         try:
-            ws = await accept(reader, writer, paths=("/control", "/data"), max_message_bytes=MAX_CONTROL_MESSAGE_BYTES,
+            ws = await accept(reader, writer, paths=paths, max_message_bytes=MAX_CONTROL_MESSAGE_BYTES,
                               response_headers={NODE_HEADER: self.descriptor.node_uuid})
         except (WebSocketError, ConnectionError, OSError):
             writer.close()
@@ -202,10 +255,22 @@ class Node:
             self.executor.run_startup(self.executor.build(self.config.startup_schema, rate))
         server = await asyncio.start_server(self._serve_connection, self.config.bind_address, self.config.port,
                                             ssl=self.ssl, limit=MAX_CONTROL_MESSAGE_BYTES)
-        d = self.descriptor
+        config, d = self.config, self.descriptor
+        if config.port == 0:   # port 0 lets the system choose; discovery reports the bound port
+            d.listen_url = listener_url(config.tls, config.bind_address, config.advertise_address,
+                                        server.sockets[0].getsockname()[1])
+        data_server = None
+        if config.data_enabled:
+            data_server = await asyncio.start_server(self._serve_data_connection, config.data_bind_address,
+                                                     config.data_port, ssl=self.data_ssl, limit=MAX_CONTROL_MESSAGE_BYTES)
+            d.data_listen_url = listener_url(config.data_security == "mtls", config.data_bind_address,
+                                             config.data_advertise_address, data_server.sockets[0].getsockname()[1])
+            d.data_security = config.data_security
         log(f"runtime.node_uuid={d.node_uuid}")
         log(f"runtime.node_name={d.node_name}")
         log(f"runtime.listen_url={d.listen_url}/control")
+        if data_server is not None:
+            log(f"runtime.data_listen_url={d.data_listen_url}/data security={d.data_security}")
         log(f"runtime.node_identity.source={'certificate' if self.ssl else 'persistent_storage'}")
         if not self.config.authorization.configured():
             log("runtime.control.authorized_studio=none (deployments are refused)")
@@ -213,12 +278,18 @@ class Node:
         ticks = self.data.start()
         clock = asyncio.create_task(self._watch_clock())
         try:
-            async with server:
-                if seconds is None:
-                    await asyncio.Event().wait()
-                else:
-                    await asyncio.sleep(seconds)
+            if seconds is None:
+                await asyncio.Event().wait()
+            else:
+                await asyncio.sleep(seconds)
         finally:
+            # Stop listening and drop the data connections at once, so peers see the node go.
+            # Server.wait_closed() (async with server) would wait for every open connection
+            # to close (Python 3.12+), including a peer's /data connection, which never does.
+            server.close()
+            if data_server is not None:
+                data_server.close()
+            self.data.close_all()
             stepping.cancel()
             ticks.cancel()
             clock.cancel()
