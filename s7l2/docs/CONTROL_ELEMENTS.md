@@ -104,7 +104,7 @@ The original file is also installed under `share/s7/` in the SDK.
 `register_builtin_elements()` registers the components after their primitives.
 
 All bundled templates currently expose F64 ports. They default to 1 kHz
-(`dt=0.001`), except `AudioEqualizer`, which is designed for 48 kHz. Each instance is an independent `Schema` containing its own internal
+(`dt=0.001`), except `AudioEqualizer`, which follows the run's rate. Each instance is an independent `Schema` containing its own internal
 element instances and their states. Registry templates remain unchanged when an instance
 is edited. Generic arithmetic primitives remain available for other signal types.
 
@@ -116,7 +116,7 @@ is edited. Generic arithmetic primitives remain available for other signal types
 | `FirstOrderLag` | input, tau | output | `tau*y' = input-y`, initial y=0 |
 | `RMSDetector` | input, tau | rms | `tau*q' = input^2-q`, output sqrt(q), initial q=0 |
 | `PhaseDifference` | phase_a, phase_b | difference | Adder followed by PhaseWrap, radians in [-pi,pi) |
-| `AudioEqualizer` | in, low_db, low_mid_db, mid_db, high_mid_db, high_db | out | 5-band IIR equalizer at 48 kHz; band gains in dB (see below) |
+| `AudioEqualizer` | in, low_db, low_mid_db, mid_db, high_mid_db, high_db | out | 5-band IIR equalizer from `Biquad` allpasses; band gains in dB; follows the run's rate (see below) |
 
 Controller equations with normalized control u:
 
@@ -148,32 +148,40 @@ internal stability and closed-loop stability need their own checks. There is
 no output saturation. Fixed coefficients have a different physical response
 when the model rate changes; they are not continuous pole/time-constant inputs.
 
-`AudioEqualizer` is a 5-band audio equalizer designed for 48 kHz:
-- **Bands:** low shelf at 100 Hz; peaks at 400 Hz, 1.6 kHz and 6 kHz, each
-  with a bandwidth equal to its centre frequency (Q 1); high shelf at 12 kHz.
+`AudioEqualizer` (version 2.0.0) is a 5-band audio equalizer:
+- **Bands:** low shelf at 100 Hz; peaks at 400 Hz, 1.6 kHz and 6 kHz with Q 1
+  (RBJ definition); high shelf at 12 kHz.
 - **Gains:** the band gains are F64 inputs in dB. Connect constants for fixed
   settings; 0 dB leaves a band transparent.
-- **Structure:** each band is a Regalia–Mitra section. A fixed allpass `A(z)`,
-  built from an `Adder` and `Delay`s, is mixed with the band gain
-  `K = 10^(gain/20)`:
+- **Structure:** each band is a Regalia–Mitra section. An allpass `A(z)` is
+  mixed with the band gain `K = 10^(gain/20)`:
   - `H = (1+K)/2 + (1-K)/2·A` for the peaks and the high shelf;
   - `H = (1+K)/2 + (K-1)/2·A` for the low shelf.
+- **The allpasses are `Biquad` elements:** `kind: allpass`, `q: 1` for the
+  peaks and `kind: allpass1` for the shelves. Their frequencies are physical
+  parameters, editable in the instance's schema tab.
+- **Rate:** `Biquad` computes its coefficients for each run's rate, so the
+  equalizer keeps its band frequencies at any rate above 24 kHz. At lower
+  rates the 12 kHz shelf is not below half the rate, and validation refuses
+  it, naming `high_allpass`.
 - **Changing gains:** `K` only scales the mix after the allpass, so gains may
   change while running without making the filter unstable.
 - **Cut versus boost:** a cut is narrower than a boost of the same size.
-- **Gain accuracy:** a peak's centre frequency gets exactly its gain. Shelves
-  reach about ±9 dB of a ±12 dB setting at their corner frequency.
-- **Other run rates:** the schema declares 48 kHz, so validation refuses the
-  element in a graph at another rate, rather than shifting the bands. A tool
-  that re-seeds the embedded schema's `dt` (see below) keeps the
-  coefficients, so every band frequency then scales by rate / 48000.
+- **Gain accuracy:** a peak's centre frequency gets exactly its gain at any
+  rate. Shelves reach about ±9 dB of a ±12 dB setting at their corner
+  frequency.
+- **Earlier version:** version 1.0.0 (2026-11-28) used fixed allpass
+  coefficients for 48 kHz from `Adder`s and `Delay`s, with peak bandwidths
+  equal to their centre frequencies, and refused other rates.
 - **Source and verification:**
   - `tools/generate_audio_equalizer.py` generates the element, and
     `--check` verifies the bundled copy.
-  - `s7core_schema_elements_smoke` measures the response against the band
-    transfer functions to 0.001 dB.
-  - It also checks that the element is transparent at 0 dB and stays bounded
-    when a gain jumps from +12 to −12 dB while running.
+  - `s7core_schema_elements_smoke` measures the response at 48 kHz against
+    the bands' analog allpass prototypes, to 0.001 dB.
+  - At 44.1 kHz it checks the exact peak centre gains and the low shelf, and
+    it checks that 16 kHz is refused.
+  - It also checks transparency at 0 dB and a bounded response when a gain
+    jumps from +12 to −12 dB while running.
 
 Validation and compilation flatten same-node nested schemas under
 [ADR-024](../../doc/S7_Architectural_Decisions.md#adr-024), so feedback through an

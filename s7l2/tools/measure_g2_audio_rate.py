@@ -19,7 +19,7 @@ directory is changed; no audio device is used.
 
 Example:
   python3 tools/measure_g2_audio_rate.py --build build-release \
-      --rates 8000 16000 32000 48000 --seconds 20 --output /tmp/g2-rates.jsonl
+      --rates 32000 48000 96000 --seconds 20 --output /tmp/g2-rates.jsonl
 """
 import argparse
 import json
@@ -60,15 +60,8 @@ def diagram(rate, ports, security):
         connections.append(wire(f"tone{i}", "mix", i))
     elements.append(element("mix", "Adder", NODE_A, weights=[1.0] * len(TONES)))
     # The bundled schema element on node B; its band gains are constants.
-    eq = element("eq", "AudioEqualizer", NODE_B)
-    if rate != 48000:
-        # The element declares its 48 kHz design rate, so validation refuses
-        # it at another rate. For a capacity measurement, embed its schema
-        # re-timed to this rate (as Studio's run configuration does): the
-        # coefficients stay, the band frequencies scale by rate / 48000.
-        library = json.loads((Path(__file__).resolve().parents[1] / "s7core" / "resources" / "schema_elements.s7library").read_text())
-        eq["schema"] = dict(next(e["schema"] for e in library["elements"] if e["type_name"] == "AudioEqualizer"), dt=1.0 / rate)
-    elements.append(eq)
+    # AudioEqualizer follows the run's rate: its bands keep their frequencies.
+    elements.append(element("eq", "AudioEqualizer", NODE_B))
     connections.append(wire("mix", "eq", 0))
     for band, gain_db in enumerate(EQ_GAINS_DB, start=1):
         elements.append(element(f"gain{band}", "Constant", NODE_B, type="F64", value=gain_db))
@@ -111,7 +104,7 @@ def check_recordings(work, rate):
     # The oscillators accumulate phase in binary64: allow its rounding growth.
     if worst_in > 1e-7:
         problems.append(f"B's input differs from the generated tones by {worst_in:.3g} (lost, repeated or reordered samples?)")
-    signal_in = equalizer_reference(x, EQ_GAINS_DB)
+    signal_in = equalizer_reference(x, EQ_GAINS_DB, rate)
     worst_out = max((abs(a - b) for a, b in zip(signal_in, y)), default=math.inf)
     if worst_out > 1e-9:
         problems.append(f"B's output differs from the reference equalizer by {worst_out:.3g}")
@@ -270,7 +263,7 @@ def main():
     source = Path(__file__).resolve().parents[1]
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--build", type=Path, default=source / "build-release", help="build directory with s7runtime and s7ctl")
-    p.add_argument("--rates", type=int, nargs="+", default=[8000, 16000, 24000, 32000, 44100, 48000])
+    p.add_argument("--rates", type=int, nargs="+", default=[32000, 44100, 48000, 96000])
     p.add_argument("--seconds", type=float, default=20.0, help="measurement window per rate")
     p.add_argument("--warmup", type=float, default=3.0, help="seconds after activation before measuring")
     p.add_argument("--data-security", choices=("shared", "mtls", "trusted_plaintext"), default="shared",
@@ -290,8 +283,10 @@ def main():
     args.source = source
     args.cpus = args.cpus or [None, None]
     args.runtime, args.ctl = args.build / "s7runtime" / "s7runtime", args.build / "s7ctl" / "s7ctl"
-    if any(r < 1000 or r > 400000 for r in args.rates) or not 1 <= args.seconds <= 3600 or args.warmup < 0.5:
-        p.error("rates must be 1000..400000 Hz, seconds 1..3600, warmup >= 0.5")
+    # The equalizer's 12 kHz shelf must be below half the rate.
+    if any(r < 32000 or r > 400000 for r in args.rates) or not 1 <= args.seconds <= 3600 or args.warmup < 0.5:
+        p.error("rates must be 32000..400000 Hz (the equalizer's 12 kHz band needs more than 24 kHz), "
+                "seconds 1..3600, warmup >= 0.5")
     if args.cpu_quota is not None and not 1 <= args.cpu_quota <= 100:
         p.error("--cpu-quota must be 1..100")
     if args.dry_run:

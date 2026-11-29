@@ -184,27 +184,22 @@ void lead_lag() {
 }
 
 // AudioEqualizer (tools/generate_audio_equalizer.py): the measured response of
-// the bundled graph against the documented band transfer functions, evaluated
-// here in the frequency domain, independently of the graph's wiring.
-struct EqualizerBand { bool shelf, low; double frequency, bandwidth; };
-constexpr std::array<EqualizerBand,5> equalizer_bands{{{true,true,100,0},{false,false,400,400},{false,false,1600,1600},
-                                                     {false,false,6000,6000},{true,false,12000,0}}};
+// the bundled graph against the documented band transfer functions. Each
+// band's allpass is evaluated here as its analog prototype at the prewarped
+// frequency, s = j tan(pi f/rate) / tan(pi f0/rate): (1-s)/(1+s) for the
+// shelves, (s^2 - s/Q + 1)/(s^2 + s/Q + 1) with Q 1 for the peaks.
+struct EqualizerBand { bool shelf, low; double frequency; };
+constexpr std::array<EqualizerBand,5> equalizer_bands{{{true,true,100},{false,false,400},{false,false,1600},
+                                                     {false,false,6000},{true,false,12000}}};
 constexpr double audio_rate=48000;
-double equalizer_response(double frequency,const std::array<double,5>& gains_db) {
+double equalizer_response(double frequency,const std::array<double,5>& gains_db,double rate=audio_rate) {
     using std::numbers::pi;
-    const auto z1=std::polar(1.0,-2*pi*frequency/audio_rate);
     std::complex<double> h=1;
     for(std::size_t b=0;b<equalizer_bands.size();++b) {
         const auto& band=equalizer_bands[b];
         const double k=std::pow(10.0,gains_db[b]/20);
-        std::complex<double> allpass;
-        if(band.shelf) {
-            const double t=std::tan(pi*band.frequency/audio_rate),a=(t-1)/(t+1);
-            allpass=(a+z1)/(1.0+a*z1);
-        } else {
-            const double t=std::tan(pi*band.bandwidth/audio_rate),c=(t-1)/(t+1),d=-std::cos(2*pi*band.frequency/audio_rate);
-            allpass=(-c+d*(1-c)*z1+z1*z1)/(1.0+d*(1-c)*z1-c*z1*z1);
-        }
+        const std::complex<double> s(0,std::tan(pi*frequency/rate)/std::tan(pi*band.frequency/rate));
+        const auto allpass=band.shelf ? (1.0-s)/(1.0+s) : (s*s-s+1.0)/(s*s+s+1.0);
         h*=band.low ? (1+k)/2+(k-1)/2*allpass : (1+k)/2+(1-k)/2*allpass;
     }
     return std::abs(h);
@@ -218,7 +213,7 @@ boost::json::value equalizer_model(double frequency,const std::array<double,5>& 
 }
 // Gain of the component at `frequency`: output and input projected on the
 // tone over whole periods after the transient has decayed.
-double measured_gain(s7::NodeRuntime& runtime,double frequency,int settle,int samples,double* peak=nullptr) {
+double measured_gain(s7::NodeRuntime& runtime,double frequency,int settle,int samples,double* peak=nullptr,double rate=audio_rate) {
     using std::numbers::pi;
     std::complex<double> in{},out{};
     for(int n=0;n<settle+samples;++n) {
@@ -226,15 +221,15 @@ double measured_gain(s7::NodeRuntime& runtime,double frequency,int settle,int sa
         const double y=runtime.real_output_of("component",0);
         if(peak) *peak=std::max(*peak,std::abs(y));
         if(n<settle) continue;
-        const auto tone=std::polar(1.0,-2*pi*frequency*n/audio_rate);
+        const auto tone=std::polar(1.0,-2*pi*frequency*n/rate);
         in+=runtime.real_output_of("input0",0)*tone;
         out+=y*tone;
     }
     return std::abs(out)/std::abs(in);
 }
 void audio_equalizer() {
-    const auto compile=[](boost::json::value json) {
-        require(s7::configure_schema_discretization(json,1/audio_rate),"Configure the equalizer at 48 kHz");
+    const auto compile=[](boost::json::value json,double rate=audio_rate) {
+        require(s7::configure_schema_discretization(json,1/rate),"Configure the equalizer's rate");
         auto schema=s7::SchemaLibraryLoader::build_schema(json);
         const auto checked=s7::Validator::validate(schema);
         for(const auto& error : checked.errors) std::cerr<<error<<'\n';
@@ -277,23 +272,28 @@ void audio_equalizer() {
         require(peak<.5*4.5,"AudioEqualizer stays bounded when a gain changes while running");
         require(std::abs(20*std::log10(settled)+12)<1e-3,"AudioEqualizer settles to the changed gain");
     }
-    {   // The schema declares its 48 kHz design rate: a graph at another
-        // rate is refused instead of silently shifting the bands.
-        auto json=equalizer_model(1000,{});
-        json.as_object().at("elements").as_array().push_back(boost::json::object{{"id","downstream"},{"type","IirFilter"},
-            {"params",{{"design_rate_hz",44100}}}});
-        json.as_object().at("connections").as_array().push_back(boost::json::object{{"from_element","component"},{"from_port",0},
-            {"to_element","downstream"},{"to_port",0}});
-        bool conflict=false;
-        try {
-            const auto checked=s7::Validator::validate(s7::SchemaLibraryLoader::build_schema(json));
-            for(const auto& error : checked.errors) conflict=conflict || error.find("48000 Hz")!=std::string::npos;
-            if(!conflict) for(const auto& error : checked.errors) std::cerr<<error<<'\n';
-        } catch(const std::exception& error) {
-            conflict=std::string(error.what()).find("48000")!=std::string::npos;
-            if(!conflict) std::cerr<<error.what()<<'\n';
+    {   // Rate-following: at 44.1 kHz each peak centre still gets exactly its
+        // gain and the response matches the bands at that rate.
+        constexpr double rate=44100;
+        for(std::size_t b=1;b<=3;++b) {
+            std::array<double,5> gains{};gains[b]=12;
+            const double f=equalizer_bands[b].frequency;
+            auto runtime=compile(equalizer_model(f,gains),rate);
+            const double gain=measured_gain(runtime,f,4410,44100,nullptr,rate);
+            require(std::abs(20*std::log10(gain)-12)<1e-3,"AudioEqualizer peak centre gain at 44.1 kHz");
+            auto shelf=compile(equalizer_model(100,{6,0,0,0,0}),rate);
+            require(std::abs(20*std::log10(measured_gain(shelf,100,4410,44100,nullptr,rate)/equalizer_response(100,{6,0,0,0,0},rate)))<1e-3,
+                    "AudioEqualizer low shelf at 44.1 kHz");
         }
-        require(conflict,"AudioEqualizer at 44.1 kHz is refused with its design rate");
+        // At 16 kHz the 12 kHz shelf is not below half the rate: refused, named.
+        auto json=equalizer_model(1000,{});
+        s7::configure_schema_discretization(json,1/16000.0);
+        std::string errors;
+        try {
+            for(const auto& error : s7::Validator::validate(s7::SchemaLibraryLoader::build_schema(json)).errors) errors+=error+"\n";
+        } catch(const std::exception& error) { errors=error.what(); }
+        require(errors.find("high_allpass")!=std::string::npos && errors.find("frequency_hz = 12000 Hz is not below half the rate (8000 Hz)")!=std::string::npos,
+                ("AudioEqualizer at 16 kHz is refused for its 12 kHz shelf: "+errors).c_str());
     }
     {   // Every band gain is a required input.
         boost::json::array elements{boost::json::object{{"id","component"},{"type","AudioEqualizer"}},constant("input0",0)};

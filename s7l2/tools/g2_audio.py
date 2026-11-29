@@ -6,7 +6,6 @@ Used by tools/measure_g2_audio_rate.py and tools/run_g2_audio_demo.py:
 node configuration, compact-binary recordings, float WAV files, the
 AudioEqualizer reference and process metrics. Not a command-line tool.
 """
-import cmath
 import hashlib
 import math
 import os
@@ -21,9 +20,11 @@ import time
 NODE_A = "11111111-2222-3333-4444-555555555555"   # the test credentials' node identities
 NODE_B = "33333333-4444-5555-6666-777777777777"
 OID = "2.25.4266950079767543379770189370854073200"
-DESIGN_RATE = 48000.0
-# AudioEqualizer bands (docs/CONTROL_ELEMENTS.md): kind, frequency, bandwidth.
-EQ_BANDS = (("low", 100.0, 0.0), ("peak", 400.0, 400.0), ("peak", 1600.0, 1600.0), ("peak", 6000.0, 6000.0), ("high", 12000.0, 0.0))
+DESIGN_RATE = 48000.0  # the G2 chain's rate
+# AudioEqualizer bands (docs/CONTROL_ELEMENTS.md): kind and frequency; the
+# peaks use RBJ allpasses with Q 1, the shelves first-order allpasses.
+EQ_BANDS = (("low", 100.0), ("peak", 400.0), ("peak", 1600.0), ("peak", 6000.0), ("high", 12000.0))
+EQ_PEAK_Q = 1.0
 
 
 def node_config(certs, cert_name, port, studio_fp, security="shared", bind="127.0.0.1"):
@@ -78,45 +79,46 @@ def write_wav_float(path, samples, rate):
     Path(path).write_bytes(b"RIFF" + struct.pack("<I", len(body)) + body)
 
 
-def _allpass(kind, frequency, bandwidth, design=DESIGN_RATE):
-    if kind == "peak":
-        t = math.tan(math.pi * bandwidth / design)
-        return (t - 1) / (t + 1), -math.cos(2 * math.pi * frequency / design)
-    t = math.tan(math.pi * frequency / design)
-    return (t - 1) / (t + 1), None
-
-
-def equalizer_reference(x, gains_db):
-    """The bundled AudioEqualizer, sample by sample from its documented design:
-    per band a fixed allpass A(z) mixed with K = 10^(dB/20)."""
+def equalizer_reference(x, gains_db, rate=DESIGN_RATE):
+    """The bundled AudioEqualizer at `rate`, sample by sample from its
+    documented design: per band an allpass A(z) mixed with K = 10^(dB/20).
+    Peaks: RBJ allpass, Q 1. Shelves: (a + z^-1)/(1 + a z^-1),
+    a = (t - 1)/(t + 1), t = tan(pi f / rate)."""
     signal_in = list(x)
-    for (kind, frequency, bandwidth), gain_db in zip(EQ_BANDS, gains_db):
+    for (kind, frequency), gain_db in zip(EQ_BANDS, gains_db):
         k = 10 ** (gain_db / 20)
-        c, d = _allpass(kind, frequency, bandwidth)
-        out, x1, x2, y1, y2 = [], 0.0, 0.0, 0.0, 0.0
-        for v in signal_in:
-            if kind == "peak":   # A(z) = (-c + d(1-c) z^-1 + z^-2) / (1 + d(1-c) z^-1 - c z^-2)
-                ap = -c * v + d * (1 - c) * x1 + x2 - d * (1 - c) * y1 + c * y2
-                x2, y2 = x1, y1
-            else:                # A(z) = (a + z^-1) / (1 + a z^-1), a = c
-                ap = c * v + x1 - c * y1
-            x1, y1 = v, ap
-            out.append((1 + k) / 2 * v + ((k - 1) / 2 if kind == "low" else (1 - k) / 2) * ap)
+        out = []
+        if kind == "peak":
+            w0 = 2 * math.pi * frequency / rate
+            alpha = math.sin(w0) / (2 * EQ_PEAK_Q)
+            a0 = 1 + alpha
+            b0, b1, b2 = (1 - alpha) / a0, -2 * math.cos(w0) / a0, (1 + alpha) / a0
+            a1, a2 = -2 * math.cos(w0) / a0, (1 - alpha) / a0
+            x1 = x2 = y1 = y2 = 0.0
+            for v in signal_in:
+                ap = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
+                x2, x1, y2, y1 = x1, v, y1, ap
+                out.append((1 + k) / 2 * v + (1 - k) / 2 * ap)
+        else:
+            t = math.tan(math.pi * frequency / rate)
+            a = (t - 1) / (t + 1)
+            x1 = y1 = 0.0
+            for v in signal_in:
+                ap = a * v + x1 - a * y1
+                x1, y1 = v, ap
+                out.append((1 + k) / 2 * v + ((k - 1) / 2 if kind == "low" else (1 - k) / 2) * ap)
         signal_in = out
     return signal_in
 
 
 def equalizer_response(frequency, gains_db, rate=DESIGN_RATE):
-    """|H(e^jw)| of the documented design, evaluated in the frequency domain."""
-    z1 = cmath.exp(-2j * math.pi * frequency / rate)
+    """|H(e^jw)| of the documented design: each band's analog allpass
+    prototype at the prewarped frequency s = j tan(pi f/rate)/tan(pi f0/rate)."""
     h = 1
-    for (kind, f0, bandwidth), gain_db in zip(EQ_BANDS, gains_db):
+    for (kind, f0), gain_db in zip(EQ_BANDS, gains_db):
         k = 10 ** (gain_db / 20)
-        c, d = _allpass(kind, f0, bandwidth)
-        if kind == "peak":
-            a = (-c + d * (1 - c) * z1 + z1 * z1) / (1 + d * (1 - c) * z1 - c * z1 * z1)
-        else:
-            a = (c + z1) / (1 + c * z1)
+        s = 1j * math.tan(math.pi * frequency / rate) / math.tan(math.pi * f0 / rate)
+        a = (s * s - s / EQ_PEAK_Q + 1) / (s * s + s / EQ_PEAK_Q + 1) if kind == "peak" else (1 - s) / (1 + s)
         h *= (1 + k) / 2 + ((k - 1) / 2 if kind == "low" else (1 - k) / 2) * a
     return abs(h)
 
