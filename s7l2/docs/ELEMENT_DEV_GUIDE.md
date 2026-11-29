@@ -88,6 +88,97 @@ length without creating the element. `port_name_template: "{channel}"` tells
 Studio to display those names, as NetFrameSource/NetFrameSink do. Port counts
 are bounded before inference allocates rules.
 
+## Rate-dependent parameters (`adopt_rate`)
+
+A graph runs at one model-time rate per rate domain
+([sample-rate model](../../doc/S7_Sample_Rate_Model.md#8-model-time-and-element-rate-classification-2026-10-31),
+ADR-022). The element API lets an element recompute everything that depends on
+that rate before every run, so a document keeps physical parameters (seconds,
+Hz, time constants) and stays correct when the run's `dt` changes.
+
+- **`declared_rate()`:** returns a rate only when the outside world fixes it:
+  a file, a network stream or a device. Otherwise it returns `std::nullopt`.
+- **`adopt_rate(const Rate&)`:**
+  - Validation calls it once per compiled graph, with the rate that rate
+    inference resolved for the element's domain, before inputs are bound and
+    before the first step.
+  - Every run compiles a new graph, so a changed run rate recalculates here.
+    So does a document opened at another `dt`, or an element inside a
+    Resampler's faster domain.
+
+Rules for a new element:
+
+1. **Keep physical parameters physical.** Convert them in `adopt_rate`: the
+   step size `detail::rate_period<T>(rate)`, phase increments, sample counts
+   (`detail::duration_samples(rate, seconds, name)`) and filter coefficients.
+2. **No rate parameters.** Do not give a rate-following element a
+   `sample_rate_hz` or `dt` parameter, and do not hard-code a rate: that pins
+   the element and forces users to repeat the run rate in every element.
+3. **Refuse with `std::invalid_argument`.** Throw it from `adopt_rate` when a
+   parameter has no valid meaning at that rate: a duration that is not a whole
+   number of samples, or a frequency at or above half the rate. Validation
+   reports it as `Element '<id>' at <rate>: <message>`, and the same value may
+   be valid at another rate. Other exception types are not turned into
+   validation errors.
+4. **Reset rate-derived state.** Do it in `adopt_rate`. `step()` may assume
+   `adopt_rate` ran; guard with `std::logic_error` as `PWM` and the filters
+   do.
+5. **Rate-designed elements are the exception.** Only raw coefficients that
+   cannot be recalculated, such as `FirFilter` taps and `IirFilter`
+   coefficients, are rate-designed. They record `design_rate_hz` and refuse
+   any other rate (`DesignRate`). Prefer parameters from which coefficients
+   can be computed, as `Biquad` and `AnalogPrototypeFilter` do
+   (`s7/filter_design.hpp`).
+6. **Schema-library elements run no code.** If their internal coefficients
+   depend on the rate, either give the schema a `dt` so other rates are
+   refused (`AudioEqualizer`), or build them from rate-following primitives.
+7. **Test at two rates.** The physical behavior (cutoff, period, decay time,
+   delay in seconds) must be the same, and a value invalid at one rate must
+   be refused there with the element named.
+
+```cpp
+// A first-order low-pass with a physical cutoff: its coefficient follows the run's rate.
+class OnePoleLowPass final : public s7::Element {
+public:
+    explicit OnePoleLowPass(double cutoff_hz) : s7::Element("OnePoleLowPass", true), cutoff_hz_(cutoff_hz)
+    {
+        register_input(0, s7::port_names::in, s7::SignalType::F64, nullptr);
+        register_output(0, s7::port_names::out, s7::SignalType::F64, &output_);
+    }
+    void adopt_rate(const s7::Rate& rate) override
+    {
+        const double fs = rate.to_hz();
+        if (!(cutoff_hz_ > 0 && cutoff_hz_ < fs / 2))
+            throw std::invalid_argument("cutoff_hz must be above 0 and below half the rate.");
+        alpha_ = 1 - std::exp(-2 * std::numbers::pi * cutoff_hz_ / fs);
+        output_ = 0;
+        configured_ = true;
+    }
+    void step() override
+    {
+        if (!configured_) throw std::logic_error("OnePoleLowPass has not adopted a rate.");
+        output_ += alpha_ * (read_input<double>(0) - output_);
+    }
+
+private:
+    double cutoff_hz_, alpha_{}, output_{};
+    bool configured_{};
+};
+```
+
+`SourceRate` (`s7/sources.hpp`) packages the same pattern for elements that
+C++ callers may also pin with an explicit rate.
+
+### Current elements (audited 2026-11-29)
+
+| Class | Elements |
+| --- | --- |
+| **Rate-following** (recompute in `adopt_rate`) | `WindowedFFT`, `FmModulator`, `FmDemodulator`, `FmStereoDecoder`, `StepGenerator`, `ImpulseGenerator`, `PulseGenerator`, `TriangleGenerator`, `ChirpGenerator`, `PRBSGenerator`, `AnalogOscillator`, `ControlledOscillator`, `PWM`, `FrequencyMeter`, `EulerIntegrator`, `BackwardEulerIntegrator`, `TrapezoidIntegrator`, `GaussLegendreIntegrator`, `SymplecticIntegrator`, `ControlledIntegrator`, `Resampler`, `Biquad`, `AnalogPrototypeFilter`, `FourierCoefficient`, `WaveletCoefficient`; library elements built on integrators (`FirstOrderLag`, `RMSDetector`, `PIController`, `PIDController`, `SecondOrderLowPass`) |
+| **Rate-authoritative** (declare the outside world's rate) | `RecordedSource`, `RecordingSink`, `NetSource`, `NetSink`, `NetFrameSource`, `NetFrameSink`, `MjpegFileSource`, audio and SDR device boundaries |
+| **Rate-designed** (refuse another rate) | `FirFilter`, `IirFilter` (raw coefficients); `AudioEqualizer` (schema `dt` of 48 kHz) |
+| **Per step by definition** (no rate dependence) | `Delay`, `PreviousValue`, `Accumulator`, `LeadLagController` (per-sample coefficients as inputs), `WhiteNoiseGenerator`, `PinkNoiseGenerator`, `GridScan`, `TestPatternFrame`, `VectorFFT`, `VectorPSD` and `AudioBlockPSD` (block metadata carries the in-block sample rate), `FmDiscriminator`, `AmModulator`, `AmDemodulator` |
+| **Fixed on 2026-11-29** (pinned a rate through `sample_rate_hz`, now rate-following) | `WindowedFFT`, `FmModulator`, `FmDemodulator`, `FmStereoDecoder`. A diagram that needs a processing rate other than its sources' (a decimation stage) states it on the `Resampler` (`output_rate_hz`); `tools/update_diagrams.py` moves old pins there |
+
 ## Metadata
 
 The in-memory API is `s7core/include/s7/element_metadata.hpp`. Author complete

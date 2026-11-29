@@ -78,9 +78,11 @@ keys must be supplied even when metadata provides a suggested value.
 | AnalogOscillator | amplitude, frequency_hz, offset, phase | Sine source with DC offset; phase in radians |
 | FirFilter | taps, overflow, A, design_rate_hz | Nonempty typed taps; current sample first; zero history; refused at a rate other than its design rate |
 | IirFilter | b0, b1, a1, design_rate_hz | Subtract a1 feedback; zero previous input/output; refused at a rate other than its design rate |
+| Biquad | kind, frequency_hz, q, gain_db | RBJ cookbook section or first-order lowpass1/highpass1/allpass1; follows the run rate (coefficients computed for each run); frequency below half the rate; F32/F64/F128, real or complex |
+| AnalogPrototypeFilter | response, band, order, cutoff_hz, low_hz, high_hz, ripple_db | Butterworth/Chebyshev I/Bessel, order 1–12, low/high/band-pass/band-stop; follows the run rate; edges below half the rate ([filter design](FILTER_DESIGN_ELEMENTS.md)) |
 | ReImToComplex, ComplexToReIm, ComplexToMagnitudePhase | none | Component type relationships; phase in radians |
 | Convert | from, to, mode, rounding, overflow | mode required; explicit conversion, no implicit wire conversion |
-| Resampler | order, stopband_attenuation_db | Joins two rates; pass-through at equal rates; orders 0/1/2, anti-aliasing when lowering the rate |
+| Resampler | order, stopband_attenuation_db, output_rate_hz | Joins two rates; optional output_rate_hz declares the output domain's rate (a decimation/interpolation stage); pass-through at equal rates; orders 0/1/2, anti-aliasing when lowering the rate |
 
 Schema library entries PhaseDifference, FirstOrderLag, RMSDetector, PIController,
 PIDController, LeadLagController and AudioEqualizer have **no wrapper parameter keys**. The source is
@@ -98,7 +100,7 @@ research or new method is part of this increment.
 | s7io RecordingSink | type, file_path, sample_rate_hz, format, description | Node-local file; F64/C64; positive rate; 1024-byte description |
 | s7net NetSink, NetSource | type, stream_id, max_elements_per_packet, max_batch_latency_ms, send_log_max_packets, max_block_ms, max_wait_ms, producer_node, consumer_nodes, max_latency_ms, sample_rate, timestamps | Stream UUID, millisecond waits, UUID arrays, positive integer rational rate, distinct timestamp-role strings; direction-specific settings labelled |
 | s7noise WhiteNoiseGenerator, PinkNoiseGenerator | amplitude, seed | Expected standard deviation; seed 0 random; no peak or portable bitwise guarantee |
-| s7spectral WindowedFFT | fft_size, hop_size, sample_rate_hz, window_type | Power of two, hop <= FFT size; initial/held results, single-precision FFT and amplitude limitations |
+| s7spectral WindowedFFT | fft_size, hop_size, window_type | Power of two, hop <= FFT size; follows the run rate (frequency output in Hz of that rate); initial/held results, single-precision FFT and amplitude limitations |
 
 Plugin review used `s7noise/src/plugin_noise.cpp`, `noise_elements.cpp`,
 `s7spectral/src/plugin_spectral.cpp`, `fft_element.cpp`, and existing plugin SDK

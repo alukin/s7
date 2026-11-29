@@ -70,7 +70,7 @@ Rates are exact rationals (`Rate`) end to end. Nanoseconds appear only where tim
 
 | Class | What its rate means | Examples | Rule |
 |---|---|---|---|
-| **Rate-following** | A step size; no meaning of its own in a single-rate domain. | Integrators (`dt`); generators, oscillators, `PWM`, `FrequencyMeter` (`sample_rate_hz`) | Takes the rate of its domain. Created from a document, it declares no rate and adopts the resolved one; a stored `dt`/`sample_rate_hz` is a legacy field. Built in C++ with an explicit rate, it remains a pin. |
+| **Rate-following** | A step size; no meaning of its own in a single-rate domain. | Integrators (`dt`); generators, oscillators, `PWM`, `FrequencyMeter` (`sample_rate_hz`); `Biquad`, `AnalogPrototypeFilter` (coefficients computed from physical frequencies in `adopt_rate`) | Takes the rate of its domain. Created from a document, it declares no rate and adopts the resolved one; a stored `dt`/`sample_rate_hz` is a legacy field. Built in C++ with an explicit rate, it remains a pin. |
 | **Rate-authoritative** | Fixed by the outside world. | File sources and sinks, replayed recordings, network streams; sound and other hardware devices (0.3.0) | Declares its rate. The run does not adopt it; a different run rate is an error suggesting a `Resampler`. |
 | **Rate-designed** | Built into other parameters that have no rate field. | `FirFilter` taps, `IirFilter` coefficients | Records the rate it was designed for. At another rate it recalculates its parameters exactly where its document keeps the design intent; otherwise it refuses to run. Raw coefficients cannot be recalculated. |
 | **Rate-changing** | Connects two rates explicitly. | `Resampler` | The only element whose input and output rates may differ. Splits the graph into rate domains. |
@@ -87,6 +87,7 @@ Two limits apply to graphs with several domains. If a step faults partway, domai
 
 The `Resampler`:
 
+- may declare its output rate (`output_rate_hz`), which pins its output domain: a decimation or interpolation stage whose following elements all follow that rate (added 2026-11-29); without it the output domain takes its rate from its other elements or the run;
 - passes values through unchanged when its input and output rates are equal;
 - interpolates with order 0 (sample and hold, the default), 1 (linear) or 2 (quadratic);
 - stays causal: orders 1 and 2 interpolate between received samples and therefore delay the output by about one input period, rather than extrapolating;
