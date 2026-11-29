@@ -1387,6 +1387,86 @@ still end at the first fault.
 
 ------------------------------------------------------------------------
 
+# ADR-030
+
+## Studio controls an embedded node built from the headless node's code
+
+**Status:** Accepted, 2026-11-29 by the maintainer ("Studio's own in-process
+runner should be a stripped headless node ... We should literally reuse C++ s7
+node code in the studio"; to be in place for 0.2.0).
+
+## Context
+
+The Architecture Overview says "S7 Studio is a runtime client. Studio is not
+part of runtime execution"; ADR-014 makes all runtime functionality available
+without Studio; observation is a runtime service. The implementation
+contradicted this:
+- `s7runtime` was an executable; its node code (`runtime_service.cpp`,
+  `control_plane.cpp`, `plugin_loader.cpp`) was recompiled into each test, and
+  Studio compiled its own copy of the plugin loader.
+- Studio ran local diagrams in its own runner (`LocalSchemaRunner`,
+  `local_runtime_v2.hpp`): another JSON-to-schema builder (three existed, with
+  different support for `causal_order`, file I/O elements and rate seeds),
+  another stepping loop, and features the node lacked (device-paced runs,
+  observation, pause, step limits), while it lacked the node's deployment
+  checks, pacing, identity, network transport and stream status.
+- A diagram's network boundaries could not behave in a local run as they do
+  on a node.
+
+## Decision
+
+1. **One node library.** The node is a library (`s7node`) used by the
+   headless executable, the tests and Studio. There is one JSON-to-schema
+   builder (s7core `SchemaLibraryLoader`).
+2. **Layers.**
+   - *Node core*, a C++ API: deploy a node part (stage with the node's
+     checks, activate), run it (paced on the model-time grid, as fast as
+     possible, or by a device's clock through the plugins' live-run hook),
+     pause, resume, stop, step limits, stream status and recovery, and
+     observation (below).
+   - *Control plane*: the control protocol (S7_Control_Protocol_MVP.md),
+     authorization and persistence, an adapter over the core. Only headless
+     nodes serve it.
+   - *Transport*, chosen when the node is created.
+3. **Studio is the editor, control panel and viewer of an embedded node.**
+   The embedded node is a node like a headless one, minus the control-protocol
+   server: Studio calls the core directly. Run deploys the diagram's local
+   part to it through those calls; Deploy sends the parts placed on remote
+   nodes over the control protocol. The embedded node checks what it is given
+   exactly as a headless node does.
+4. **Observation is a node service.** The core reports each committed step to
+   in-process observers; Studio's viewers (and their observer wires) are such
+   observers. Observation never changes what the node computes. Remote
+   observers are not planned for 0.2.0 or 0.3.0: remote signals reach the
+   embedded node through `NetSource` elements.
+5. **Network boundaries on the embedded node** follow the explicit-boundary
+   rule: a boundary is a real network endpoint, never a wire.
+   - The embedded node has a node identity (`node_uuid`, from its node
+     certificate's `spiffe://s7/node/<uuid>` SAN, as on headless nodes) and
+     can be a placement target.
+   - A `NetSource` on it connects to its producer: the node of its pair's
+     `NetSink` in the deployed diagram, which lists the embedded node among
+     its `consumer_nodes`. The connection is checked before the run starts
+     (producer reachable over mTLS, the stream active, type and settings
+     agreeing); otherwise the run is refused, saying why.
+   - The embedded node serves no `/data` listener: a `NetSink` on it has no
+     remote consumers and discards its input.
+6. **Consequences for 0.2.0.** Studio's own runner and its schema builder
+   are removed; Studio's local runs keep their observable behaviour (results,
+   viewers, recordings, pause, step limits, device-paced audio and SDR).
+
+## Consequences
+
+- One implementation of deployment checks, pacing, observation and stream
+  handling; Studio cannot diverge from headless nodes.
+- Headless nodes gain device-paced runs and the observation service.
+- Studio needs a node certificate for its embedded node to receive remote
+  streams (until then, a `NetSource` on it is refused).
+- A listener on the embedded node (so its `NetSink`s can serve remote
+  consumers) and remote observers are possible later; neither is planned.
+
+------------------------------------------------------------------------
+
 # Summary
 
 The current S7 architecture is based on the following accepted principles:
@@ -1405,5 +1485,6 @@ The current S7 architecture is based on the following accepted principles:
 - Deployment is independent.
 - Network boundaries are explicit.
 - Headless execution is primary.
+- Studio is the editor, control panel and viewer of an embedded node built from the headless node's code.
 
 These decisions form the architectural foundation of S7 2.0 and should be revisited only with strong justification.
