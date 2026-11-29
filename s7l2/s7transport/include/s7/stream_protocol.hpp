@@ -16,13 +16,16 @@
 
 #include <array>
 #include <chrono>
+#include <condition_variable>
 #include <cstdint>
 #include <deque>
 #include <filesystem>
 #include <functional>
+#include <mutex>
 #include <optional>
 #include <span>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -137,6 +140,35 @@ public:
     [[nodiscard]] virtual std::uint64_t reserved_end(const wire::StreamId& stream) = 0;
     // Durably records a new reservation end; returns only once it is safe.
     virtual void reserve(const wire::StreamId& stream, std::uint64_t end) = 0;
+    // Starts recording `end` without waiting for it (the default records it at
+    // once); await() then waits until it is durable.
+    virtual void reserve_ahead(const wire::StreamId& stream, const std::uint64_t end) { reserve(stream, end); }
+    // Waits until a reservation of at least `end`, started by reserve_ahead, is
+    // durable, and returns the durable end. Throws if that write failed.
+    virtual std::uint64_t await(const wire::StreamId&, const std::uint64_t end) { return end; }
+};
+
+// A producer's durable sequence range (wire draft section 4), reserved ahead:
+// when half of the current range is used, the next one is recorded in the
+// background (SequenceStore::reserve_ahead), off the graph thread. A sequence
+// number is used only once its range is durable, so a restart never reuses
+// one; the producer waits only if it uses up a range before the next one has
+// been written. Access is serialized by the owner (the stream table's lock).
+class SequenceReservation {
+public:
+    SequenceReservation(SequenceStore& store, const wire::StreamId& stream);
+    // The first sequence number to use: the end of the previous reservation.
+    [[nodiscard]] std::uint64_t first() const { return first_; }
+    // Makes `sequence` safe to use (waiting only as described above) and
+    // starts the next range ahead when half of this one is used.
+    void cover(std::uint64_t sequence);
+
+private:
+    SequenceStore& store_;
+    wire::StreamId stream_;
+    std::uint64_t first_{};
+    std::uint64_t durable_end_{};
+    std::uint64_t requested_end_{}; // 0: no reservation in flight
 };
 
 class MemorySequenceStore final : public SequenceStore {
@@ -149,14 +181,32 @@ private:
 };
 
 // <directory>/<stream_id>.seq, written to a temporary file, fsync'ed and renamed.
+// reserve_ahead writes on the store's own thread (started on first use); a
+// stream's recorded end never decreases. Safe to use from several threads.
 class FileSequenceStore final : public SequenceStore {
 public:
     explicit FileSequenceStore(std::filesystem::path directory);
+    ~FileSequenceStore() override; // finishes the writes already started
+    FileSequenceStore(const FileSequenceStore&) = delete;
+    FileSequenceStore& operator=(const FileSequenceStore&) = delete;
     std::uint64_t reserved_end(const wire::StreamId& stream) override;
     void reserve(const wire::StreamId& stream, std::uint64_t end) override;
+    void reserve_ahead(const wire::StreamId& stream, std::uint64_t end) override;
+    std::uint64_t await(const wire::StreamId& stream, std::uint64_t end) override;
 
 private:
+    void write(const std::string& stream, std::uint64_t end);
+    void run();
+
     std::filesystem::path directory_;
+    std::mutex mutex_;
+    std::condition_variable changed_;
+    std::unordered_map<std::string, std::uint64_t> pending_; // stream -> end to write
+    std::unordered_map<std::string, std::uint64_t> written_; // stream -> durable end
+    std::unordered_map<std::string, std::string> failed_;    // stream -> error of its last write
+    std::mutex write_mutex_;                                  // one file write at a time
+    bool stopping_{};
+    std::thread writer_;
 };
 
 inline constexpr std::uint64_t kSequenceReservation = 65536;
@@ -244,9 +294,8 @@ private:
     void trim();
 
     StreamConfig config_;
-    SequenceStore& sequences_;
+    SequenceReservation reservation_;
     std::uint64_t next_sequence_{};
-    std::uint64_t reserved_end_{};
     std::deque<LoggedPacket> log_; // contiguous sequences
     std::unordered_map<ConsumerKey, Consumer> consumers_;
     std::vector<std::uint8_t> pending_; // host storage of the open packet's elements

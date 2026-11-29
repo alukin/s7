@@ -120,16 +120,140 @@ std::uint64_t FileSequenceStore::reserved_end(const wire::StreamId& stream)
     return end;
 }
 
+FileSequenceStore::~FileSequenceStore()
+{
+    {
+        std::lock_guard lock(mutex_);
+        stopping_ = true;
+    }
+    changed_.notify_all();
+    if (writer_.joinable()) {
+        writer_.join();
+    }
+}
+
+void FileSequenceStore::write(const std::string& stream, const std::uint64_t end)
+{
+    std::lock_guard file(write_mutex_);
+    {
+        std::lock_guard lock(mutex_);
+        if (const auto it = written_.find(stream); it != written_.end() && it->second >= end) {
+            return; // a stream's recorded end never decreases
+        }
+    }
+    platform::write_file_atomically(directory_ / (stream + ".seq"), std::to_string(end) + "\n");
+    std::lock_guard lock(mutex_);
+    auto& written = written_[stream];
+    written = std::max(written, end);
+}
+
 void FileSequenceStore::reserve(const wire::StreamId& stream, const std::uint64_t end)
 {
-    platform::write_file_atomically(directory_ / (wire::to_string(stream) + ".seq"), std::to_string(end) + "\n");
+    write(wire::to_string(stream), end);
+    changed_.notify_all();
+}
+
+void FileSequenceStore::reserve_ahead(const wire::StreamId& stream, const std::uint64_t end)
+{
+    {
+        std::lock_guard lock(mutex_);
+        auto& pending = pending_[wire::to_string(stream)];
+        pending = std::max(pending, end);
+        if (!writer_.joinable()) {
+            writer_ = std::thread([this] { run(); });
+        }
+    }
+    changed_.notify_all();
+}
+
+std::uint64_t FileSequenceStore::await(const wire::StreamId& stream, const std::uint64_t end)
+{
+    const auto key = wire::to_string(stream);
+    std::unique_lock lock(mutex_);
+    changed_.wait(lock, [&] {
+        const auto it = written_.find(key);
+        return (it != written_.end() && it->second >= end) || failed_.contains(key) ||
+               (!pending_.contains(key) && !writer_.joinable());
+    });
+    if (const auto it = failed_.find(key); it != failed_.end()) {
+        const auto error = it->second;
+        failed_.erase(it);
+        throw std::runtime_error("Sequence reservation for stream " + key + " failed: " + error);
+    }
+    if (const auto it = written_.find(key); it != written_.end() && it->second >= end) {
+        return it->second;
+    }
+    lock.unlock();
+    reserve(stream, end); // never started in the background: record it now
+    return end;
+}
+
+void FileSequenceStore::run()
+{
+    std::unique_lock lock(mutex_);
+    while (true) {
+        changed_.wait(lock, [&] { return stopping_ || !pending_.empty(); });
+        if (pending_.empty()) {
+            return; // stopping, every started write done
+        }
+        const auto node = pending_.extract(pending_.begin());
+        lock.unlock();
+        std::string error;
+        try {
+            write(node.key(), node.mapped());
+        } catch (const std::exception& ex) {
+            error = ex.what();
+        }
+        lock.lock();
+        if (!error.empty()) {
+            failed_[node.key()] = std::move(error);
+        }
+        changed_.notify_all();
+    }
+}
+
+// ---- sequence reservation --------------------------------------------------
+
+SequenceReservation::SequenceReservation(SequenceStore& store, const wire::StreamId& stream)
+    : store_(store)
+    , stream_(stream)
+    , first_(store.reserved_end(stream))
+    , durable_end_(first_)
+{
+    // The first range is written while the stream is set up, before its first packet.
+    if (first_ > UINT64_MAX - kSequenceReservation) {
+        throw std::runtime_error("Sequence reservation overflow for stream " + wire::to_string(stream) + ".");
+    }
+    requested_end_ = first_ + kSequenceReservation;
+    store_.reserve_ahead(stream_, requested_end_);
+}
+
+void SequenceReservation::cover(const std::uint64_t sequence)
+{
+    if (sequence >= durable_end_) {
+        if (requested_end_ > sequence) {
+            durable_end_ = store_.await(stream_, requested_end_);
+        } else {
+            if (sequence > UINT64_MAX - kSequenceReservation) {
+                throw std::runtime_error("Sequence reservation overflow for stream " + wire::to_string(stream_) + ".");
+            }
+            durable_end_ = sequence + kSequenceReservation;
+            store_.reserve(stream_, durable_end_);
+        }
+        requested_end_ = 0;
+    }
+    if (requested_end_ == 0 && durable_end_ - sequence <= kSequenceReservation / 2 &&
+        durable_end_ <= UINT64_MAX - kSequenceReservation) {
+        requested_end_ = durable_end_ + kSequenceReservation;
+        store_.reserve_ahead(stream_, requested_end_);
+    }
 }
 
 // ---- producer --------------------------------------------------------------
 
 StreamProducer::StreamProducer(StreamConfig config, SequenceStore& sequences)
     : config_(std::move(config))
-    , sequences_(sequences)
+    , reservation_(sequences, config_.stream_id)
 {
     if (config_.max_elements_per_packet == 0 || config_.send_log_max_packets == 0) {
         throw std::invalid_argument("Stream limits must be positive.");
@@ -147,8 +271,7 @@ StreamProducer::StreamProducer(StreamConfig config, SequenceStore& sequences)
     }
     // Continue beyond the previous reservation: after a restart the consumer
     // sees a gap, never a reused sequence number.
-    reserved_end_ = sequences_.reserved_end(config_.stream_id);
-    next_sequence_ = reserved_end_;
+    next_sequence_ = reservation_.first();
 }
 
 bool StreamProducer::log_full() const
@@ -236,10 +359,7 @@ std::optional<Clock::time_point> StreamProducer::flush_deadline() const
 
 void StreamProducer::seal()
 {
-    if (next_sequence_ >= reserved_end_) {
-        reserved_end_ = next_sequence_ + kSequenceReservation;
-        sequences_.reserve(config_.stream_id, reserved_end_);
-    }
+    reservation_.cover(next_sequence_);
     LoggedPacket packet;
     packet.sequence = next_sequence_++;
     if (stamp_send_time_) {

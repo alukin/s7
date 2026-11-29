@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <deque>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <limits>
 #include <random>
@@ -348,6 +349,46 @@ void test_producer_restart_is_a_gap()
 }
 
 // Random batching and random connection drops: every value exactly once, in order.
+// The next sequence range is recorded in the background at half of the
+// current one, so the graph thread does not wait for the fsync; a number is
+// still used only once its range is durable, and a failed write is reported.
+void test_reservation_ahead()
+{
+    const auto dir = std::filesystem::temp_directory_path() / ("s7-seq-ahead-" + std::to_string(std::random_device{}()));
+    const auto id = wire::random_stream_id();
+    {
+        stream::FileSequenceStore store(dir);
+        stream::SequenceReservation reservation(store, id);
+        expect(reservation.first() == 0, "a new stream starts at 0");
+        const auto half = stream::kSequenceReservation / 2;
+        for (std::uint64_t s = 0; s < half; ++s) reservation.cover(s);
+        expect(store.await(id, stream::kSequenceReservation) == stream::kSequenceReservation, "the first range is durable");
+        reservation.cover(half); // half used: the next range starts in the background
+        expect(store.await(id, 2 * stream::kSequenceReservation) == 2 * stream::kSequenceReservation, "the next range is written ahead");
+        for (std::uint64_t s = half + 1; s <= stream::kSequenceReservation + 1; ++s) reservation.cover(s);
+        expect(stream::FileSequenceStore(dir).reserved_end(id) == 2 * stream::kSequenceReservation, "recorded in the file");
+        store.reserve(id, 5);
+        expect(store.reserved_end(id) == 2 * stream::kSequenceReservation, "a recorded end never decreases");
+    }
+    std::filesystem::remove_all(dir);
+
+    // A write that fails (the directory replaced by a file) faults the producer at its first packet.
+    {
+        stream::FileSequenceStore store(dir);
+        std::filesystem::remove_all(dir);
+        std::ofstream(dir) << "not a directory";
+        stream::SequenceReservation reservation(store, id);
+        bool failed = false;
+        try {
+            reservation.cover(0);
+        } catch (const std::runtime_error& ex) {
+            failed = std::string(ex.what()).find("failed") != std::string::npos;
+        }
+        expect(failed, "a failed reservation write is reported to the producer");
+    }
+    std::filesystem::remove_all(dir);
+}
+
 void test_soak_i12()
 {
     std::mt19937 random(12345);
@@ -614,6 +655,7 @@ try {
     test_fresh_restart_on_fan_out();
     test_consumer_refuses_window_violation();
     test_producer_restart_is_a_gap();
+    test_reservation_ahead();
     test_soak_i12();
     test_explicit_timestamps();
     test_derived_timestamps();

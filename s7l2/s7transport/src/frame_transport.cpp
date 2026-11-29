@@ -413,23 +413,21 @@ struct FrameSink::Impl {
     std::unordered_map<stream::ConsumerKey, Peer> peers;
     std::vector<std::uint8_t> native;
     wire::StreamId segment{wire::random_stream_id()};
-    std::uint64_t next{}, reservation{}, frame{}, outstanding{};
+    stream::SequenceReservation reservation;
+    std::uint64_t next{}, frame{}, outstanding{};
     SourceState state{SourceState::Active};
     Status cause{Status::Ok};
     History history;
     explicit Impl(Descriptor descriptor, stream::SequenceStore& seq, std::shared_ptr<BufferPool> buffers, std::uint32_t a)
         : d(std::move(descriptor)), sequences(seq), pool(std::move(buffers)), terminal(1, 256, pool ? pool->budget() : nullptr),
-          codec(d, pool ? pool->budget() : nullptr), alias(a), log(std::size_t(d.window_packets) + 1) {
+          codec(d, pool ? pool->budget() : nullptr), alias(a), log(std::size_t(d.window_packets) + 1), reservation(seq, d.stream_id) {
         check_pool(d, pool, true); require(alias != 0, "zero frame alias");
-        next = reservation = seq.reserved_end(d.stream_id); native.reserve(wire::kMaxPayloadBytes);
+        next = reservation.first(); native.reserve(wire::kMaxPayloadBytes);
         native_reservation.reserve(pool->budget(), native.capacity() + log.storage_bytes() + sizeof(History));
     }
     void reserve() {
         require(next != UINT64_MAX, "packet sequence exhausted");
-        if (next == reservation) {
-            require(next <= UINT64_MAX - stream::kSequenceReservation, "sequence reservation overflow");
-            const auto end = next + stream::kSequenceReservation; sequences.reserve(d.stream_id, end); reservation = end;
-        }
+        reservation.cover(next); // reserved ahead, off the graph thread
     }
     Info info(std::uint32_t count, std::span<const Event> events) const {
         require(events.size() <= kMaxEvents, "too many frame events");
