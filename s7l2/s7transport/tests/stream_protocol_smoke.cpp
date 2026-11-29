@@ -313,38 +313,40 @@ void test_consumer_refuses_window_violation()
 void test_producer_restart_is_a_gap()
 {
     const auto dir = std::filesystem::temp_directory_path() / ("s7-seq-test-" + std::to_string(std::random_device{}()));
-    stream::FileSequenceStore sequences(dir);
-    stream::StreamConsumer consumer(config(SignalType::F64, 1, 64), 1);
-    const auto now = stream::Clock::now();
-    {
-        stream::StreamProducer first(config(SignalType::F64, 1, 64), sequences);
-        Link link{first, consumer};
-        link.connect();
-        const double v = 1;
-        first.append(&v, 1, now);
+    { // the store (and its background writer) ends before the directory is removed
+        stream::FileSequenceStore sequences(dir);
+        stream::StreamConsumer consumer(config(SignalType::F64, 1, 64), 1);
+        const auto now = stream::Clock::now();
+        {
+            stream::StreamProducer first(config(SignalType::F64, 1, 64), sequences);
+            Link link{first, consumer};
+            link.connect();
+            const double v = 1;
+            first.append(&v, 1, now);
+            link.pump(now);
+        }
+        stream::StreamProducer restarted(config(SignalType::F64, 1, 64), sequences);
+        expect(restarted.next_sequence() == stream::kSequenceReservation, "a restarted producer continues beyond its reservation");
+        Link link{restarted, consumer};
+        link.connect(); // RESUME from 1, which the restarted producer never had
+        expect(restarted.fault_code() == stream::FaultCode::None, "a lost resume position does not fault the producer");
+        expect(restarted.stats().lost_resumes == 1, "the lost position is counted");
+        const double v = 2;
+        restarted.append(&v, 1, now);
         link.pump(now);
+        expect(consumer.fault_code() == stream::FaultCode::SequenceGap, "the consumer faults on the gap");
+
+        // RECOVER_STREAM on the consumer: it accepts the next packet as its new start.
+        consumer.recover();
+        restarted.append(&v, 1, now);
+        link.pump(now);
+        expect(consumer.fault_code() == stream::FaultCode::None && take_all(consumer) == std::vector<double>{1, 2}, "recovered consumer continues (the value before the restart, then the new start)");
+
+        // A consumer ahead of the producer (sequence state lost) faults the stream.
+        stream::StreamProducer behind(config(SignalType::F64, 1, 64), sequences);
+        behind.resume("ahead", 1, behind.next_sequence() + 10);
+        expect(behind.fault_code() == stream::FaultCode::StreamStateLost, "a resume beyond the producer is state loss");
     }
-    stream::StreamProducer restarted(config(SignalType::F64, 1, 64), sequences);
-    expect(restarted.next_sequence() == stream::kSequenceReservation, "a restarted producer continues beyond its reservation");
-    Link link{restarted, consumer};
-    link.connect(); // RESUME from 1, which the restarted producer never had
-    expect(restarted.fault_code() == stream::FaultCode::None, "a lost resume position does not fault the producer");
-    expect(restarted.stats().lost_resumes == 1, "the lost position is counted");
-    const double v = 2;
-    restarted.append(&v, 1, now);
-    link.pump(now);
-    expect(consumer.fault_code() == stream::FaultCode::SequenceGap, "the consumer faults on the gap");
-
-    // RECOVER_STREAM on the consumer: it accepts the next packet as its new start.
-    consumer.recover();
-    restarted.append(&v, 1, now);
-    link.pump(now);
-    expect(consumer.fault_code() == stream::FaultCode::None && take_all(consumer) == std::vector<double>{1, 2}, "recovered consumer continues (the value before the restart, then the new start)");
-
-    // A consumer ahead of the producer (sequence state lost) faults the stream.
-    stream::StreamProducer behind(config(SignalType::F64, 1, 64), sequences);
-    behind.resume("ahead", 1, behind.next_sequence() + 10);
-    expect(behind.fault_code() == stream::FaultCode::StreamStateLost, "a resume beyond the producer is state loss");
     std::filesystem::remove_all(dir);
 }
 
