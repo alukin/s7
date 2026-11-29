@@ -17,7 +17,8 @@
   `examples/sdr/FM_RECEIVER.md`): the capture was clean with the shifter in
   the graph, the station appeared at −150 kHz, and the receiver's DC offset
   stayed at 0 Hz, outside the station.
-- **Audio quality is not yet compared:** reception was too weak that day.
+- **Audio quality is not yet compared:** reception was too weak that day;
+  the comparison moved to 0.3.0 (maintainer, 2026-11-29).
 
 ## 1. Why
 

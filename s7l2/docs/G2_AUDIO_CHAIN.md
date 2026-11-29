@@ -313,7 +313,7 @@ reported.
 - **Clean timing evidence:** the 2026-11-28 runs above, with the same
   transport and equalizer 1.0.0. The equalizer change only alters node B's
   computation, about 4 % of a core.
-- **Before the release:** rerun on two physical hosts on a quiet system.
+- **Before the release:** rerun host → VM on a quiet system.
 
 ### Equivalence across builds
 
@@ -345,9 +345,10 @@ reported.
     the report.
 - **What this means:** a distributed graph is bit-identical to a local run
   of the same build. Across builds that contract differently, results are
-  numerically equivalent, not bit-identical. Building everything with
-  `-ffp-contract=off` would restore bit-identity across such builds. That is
-  a project-wide build policy, so it is left for the maintainer to decide.
+  numerically equivalent, not bit-identical.
+- **Decision (maintainer, 2026-11-29):** S7 requires numerical correctness,
+  not bit-identity across builds, so the project does not build with
+  `-ffp-contract=off`. Cross-build comparisons use a stated tolerance.
 
 ### Defect found and fixed: Studio Run of any graph with a sink failed
 
@@ -383,9 +384,9 @@ with the old parser.
 ### Limits of this evidence
 
 - **Not two physical hosts.** The VM shares the CPU, memory and NIC of the
-  development host. Repeat `two-host` on two physical Linux hosts with the
-  same commands, and archive the reports, before the final release
-  qualification.
+  development host. The maintainer decided on 2026-11-29 that the host and
+  the VM are sufficient for G2; repeat `two-host` against the VM on the
+  release candidate and archive the reports.
 - **Studio observation:** Studio observes local runs only. A deployed graph is inspected
   through its recordings (`RecordedSource` into a Scope or Live Spectrum, or
   the WAV files). Live remote observation is not a 0.2.0 requirement.
@@ -395,7 +396,7 @@ with the old parser.
 
 ## 5. Next steps
 
-1. Run `two-host` on two physical hosts for the release candidate and add the
+1. Run `two-host` against the VM for the release candidate and add the
    report to the release evidence.
 2. Local audio loop design (microphone → second local node → speakers), a
    0.3.0 track item.

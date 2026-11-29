@@ -204,7 +204,8 @@ printing code and must keep building and working, but Windows printing is
 **not a 0.2.0 release gate**: the maintainer has no Windows host. Report it
 as untested on Windows unless someone runs the checklist below on a real
 Windows machine (teren_ukr may). Wine results do not count as Windows
-evidence.
+evidence. **2026-11-29:** native Windows builds and Windows printing moved
+to the 0.2.1 update release.
 
 Windows checklist (installed or relocated Studio, record Windows version,
 printer driver and Studio revision):

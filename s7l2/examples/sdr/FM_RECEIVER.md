@@ -85,7 +85,7 @@ On 2026-11-29, with the LibreSDR at `ip:analog.local`:
 - **The second radio failed:** `ip:analog1.local` delivered a degenerate
   stream.
 
-Repeat the check with a better antenna or a stronger station to compare
-audio quality. `s7radio_channel_select_smoke` verifies the channel selection
+The audio-quality comparison, with a better antenna or a stronger station,
+is planned for 0.3.0 (maintainer, 2026-11-29). `s7radio_channel_select_smoke` verifies the channel selection
 offline.
 
