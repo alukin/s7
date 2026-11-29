@@ -35,7 +35,10 @@ the receiver and sends live audio to the selected output. The frame count
 is in RF samples. Hardware tuning changes can persist after the run.
 
 The graph filters and downsamples tuned I/Q from 672 kS/s to a 336 kHz
-complex IF. The FM demodulator normalizes the phase change to ±75 kHz.
+complex IF: the `channel` Resampler declares that rate (`output_rate_hz`),
+and the FM demodulator and stereo decoder follow it, computing their
+coefficients for 336 kHz. The FM demodulator normalizes the phase change to
+±75 kHz.
 The [stereo multiplex decoder](https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.450-4-201910-I%21%21PDF-E.pdf)
 recovers the 38 kHz difference channel from the 19 kHz pilot, blends to mono
 when the pilot fades, and applies 50 µs de-emphasis. Matching anti-alias

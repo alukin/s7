@@ -20,11 +20,15 @@ namespace s7spectral {
 // two scalar outputs: the dominant frequency (with parabolic interpolation
 // between bins) and the amplitude of that component. Frame-valued outputs
 // (the full spectrum) wait for block signal types in the runtime.
+// The frequency output is in Hz of the run's rate: created from a document
+// (sample_rate_hz = nullopt) the element follows its domain's rate and learns
+// it in adopt_rate (doc/S7_Sample_Rate_Model.md section 8.2). A rate given in
+// C++ pins the element.
 class WindowedFFT final : public s7::Element {
 public:
     WindowedFFT(std::uint32_t fft_size,
                 std::uint32_t hop_size,
-                double sample_rate_hz,
+                std::optional<double> sample_rate_hz,
                 WindowType window_type = WindowType::HANN);
     ~WindowedFFT() override;
 
@@ -33,7 +37,11 @@ public:
 
     void step() override;
     [[nodiscard]] std::optional<s7::Rate> declared_rate() const override {
+        if (follows_rate_) return std::nullopt;
         return s7::Rate::from_hz(sample_rate_hz_);
+    }
+    void adopt_rate(const s7::Rate& rate) override {
+        if (follows_rate_) sample_rate_hz_ = rate.to_hz();
     }
 
 private:
@@ -41,7 +49,8 @@ private:
 
     std::uint32_t fft_size_;
     std::uint32_t hop_size_;
-    double sample_rate_hz_;
+    bool follows_rate_;
+    double sample_rate_hz_{};
     SpectralWindow window_;
     double window_sum_;
 

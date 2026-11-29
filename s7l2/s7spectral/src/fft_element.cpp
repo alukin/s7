@@ -11,12 +11,13 @@ namespace s7spectral {
 
 WindowedFFT::WindowedFFT(const std::uint32_t fft_size,
                          const std::uint32_t hop_size,
-                         const double sample_rate_hz,
+                         const std::optional<double> sample_rate_hz,
                          const WindowType window_type)
     : s7::Element("WindowedFFT", true)
     , fft_size_(fft_size)
     , hop_size_(hop_size)
-    , sample_rate_hz_(sample_rate_hz)
+    , follows_rate_(!sample_rate_hz)
+    , sample_rate_hz_(sample_rate_hz.value_or(0.0))
     , window_(fft_size, window_type)
     , window_sum_(std::accumulate(window_.coefficients().begin(), window_.coefficients().end(), 0.0))
 {
@@ -26,7 +27,7 @@ WindowedFFT::WindowedFFT(const std::uint32_t fft_size,
     if (hop_size == 0 || hop_size > fft_size) {
         throw std::invalid_argument("WindowedFFT hop_size must be in [1, fft_size].");
     }
-    if (!(sample_rate_hz > 0.0) || !std::isfinite(sample_rate_hz)) {
+    if (sample_rate_hz && (!(*sample_rate_hz > 0.0) || !std::isfinite(*sample_rate_hz))) {
         throw std::invalid_argument("WindowedFFT sample_rate_hz must be positive.");
     }
 
@@ -55,6 +56,9 @@ WindowedFFT::~WindowedFFT()
 
 void WindowedFFT::step()
 {
+    if (!(sample_rate_hz_ > 0.0)) {
+        throw std::logic_error("WindowedFFT follows its domain's rate and has not adopted one.");
+    }
     history_.push_back(static_cast<float>(read_input<double>(0)));
     if (history_.size() > fft_size_) {
         history_.pop_front();

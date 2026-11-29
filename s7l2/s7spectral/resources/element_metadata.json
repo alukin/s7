@@ -6,7 +6,7 @@
     {
       "type_name": "WindowedFFT",
       "display_name": "Windowed FFT",
-      "description": "Estimates the strongest non-DC frequency and amplitude from a sliding FFT window. Outputs start at zero, update after a full window and then every hop_size samples, and hold between transforms. F64 input is converted to single precision for FFTW; frequency interpolation and window scalloping limit accuracy.",
+      "description": "Estimates the strongest non-DC frequency and amplitude from a sliding FFT window. Outputs start at zero, update after a full window and then every hop_size samples, and hold between transforms. F64 input is converted to single precision for FFTW; frequency interpolation and window scalloping limit accuracy. The frequency output is in Hz of the run's rate, which the element follows.",
       "category": "signal_processing",
       "version": "1.0.0",
       "tags": [
@@ -59,16 +59,6 @@
           "required": false,
           "min": 1.0,
           "max": 65536.0,
-          "enum_values": []
-        },
-        {
-          "name": "sample_rate_hz",
-          "type": "real",
-          "description": "Sample rate in Hz",
-          "default": 44100.0,
-          "required": false,
-          "min": 0.001,
-          "max": 1000000000000.0,
           "enum_values": []
         },
         {

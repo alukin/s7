@@ -37,14 +37,14 @@
         "id": "channel",
         "type": "Resampler",
         "params": {
-          "type": "C32"
+          "type": "C32",
+          "output_rate_hz": 336000
         }
       },
       {
         "id": "demod",
         "type": "FmDemodulator",
         "params": {
-          "sample_rate_hz": 336000,
           "deviation_hz": 75000
         }
       },
@@ -52,7 +52,6 @@
         "id": "stereo",
         "type": "FmStereoDecoder",
         "params": {
-          "sample_rate_hz": 336000,
           "deemphasis_us": 50
         }
       },

@@ -112,7 +112,7 @@ void s7_register_elements(void* registry_ptr)
             return std::make_unique<s7spectral::WindowedFFT>(
                 static_cast<std::uint32_t>(fft_size),
                 static_cast<std::uint32_t>(hop_size),
-                ctx.has_param("sample_rate_hz") ? ctx.get_real("sample_rate_hz") : 44100.0,
+                std::nullopt,  // follows its domain's rate
                 window_type_from_name(ctx.has_param("window_type") ? ctx.get_string("window_type") : "HANN"));
         },
         metadata.at("WindowedFFT")));

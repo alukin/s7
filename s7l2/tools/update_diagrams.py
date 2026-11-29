@@ -10,7 +10,12 @@ repository is updated with this script instead. Migrations:
   * drop "diagram_version" (top level and nested schemas);
   * record "design_rate_hz" on rate-designed elements (metadata declares
     the parameter, e.g. FirFilter/IirFilter) that have none, from the dt of
-    the schema they were written in (ADR-022), as Studio does on save.
+    the schema they were written in (ADR-022), as Studio does on save;
+  * drop "sample_rate_hz" from WindowedFFT, FmModulator, FmDemodulator and
+    FmStereoDecoder, which follow the run's rate since 2026-11-29. A rate
+    that differed from its schema's dt moves to the nearest upstream
+    Resampler without one, as its "output_rate_hz" (the stage that set that
+    domain's rate); with no such Resampler the file must be updated by hand.
 
 Files keep their formatting where the change allows: removals are textual,
 and rewritten files keep the JSON indentation they were written with.
@@ -82,6 +87,52 @@ def record_design_rates(schema, dt, types):
     return changed
 
 
+RATE_PIN_TYPES = {"WindowedFFT", "FmModulator", "FmDemodulator", "FmStereoDecoder"}
+
+
+def move_rate_pins(schema, dt):
+    """Drop sample_rate_hz from elements that now follow the run's rate."""
+    changed = False
+    own = schema.get("dt")
+    rate_dt = own if isinstance(own, (int, float)) and not isinstance(own, bool) and own > 0 else dt
+    elements = {e.get("id"): e for e in schema.get("elements", [])}
+    sources = {}
+    for c in schema.get("connections", []):
+        sources.setdefault(c.get("to_element"), []).append(c.get("from_element"))
+    for element in schema.get("elements", []):
+        nested = element.get("schema")
+        if isinstance(nested, dict):
+            changed = move_rate_pins(nested, rate_dt) or changed
+    for element in schema.get("elements", []):
+        params = element.get("params") or {}
+        if element.get("type") not in RATE_PIN_TYPES or "sample_rate_hz" not in params:
+            continue
+        pinned = float(params.pop("sample_rate_hz"))
+        changed = True
+        if rate_dt and abs(pinned - rate_hz(rate_dt)) <= 1e-9 * pinned:
+            continue  # the run's rate: nothing else to state
+        # Walk upstream to the Resampler that feeds this domain.
+        frontier, seen, resampler = list(sources.get(element.get("id"), [])), set(), None
+        while frontier and resampler is None:
+            current = frontier.pop(0)
+            if current in seen or current not in elements:
+                continue
+            seen.add(current)
+            if elements[current].get("type") == "Resampler":
+                resampler = elements[current]
+            else:
+                frontier.extend(sources.get(current, []))
+        if resampler is None:
+            raise ValueError(f"{element.get('id')} pinned {pinned:g} Hz and no Resampler feeds it; update it by hand")
+        resampler_params = resampler.setdefault("params", {})
+        existing = resampler_params.get("output_rate_hz")
+        if existing is None:
+            resampler_params["output_rate_hz"] = int(pinned) if pinned.is_integer() else pinned
+        elif abs(float(existing) - pinned) > 1e-9 * pinned:
+            raise ValueError(f"{element.get('id')} pinned {pinned:g} Hz but {resampler.get('id')} declares {existing} Hz")
+    return changed
+
+
 def json_style(text, document):
     for ensure_ascii in (False, True):
         for indent in (2, 1, 4, None):
@@ -101,10 +152,11 @@ def updated(path, types):
     document = json.loads(new_text)
     schema = document.get("schema", document)
     dt = document.get("dt")
-    if isinstance(schema, dict) and record_design_rates(schema, dt if isinstance(dt, (int, float)) else None, types):
+    run_dt = dt if isinstance(dt, (int, float)) else None
+    if isinstance(schema, dict) and (record_design_rates(schema, run_dt, types) | move_rate_pins(schema, run_dt)):
         style = json_style(new_text, json.loads(new_text))
         if style is None:
-            raise ValueError("needs design_rate_hz but its formatting cannot be preserved; update it by hand")
+            raise ValueError("needs an update but its formatting cannot be preserved; update it by hand")
         indent, ensure_ascii, newline = style
         new_text = json.dumps(document, indent=indent, ensure_ascii=ensure_ascii) + ("\n" if newline else "")
     return None if new_text == text else new_text

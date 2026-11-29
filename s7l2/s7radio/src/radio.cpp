@@ -19,47 +19,58 @@ std::complex<double> finite_iq(std::complex<float> sample) {
     return current;
 }
 
+// The FM elements follow the run's rate (doc/S7_Sample_Rate_Model.md section
+// 8.2): deviation, pilot and filter frequencies are physical, and every
+// coefficient is computed in adopt_rate for the rate the graph runs at.
 double fm_phase_scale(Rate rate, double deviation) {
     if (!(deviation > 0 && deviation < rate.to_hz() / 2)) {
-        throw std::invalid_argument("FM deviation must be positive and below half the sample rate");
+        throw std::invalid_argument("deviation_hz = " + std::to_string(deviation) +
+                                    " must be positive and below half the rate (" + rate.to_string() + ").");
     }
     return turn * (deviation / rate.to_hz());
 }
 
 class FmDiscriminator final : public Element {
 public:
-    FmDiscriminator() : FmDiscriminator("FmDiscriminator", "phase_step", std::nullopt, 1) {}
-    FmDiscriminator(Rate rate, double deviation)
-        : FmDiscriminator("FmDemodulator", "message", rate, fm_phase_scale(rate, deviation)) {}
+    // Phase step in radians per sample: no rate dependence.
+    FmDiscriminator() : FmDiscriminator("FmDiscriminator", "phase_step", std::nullopt) { phase_scale_ = 1; }
+    // Normalized message for a deviation in Hz at unit message.
+    explicit FmDiscriminator(double deviation) : FmDiscriminator("FmDemodulator", "message", deviation) {}
 
-    std::optional<Rate> declared_rate() const override { return rate_; }
+    void adopt_rate(const Rate& rate) override {
+        if (deviation_) phase_scale_ = fm_phase_scale(rate, *deviation_);
+    }
     void step() override {
+        if (phase_scale_ == 0) throw std::logic_error("FmDemodulator follows its domain's rate and has not adopted one.");
         const auto current = finite_iq(read_input<std::complex<float>>(0));
         const auto product = current * std::conj(previous_);
         output_ = product == std::complex<double>{} ? 0.0 : math::atan2(product.imag(), product.real()) / phase_scale_;
         previous_ = current;
     }
 private:
-    FmDiscriminator(const char* type, const char* output, std::optional<Rate> rate, double phase_scale)
-        : Element(type, true), rate_(rate), phase_scale_(phase_scale) {
+    FmDiscriminator(const char* type, const char* output, std::optional<double> deviation)
+        : Element(type, true), deviation_(deviation) {
         register_input(0, "iq", SignalType::C32, nullptr);
         register_output(0, output, SignalType::F64, &output_);
     }
-    std::optional<Rate> rate_;
-    double phase_scale_;
+    std::optional<double> deviation_;
+    double phase_scale_{};
     std::complex<double> previous_{};
     double output_{};
 };
 
 class FmModulator final : public Element {
 public:
-    FmModulator(Rate rate, double deviation)
-        : Element("FmModulator", true), rate_(rate), phase_scale_(fm_phase_scale(rate, deviation)) {
+    explicit FmModulator(double deviation) : Element("FmModulator", true), deviation_(deviation) {
         register_input(0, "message", SignalType::F64, nullptr);
         register_output(0, "iq", SignalType::C32, &output_);
     }
-    std::optional<Rate> declared_rate() const override { return rate_; }
+    void adopt_rate(const Rate& rate) override {
+        phase_scale_ = fm_phase_scale(rate, deviation_);
+        phase_ = 0;
+    }
     void step() override {
+        if (phase_scale_ == 0) throw std::logic_error("FmModulator follows its domain's rate and has not adopted one.");
         const double increment = phase_scale_ * read_input<double>(0);
         if (!(math::abs(increment) < turn / 2)) {
             throw std::domain_error("FM message exceeds the unambiguous phase step");
@@ -70,32 +81,46 @@ public:
         output_ = {static_cast<float>(math::cos(phase_)), static_cast<float>(math::sin(phase_))};
     }
 private:
-    Rate rate_;
-    double phase_scale_;
+    double deviation_;
+    double phase_scale_{};
     double phase_{};
     std::complex<float> output_{};
 };
 
 class FmStereoDecoder final : public Element {
 public:
-    FmStereoDecoder(Rate rate, double deemphasis_us)
-        : Element("FmStereoDecoder", true), rate_(rate),
-          rotation_(math::cos(turn * 19000 / rate.to_hz()), math::sin(turn * 19000 / rate.to_hz())),
-          pilot_alpha_(1 - math::exp(-turn * 30 / rate.to_hz())),
-          blend_alpha_(1 - math::exp(-1 / (0.05 * rate.to_hz()))),
-          dc_decay_(math::exp(-turn * 30 / rate.to_hz())),
-          deemphasis_alpha_(1 - math::exp(-1e6 / (deemphasis_us * rate.to_hz()))),
-          notch_decay_(math::exp(-turn * 1000 / rate.to_hz())) {
-        if (rate.to_hz() < 160000 || (deemphasis_us != 50 && deemphasis_us != 75))
-            throw std::invalid_argument("FM stereo requires at least 160 kHz and 50 or 75 µs de-emphasis");
+    explicit FmStereoDecoder(double deemphasis_us) : Element("FmStereoDecoder", true), deemphasis_us_(deemphasis_us) {
+        if (deemphasis_us != 50 && deemphasis_us != 75)
+            throw std::invalid_argument("FM stereo de-emphasis must be 50 or 75 µs.");
         register_input(0, "multiplex", SignalType::F64, nullptr);
         register_output(0, "left", SignalType::F32, &left_.output);
         register_output(1, "right", SignalType::F32, &right_.output);
     }
 
-    std::optional<Rate> declared_rate() const override { return rate_; }
+    // The 19 kHz pilot, the 30 Hz pilot loop and DC block, the 1 kHz notch
+    // width, the 50 ms blend and the de-emphasis are physical: their
+    // coefficients are computed here for the run's rate, and the state restarts.
+    void adopt_rate(const Rate& rate) override {
+        const double hz = rate.to_hz();
+        if (hz < 160000) {
+            throw std::invalid_argument("FM stereo decoding needs a rate of at least 160 kHz; it is " + rate.to_string() + ".");
+        }
+        rotation_ = {math::cos(turn * 19000 / hz), math::sin(turn * 19000 / hz)};
+        pilot_alpha_ = 1 - math::exp(-turn * 30 / hz);
+        blend_alpha_ = 1 - math::exp(-1 / (0.05 * hz));
+        dc_decay_ = math::exp(-turn * 30 / hz);
+        deemphasis_alpha_ = 1 - math::exp(-1e6 / (deemphasis_us_ * hz));
+        notch_decay_ = math::exp(-turn * 1000 / hz);
+        oscillator_ = {1, 0};
+        pilot_baseband_ = pilot_ = {};
+        oscillator_steps_ = 0;
+        previous_ = dc_blocked_ = blend_ = 0;
+        left_ = right_ = Channel{};
+        configured_ = true;
+    }
 
     void step() override {
+        if (!configured_) throw std::logic_error("FmStereoDecoder follows its domain's rate and has not adopted one.");
         const double input = read_input<double>(0);
         if (math::isnan(input) || math::isinf(input))
             throw std::domain_error("FM stereo requires a finite multiplex sample");
@@ -140,10 +165,11 @@ private:
         float output{};
     };
 
-    Rate rate_;
-    std::complex<double> rotation_, oscillator_{1, 0}, pilot_baseband_{}, pilot_{};
+    double deemphasis_us_;
+    bool configured_{};
+    std::complex<double> rotation_{}, oscillator_{1, 0}, pilot_baseband_{}, pilot_{};
     unsigned oscillator_steps_{};
-    double pilot_alpha_, blend_alpha_, dc_decay_, deemphasis_alpha_, notch_decay_;
+    double pilot_alpha_{}, blend_alpha_{}, dc_decay_{}, deemphasis_alpha_{}, notch_decay_{};
     double previous_{}, dc_blocked_{}, blend_{};
     Channel left_, right_;
 };
@@ -207,10 +233,6 @@ ElementMetadata demodulator_metadata(const ElementMetadata& modulator, std::stri
     return metadata;
 }
 
-Rate fm_rate(const ElementCreationContext& ctx) {
-    return Rate::reduced(static_cast<std::uint64_t>(ctx.get_int("sample_rate_hz")), 1);
-}
-
 }
 
 void register_elements(ElementRegistry& registry) {
@@ -229,21 +251,20 @@ void register_elements(ElementRegistry& registry) {
     registry.register_element(ElementDescriptor("FmDiscriminator",
         [](const ElementCreationContext&) { return std::make_unique<FmDiscriminator>(); }, metadata));
     auto fm = modulator_metadata("FmModulator", "FM Modulator",
-        "Unit-amplitude, zero-IF complex FM. Advances phase by 2π times deviation in Hz times message, divided by sample rate.");
+        "Unit-amplitude, zero-IF complex FM. Advances phase by 2π times deviation in Hz times message, divided by the "
+        "run's rate. Follows the run's rate; the deviation must be below half of it.");
     fm.parameters = {
-        {.name = "sample_rate_hz", .type = "int", .description = "Exact integer sample rate",
-         .default_value = 1200000, .min_value = 1, .max_value = 1000000000, .enum_values = {}},
         {.name = "deviation_hz", .type = "real", .description = "Frequency deviation in Hz at unit message",
          .default_value = 75000, .min_value = 1, .max_value = {}, .enum_values = {}}
     };
     registry.register_element(ElementDescriptor("FmModulator", [](const ElementCreationContext& ctx) {
-        return std::make_unique<FmModulator>(fm_rate(ctx), ctx.get_real("deviation_hz"));
+        return std::make_unique<FmModulator>(ctx.get_real("deviation_hz"));
     }, fm));
     auto fm_demod = demodulator_metadata(fm, "FmDemodulator", "FM Demodulator",
-        "Recovers the normalized message from zero-IF I/Q using adjacent phase steps. Match the sample rate "
-        "and deviation to the modulator. Outputs zero on the first sample or when either I/Q sample is zero.");
+        "Recovers the normalized message from zero-IF I/Q using adjacent phase steps. Match the deviation to the "
+        "modulator; follows the run's rate. Outputs zero on the first sample or when either I/Q sample is zero.");
     registry.register_element(ElementDescriptor("FmDemodulator", [](const ElementCreationContext& ctx) {
-        return std::make_unique<FmDiscriminator>(fm_rate(ctx), ctx.get_real("deviation_hz"));
+        return std::make_unique<FmDiscriminator>(ctx.get_real("deviation_hz"));
     }, fm_demod));
 
     auto stereo = fm_demod;
@@ -251,16 +272,14 @@ void register_elements(ElementRegistry& registry) {
     stereo.display_name = "FM Stereo Decoder";
     stereo.description = "Recovers left and right audio from a normalized broadcast FM multiplex. "
         "Tracks the 19 kHz stereo pilot, blends to mono as the pilot fades and applies audio de-emphasis. "
-        "Resample both outputs to the audio device rate.";
+        "Follows the run's rate, which must be at least 160 kHz. Resample both outputs to the audio device rate.";
     stereo.input_ports = {{"multiplex", "Normalized FM multiplex", SignalType::F64}};
     stereo.output_ports = {{"left", "Left audio", SignalType::F32}, {"right", "Right audio", SignalType::F32}};
-    stereo.parameters.front().default_value = 300000;
-    stereo.parameters.front().min_value = 160000;
-    stereo.parameters.back() = {.name = "deemphasis_us", .type = "real",
+    stereo.parameters = {{.name = "deemphasis_us", .type = "real",
         .description = "Broadcast de-emphasis time constant, 50 or 75 microseconds",
-        .default_value = 50, .min_value = 50, .max_value = 75, .enum_values = {}};
+        .default_value = 50, .min_value = 50, .max_value = 75, .enum_values = {}}};
     registry.register_element(ElementDescriptor("FmStereoDecoder", [](const ElementCreationContext& ctx) {
-        return std::make_unique<FmStereoDecoder>(fm_rate(ctx), ctx.get_real("deemphasis_us"));
+        return std::make_unique<FmStereoDecoder>(ctx.get_real("deemphasis_us"));
     }, stereo));
 
     auto am = modulator_metadata("AmModulator", "AM Modulator",

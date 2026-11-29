@@ -90,7 +90,7 @@ try {
     s7::Schema schema{"third_party_plugin"};
     schema.set_rate(s7::Rate::from_hz(sample_rate)); // the oscillator follows the run's rate
     add(schema, "sine", "AnalogOscillator", {{"amplitude", 0.5}, {"frequency_hz", frequency}});
-    add(schema, "fft", "WindowedFFT", {{"fft_size", 1024}, {"hop_size", 256}, {"sample_rate_hz", sample_rate}});
+    add(schema, "fft", "WindowedFFT", {{"fft_size", 1024}, {"hop_size", 256}});  // follows the run's rate
     schema.connect("sine", 0, "fft", 0);
 
     s7::NodeRuntime runtime{s7::Compiler::compile(schema)};

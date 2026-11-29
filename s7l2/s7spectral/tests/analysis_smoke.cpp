@@ -162,6 +162,25 @@ int main() try {
             near(*static_cast<const double*>(fft.outputs()[1]), 1., 1e-6);
         }
     }
+    // Created without a rate (as from a document) the FFT follows the run's
+    // rate: the same element reports a 128 Hz tone in Hz at both rates.
+    for (double rate : {1024., 2048.}) {
+        s7::Schema following("following-fft"); following.set_rate(s7::Rate::from_hz(rate));
+        following.add_element("source", [] { return std::make_unique<s7::AnalogOscillator>(1, 128, std::nullopt); });
+        following.add_element("fft", [] { return std::make_unique<s7spectral::WindowedFFT>(256, 256, std::nullopt); });
+        following.connect("source", 0, "fft", 0);
+        s7::NodeRuntime runtime(s7::Compiler::compile(following));
+        for (int n = 0; n < 256; ++n) runtime.step();
+        // FFTW runs in single precision: errors of a few 1e-6 (observed 2.6e-6 Hz
+        // and 3.5e-6 in amplitude at 2048 Hz), so 1e-4 bounds rounding, not shape.
+        near(runtime.real_output_of("fft", 0), 128, 1e-4);
+        near(runtime.real_output_of("fft", 1), 1, 1e-4);
+    }
+    rejects([] {
+        s7spectral::WindowedFFT fft(64, 64, std::nullopt);
+        double value = 0; const s7::InputBinding binding = &value; fft.bind_inputs({&binding, 1});
+        fft.step();  // no rate adopted
+    });
     for (const std::size_t n : {2, 8, 32}) {
         std::vector<s7spectral::Complex> signal(n), result;
         for (std::size_t i = 0; i < n; ++i)
