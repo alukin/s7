@@ -25,6 +25,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+      - name: Trust the checkout
+        # The container runs as root, but the workspace belongs to the runner's user:
+        # without this, git refuses the repository ("dubious ownership", exit 128).
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Install compiler and dependencies
         run: |
           bash tools/install_deps_fedora.sh --no-studio --no-extras

@@ -38,7 +38,10 @@ VERSION_FIELD = re.compile(r'\s*"diagram_version"\s*:\s*-?\d+(\.\d+)?\s*,|,\s*"d
 
 
 def tracked_diagrams():
-    out = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], check=True, capture_output=True).stdout
+    result = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True)
+    if result.returncode != 0:
+        raise SystemExit(f"git ls-files failed ({result.returncode}): {result.stderr.decode(errors='replace').strip()}")
+    out = result.stdout
     return [ROOT / name for name in out.decode().split("\0") if name.endswith(SUFFIXES)]
 
 
