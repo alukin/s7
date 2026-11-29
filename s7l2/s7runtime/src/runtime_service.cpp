@@ -680,7 +680,7 @@ public:
     explicit GraphHost(RuntimeService& service) : service_(service) {}
 
     struct StagedGraph final : StagedConfiguration {
-        std::unique_ptr<NodeRuntime> runtime;
+        ActiveGraph runtime;
         std::vector<transport::DataPeer> data_peers;
         std::optional<std::int64_t> model_time_step_ns;
         std::optional<Rate> model_time_rate;
@@ -727,9 +727,26 @@ public:
             schema->set_rate(*part.model_time_rate);
         }
         auto staged = std::make_unique<StagedGraph>();
-        staged->runtime = std::make_unique<NodeRuntime>(
-            Compiler::compile(*schema, service_.runtime_instance_uuid_, create_schema_instance_uuid()));
-        staged->runtime->set_model_time_rate(part.model_time_rate);
+        auto graph = Compiler::compile(*schema, service_.runtime_instance_uuid_, create_schema_instance_uuid());
+        // A graph with hardware elements is paced by its device: the hardware
+        // plugin's live run takes it (and leaves a graph without hardware).
+        const bool hardware = std::ranges::any_of(graph.elements, [](const auto& entry) {
+            const auto type = entry.second->type_name();
+            return type == "AudioSource" || type == "AudioBlockSource" || type == "AudioSink" || type == "SdrSource" ||
+                   type == "SdrSink" || type == "SdrBlockSource";
+        });
+        // The plugin decides: it returns nothing for a graph without hardware.
+        if (service_.live_run_factory_ && part.model_time_rate) {
+            staged->runtime.live.reset(service_.live_run_factory_(graph, *part.model_time_rate));
+        }
+        if (!staged->runtime.live) {
+            if (hardware && !part.model_time_rate) {
+                throw std::runtime_error("A graph with hardware elements needs the diagram's model-time step (dt).");
+            }
+            if (hardware) throw std::runtime_error("Hardware execution requires the matching S7 hardware plugins.");
+            staged->runtime.owned = std::make_unique<NodeRuntime>(std::move(graph));
+            staged->runtime->set_model_time_rate(part.model_time_rate);
+        }
         staged->model_time_step_ns = part.model_time_step_ns;
         staged->model_time_rate = part.model_time_rate;
         staged->data_peers = part.data_peers;
@@ -879,7 +896,8 @@ RuntimeService::~RuntimeService()
     {
         // The graph's network elements close their streams before the endpoint goes.
         std::lock_guard<std::mutex> lock(graph_mutex_);
-        graph_.reset();
+        graph_ = {};
+        retired_live_.clear();
     }
 
     // Only clear global runtime endpoint context if it still points to this service's endpoint.
@@ -902,7 +920,7 @@ void RuntimeService::initialize_graph() {
         runtime->set_model_time_rate(Rate::from_hz(static_cast<double>(definition_.simulation.sample_rate_hz)));
     }
     std::lock_guard<std::mutex> lock(graph_mutex_);
-    graph_ = std::move(runtime);
+    graph_ = ActiveGraph{std::move(runtime), nullptr};
     std::lock_guard<std::mutex> state(state_mutex_);
     pacing_ = GraphPacing{};
     ++pacing_generation_;
@@ -938,16 +956,18 @@ auto RuntimeService::execution_timing() const -> boost::json::object
     };
 }
 
-void RuntimeService::install_graph(std::unique_ptr<NodeRuntime> runtime, const std::vector<transport::DataPeer>& data_peers,
+void RuntimeService::install_graph(ActiveGraph runtime, const std::vector<transport::DataPeer>& data_peers,
                                    const GraphPacing pacing)
 {
     {
         // The previous graph is destroyed under the lock: its network
         // elements release their streams before the new graph's first step
-        // opens them again (and continues them).
+        // opens them again (and continues them). A device run is destroyed
+        // by the thread that ran it.
         std::lock_guard<std::mutex> lock(graph_mutex_);
         auto previous = std::exchange(graph_, std::move(runtime));
-        previous.reset();
+        if (previous.live) retired_live_.push_back(std::move(previous.live));
+        previous = {};
         std::lock_guard<std::mutex> state(state_mutex_);
         pacing_ = pacing;
         ++pacing_generation_;
@@ -1031,6 +1051,7 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
     auto next_rate_step = started; // rate: when the next step is due
     bool faulted = false;
     std::uint64_t recoveries_at_fault = 0;
+    std::optional<std::uint64_t> device_done_generation;
 
     auto wake_limit = steady::time_point::max();
     auto sleep_until = [&](const steady::time_point wake) {
@@ -1080,6 +1101,23 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
                     out << "runtime.execution=grid period_ns=" << *current.period_ns << " origin_utc_ns=" << current.origin_utc_ns << '\n';
                 }
             }
+        }
+        // A graph with hardware elements is paced by its device (ADR-030); a
+        // device run ends with its graph, or when stopped, replaced or failed.
+        destroy_retired_live();
+        bool device_graph = false;
+        {
+            std::lock_guard<std::mutex> lock(graph_mutex_);
+            device_graph = static_cast<bool>(graph_.live);
+        }
+        if (device_graph) {
+            if (device_done_generation != generation) {
+                serve_device(generation, stop_requested, deadline, out, err, stats);
+                device_done_generation = generation;
+            } else {
+                sleep_until(now + housekeeping_interval); // ended: wait for a new deployment
+            }
+            continue;
         }
         if (faulted) {
             if (stream_recoveries() == recoveries_at_fault) {
@@ -1179,6 +1217,156 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
     set_stepping(false);
     stats.elapsed_seconds = std::chrono::duration<double>(steady::now() - started).count();
     return stats;
+}
+
+void RuntimeService::serve_device(const std::uint64_t generation, const std::atomic<bool>& stop_requested,
+                                  const std::optional<std::chrono::steady_clock::time_point> deadline, std::ostream& out,
+                                  std::ostream& err, ServeStats& stats)
+{
+    hardware::LiveRun* live = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(graph_mutex_);
+        std::lock_guard<std::mutex> state(state_mutex_);
+        if (generation != pacing_generation_ || !graph_.live) return;
+        live = graph_.live.get(); // stays alive until destroyed on this thread (retired_live_)
+    }
+    // The device steps the graph on this thread; housekeeping, a scheduled
+    // activation, a new graph, the deadline and a stop end it from a watcher.
+    std::stop_source stop;
+    std::atomic<bool> done{false};
+    std::thread watcher([&] {
+        while (!done.load()) {
+            report_transport_errors(err);
+            static_cast<void>(check_clock(err));
+            bool replaced = false;
+            {
+                std::lock_guard<std::mutex> state(state_mutex_);
+                replaced = generation != pacing_generation_;
+            }
+            const auto due = pending_activation_ns();
+            if (stop_requested.load() || replaced || (deadline && std::chrono::steady_clock::now() >= *deadline) ||
+                (due && clock::utc_now_ns() >= *due)) {
+                stop.request_stop();
+                return;
+            }
+            for (int i = 0; i < 10 && !done.load(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+    });
+    set_stepping(true);
+    try {
+        out << "runtime.execution=device " << live->prepare() << '\n';
+        out.flush();
+        live->execute(std::numeric_limits<std::uint64_t>::max(), stop.get_token(), [&](const std::uint64_t completed) {
+            published_steps_ = completed;
+            ++stats.steps;
+        });
+        if (!stop.stop_requested()) out << "runtime.execution=device_ended\n";
+    } catch (const std::exception& ex) {
+        out << "runtime.execution.stopped=error\n";
+        err << "runtime.execution.error=" << ex.what() << '\n';
+    }
+    set_stepping(false);
+    done = true;
+    watcher.join();
+    out.flush();
+}
+
+// ---- node core, called directly (ADR-030) ----
+
+void RuntimeService::deploy(const NodePart& part)
+{
+    auto staged = graph_host_->stage(part);
+    graph_host_->activate(*staged, std::nullopt);
+}
+
+void RuntimeService::set_live_run_factory(const hardware::CreateLiveRun factory)
+{
+    live_run_factory_ = factory;
+}
+
+void RuntimeService::with_graph(const std::function<void(const NodeRuntime&)>& use) const
+{
+    std::lock_guard<std::mutex> lock(graph_mutex_);
+    if (!graph_) throw std::logic_error("No active graph.");
+    use(*graph_.get());
+}
+
+void RuntimeService::destroy_retired_live()
+{
+    std::vector<std::unique_ptr<hardware::LiveRun>> retired;
+    {
+        std::lock_guard<std::mutex> lock(graph_mutex_);
+        retired.swap(retired_live_);
+    }
+    retired.clear(); // on this thread, which ran them
+}
+
+void RuntimeService::release_graph()
+{
+    ActiveGraph previous;
+    {
+        std::lock_guard<std::mutex> lock(graph_mutex_);
+        previous = std::exchange(graph_, ActiveGraph{});
+        std::lock_guard<std::mutex> state(state_mutex_);
+        pacing_ = GraphPacing{};
+        ++pacing_generation_;
+        published_steps_ = 0;
+    }
+    previous = {};
+    destroy_retired_live();
+}
+
+auto RuntimeService::run(const NodeRunOptions& options, const std::stop_token stop) -> NodeRunResult
+{
+    NodeRunResult result;
+    std::unique_lock lock(graph_mutex_);
+    if (!graph_) throw std::logic_error("RuntimeService::run() called without an active graph.");
+    const auto limit = options.max_steps.value_or(std::numeric_limits<std::uint64_t>::max());
+    if (graph_.live) {
+        // Paced by the device: the live run steps the graph on this thread.
+        auto& live = *graph_.live;
+        lock.unlock(); // control requests read published state only; the graph stays installed
+        result.device_paced = true;
+        const auto description = live.prepare(options.keep_sdr_active);
+        if (options.log) options.log("device-paced run using " + description);
+        try {
+            live.execute(limit, stop, [&](const std::uint64_t completed) {
+                published_steps_ = completed;
+                if (options.committed) options.committed(live.runtime(), completed);
+            });
+        } catch (...) {
+            published_steps_ = live.runtime().step_count();
+            throw;
+        }
+        result.steps = live.runtime().step_count();
+        published_steps_ = result.steps;
+        return result;
+    }
+    set_stepping(true);
+    try {
+        while (result.steps < limit && !stop.stop_requested()) {
+            if (options.proceed) {
+                lock.unlock(); // a pause must not hold the graph
+                const bool go = options.proceed();
+                lock.lock();
+                if (!go || stop.stop_requested() || !graph_ || graph_.live) break;
+            }
+            try {
+                graph_->step();
+            } catch (...) {
+                publish_step_state();
+                throw;
+            }
+            publish_step_state();
+            ++result.steps;
+            if (options.committed) options.committed(*graph_.get(), result.steps);
+        }
+    } catch (...) {
+        set_stepping(false);
+        throw;
+    }
+    set_stepping(false);
+    return result;
 }
 
 void RuntimeService::step() {

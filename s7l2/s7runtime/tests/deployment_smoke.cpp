@@ -1344,6 +1344,132 @@ void test_control_answers_while_a_step_waits()
     std::filesystem::remove_all(state_dir);
 }
 
+// A stand-in for the hardware plugin's live run: steps its own graph, as the
+// device would, and records which threads prepared and destroyed it.
+class FakeLiveRun final : public s7::hardware::LiveRun {
+public:
+    FakeLiveRun(s7::ExecutableGraph& graph, const s7::Rate rate) : runtime_(std::move(graph)) { runtime_.set_model_time_rate(rate); }
+    ~FakeLiveRun() override { destroyed_on = std::this_thread::get_id(); }
+    s7::NodeRuntime& runtime() noexcept override { return runtime_; }
+    std::string prepare(bool) override
+    {
+        prepared_on = std::this_thread::get_id();
+        return "fake device";
+    }
+    void execute(const std::uint64_t frames, const std::stop_token stop, const s7::hardware::Run::StepObserver& observe) override
+    {
+        for (std::uint64_t n = 0; n < frames && !stop.stop_requested(); ++n) {
+            runtime_.step();
+            observe(n + 1);
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+    }
+    static inline std::thread::id prepared_on{};
+    static inline std::thread::id destroyed_on{};
+
+private:
+    s7::NodeRuntime runtime_;
+};
+
+s7::hardware::LiveRun* fake_live_run(s7::ExecutableGraph& graph, const s7::Rate rate)
+{
+    // Like the plugin: nothing for a graph without "hardware" (here: an element named device).
+    return graph.elements.contains("device") ? new FakeLiveRun(graph, rate) : nullptr;
+}
+
+// The node core called directly (ADR-030), as Studio's embedded node uses it.
+void test_node_core_api()
+{
+    const auto state_dir = make_temp_state_dir("core");
+    {
+        s7::RuntimeService node{s7::JsonSchemaLoader::load_from_json(json::parse(R"({"name":"embedded","elements":[],"connections":[]})")),
+                                state_dir};
+        s7::NodePart part;
+        part.schema = constant_gain_fragment(2.0);
+        part.schema["elements"].as_array()[1].as_object()["params"].as_object()["factor"] = 3.0;
+        part.schema.erase("dt");
+        part.model_time_rate = s7::Rate{100, 1};
+        node.deploy(part);
+
+        // Step limit and the observation hook, after every committed step.
+        std::vector<double> seen;
+        auto result = node.run({.max_steps = 5, .committed = [&](const s7::NodeRuntime& graph, std::uint64_t steps) {
+                                    expect(steps == seen.size() + 1, "committed steps are counted");
+                                    seen.push_back(graph.real_output_of("gain"));
+                                }},
+                               {});
+        expect(result.steps == 5 && !result.device_paced && seen == std::vector<double>(5, 6.0) && node.step_count() == 5,
+               "five unpaced steps, each observed");
+        // `proceed` may pause; false ends the run. A stop ends it too.
+        int asked = 0;
+        result = node.run({.proceed = [&] { return ++asked < 3; }}, {});
+        expect(result.steps == 2 && asked == 3, "proceed ends the run");
+        std::stop_source stopped;
+        stopped.request_stop();
+        expect(node.run({}, stopped.get_token()).steps == 0, "a stopped run takes no step");
+        double observed = 0;
+        node.with_graph([&](const s7::NodeRuntime& graph) { observed = graph.real_output_of("source"); });
+        expect(observed == 2.0, "the active graph is accessible for observation setup");
+
+        // A failing step ends the run with its error.
+        s7::NodePart waiting;
+        waiting.schema = json::parse(R"({"name":"wait","elements":[{"id":"in","type":"NetSource","params":{"stream_id":"1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d","type":"F64","max_wait_ms":10}}],"connections":[]})").as_object();
+        waiting.model_time_rate = s7::Rate{100, 1};
+        node.deploy(waiting);
+        bool failed = false;
+        try {
+            static_cast<void>(node.run({.max_steps = 3}, {}));
+        } catch (const std::exception& ex) {
+            failed = std::string(ex.what()).find("UNDERRUN") != std::string::npos;
+        }
+        expect(failed, "a failing step ends the run with its error");
+
+        // A graph the hardware plugin takes is paced by its device, on this thread.
+        node.set_live_run_factory(&fake_live_run);
+        s7::NodePart device = part;
+        device.schema["elements"].as_array()[0].as_object()["id"] = "device";
+        device.schema["connections"].as_array()[0].as_object()["from_element"] = "device";
+        node.deploy(device);
+        seen.clear();
+        result = node.run({.max_steps = 4, .committed = [&](const s7::NodeRuntime& graph, std::uint64_t) {
+                               seen.push_back(graph.real_output_of("gain"));
+                           }},
+                          {});
+        expect(result.device_paced && result.steps == 4 && seen.size() == 4, "a device-paced run, observed at each step");
+        node.release_graph();
+        expect(FakeLiveRun::prepared_on == std::this_thread::get_id() && FakeLiveRun::destroyed_on == std::this_thread::get_id(),
+               "the device run is prepared, executed and destroyed on the running thread");
+    }
+    {
+        // A headless node serves a device-paced graph too.
+        s7::RuntimeService node{s7::JsonSchemaLoader::load_from_json(json::parse(R"({"name":"headless","elements":[],"connections":[]})")),
+                                state_dir};
+        node.set_live_run_factory(&fake_live_run);
+        s7::NodePart device;
+        device.schema = json::parse(R"({"name":"dev","elements":[{"id":"device","type":"Constant","params":{"value":1}}],"connections":[]})").as_object();
+        device.model_time_rate = s7::Rate{100, 1};
+        node.deploy(device);
+        std::atomic<bool> stop{false};
+        std::ostringstream out;
+        std::ostringstream err;
+        const auto stats = node.serve(stop, std::chrono::steady_clock::now() + std::chrono::milliseconds(300), out, err);
+        expect(out.str().find("runtime.execution=device fake device") != std::string::npos && stats.steps > 10 && node.step_count() > 10,
+               "the serving node runs the graph paced by its device: " + out.str() + err.str());
+        expect(FakeLiveRun::prepared_on == std::this_thread::get_id(), "prepared and executed by the serving thread");
+    }
+    {
+        // A node without the hardware plugin still runs graphs without hardware.
+        s7::RuntimeService node{s7::JsonSchemaLoader::load_from_json(json::parse(R"({"name":"plain","elements":[],"connections":[]})")),
+                                state_dir};
+        s7::NodePart part;
+        part.schema = constant_gain_fragment(1.0);
+        part.model_time_rate = s7::Rate{100, 1};
+        node.deploy(part);
+        expect(node.run({.max_steps = 1}, {}).steps == 1, "a plain node runs a graph without hardware");
+    }
+    std::filesystem::remove_all(state_dir);
+}
+
 int main(int argc, char** argv)
 try {
     if (argc == 2 && std::string_view(argv[1]) == "--array-schema") {
@@ -1368,6 +1494,7 @@ try {
     test_clock_loss();
     test_grid_pacing();
     test_control_answers_while_a_step_waits();
+    test_node_core_api();
     return 0;
 } catch (const std::exception& ex) {
     std::cerr << "s7runtime deployment smoke: " << ex.what() << '\n';

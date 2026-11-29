@@ -167,6 +167,10 @@ int main(int argc, char** argv) {
         }
 
         s7::RuntimeService service{definition, state_dir};
+        // A graph with hardware elements runs paced by its device through the
+        // hardware plugin (ADR-030), which stays loaded while the service lives.
+        service.set_live_run_factory(reinterpret_cast<s7::hardware::CreateLiveRun>(
+            plugin_loader.loaded_symbol("s7audio", s7::hardware::live_run_symbol)));
         for (const auto& seed : seed_peers) {
             service.add_seed_peer(seed);
         }
@@ -224,13 +228,11 @@ int main(int argc, char** argv) {
 
         if (service.has_simulation()) {
             const auto step_count = service.simulation_step_count();
-            std::uint64_t executed_steps = 0;
             try {
-                for (; executed_steps < step_count; ++executed_steps) {
-                    service.step();
-                }
+                // As fast as possible, or paced by the graph's device (the node core's run, ADR-030).
+                static_cast<void>(service.run({.max_steps = step_count}, {}));
             } catch (const std::exception& ex) {
-                std::cout << "runtime.executed_steps=" << executed_steps << '\n';
+                std::cout << "runtime.executed_steps=" << service.step_count() << '\n';
                 for (const auto& file : service.output_files()) {
                     std::cout << "runtime.output_file=" << file.string() << '\n';
                 }

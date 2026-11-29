@@ -13,6 +13,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <stop_token>
 #include <string>
 #include <vector>
 
@@ -20,6 +21,7 @@
 
 #include "s7/control_plane.hpp"
 #include "s7/core.hpp"
+#include "s7/hardware_live_run.hpp"
 #include "s7/platform.hpp"
 #include "s7/transport.hpp"
 
@@ -130,6 +132,24 @@ struct ServeStats {
     bool stopped_by_signal{};
 };
 
+// A run of the active graph on the caller's thread (RuntimeService::run):
+// as fast as possible, or paced by its device when the graph has hardware.
+struct NodeRunOptions {
+    std::optional<std::uint64_t> max_steps; // nothing: until stopped
+    bool keep_sdr_active{};                 // device runs: keep the SDR stream active between runs
+    // Before each step of an unpaced run; may block (a pause). false ends the run.
+    std::function<bool()> proceed{};
+    // After each committed step, on the stepping thread, with the graph: the
+    // observation service (ADR-030). It must not change the graph.
+    std::function<void(const NodeRuntime&, std::uint64_t steps)> committed{};
+    std::function<void(const std::string&)> log{};
+};
+
+struct NodeRunResult {
+    std::uint64_t steps{};
+    bool device_paced{};
+};
+
 class JsonSchemaLoader {
 public:
     static RuntimeSchemaDefinition load_from_file(const std::string& file_path);
@@ -200,6 +220,25 @@ public:
     [[nodiscard]] auto pacing() const -> GraphPacing;
     [[nodiscard]] auto execution_timing() const -> boost::json::object;
 
+    // ---- Node core, called directly (ADR-030): Studio's embedded node ----
+    // Stages a node part with the checks of PREPARE_DEPLOYMENT and activates
+    // it now, as COMMIT_DEPLOYMENT would, without the control protocol.
+    void deploy(const NodePart& part);
+    // Runs the active graph on the calling thread until max_steps, until
+    // `proceed` returns false or until `stop` is requested; a graph with
+    // hardware elements is paced by its device (set_live_run_factory). Throws
+    // the first failing step's error. Call deploy, run and release_graph on
+    // the same thread when the graph has hardware.
+    auto run(const NodeRunOptions& options, std::stop_token stop) -> NodeRunResult;
+    // Destroys the active graph (and graphs a device run left behind) on the calling thread.
+    void release_graph();
+    // Calls `use` with the active graph (e.g. to resolve observation probes).
+    void with_graph(const std::function<void(const NodeRuntime&)>& use) const;
+    // The hardware plugin's live-run entry (s7audio, hardware::live_run_symbol):
+    // a graph with hardware elements runs paced by its device. Without it such
+    // a graph is refused.
+    void set_live_run_factory(hardware::CreateLiveRun factory);
+
     // Port 0 lets the system choose. Returns the port listened on (0 if the
     // server is not enabled).
     std::uint16_t start_websocket_server() const;
@@ -217,13 +256,30 @@ private:
 
     class GraphHost;
     friend class GraphHost;
+    // The running graph: owned, or owned by the device run that paces it.
+    struct ActiveGraph {
+        std::unique_ptr<NodeRuntime> owned;
+        std::unique_ptr<hardware::LiveRun> live;
+        [[nodiscard]] NodeRuntime* get() const { return live ? &live->runtime() : owned.get(); }
+        NodeRuntime* operator->() const { return get(); }
+        explicit operator bool() const { return owned || live; }
+    };
+    hardware::CreateLiveRun live_run_factory_{};
+    // Device runs replaced while another thread installed a graph; destroyed
+    // by the thread that ran them (serve, release_graph). Guarded by graph_mutex_.
+    std::vector<std::unique_ptr<hardware::LiveRun>> retired_live_;
+    void destroy_retired_live();
+    // Device-paced serving of `generation` until stopped or replaced.
+    void serve_device(std::uint64_t generation, const std::atomic<bool>& stop_requested,
+                      std::optional<std::chrono::steady_clock::time_point> deadline, std::ostream& out, std::ostream& err,
+                      ServeStats& stats);
     // Declared last so the graph (and its network elements) is destroyed first.
     // graph_mutex_ guards graph_ and is held for a whole step, which can wait
     // for stream data up to max_wait. Control requests therefore read only
     // state_mutex_ (short holds) and atomics. Lock order: graph_mutex_, then
     // state_mutex_; never the reverse.
     mutable std::mutex graph_mutex_;
-    std::unique_ptr<NodeRuntime> graph_;
+    ActiveGraph graph_;
     mutable std::mutex state_mutex_;
     std::atomic<bool> stepping_{false};
     GraphPacing pacing_;                  // guarded by state_mutex_
@@ -241,13 +297,13 @@ private:
     bool step_generation(std::uint64_t generation);
     // A committed graph waiting for its activation time (guarded by state_mutex_).
     struct PendingGraph {
-        std::unique_ptr<NodeRuntime> runtime;
+        ActiveGraph runtime;
         std::vector<transport::DataPeer> data_peers;
         GraphPacing pacing; // origin: the activation time
     };
     std::optional<PendingGraph> pending_;
     // Makes `runtime` the active graph (the previous one is destroyed first).
-    void install_graph(std::unique_ptr<NodeRuntime> runtime, const std::vector<transport::DataPeer>& data_peers, GraphPacing pacing);
+    void install_graph(ActiveGraph runtime, const std::vector<transport::DataPeer>& data_peers, GraphPacing pacing);
     // Installs the pending graph once its activation time has come; returns
     // whether it did.
     bool apply_due_activation();

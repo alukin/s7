@@ -19,6 +19,7 @@ target_include_directories(s7node PUBLIC
     ${PROJECT_SOURCE_DIR}/s7net/include
     ${PROJECT_SOURCE_DIR}/s7io/include
     ${PROJECT_SOURCE_DIR}/s7transport/include
+    ${PROJECT_SOURCE_DIR}/s7hardware/include # LiveRun: device-paced runs through the hardware plugin (headers only)
 )
 target_link_libraries(s7node PUBLIC
     s7core
