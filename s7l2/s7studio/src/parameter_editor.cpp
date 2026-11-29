@@ -88,8 +88,10 @@ ParameterEditor::ParameterEditor(std::optional<s7::ElementMetadata> metadata, bo
 {
     auto* layout = new QVBoxLayout(this); layout->setContentsMargins(0, 0, 0, 0);
     tabs_ = new QTabWidget(this); tabs_->setObjectName("element.parameterTabs");
-    if (metadata_) for (const auto& spec : metadata_->parameters)
+    if (metadata_) for (const auto& spec : metadata_->parameters) {
+        if (const auto* value = original_.if_contains(spec.name); spec.set_by_deployment && value) deploymentSet_[spec.name] = *value;
         if (!original_.contains(spec.name) && !spec.default_value.is_null()) original_[spec.name] = spec.default_value;
+    }
     tabs_->addTab(buildForm(controls_, true), QStringLiteral("&Controls"));
     tabs_->addTab(buildForm(fields_, false), QStringLiteral("&Parameters"));
     json_ = new QPlainTextEdit(QString::fromStdString(boost::json::serialize(original_)), tabs_);
@@ -251,6 +253,12 @@ bool ParameterEditor::validate(boost::json::object& result, QString& error) cons
         for (const auto& spec : metadata_->parameters)
             if (const auto* value = result.if_contains(spec.name); !spec.required && value && value->is_null()) result.erase(spec.name);
         result = s7::checked_params("properties", *metadata_, result);
+        // Values set by deployment stay exactly as the element had them: never edited, never defaulted in.
+        for (const auto& spec : metadata_->parameters) {
+            if (!spec.set_by_deployment) continue;
+            if (const auto* value = deploymentSet_.if_contains(spec.name)) result[spec.name] = *value;
+            else result.erase(spec.name);
+        }
     } catch (const std::exception& e) { error = QString::fromUtf8(e.what()); return false; }
     return true;
 }

@@ -27,6 +27,7 @@ private:
     void loadForm(const std::vector<Field>& fields, const boost::json::object& params);
     std::optional<s7::ElementMetadata> metadata_;
     boost::json::object original_;
+    boost::json::object deploymentSet_; // values set by deployment, exactly as given (no defaults)
     std::vector<Field> fields_;
     std::vector<Field> controls_;
     QTabWidget* tabs_;
