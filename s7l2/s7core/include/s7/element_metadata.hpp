@@ -25,6 +25,10 @@ struct ParameterSpec {
     std::optional<double> max_value;        // For numeric types
     std::vector<std::string> enum_values;   // For enum type
     bool required{false};                          // Must be provided?
+    // Set by deployment, not by the diagram's author (e.g. a network boundary's
+    // peer nodes, from its pairing): a value in the diagram is overwritten, and
+    // Studio shows it read-only.
+    bool set_by_deployment{false};
 };
 
 // Port specification

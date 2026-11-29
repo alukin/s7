@@ -814,6 +814,7 @@ CheckedSchema check_schema(const Schema& schema) { return check_executable_schem
 CheckedSchema check_local_schema(const Schema& schema) { return check_executable_schema(schema, true, ArrayExecution::Registered); }
 CheckedSchema check_experimental_array_schema(const Schema& schema) { return check_executable_schema(schema, true, ArrayExecution::Experimental); }
 CheckedSchema check_schema_structure(const Schema& schema) { return check_executable_schema(schema, false); }
+CheckedSchema check_local_schema_structure(const Schema& schema) { return check_executable_schema(schema, false, ArrayExecution::Registered); }
 
 } // namespace detail
 

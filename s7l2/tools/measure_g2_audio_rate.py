@@ -33,7 +33,7 @@ import sys
 import tempfile
 import time
 
-from g2_audio import (NODE_A, NODE_B, cpu_seconds, equalizer_reference, free_port_pair, memory_kib, node_config,
+from g2_audio import (NODE_A, NODE_B, STREAM_ID, cpu_seconds, equalizer_reference, free_port_pair, memory_kib, node_config,
                       read_recording, studio_fingerprint, wait_port)
 
 TONES = ((0.30, 220.0), (0.20, 1000.0), (0.15, 0.3))  # (amplitude, frequency as Hz or fraction of rate)
@@ -59,10 +59,15 @@ def diagram(rate, ports, security):
         elements.append(element(f"tone{i}", "AnalogOscillator", NODE_A, type="F64", amplitude=amplitude, frequency_hz=frequency))
         connections.append(wire(f"tone{i}", "mix", i))
     elements.append(element("mix", "Adder", NODE_A, weights=[1.0] * len(TONES)))
+    # The explicit network boundary: node A sends the mix, node B receives it.
+    boundary = dict(type="F64", stream_id=STREAM_ID, sample_rate=[rate, 1], timestamps=["MODEL_TIME"])
+    elements.append(element("mix_send", "NetSink", NODE_A, **boundary))
+    elements.append(element("mix_receive", "NetSource", NODE_B, **boundary))
+    connections.append(wire("mix", "mix_send"))
     # The bundled schema element on node B; its band gains are constants.
     # AudioEqualizer follows the run's rate: its bands keep their frequencies.
     elements.append(element("eq", "AudioEqualizer", NODE_B))
-    connections.append(wire("mix", "eq", 0))
+    connections.append(wire("mix_receive", "eq", 0))
     for band, gain_db in enumerate(EQ_GAINS_DB, start=1):
         elements.append(element(f"gain{band}", "Constant", NODE_B, type="F64", value=gain_db))
         connections.append(wire(f"gain{band}", "eq", band))
@@ -71,7 +76,7 @@ def diagram(rate, ports, security):
         elements.append(element(name, "RecordingSink", NODE_B, type="F64", file_path=f"{name}.s7b", sample_rate_hz=rate,
                                 format="compact-binary"))
     # record_in sits on B, so it records the stream as B receives it.
-    connections.append(wire("mix", "record_in"))
+    connections.append(wire("mix_receive", "record_in"))
     connections.append(wire(previous, "record_out"))
     nodes = []
     for name, node, port in (("a", NODE_A, ports[0]), ("b", NODE_B, ports[1])):
@@ -177,10 +182,11 @@ class Run:
         (self.work / "diagram.json").write_text(json.dumps(d))
         self.ctl_no_tls_check()
         planned = json.loads((self.work / "planned.json").read_text())
-        for stream in planned["streams"]:
-            stream["max_batch_latency_ms"] = self.args.batch_ms
-            stream["max_elements_per_packet"] = self.args.packet
-            stream["max_wait_ms"] = self.args.max_wait_ms
+        boundaries = [e for e in planned["schema"]["elements"] if e["type"] in ("NetSink", "NetSource")]
+        for element in boundaries:
+            element["params"]["max_elements_per_packet"] = self.args.packet
+            element["params"]["max_batch_latency_ms" if element["type"] == "NetSink" else "max_wait_ms"] = (
+                self.args.batch_ms if element["type"] == "NetSink" else self.args.max_wait_ms)
         (self.work / "planned.json").write_text(json.dumps(planned))
         deployed = self.ctl("deploy", str(self.work / "planned.json"))
         activate = next(int(line.split()[1]) for line in deployed.splitlines() if line.startswith("activate_at_ns "))
@@ -194,7 +200,7 @@ class Run:
         self.stop()
         logs = [(self.work / f"{name}.log").read_text(errors="replace") for name in ("a", "b")]
         problems, counts = check_recordings(self.work, self.rate)
-        return self.summarize(first, last, streams, memory, logs, problems, counts, len(planned["streams"]))
+        return self.summarize(first, last, streams, memory, logs, problems, counts, sum(e["type"] == "NetSink" for e in boundaries))
 
     def ctl_no_tls_check(self):
         result = subprocess.run([str(self.args.ctl), "check", str(self.work / "diagram.json"), "--write", str(self.work / "planned.json")],

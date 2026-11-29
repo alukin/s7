@@ -5,7 +5,7 @@
   "description": "G2: deterministic audio programme on node A, AudioEqualizer and recordings on node B.",
   "sheet": {
     "orientation": "landscape",
-    "width_mm": 430.0,
+    "width_mm": 500.0,
     "height_mm": 380.0
   },
   "studio_run": {
@@ -136,6 +136,42 @@
           ]
         },
         "node": "11111111-2222-3333-4444-555555555555"
+      },
+      {
+        "id": "programme_send",
+        "type": "NetSink",
+        "params": {
+          "type": "F64",
+          "stream_id": "9e8f7a6b-5c43-4ebd-8f9a-8b7c6d5e4f3a",
+          "max_elements_per_packet": 4800,
+          "sample_rate": [
+            48000,
+            1
+          ],
+          "timestamps": [
+            "MODEL_TIME"
+          ],
+          "max_batch_latency_ms": 100
+        },
+        "node": "11111111-2222-3333-4444-555555555555"
+      },
+      {
+        "id": "programme_receive",
+        "type": "NetSource",
+        "params": {
+          "type": "F64",
+          "stream_id": "9e8f7a6b-5c43-4ebd-8f9a-8b7c6d5e4f3a",
+          "max_elements_per_packet": 4800,
+          "sample_rate": [
+            48000,
+            1
+          ],
+          "timestamps": [
+            "MODEL_TIME"
+          ],
+          "max_wait_ms": 5000
+        },
+        "node": "33333333-4444-5555-6666-777777777777"
       },
       {
         "id": "equalizer",
@@ -931,6 +967,12 @@
       {
         "from_element": "programme",
         "from_port": 0,
+        "to_element": "programme_send",
+        "to_port": 0
+      },
+      {
+        "from_element": "programme_receive",
+        "from_port": 0,
         "to_element": "equalizer",
         "to_port": 0
       },
@@ -965,7 +1007,7 @@
         "to_port": 5
       },
       {
-        "from_element": "programme",
+        "from_element": "programme_receive",
         "from_port": 0,
         "to_element": "record_in",
         "to_port": 0
@@ -1002,7 +1044,7 @@
         "id": "sweep",
         "position": [
           2,
-          13
+          14
         ],
         "title": "Sweep 20 Hz-20 kHz, 10 s"
       },
@@ -1010,7 +1052,7 @@
         "id": "sweep_gate",
         "position": [
           2,
-          20
+          21
         ],
         "title": "Sweep off at 10 s"
       },
@@ -1018,7 +1060,7 @@
         "id": "sweep_part",
         "position": [
           15,
-          16
+          17
         ],
         "title": "sweep_part"
       },
@@ -1026,7 +1068,7 @@
         "id": "tone_100",
         "position": [
           15,
-          26
+          27
         ],
         "title": "100 Hz"
       },
@@ -1034,7 +1076,7 @@
         "id": "tone_400",
         "position": [
           2,
-          31
+          32
         ],
         "title": "400 Hz"
       },
@@ -1042,7 +1084,7 @@
         "id": "tone_1600",
         "position": [
           15,
-          37
+          38
         ],
         "title": "1600 Hz"
       },
@@ -1050,7 +1092,7 @@
         "id": "tone_6000",
         "position": [
           2,
-          42
+          43
         ],
         "title": "6000 Hz"
       },
@@ -1058,7 +1100,7 @@
         "id": "tone_12000",
         "position": [
           15,
-          47
+          48
         ],
         "title": "12000 Hz"
       },
@@ -1066,7 +1108,7 @@
         "id": "tones",
         "position": [
           28,
-          34
+          35
         ],
         "title": "Five tones"
       },
@@ -1074,7 +1116,7 @@
         "id": "tone_gate",
         "position": [
           28,
-          47
+          48
         ],
         "title": "Tones on at 10 s"
       },
@@ -1082,7 +1124,7 @@
         "id": "tone_part",
         "position": [
           41,
-          38
+          39
         ],
         "title": "tone_part"
       },
@@ -1090,15 +1132,31 @@
         "id": "programme",
         "position": [
           28,
-          26
+          27
         ],
         "title": "Programme (node A)"
+      },
+      {
+        "id": "programme_send",
+        "position": [
+          41,
+          25
+        ],
+        "title": "Send to node B"
+      },
+      {
+        "id": "programme_receive",
+        "position": [
+          54,
+          30
+        ],
+        "title": "Receive from node A"
       },
       {
         "id": "equalizer",
         "position": [
           67,
-          26
+          27
         ],
         "title": "AudioEqualizer (node B)"
       },
@@ -1106,7 +1164,7 @@
         "id": "low_db",
         "position": [
           54,
-          40
+          41
         ],
         "title": "low_db = 6 dB"
       },
@@ -1114,7 +1172,7 @@
         "id": "low_mid_db",
         "position": [
           41,
-          46
+          47
         ],
         "title": "low_mid_db = 0 dB"
       },
@@ -1122,7 +1180,7 @@
         "id": "mid_db",
         "position": [
           54,
-          51
+          52
         ],
         "title": "mid_db = -9 dB"
       },
@@ -1130,7 +1188,7 @@
         "id": "high_mid_db",
         "position": [
           31,
-          56
+          57
         ],
         "title": "high_mid_db = 3 dB"
       },
@@ -1138,23 +1196,23 @@
         "id": "high_db",
         "position": [
           44,
-          61
+          62
         ],
         "title": "high_db = -6 dB"
       },
       {
         "id": "record_in",
         "position": [
-          52,
-          21
+          54,
+          22
         ],
         "title": "record_in"
       },
       {
         "id": "record_out",
         "position": [
-          52,
-          31
+          80,
+          32
         ],
         "title": "record_out"
       },
@@ -1162,7 +1220,7 @@
         "id": "scope",
         "position": [
           67,
-          42
+          43
         ],
         "observer": true,
         "type": "Scope",
@@ -1389,7 +1447,7 @@
         },
         "to": {
           "port": [
-            "equalizer",
+            "programme_send",
             "in",
             0
           ]
@@ -1398,6 +1456,24 @@
       },
       {
         "id": "w13",
+        "from": {
+          "port": [
+            "programme_receive",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "equalizer",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
         "from": {
           "port": [
             "low_db",
@@ -1415,7 +1491,7 @@
         "bends": []
       },
       {
-        "id": "w14",
+        "id": "w15",
         "from": {
           "port": [
             "low_mid_db",
@@ -1433,7 +1509,7 @@
         "bends": []
       },
       {
-        "id": "w15",
+        "id": "w16",
         "from": {
           "port": [
             "mid_db",
@@ -1451,7 +1527,7 @@
         "bends": []
       },
       {
-        "id": "w16",
+        "id": "w17",
         "from": {
           "port": [
             "high_mid_db",
@@ -1469,7 +1545,7 @@
         "bends": []
       },
       {
-        "id": "w17",
+        "id": "w18",
         "from": {
           "port": [
             "high_db",
@@ -1487,10 +1563,10 @@
         "bends": []
       },
       {
-        "id": "w18",
+        "id": "w19",
         "from": {
           "port": [
-            "programme",
+            "programme_receive",
             "out",
             0
           ]
@@ -1505,7 +1581,7 @@
         "bends": []
       },
       {
-        "id": "w19",
+        "id": "w20",
         "from": {
           "port": [
             "equalizer",
@@ -1523,7 +1599,7 @@
         "bends": []
       },
       {
-        "id": "w20",
+        "id": "w21",
         "from": {
           "port": [
             "programme",
@@ -1541,7 +1617,7 @@
         "bends": []
       },
       {
-        "id": "w21",
+        "id": "w22",
         "from": {
           "port": [
             "equalizer",
@@ -1567,9 +1643,9 @@
           2
         ],
         "params": {
-          "text": "G2 TWO-NODE AUDIO EQUALIZER (48 kHz)\nNode A (source): log sweep 20 Hz-20 kHz for 10 s, then tones at 100, 400, 1600, 6000 and 12000 Hz.\nNode B (equalizer): bundled AudioEqualizer, gains +6/0/-9/+3/-6 dB; records input and output.\nDeploy: tools/run_g2_audio_demo.py (two nodes) or Studio Deploy. Run in Studio = the same graph locally;\nit writes record_in.s7b and record_out.s7b into Studio's working directory. examples/audio/two_node_equalizer.md",
-          "width": 1480,
-          "height": 172,
+          "text": "G2 TWO-NODE AUDIO EQUALIZER (48 kHz)\nNode A (source): log sweep 20 Hz-20 kHz for 10 s, then tones at 100, 400, 1600, 6000 and 12000 Hz.\nExplicit network boundary: programme_send (node A) -> programme_receive (node B), 100 ms packets.\nNode B (equalizer): bundled AudioEqualizer, gains +6/0/-9/+3/-6 dB; records input and output.\nDeploy: tools/run_g2_audio_demo.py (two nodes) or Studio Deploy. Run in Studio = the same graph locally\n(the boundary pair becomes a direct connection); it writes record_in.s7b and record_out.s7b into Studio's working directory. examples/audio/two_node_equalizer.md",
+          "width": 1740,
+          "height": 200,
           "font_size": 14
         }
       }

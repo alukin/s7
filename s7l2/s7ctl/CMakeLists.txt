@@ -81,10 +81,29 @@ if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
                             --kinds ${kinds} --build ${CMAKE_BINARY_DIR})
                 set_tests_properties(s7_mixed_${scenario}_${name} PROPERTIES TIMEOUT 120 LABELS "integration")
             endforeach()
+            foreach(spec IN ITEMS "scalar|cpp,py" "scalar|py,cpp" "refusals|cpp,cpp")
+                string(REPLACE "|" ";" parts "${spec}")
+                list(GET parts 0 scenario)
+                list(GET parts 1 kinds)
+                string(REPLACE "," "-" name "${kinds}")
+                add_test(NAME s7_explicit_${scenario}_${name}
+                    COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/test_explicit_boundaries.py ${scenario}
+                            --kinds ${kinds} --build ${CMAKE_BINARY_DIR})
+                set_tests_properties(s7_explicit_${scenario}_${name} PROPERTIES TIMEOUT 120 LABELS "integration")
+            endforeach()
         else()
             message(STATUS "Python cryptography package not found: two-node tests with s7py nodes are not registered")
         endif()
     endif()
+    # Explicit network boundaries placed in the diagram, deployed with s7ctl:
+    # packet and array pairs, a vector loop across nodes, and refused pairings
+    # (tools/test_explicit_boundaries.py, about 10 s each).
+    foreach(scenario IN ITEMS scalar array array-feedback)
+        add_test(NAME s7_explicit_${scenario}
+            COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/test_explicit_boundaries.py ${scenario}
+                    --build ${CMAKE_BINARY_DIR})
+        set_tests_properties(s7_explicit_${scenario} PROPERTIES TIMEOUT 120 LABELS "integration")
+    endforeach()
     # The saved example matches its generator (tools/generate_g2_audio_example.py).
     add_test(NAME s7_g2_audio_example_current
         COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/generate_g2_audio_example.py --check)

@@ -17,6 +17,14 @@ repository is updated with this script instead. Migrations:
     Resampler without one, as its "output_rate_hz" (the stage that set that
     domain's rate); with no such Resampler the file must be updated by hand.
 
+  * replace wires between elements placed on different runtime nodes, and
+    the "streams" list earlier versions generated from them, by explicit
+    NetSink / NetSource pairs (network boundaries are explicit,
+    S7_Architecture_Overview.md; 2026-11-29). The conversion is
+    `s7ctl insert-boundaries` (it needs the element types), so --write
+    needs --s7ctl; a saved stream keeps its id and settings. Studio routes
+    the changed wires again and places the new elements below the others.
+
 Files keep their formatting where the change allows: removals are textual,
 and rewritten files keep the JSON indentation they were written with.
 
@@ -165,11 +173,46 @@ def updated(path, types):
     return None if new_text == text else new_text
 
 
+def shown(path):
+    """The path relative to the repository when it is inside it."""
+    return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
+
+
+def needs_boundaries(path):
+    """Whether the diagram wires across nodes or keeps a generated 'streams' list."""
+    document = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(document, dict):
+        return False
+    if document.get("streams"):
+        return True
+    schema = document.get("schema", document)
+    if not isinstance(schema, dict):
+        return False
+    node = {e.get("id"): e.get("node") for e in schema.get("elements", []) if isinstance(e, dict)}
+    return any(isinstance(c, dict) and node.get(c.get("from_element")) and node.get(c.get("to_element"))
+               and node[c["from_element"]] != node[c["to_element"]] for c in schema.get("connections", []))
+
+
+def insert_boundaries(path, s7ctl):
+    """Runs s7ctl insert-boundaries on the file, keeping its JSON style."""
+    text = path.read_text(encoding="utf-8")
+    style = json_style(text, json.loads(text)) or (2, False, True)
+    result = subprocess.run([str(s7ctl), "insert-boundaries", str(path)], capture_output=True, text=True, timeout=120)
+    if result.returncode != 0:
+        raise ValueError(f"s7ctl insert-boundaries failed: {result.stderr.strip() or result.stdout.strip()}")
+    indent, ensure_ascii, newline = style
+    path.write_text(json.dumps(json.loads(result.stdout), indent=indent, ensure_ascii=ensure_ascii) + ("\n" if newline else ""),
+                    encoding="utf-8")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("paths", nargs="*", type=Path, help="diagrams to update (default: every tracked .s7diagram/.s7schema)")
     parser.add_argument("--write", action="store_true", help="rewrite the files (default: only report them)")
+    parser.add_argument("--s7ctl", type=Path, help="s7ctl executable, for inserting explicit network boundaries")
     args = parser.parse_args(argv)
+    if args.s7ctl and not args.s7ctl.is_file():
+        parser.error(f"{args.s7ctl} not found")
     paths = [p.resolve() for p in args.paths] if args.paths else tracked_diagrams()
     for path in paths:
         if not path.is_file() or path.suffix not in SUFFIXES:
@@ -179,16 +222,27 @@ def main(argv=None):
     for path in paths:
         try:
             text = updated(path, types)
+            boundaries = needs_boundaries(path)
+            if boundaries and args.write and not args.s7ctl:
+                raise ValueError("wires between nodes need explicit network boundaries: pass --s7ctl <s7ctl>")
         except (ValueError, json.JSONDecodeError) as error:
             failed.append(path)
-            print(f"error: {path.relative_to(ROOT)}: {error}", file=sys.stderr)
+            print(f"error: {shown(path)}: {error}", file=sys.stderr)
             continue
-        if text is None:
+        if text is None and not boundaries:
             continue
         pending.append(path)
         if args.write:
-            path.write_text(text, encoding="utf-8")
-        print(("updated " if args.write else "needs update ") + str(path.relative_to(ROOT)))
+            if text is not None:
+                path.write_text(text, encoding="utf-8")
+            if boundaries:
+                try:
+                    insert_boundaries(path, args.s7ctl)
+                except (ValueError, json.JSONDecodeError, subprocess.TimeoutExpired) as error:
+                    failed.append(path)
+                    print(f"error: {shown(path)}: {error}", file=sys.stderr)
+                    continue
+        print(("updated " if args.write else "needs update ") + shown(path))
     print(f"{len(paths)} diagram(s) checked, {len(pending)} {'updated' if args.write else 'need an update'}, {len(failed)} failed")
     if failed:
         return 2

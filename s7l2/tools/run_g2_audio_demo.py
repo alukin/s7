@@ -52,8 +52,9 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 
-from g2_audio import (NODE_A, NODE_B, cpu_seconds, equalizer_reference, equalizer_response, free_port_pair, host_profile,
+from g2_audio import (NODE_A, NODE_B, cpu_seconds, local_equivalent, equalizer_reference, equalizer_response, free_port_pair, host_profile,
                       memory_kib, node_config, read_recording, sha256_file, studio_fingerprint, tls_args, wait_port,
                       write_wav_float)
 
@@ -153,10 +154,12 @@ def ctl(args, *command, cwd=None):
 
 
 def plan(args, out, edit=None):
-    """The example with these endpoints and buffered stream settings, planned by s7ctl check.
+    """The example with these endpoints and buffered stream settings, planned by s7ctl check;
+    returns the planned diagram and the stream settings.
 
     edit(diagram), if given, changes the diagram before planning. Every plan
-    assigns new stream ids."""
+    gives the explicit boundary pair a new stream id (a new revision starts a
+    new stream, as after a producer crash)."""
     diagram = json.loads(EXAMPLE.read_text())
     for node, endpoint in zip(diagram["runtime_nodes"], (args.endpoint_a, args.endpoint_b)):
         node["endpoint"] = endpoint
@@ -164,6 +167,16 @@ def plan(args, out, edit=None):
             host = endpoint.split("://", 1)[1].rsplit(":", 1)
             node["data_endpoint"] = ("wss" if args.data_security == "mtls" else "ws") + f"://{host[0]}:{int(host[1]) + 2}"
             node["data_security"] = args.data_security
+    stream_id = str(uuid.uuid4())
+    for element in diagram["schema"]["elements"]:
+        if element["type"] in ("NetSink", "NetSource"):
+            params = element["params"]
+            params["stream_id"] = stream_id
+            params["max_elements_per_packet"] = args.packet
+            if element["type"] == "NetSink":
+                params["max_batch_latency_ms"] = args.batch_ms
+            else:
+                params["max_wait_ms"] = args.max_wait_ms
     if edit:
         edit(diagram)
     (out / "diagram.json").write_text(json.dumps(diagram))
@@ -171,19 +184,15 @@ def plan(args, out, edit=None):
                             capture_output=True, text=True, timeout=60)
     if result.returncode != 0:
         raise RuntimeError(f"s7ctl check failed: {result.stdout}{result.stderr}")
-    planned = json.loads((out / "planned.json").read_text())
-    for stream in planned["streams"]:
-        stream["max_elements_per_packet"] = args.packet
-        stream["max_batch_latency_ms"] = args.batch_ms
-        stream["max_wait_ms"] = args.max_wait_ms
-    (out / "planned.json").write_text(json.dumps(planned, indent=1))
-    return planned
+    settings = {"stream_id": stream_id, "max_elements_per_packet": args.packet,
+                "max_batch_latency_ms": args.batch_ms, "max_wait_ms": args.max_wait_ms}
+    return json.loads((out / "planned.json").read_text()), settings
 
 
 def cmd_deploy(args, out=None):
     out = Path(out or args.output)
     out.mkdir(parents=True, exist_ok=True)
-    planned = plan(args, out)
+    planned, settings = plan(args, out)
     deployed = ctl(args, "deploy", str(out / "planned.json"))
     activate = next(int(line.split()[1]) for line in deployed.splitlines() if line.startswith("activate_at_ns "))
     end = activate / 1e9 + args.seconds
@@ -199,7 +208,7 @@ def cmd_deploy(args, out=None):
         polls.append(poll)
         time.sleep(max(0.0, min(1.0, end - time.time())))
     metrics = {"activate_at_ns": activate, "seconds": args.seconds, "endpoints": [args.endpoint_a, args.endpoint_b],
-               "data_security": args.data_security, "streams": planned["streams"], "polls": polls}
+               "data_security": args.data_security, "streams": [settings], "polls": polls}
     (out / "deploy-metrics.json").write_text(json.dumps(metrics, indent=1))
     print(f"deployed; activation {activate}; {len(polls)} polls", flush=True)
     return 0
@@ -242,7 +251,8 @@ def local_run(args, out, seconds):
     """The same graph in one process: s7runtime simulation mode, no network."""
     work = out / "local-run"
     work.mkdir(exist_ok=True)
-    schema = copy.deepcopy(json.loads(EXAMPLE.read_text())["schema"])
+    # The explicit boundary pair becomes a direct connection, as in Studio's Run.
+    schema = local_equivalent(copy.deepcopy(json.loads(EXAMPLE.read_text())["schema"]))
     for element in schema["elements"]:
         element.pop("node", None)
     schema["simulation"] = {"periods": int(math.ceil(seconds)), "sample_rate_hz": RATE, "frequency_hz": 1}
@@ -730,10 +740,10 @@ def recording_paths(suffix):
 
 
 def deploy_revision(args, out, edit=None):
-    planned = plan(args, out, edit)
+    _, settings = plan(args, out, edit)
     deployed = ctl(args, "deploy", str(out / "planned.json"))
     activate = next(int(line.split()[1]) for line in deployed.splitlines() if line.startswith("activate_at_ns "))
-    return planned["streams"][0]["stream_id"], activate / 1e9
+    return settings["stream_id"], activate / 1e9
 
 
 def cmd_failure(args):

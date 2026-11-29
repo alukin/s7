@@ -41,6 +41,7 @@ void usage(std::ostream& out)
     out << "Usage:\n"
            "  s7ctl deploy <diagram> [tls] [elements] [--deployment-id <id>] [--write <file>]\n"
            "  s7ctl check <diagram> [elements] [--write <file>]\n"
+           "  s7ctl insert-boundaries <diagram> [elements] [--write <file>]\n"
            "  s7ctl info <url> [tls]\n"
            "  s7ctl config <url> [tls]\n"
            "  s7ctl streams <url> [tls]\n"
@@ -141,15 +142,16 @@ void load_element_types(const Arguments& args, s7::PluginLoader& loader)
     }
 }
 
-// Assigns the diagram's streams and extracts each node's part without
-// contacting any node: what deploy would send.
+// Checks the diagram's explicit network boundaries, plans its causal
+// schedule and extracts each node's part without contacting any node: what
+// deploy would send.
 int check(const Arguments& args)
 {
     if (args.positional.size() != 1) {
         throw std::invalid_argument("check needs one diagram file.");
     }
     auto diagram = read_json_file(args.positional[0]);
-    auto errors = s7::deployment::assign_streams(diagram, s7::deployment::infer_output_types(diagram));
+    auto errors = s7::deployment::check_network_boundaries(diagram);
     if (errors.empty()) errors = s7::deployment::plan_causal_schedule(diagram);
     for (const auto& error : errors) {
         std::cerr << "error: " << error << '\n';
@@ -157,11 +159,12 @@ int check(const Arguments& args)
     if (!errors.empty()) {
         return 1;
     }
-    for (const auto& stream : s7::deployment::parse_streams(diagram)) {
-        std::cout << "stream " << s7::wire::to_string(stream.stream_id) << " " << s7::signal_type_name(stream.data_type) << " "
-                  << stream.producer.element << ":" << stream.producer.port << " (" << stream.producer.node_uuid << ") ->";
-        for (const auto& consumer : stream.consumers) {
-            std::cout << " " << consumer.element << ":" << consumer.port << " (" << consumer.node_uuid << ")";
+    for (const auto& pair : s7::deployment::explicit_boundaries(diagram)) {
+        std::cout << "stream " << s7::wire::to_string(pair.stream_id) << " "
+                  << (pair.type ? std::string(s7::signal_type_name(*pair.type)) : std::string("?")) << " "
+                  << pair.producer.element << " (" << pair.producer.node_uuid << ") ->";
+        for (const auto& consumer : pair.consumers) {
+            std::cout << " " << consumer.element << " (" << consumer.node_uuid << ")";
         }
         std::cout << '\n';
     }
@@ -171,6 +174,41 @@ int check(const Arguments& args)
     }
     if (!args.write_to.empty()) {
         std::ofstream(args.write_to) << json::serialize(diagram) << '\n';
+    }
+    return 0;
+}
+
+// The explicit editing action for diagrams that still wire across nodes (or
+// keep a 'streams' list from an earlier version): each such wire becomes a
+// NetSink / NetSource pair. Writes the diagram to --write, or prints it.
+// Studio re-routes the wires of a changed diagram and places the new elements
+// below the others; move them where they belong.
+int insert_boundaries(const Arguments& args)
+{
+    if (args.positional.size() != 1) {
+        throw std::invalid_argument("insert-boundaries needs one diagram file.");
+    }
+    auto diagram = read_json_file(args.positional[0]);
+    const auto result = s7::deployment::insert_network_boundaries(diagram, s7::deployment::infer_output_types(diagram));
+    for (const auto& error : result.errors) {
+        std::cerr << "error: " << error << '\n';
+    }
+    if (!result.errors.empty()) {
+        return 1;
+    }
+    if (!result.inserted.empty()) {
+        if (auto* layout = diagram.if_contains("diagram"); layout && layout->is_object()) {
+            layout->as_object().erase("wires"); // their connections changed; Studio routes them again
+        }
+    }
+    for (const auto& id : result.inserted) {
+        std::cerr << "inserted " << id << '\n';
+    }
+    const auto text = json::serialize(diagram);
+    if (args.write_to.empty()) {
+        std::cout << text << '\n';
+    } else {
+        std::ofstream(args.write_to) << text << '\n';
     }
     return 0;
 }
@@ -194,7 +232,7 @@ int deploy(const Arguments& args)
         std::cerr << "error: " << error << '\n';
     }
     if (!args.write_to.empty() && !result.diagram.empty()) {
-        // The diagram with its streams, so the next deployment continues them.
+        // The deployed diagram, with its causal schedule.
         std::ofstream(args.write_to) << json::serialize(result.diagram) << '\n';
     }
     if (result.committed) {
@@ -223,9 +261,9 @@ try {
     const std::string command = argv[1];
     const auto args = parse_arguments(argc, argv);
     s7::PluginLoader loader(args.plugin_dirs, std::cerr);
-    if (command == "deploy" || command == "check") {
+    if (command == "deploy" || command == "check" || command == "insert-boundaries") {
         load_element_types(args, loader);
-        return command == "deploy" ? deploy(args) : check(args);
+        return command == "deploy" ? deploy(args) : command == "check" ? check(args) : insert_boundaries(args);
     }
     if (command == "info" && args.positional.size() == 1) {
         return print(request(args.positional[0], args.tls, json::object{{"type", "GET_NODE_INFO"}}));

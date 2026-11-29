@@ -435,7 +435,9 @@ void test_plaintext_data_requires_policy()
         const std::string other = "33333333-4444-5555-6666-777777777777";
         diagram["runtime_nodes"].as_array().push_back(json::object{{"node_uuid", other}, {"endpoint", "ws://127.0.0.1:9003"}});
         diagram["schema"].as_object()["elements"].as_array()[0].as_object()["node"] = other;
-        expect(s7::deployment::assign_streams(diagram, [](const auto&, auto) { return std::optional{s7::SignalType::F64}; }).empty(), "policy test stream assignment");
+        expect(s7::deployment::insert_network_boundaries(diagram, [](const auto&, auto) { return std::optional{s7::SignalType::F64}; }).errors.empty() &&
+                   s7::deployment::plan_causal_schedule(diagram).empty(),
+               "policy test boundaries placed and planned");
         auto request = prepare_request("plaintext-policy", 1, 0, constant_gain_fragment(2.0));
         auto& configuration = request["deployment"].as_object()["configuration"].as_object();
         configuration["diagram"] = std::move(diagram);
@@ -655,7 +657,20 @@ void test_deploy_client()
         },
         "dt": 0.001
     })json").as_object();
+    // Drawn with a wire between the nodes; the explicit editing action places the boundary.
     const auto types = s7::deployment::infer_output_types(diagram);
+    expect(s7::deployment::insert_network_boundaries(diagram, types).errors.empty(), "boundary placed");
+    const auto params_of = [](const json::object& d, const std::string& id) -> json::object {
+        for (const auto& e : d.at("schema").as_object().at("elements").as_array())
+            if (e.as_object().at("id").as_string() == id) return e.as_object().at("params").as_object();
+        throw std::runtime_error("no element " + id);
+    };
+    const auto set_boundaries = [](json::object& d, const std::function<void(json::object&)>& change) {
+        for (auto& e : d["schema"].as_object()["elements"].as_array()) {
+            const auto type = std::string(e.as_object().at("type").as_string());
+            if (type == "NetSink" || type == "NetSource") change(e.as_object()["params"].as_object());
+        }
+    };
 
     // A node that cannot run its part: nothing is committed, the other preparation is aborted.
     host_b->fail = true;
@@ -687,15 +702,14 @@ void test_deploy_client()
                                    {"activate_at_ns", s7::clock::utc_now_ns() + 61'000'000'000}};
         expect_error(Client(node_a, verified_peer("s7_studio.cert.pem")).send(commit), "INVALID_REQUEST", "activation over 60 s ahead");
     }
-    const auto& stream = deployed.diagram.at("streams").as_array().at(0).as_object();
-    expect(stream.at("sample_rate") == json::object{{"numerator", 1000}, {"denominator", 1}} &&
-               stream.at("timestamps") == json::array{json::object{{"role", "MODEL_TIME"}, {"clock_domain", "model"}}},
+    const auto stream = params_of(deployed.diagram, "source_send");
+    expect(stream.at("sample_rate") == json::array{1000, 1} && stream.at("timestamps") == json::array{"MODEL_TIME"},
            "the stream is sampled at 1 / dt in model time: " + json::serialize(stream));
 
     const json::object get{{"type", "GET_NETWORK_CONFIGURATION"}, {"request_id", "g"}, {"protocol_version", 1}};
     const auto configuration = Client(node_b, ControlPeer{}).send(get);
     expect(configuration.at("type").as_string() == "NETWORK_CONFIGURATION" && configuration.at("revision").to_number<std::uint64_t>() == 1 &&
-               configuration.at("diagram").as_object().at("streams") == deployed.diagram.at("streams") &&
+               configuration.at("diagram").as_object().at("schema") == deployed.diagram.at("schema") &&
                configuration.at("configuration_digest").as_string() == deployed.configuration_digest,
            "the node returns the deployed diagram");
 
@@ -704,7 +718,8 @@ void test_deploy_client()
     next["schema"].as_object()["elements"].as_array()[1].as_object()["params"].as_object()["factor"] = 3.0;
     const auto again = s7::deployment::deploy_diagram(next, types, request);
     expect(again.committed && again.revision == 2, "redeployed at revision 2");
-    expect(again.diagram.at("streams") == deployed.diagram.at("streams"), "the stream keeps its id");
+    expect(params_of(again.diagram, "source_send").at("stream_id") == stream.at("stream_id") && !again.diagram.contains("streams"),
+           "the stream keeps its id; nothing is generated");
     auto old_revision = get;
     old_revision["revision"] = 1;
     expect_error(Client(node_b, ControlPeer{}).send(old_revision), "REVISION_NOT_FOUND", "only the active revision is retained");
@@ -718,7 +733,8 @@ void test_deploy_client()
     expect(info.at("causal_schedule_versions") == json::array{1}, "static schedule capability advertised");
     expect(info.at("data_protocol") == json::object{{"packet_versions", json::array{1}},
                                                     {"extensions", json::array{"0x0002", "0x8001"}},
-                                                    {"signal_types", all_types}},
+                                                    {"signal_types", all_types},
+                                                    {"array_streams", json::array{1}}},
            "data protocol advertised: " + json::serialize(info.at("data_protocol")));
     expect(info.at("clock_domains").as_array().size() == 2 && info.at("clock_domains").as_array()[1].as_object().at("id").as_string() == "utc",
            "a synchronized clock is the shared utc domain");
@@ -767,6 +783,7 @@ void test_deploy_client()
                 "share no data packet version");
     auto untimed = again.diagram;
     untimed.erase("dt"); // per-packet timestamps
+    set_boundaries(untimed, [](json::object& p) { p.erase("sample_rate"); p["timestamps"] = json::array{"PROCESSING_TIME"}; });
     refuse_with([](json::object& response) { response["data_protocol"].as_object()["extensions"] = json::array{}; }, untimed,
                 "does not support (extension 0x8001)");
 
@@ -774,7 +791,7 @@ void test_deploy_client()
     // stream only when both ends list it in data_protocol.signal_types; a node
     // listing no types has the original catalog only.
     auto ci12 = again.diagram;
-    ci12.erase("streams");
+    set_boundaries(ci12, [](json::object& p) { p["type"] = "CI12"; });
     auto& ci12_elements = ci12["schema"].as_object()["elements"].as_array();
     ci12_elements[0].as_object()["params"] = json::object{{"type", "CI12"}, {"value", json::array{2047, -2048}}};
     ci12_elements[1].as_object()["type"] = "Delay";
@@ -821,7 +838,7 @@ void test_deploy_client()
     }
     const auto with_ci12 = s7::deployment::deploy_diagram(ci12, ci12_types, request);
     expect(with_ci12.committed, "both ends list CI12: deployed");
-    expect(with_ci12.diagram.at("streams").as_array().at(0).as_object().at("data_type") == "CI12", "the stream carries CI12");
+    expect(params_of(with_ci12.diagram, "source_send").at("type") == "CI12", "the stream carries CI12");
 
     // An endpoint answering as another node is refused before anything is prepared.
     by_endpoint["wss://b"] = &node_a;

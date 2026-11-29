@@ -219,6 +219,9 @@ bool StreamProducer::flush(const Clock::time_point now, const bool force)
     if (!force && now - *pending_since_ < config_.max_batch_latency) {
         return false;
     }
+    if (config_.array_elements && pending_elements_ % config_.array_elements) {
+        return false; // an array stream seals whole values only; the rest follows
+    }
     seal();
     return true;
 }
@@ -396,7 +399,8 @@ bool StreamConsumer::on_packet(const wire::DataPacket& packet, const Clock::time
         return false;
     }
     if (element_count == 0 || packet.payload.size() > wire::kMaxPayloadBytes ||
-        element_count > config_.max_elements_per_packet || (config_.explicit_timestamps() && element_count != 1)) {
+        element_count > config_.max_elements_per_packet || (config_.explicit_timestamps() && element_count != 1) ||
+        (config_.array_elements && element_count % config_.array_elements)) {
         on_malformed();
         return false;
     }

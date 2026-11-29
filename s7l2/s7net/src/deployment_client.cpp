@@ -94,6 +94,7 @@ struct DataProtocol {
     std::vector<std::uint64_t> packet_versions;
     std::vector<std::string> extensions;
     std::optional<std::vector<std::string>> signal_types;
+    std::vector<std::uint64_t> array_streams; // array stream profile versions (NetArraySink / NetArraySource)
 
     [[nodiscard]] bool transports(const SignalType type) const
     {
@@ -125,6 +126,11 @@ auto data_protocol_of(const json::object& node_info) -> std::optional<DataProtoc
             }
         }
     }
+    if (const auto* versions = protocol->as_object().if_contains("array_streams"); versions && versions->is_array()) {
+        for (const auto& version : versions->as_array()) {
+            if (version.is_int64() || version.is_uint64()) result.array_streams.push_back(version.to_number<std::uint64_t>());
+        }
+    }
     if (const auto* types = protocol->as_object().if_contains("signal_types"); types && types->is_array()) {
         auto& names = result.signal_types.emplace();
         for (const auto& type : types->as_array()) {
@@ -145,37 +151,31 @@ auto check_data_protocols(const json::object& diagram, const std::unordered_map<
 {
     std::vector<std::string> errors;
     const auto timestamps_extension = std::format("0x{:04X}", wire::kTimestampsExtension);
-    for (const auto& stream : parse_streams(diagram)) {
-        const auto& producer = protocols.at(stream.producer.node_uuid);
-        const bool explicit_timestamps = !stream.sample_rate;
-        for (const auto& consumer_end : stream.consumers) {
-            const auto& consumer = protocols.at(consumer_end.node_uuid);
-            const bool common_version = std::ranges::any_of(producer.packet_versions, [&](const auto version) {
-                return std::ranges::find(consumer.packet_versions, version) != consumer.packet_versions.end();
-            });
-            if (!common_version) {
-                errors.push_back("Stream " + wire::to_string(stream.stream_id) + ": nodes " + stream.producer.node_uuid + " and " +
-                                 consumer_end.node_uuid + " share no data packet version.");
+    // Every explicit boundary pair: a common packet version, the pinned type at
+    // every end, and the array profile for array streams.
+    for (const auto& pair : explicit_boundaries(diagram)) {
+        const auto name = "Stream " + wire::to_string(pair.stream_id);
+        std::vector<std::string> ends{pair.producer.node_uuid};
+        for (const auto& consumer : pair.consumers) ends.push_back(consumer.node_uuid);
+        const auto& producer = protocols.at(pair.producer.node_uuid);
+        for (const auto& consumer : pair.consumers) {
+            const auto& other = protocols.at(consumer.node_uuid);
+            if (!std::ranges::any_of(producer.packet_versions, [&](const auto v) { return std::ranges::find(other.packet_versions, v) != other.packet_versions.end(); })) {
+                errors.push_back(name + ": nodes " + pair.producer.node_uuid + " and " + consumer.node_uuid + " share no data packet version.");
             }
-        }
-        std::vector<std::string> ends{stream.producer.node_uuid};
-        for (const auto& consumer_end : stream.consumers) {
-            ends.push_back(consumer_end.node_uuid);
         }
         for (const auto& node : ends) {
-            if (!protocols.at(node).transports(stream.data_type)) {
-                errors.push_back("Stream " + wire::to_string(stream.stream_id) + " carries " +
-                                 std::string(signal_type_name(stream.data_type)) + ", which node " + node +
+            if (pair.type && !protocols.at(node).transports(*pair.type)) {
+                errors.push_back(name + " carries " + std::string(signal_type_name(*pair.type)) + ", which node " + node +
                                  " does not transport (NODE_INFO.data_protocol.signal_types).");
             }
-        }
-        if (explicit_timestamps) {
-            for (const auto& node : ends) {
-                const auto& extensions = protocols.at(node).extensions;
-                if (std::ranges::find(extensions, timestamps_extension) == extensions.end()) {
-                    errors.push_back("Stream " + wire::to_string(stream.stream_id) + " carries per-packet timestamps, which node " + node +
-                                     " does not support (extension " + timestamps_extension + ").");
-                }
+            if (pair.per_packet_timestamps &&
+                std::ranges::find(protocols.at(node).extensions, timestamps_extension) == protocols.at(node).extensions.end()) {
+                errors.push_back(name + " carries per-packet timestamps, which node " + node + " does not support (extension " +
+                                 timestamps_extension + ").");
+            }
+            if (pair.kind == BoundaryKind::Array && std::ranges::find(protocols.at(node).array_streams, 1u) == protocols.at(node).array_streams.end()) {
+                errors.push_back(name + " carries arrays, which node " + node + " does not support (NODE_INFO.data_protocol.array_streams).");
             }
         }
     }
@@ -228,7 +228,8 @@ auto deploy_diagram(json::object diagram, const OutputTypeLookup& output_types, 
                     const DeployOptions& options, const ElementRegistry& registry) -> DeployResult
 {
     DeployResult result;
-    result.errors = assign_streams(diagram, output_types);
+    static_cast<void>(output_types); // types come from the explicit boundary elements; kept for API compatibility
+    result.errors = check_network_boundaries(diagram);
     if (!result.errors.empty()) {
         return result;
     }
@@ -242,7 +243,7 @@ auto deploy_diagram(json::object diagram, const OutputTypeLookup& output_types, 
     }
     std::vector<RuntimeNode> targets;
     for (const auto& uuid : placed_nodes(diagram)) {
-        const auto& node = known.at(uuid); // assign_streams checked placement
+        const auto& node = known.at(uuid); // check_network_boundaries checked placement
         if (node.endpoint.empty()) {
             result.errors.push_back("Node " + uuid + " has no endpoint in 'runtime_nodes'.");
         }

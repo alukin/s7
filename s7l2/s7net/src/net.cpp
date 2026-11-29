@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 #include "s7/net.hpp"
+#include "s7/net_arrays.hpp"
 #include "s7/net_frames.hpp"
 #include "s7/metadata_json.hpp"
 #include "net_metadata.hpp"
@@ -19,13 +20,13 @@ namespace {
 std::mutex g_runtime_endpoint_mutex;
 transport::RuntimeNetEndpointPtr g_runtime_endpoint;
 
-stream::StreamConfig config_from_params(const ElementCreationContext& ctx)
+stream::StreamConfig config_from_params(const ElementCreationContext& ctx, const SignalType type)
 {
     if (!ctx.has_param("stream_id")) {
         throw std::invalid_argument(ctx.metadata.type_name + " needs a 'stream_id' (UUID).");
     }
     auto config = net_stream_config(ctx.get_string("stream_id"));
-    config.type = ctx.type();
+    config.type = type;
     auto positive = [&](const char* name, const std::int64_t fallback) {
         const auto value = ctx.has_param(name) ? ctx.get_int(name) : fallback;
         if (value < 0 || (value == 0 && std::string_view(name) != "max_batch_latency_ms" &&
@@ -39,7 +40,7 @@ stream::StreamConfig config_from_params(const ElementCreationContext& ctx)
     config.send_log_max_packets = static_cast<std::uint32_t>(positive("send_log_max_packets", config.send_log_max_packets));
     config.max_block = std::chrono::milliseconds(positive("max_block_ms", config.max_block.count()));
     config.max_wait = std::chrono::milliseconds(positive("max_wait_ms", config.max_wait.count()));
-    if (const auto* node = ctx.params.if_contains("producer_node"); node && node->is_string()) {
+    if (const auto* node = ctx.params.if_contains("producer_node"); node && node->is_string() && !undeployed_node(node->as_string())) {
         config.producer_node = std::string(node->as_string());
     }
     if (const auto* latency = ctx.params.if_contains("max_latency_ms"); latency && !latency->is_null()) {
@@ -72,7 +73,7 @@ stream::StreamConfig config_from_params(const ElementCreationContext& ctx)
             if (!node.is_string()) {
                 throw std::invalid_argument(ctx.metadata.type_name + " parameter 'consumer_nodes' must list node UUIDs.");
             }
-            config.consumer_nodes.emplace_back(node.as_string());
+            if (!undeployed_node(node.as_string())) config.consumer_nodes.emplace_back(node.as_string());
         }
     }
     return config;
@@ -177,11 +178,12 @@ void register_net_elements(ElementRegistry& registry)
 {
     register_net_frame_elements(registry);
     static const ElementMetadataLibrary metadata(resources::net_metadata);
+    register_net_array_elements(registry, metadata, config_from_params);
     if (registry.find("NetSink") == nullptr) {
         registry.register_element(ElementDescriptor(
             "NetSink",
             [](const ElementCreationContext& ctx) {
-                const auto config = config_from_params(ctx);
+                const auto config = config_from_params(ctx, ctx.type());
                 return visit_signal_type(ctx.type(), [&]<SignalType T>() -> std::unique_ptr<Element> {
                     return std::make_unique<NetSinkT<T>>(config);
                 });
@@ -193,7 +195,7 @@ void register_net_elements(ElementRegistry& registry)
         registry.register_element(ElementDescriptor(
             "NetSource",
             [](const ElementCreationContext& ctx) {
-                const auto config = config_from_params(ctx);
+                const auto config = config_from_params(ctx, ctx.type());
                 return visit_signal_type(ctx.type(), [&]<SignalType T>() -> std::unique_ptr<Element> {
                     return std::make_unique<NetSourceT<T>>(config);
                 });

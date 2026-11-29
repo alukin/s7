@@ -127,10 +127,6 @@ auto connection_name(const Connection& c) -> std::string
     return c.from_element + ":" + std::to_string(c.from_port) + " -> " + c.to_element + ":" + std::to_string(c.to_port);
 }
 
-auto stream_element_id(const StreamDescriptor& stream, const char* end) -> std::string
-{
-    return "__stream_" + wire::to_string(stream.stream_id) + "_" + end;
-}
 
 auto connection_json(const std::string& from, const std::size_t from_port, const std::string& to, const std::size_t to_port)
     -> json::object
@@ -139,26 +135,7 @@ auto connection_json(const std::string& from, const std::size_t from_port, const
 }
 
 // A stream end element with the stream's timing parameters.
-auto with_timing(json::object element, const StreamDescriptor& stream) -> json::object
-{
-    auto& params = element["params"].as_object();
-    if (stream.sample_rate) {
-        params["sample_rate"] = json::array{stream.sample_rate->numerator, stream.sample_rate->denominator};
-    }
-    if (stream.max_latency_ms && element.at("type") == "NetSource") {
-        params["max_latency_ms"] = *stream.max_latency_ms;
-    }
-    return element;
-}
 
-auto timestamps_param(const StreamDescriptor& stream) -> json::array
-{
-    json::array roles;
-    for (const auto& declaration : stream.timestamps) {
-        roles.emplace_back(wire::to_string(declaration.role));
-    }
-    return roles;
-}
 
 // Each node can check the distributed serial-order/stream wait graph without
 // loading plugins that exist only on other nodes. Its compiler separately
@@ -196,11 +173,9 @@ void validate_schedule(const json::object& diagram)
             previous = std::move(key);
         }
     }
-    for (const auto& stream : parse_streams(diagram)) {
-        std::set<std::string> consumers;
-        for (const auto& c : stream.consumers) consumers.insert(c.node_uuid);
-        for (const auto& node : consumers)
-            add_edge({stream.producer.node_uuid, stream_element_id(stream, "out")}, {node, stream_element_id(stream, "in")});
+    for (const auto& pair : explicit_boundaries(diagram)) {
+        for (const auto& consumer : pair.consumers)
+            add_edge({pair.producer.node_uuid, pair.producer.element}, {consumer.node_uuid, consumer.element});
     }
     std::queue<std::size_t> ready;
     for (std::size_t i = 0; i < degree.size(); ++i) if (!degree[i]) ready.push(i);
@@ -376,19 +351,6 @@ auto model_time_rate(const json::object& diagram) -> std::optional<Rate>
     return Rate::from_seconds(dt.is_double() ? dt.as_double() : dt.to_number<double>());
 }
 
-auto stream_timing(const json::object& diagram) -> StreamTiming
-{
-    StreamTiming timing;
-    if (const auto rate = model_time_rate(diagram)) {
-        // 1 / dt elements per second, the same exact rate as the nodes' model
-        // time (not 1e9 / a rounded ns step, which misstates e.g. 44.1 kHz).
-        timing.sample_rate = stream::SampleRate{rate->numerator, rate->denominator};
-        timing.timestamps.push_back(TimestampDeclaration{wire::TimestampRole::ModelTime, "model"});
-    } else {
-        timing.timestamps.push_back(TimestampDeclaration{wire::TimestampRole::ProcessingTime, "utc"});
-    }
-    return timing;
-}
 
 auto diagram_schema(const json::object& diagram) -> const json::object&
 {
@@ -415,10 +377,9 @@ auto placed_nodes(const json::object& diagram) -> std::vector<std::string>
     return nodes;
 }
 
-auto assign_streams(json::object& diagram, const OutputTypeLookup& output_type) -> std::vector<std::string>
+auto check_network_boundaries(const json::object& diagram) -> std::vector<std::string>
 {
     std::vector<std::string> errors;
-    std::vector<StreamDescriptor> previous;
     try {
         static_cast<void>(model_time_step_ns(diagram));
     } catch (const std::exception& ex) {
@@ -428,17 +389,17 @@ auto assign_streams(json::object& diagram, const OutputTypeLookup& output_type) 
     std::vector<Connection> connections;
     std::set<std::string> known_nodes;
     try {
-        previous = parse_streams(diagram);
         const auto& schema = diagram_schema(diagram);
         placement = placement_of(schema);
         connections = connections_of(schema);
-        for (const auto& node : parse_runtime_nodes(diagram)) {
-            known_nodes.insert(node.node_uuid);
-        }
+        for (const auto& node : parse_runtime_nodes(diagram)) known_nodes.insert(node.node_uuid);
     } catch (const std::exception& ex) {
         return {ex.what()};
     }
-
+    if (const auto* streams = diagram.if_contains("streams"); streams && !(streams->is_array() && streams->as_array().empty())) {
+        errors.push_back("The diagram has a 'streams' list: deployment no longer generates network streams. Place NetSink / "
+                         "NetSource (or frame / array) boundary elements explicitly; tools/update_diagrams.py migrates the file.");
+    }
     for (const auto& [element, node] : placement) {
         if (node.empty()) {
             errors.push_back("Element '" + element + "' is not placed on a node.");
@@ -446,70 +407,183 @@ auto assign_streams(json::object& diagram, const OutputTypeLookup& output_type) 
             errors.push_back("Element '" + element + "' is placed on node " + node + ", which is not in 'runtime_nodes'.");
         }
     }
-
-    // One stream per producing output port with consumers on other nodes.
-    std::map<std::pair<std::string, std::size_t>, StreamDescriptor> wanted;
+    // Network communication is explicit (S7_Architecture_Overview.md): a wire never crosses nodes.
     for (const auto& c : connections) {
         const auto from = placement.find(c.from_element);
         const auto to = placement.find(c.to_element);
         if (from == placement.end() || to == placement.end()) {
             errors.push_back("Connection " + connection_name(c) + " refers to an unknown element.");
-            continue;
+        } else if (!from->second.empty() && !to->second.empty() && from->second != to->second) {
+            errors.push_back("Connection " + connection_name(c) + " crosses nodes (" + from->second + " -> " + to->second +
+                             "): place a network boundary there, a NetSink (or NetFrameSink / NetArraySink) on the first "
+                             "node and a NetSource with the same stream_id on the second (Studio: Insert Network Boundary "
+                             "on the wire; s7ctl insert-boundaries).");
         }
-        if (from->second == to->second) {
-            continue;
-        }
-        auto& stream = wanted[{c.from_element, c.from_port}];
-        if (stream.consumers.empty()) {
-            stream.producer = StreamEndpoint{from->second, c.from_element, c.from_port};
-            auto timing = stream_timing(diagram);
-            stream.sample_rate = timing.sample_rate;
-            stream.timestamps = std::move(timing.timestamps);
-            if (const auto type = output_type(c.from_element, c.from_port)) {
-                stream.data_type = *type;
-            } else {
-                errors.push_back("The type of " + c.from_element + ":" + std::to_string(c.from_port) + " is not known.");
-            }
-        }
-        stream.consumers.push_back(StreamEndpoint{to->second, c.to_element, c.to_port});
     }
-    if (!errors.empty()) {
-        return errors;
+    try {
+        static_cast<void>(explicit_boundaries(diagram));
+    } catch (const std::exception& ex) {
+        errors.push_back(ex.what());
+    }
+    return errors;
+}
+
+auto insert_network_boundaries(json::object& diagram, const OutputTypeLookup& output_type, const ConnectionFilter& selected)
+    -> BoundaryInsertion
+{
+    BoundaryInsertion result;
+    std::unordered_map<std::string, std::string> placement;
+    std::vector<Connection> connections;
+    std::vector<StreamDescriptor> previous;
+    std::optional<Rate> rate;
+    try {
+        rate = model_time_rate(diagram);
+        previous = parse_streams(diagram);
+        const auto& schema = diagram_schema(diagram);
+        placement = placement_of(schema);
+        connections = connections_of(schema);
+    } catch (const std::exception& ex) {
+        result.errors.push_back(ex.what());
+        return result;
     }
 
-    std::vector<StreamDescriptor> streams;
-    std::unordered_set<std::string> used_ids;
-    // Streams that continue keep their place in the list.
-    for (const auto& old : previous) {
-        const auto it = wanted.find({old.producer.element, old.producer.port});
-        if (it == wanted.end() || it->second.producer.node_uuid != old.producer.node_uuid ||
-            it->second.data_type != old.data_type || it->second.sample_rate != old.sample_rate ||
-            it->second.timestamps != old.timestamps || used_ids.contains(wire::to_string(old.stream_id))) {
+    // Producing ports with consumers on other nodes, in connection order.
+    struct Producer {
+        std::string element;
+        std::size_t port{};
+        std::string node;
+        std::vector<std::string> consumer_nodes; // first appearance order
+        SignalType type{SignalType::F64};
+    };
+    std::vector<Producer> producers;
+    std::vector<bool> replaced(connections.size(), false);
+    for (std::size_t i = 0; i < connections.size(); ++i) {
+        const auto& c = connections[i];
+        const auto from = placement.find(c.from_element);
+        const auto to = placement.find(c.to_element);
+        if (from == placement.end() || to == placement.end()) {
+            result.errors.push_back("Connection " + connection_name(c) + " refers to an unknown element.");
             continue;
         }
-        auto stream = old; // id and settings stay
-        stream.consumers = std::move(it->second.consumers);
-        used_ids.insert(wire::to_string(stream.stream_id));
-        streams.push_back(std::move(stream));
-        wanted.erase(it);
+        if (from->second.empty() || to->second.empty() || from->second == to->second ||
+            (selected && !selected(c.from_element, c.from_port, c.to_element, c.to_port))) {
+            continue;
+        }
+        replaced[i] = true;
+        auto it = std::ranges::find_if(producers, [&](const Producer& p) { return p.element == c.from_element && p.port == c.from_port; });
+        if (it == producers.end()) {
+            Producer producer{c.from_element, c.from_port, from->second, {}, SignalType::F64};
+            if (const auto type = output_type ? output_type(c.from_element, c.from_port) : std::nullopt) {
+                producer.type = *type;
+            } else {
+                result.errors.push_back("The type of " + c.from_element + ":" + std::to_string(c.from_port) + " is not known.");
+            }
+            producers.push_back(std::move(producer));
+            it = std::prev(producers.end());
+        }
+        if (std::ranges::find(it->consumer_nodes, to->second) == it->consumer_nodes.end()) {
+            it->consumer_nodes.push_back(to->second);
+        }
     }
-    for (auto& [_, stream] : wanted) {
+    if (!result.errors.empty()) {
+        return result;
+    }
+
+    std::unordered_set<std::string> ids;
+    for (const auto& [id, _] : placement) ids.insert(id);
+    const auto unique_id = [&](std::string id) {
+        if (ids.contains(id)) {
+            std::size_t n = 2;
+            while (ids.contains(id + "_" + std::to_string(n))) ++n;
+            id += "_" + std::to_string(n);
+        }
+        ids.insert(id);
+        return id;
+    };
+    std::map<std::string, std::size_t> node_index;
+    try {
+        for (const auto& node : parse_runtime_nodes(diagram)) node_index.emplace(node.node_uuid, node_index.size() + 1);
+    } catch (const std::exception&) {
+        // Unknown nodes are reported by check_network_boundaries; names fall back to a counter.
+    }
+
+    auto copy = diagram;
+    auto& schema = copy.contains("schema") ? copy["schema"].as_object() : copy;
+    auto& elements = schema["elements"].as_array();
+    json::array kept;
+    for (std::size_t i = 0; i < connections.size(); ++i) {
+        if (!replaced[i]) kept.push_back(schema.at("connections").as_array()[i]);
+    }
+    std::unordered_set<std::string> reused;
+    std::vector<std::string> sources;
+    for (const auto& producer : producers) {
+        StreamDescriptor stream;
         stream.stream_id = wire::random_stream_id();
-        streams.push_back(std::move(stream));
+        if (rate) {
+            stream.sample_rate = stream::SampleRate{rate->numerator, rate->denominator};
+            stream.timestamps = {{wire::TimestampRole::ModelTime, "model"}};
+        } else {
+            stream.timestamps = {{wire::TimestampRole::ProcessingTime, "utc"}};
+        }
+        for (const auto& old : previous) {
+            if (old.producer.element == producer.element && old.producer.port == producer.port &&
+                old.producer.node_uuid == producer.node && old.data_type == producer.type &&
+                !reused.contains(wire::to_string(old.stream_id))) {
+                stream = old; // the saved stream keeps its id and settings
+                reused.insert(wire::to_string(old.stream_id));
+                break;
+            }
+        }
+        const auto stream_id = wire::to_string(stream.stream_id);
+        json::array roles;
+        for (const auto& declaration : stream.timestamps) roles.emplace_back(wire::to_string(declaration.role));
+        json::object shared{{"stream_id", stream_id},
+                            {"type", std::string(signal_type_name(producer.type))},
+                            {"max_elements_per_packet", stream.max_elements_per_packet},
+                            {"timestamps", roles}};
+        if (stream.sample_rate) {
+            shared["sample_rate"] = json::array{stream.sample_rate->numerator, stream.sample_rate->denominator};
+        }
+        const auto base = producer.element + (producer.port == 0 ? std::string{} : "_" + std::to_string(producer.port));
+        auto sink_params = shared;
+        sink_params["max_batch_latency_ms"] = stream.max_batch_latency_ms;
+        sink_params["send_log_max_packets"] = stream.send_log_max_packets;
+        sink_params["max_block_ms"] = stream.max_block_ms;
+        const auto sink = unique_id(base + "_send");
+        elements.push_back(json::object{{"id", sink}, {"type", "NetSink"}, {"node", producer.node}, {"params", std::move(sink_params)}});
+        kept.push_back(connection_json(producer.element, producer.port, sink, 0));
+        result.inserted.push_back(sink);
+        for (const auto& node : producer.consumer_nodes) {
+            auto source_params = shared;
+            source_params["max_wait_ms"] = stream.max_wait_ms;
+            if (stream.max_latency_ms) source_params["max_latency_ms"] = *stream.max_latency_ms;
+            const auto index = node_index.contains(node) ? node_index.at(node) : sources.size() + 1;
+            const auto source = unique_id(base + "_receive_" + std::to_string(index));
+            elements.push_back(json::object{{"id", source}, {"type", "NetSource"}, {"node", node}, {"params", std::move(source_params)}});
+            sources.push_back(source);
+            for (std::size_t i = 0; i < connections.size(); ++i) {
+                const auto& c = connections[i];
+                if (replaced[i] && c.from_element == producer.element && c.from_port == producer.port && placement.at(c.to_element) == node) {
+                    kept.push_back(connection_json(source, 0, c.to_element, c.to_port));
+                }
+            }
+        }
     }
-    json::array list;
-    for (const auto& stream : streams) {
-        list.push_back(to_json(stream));
-    }
-    diagram["streams"] = std::move(list);
-    return {};
+    schema["connections"] = std::move(kept);
+    copy.erase("streams");
+    result.inserted.insert(result.inserted.end(), sources.begin(), sources.end());
+    diagram = std::move(copy);
+    return result;
 }
 
 auto extract_node_schema(const json::object& diagram, const std::string_view node_uuid) -> json::object
 {
     const auto& schema = diagram_schema(diagram);
     const auto placement = placement_of(schema);
-    const auto streams = parse_streams(diagram);
+    if (const auto* streams = diagram.if_contains("streams"); streams && !(streams->is_array() && streams->as_array().empty())) {
+        throw std::invalid_argument("The diagram has a 'streams' list: generated network streams are no longer supported; "
+                                    "place NetSink / NetSource elements explicitly (tools/update_diagrams.py migrates).");
+    }
     const auto on_node = [&](const std::string& element) {
         const auto it = placement.find(element);
         return it != placement.end() && it->second == node_uuid;
@@ -519,84 +593,44 @@ auto extract_node_schema(const json::object& diagram, const std::string_view nod
     const auto* name = schema.if_contains("name");
     fragment["name"] = (name && name->is_string() ? std::string(name->as_string()) : std::string("diagram")) + "@" +
                        std::string(node_uuid);
+    // Explicit boundaries on this node: the pairing names their peers
+    // (producer_node / consumer_nodes are set by deployment, never inserted elements).
+    std::unordered_map<std::string, json::value> sink_consumers, source_producer;
+    for (const auto& pair : explicit_boundaries(diagram)) {
+        json::array nodes;
+        for (const auto& consumer : pair.consumers) {
+            nodes.emplace_back(consumer.node_uuid);
+            source_producer[consumer.element] = json::value(pair.producer.node_uuid);
+        }
+        sink_consumers[pair.producer.element] = std::move(nodes);
+    }
     json::array elements;
     for (const auto& value : elements_of(schema)) {
         auto element = value.as_object();
-        if (on_node(string_field(element, "id", "element"))) {
+        const auto id = string_field(element, "id", "element");
+        if (on_node(id)) {
             element.erase("node");
+            const auto complete = [&](const auto& table, const char* key) {
+                if (const auto it = table.find(id); it != table.end()) {
+                    auto& params = element["params"].is_object() ? element["params"].as_object() : element["params"].emplace_object();
+                    params[key] = it->second; // set by deployment: a value in the diagram is overwritten
+                }
+            };
+            complete(sink_consumers, "consumer_nodes");
+            complete(source_producer, "producer_node");
             elements.push_back(std::move(element));
         }
     }
     json::array connections;
-
-    // stream ends present on this node
-    std::map<std::pair<std::string, std::size_t>, const StreamDescriptor*> produced;          // producer port -> stream
-    std::map<std::tuple<std::string, std::size_t, std::string, std::size_t>, const StreamDescriptor*> consumed; // (from, port, to, port)
-    for (const auto& stream : streams) {
-        if (stream.producer.node_uuid == node_uuid) {
-            if (!on_node(stream.producer.element)) {
-                throw std::invalid_argument("Stream " + wire::to_string(stream.stream_id) + ": producer '" + stream.producer.element +
-                                            "' is not placed on this node.");
-            }
-            produced[{stream.producer.element, stream.producer.port}] = &stream;
-            json::array consumer_nodes;
-            for (const auto& consumer : stream.consumers) {
-                if (std::ranges::find(consumer_nodes, json::value(consumer.node_uuid)) == consumer_nodes.end()) {
-                    consumer_nodes.emplace_back(consumer.node_uuid);
-                }
-            }
-            elements.push_back(with_timing(json::object{
-                {"id", stream_element_id(stream, "out")},
-                {"type", "NetSink"},
-                {"params", json::object{{"stream_id", wire::to_string(stream.stream_id)},
-                                        {"type", std::string(signal_type_name(stream.data_type))},
-                                        {"max_elements_per_packet", stream.max_elements_per_packet},
-                                        {"max_batch_latency_ms", stream.max_batch_latency_ms},
-                                        {"send_log_max_packets", stream.send_log_max_packets},
-                                        {"max_block_ms", stream.max_block_ms},
-                                        {"consumer_nodes", std::move(consumer_nodes)},
-                                        {"timestamps", timestamps_param(stream)}}},
-            }, stream));
-            connections.push_back(connection_json(stream.producer.element, stream.producer.port, stream_element_id(stream, "out"), 0));
-        }
-        bool consumes = false;
-        for (const auto& consumer : stream.consumers) {
-            if (consumer.node_uuid != node_uuid) {
-                continue;
-            }
-            if (!on_node(consumer.element)) {
-                throw std::invalid_argument("Stream " + wire::to_string(stream.stream_id) + ": consumer '" + consumer.element +
-                                            "' is not placed on this node.");
-            }
-            consumed[{stream.producer.element, stream.producer.port, consumer.element, consumer.port}] = &stream;
-            connections.push_back(connection_json(stream_element_id(stream, "in"), 0, consumer.element, consumer.port));
-            consumes = true;
-        }
-        if (consumes) {
-            elements.push_back(with_timing(json::object{
-                {"id", stream_element_id(stream, "in")},
-                {"type", "NetSource"},
-                {"params", json::object{{"stream_id", wire::to_string(stream.stream_id)},
-                                        {"type", std::string(signal_type_name(stream.data_type))},
-                                        // The consumer rejects packets larger than its limit:
-                                        // it must be the producer's.
-                                        {"max_elements_per_packet", stream.max_elements_per_packet},
-                                        {"max_wait_ms", stream.max_wait_ms},
-                                        {"producer_node", stream.producer.node_uuid},
-                                        {"timestamps", timestamps_param(stream)}}},
-            }, stream));
-        }
-    }
 
     for (const auto& c : connections_of(schema)) {
         const bool from_here = on_node(c.from_element);
         const bool to_here = on_node(c.to_element);
         if (from_here && to_here) {
             connections.push_back(connection_json(c.from_element, c.from_port, c.to_element, c.to_port));
-        } else if (from_here && !produced.contains({c.from_element, c.from_port})) {
-            throw std::invalid_argument("Connection " + connection_name(c) + " leaves this node without a stream.");
-        } else if (to_here && !consumed.contains({c.from_element, c.from_port, c.to_element, c.to_port})) {
-            throw std::invalid_argument("Connection " + connection_name(c) + " enters this node without a stream.");
+        } else if (from_here || to_here) {
+            throw std::invalid_argument("Connection " + connection_name(c) +
+                                        " crosses nodes: network communication needs explicit NetSink / NetSource elements.");
         }
     }
     fragment["elements"] = std::move(elements);
@@ -615,6 +649,50 @@ auto extract_node_schema(const json::object& diagram, const std::string_view nod
     return fragment;
 }
 
+namespace {
+
+struct BoundaryType {
+    BoundaryKind kind;
+    bool sink;
+};
+
+auto boundary_type(const std::string_view type) -> std::optional<BoundaryType>
+{
+    if (type == "NetSink") return BoundaryType{BoundaryKind::Packet, true};
+    if (type == "NetSource") return BoundaryType{BoundaryKind::Packet, false};
+    if (type == "NetFrameSink") return BoundaryType{BoundaryKind::Frame, true};
+    if (type == "NetFrameSource") return BoundaryType{BoundaryKind::Frame, false};
+    if (type == "NetArraySink") return BoundaryType{BoundaryKind::Array, true};
+    if (type == "NetArraySource") return BoundaryType{BoundaryKind::Array, false};
+    return std::nullopt;
+}
+
+// Parameters both ends of a pair must agree on, when both set them.
+auto shared_parameters(const BoundaryKind kind) -> std::vector<const char*>
+{
+    switch (kind) {
+    case BoundaryKind::Packet: return {"type", "max_elements_per_packet", "sample_rate", "timestamps"};
+    case BoundaryKind::Frame: return {"type", "channels", "frame_rate", "encoding", "max_frames_per_packet"};
+    case BoundaryKind::Array: return {"type", "shape", "max_arrays_per_packet", "sample_rate"};
+    }
+    return {};
+}
+
+// A boundary parameter as the element will run with it: the diagram's value, or
+// the registered metadata default; null when neither gives one.
+auto effective_parameter(const std::string& element_type, const json::object& params, const char* name) -> json::value
+{
+    if (const auto* value = params.if_contains(name); value && !value->is_null()) return *value;
+    if (const auto* descriptor = ElementRegistry::instance().find(element_type)) {
+        for (const auto& spec : descriptor->metadata().parameters) {
+            if (spec.name == name) return spec.default_value;
+        }
+    }
+    return nullptr;
+}
+
+} // namespace
+
 auto plan_causal_schedule(json::object& diagram, const ElementRegistry& registry) -> std::vector<std::string>
 {
     try {
@@ -625,16 +703,15 @@ auto plan_causal_schedule(json::object& diagram, const ElementRegistry& registry
         auto schema = SchemaLibraryLoader::build_schema(definition, registry);
         const auto rate = model_time_rate(candidate);
         if (rate) schema.set_rate(*rate);
-        auto whole = rate ? detail::check_schema(schema) : detail::check_schema_structure(schema);
-        const auto streams = parse_streams(candidate);
+        // Registered array elements are admitted, as each node's compiler admits them.
+        auto whole = rate ? detail::check_local_schema(schema) : detail::check_local_schema_structure(schema);
         if (!whole.errors.empty()) {
-            std::string context;
-            for (const auto& stream : streams) context += (context.empty() ? " Cross-node streams: " : ", ") + wire::to_string(stream.stream_id);
             auto errors = whole.errors;
-            for (auto& error : errors) error = "Diagram validation: " + error + context;
+            for (auto& error : errors) error = "Diagram validation: " + error;
             return errors;
         }
-        if (streams.empty()) {
+        const auto pairs = explicit_boundaries(candidate);
+        if (pairs.empty()) {
             diagram = std::move(candidate);
             return {};
         }
@@ -663,15 +740,15 @@ auto plan_causal_schedule(json::object& diagram, const ElementRegistry& registry
         for (const auto& node : placed_nodes(candidate)) {
             auto part = SchemaLibraryLoader::build_schema(extract_node_schema(candidate, node), registry);
             if (rate) part.set_rate(*rate);
-            auto checked = rate ? detail::check_schema(part) : detail::check_schema_structure(part);
+            auto checked = rate ? detail::check_local_schema(part) : detail::check_local_schema_structure(part);
             if (!checked.errors.empty()) return {"Node " + node + ": " + checked.errors.front()};
             for (std::size_t i = 0; i < checked.elements.size(); ++i) {
                 const auto& element = checked.elements[i];
                 if (element->has_causal_memory()) continue; // published at step entry; committed by NodeRuntime
                 const auto& id = checked.flat->elements()[i].id;
                 const auto type = element->type_name();
-                const auto priority = type == "NetSink" || type == "NetFrameSink" ? 0 :
-                                      type == "NetSource" || type == "NetFrameSource" ? 2 : 1;
+                const auto boundary = boundary_type(type);
+                const auto priority = boundary ? (boundary->sink ? 0 : 2) : 1; // send early, receive late
                 indices.emplace(std::pair{node, id}, tasks.size());
                 tasks.push_back(Task{node, id, priority, dynamic_cast<const detail::SchemaPort*>(element.get()) != nullptr, 0, {}});
             }
@@ -686,13 +763,11 @@ auto plan_causal_schedule(json::object& diagram, const ElementRegistry& registry
         };
         for (const auto& [node, part] : parts)
             for (const auto& c : part.flat->connections()) edge({node, c.from_element}, {node, c.to_element});
-        for (const auto& stream : streams) {
-            std::set<std::string> consumers;
-            for (const auto& consumer : stream.consumers) consumers.insert(consumer.node_uuid);
-            for (const auto& consumer : consumers) {
-                const auto from = std::pair{stream.producer.node_uuid, stream_element_id(stream, "out")};
-                const auto to = std::pair{consumer, stream_element_id(stream, "in")};
-                if (!indices.contains(from) || !indices.contains(to)) throw std::invalid_argument("Stream endpoints missing from causal plan.");
+        for (const auto& pair : pairs) {
+            for (const auto& consumer : pair.consumers) {
+                const auto from = std::pair{pair.producer.node_uuid, pair.producer.element};
+                const auto to = std::pair{consumer.node_uuid, consumer.element};
+                if (!indices.contains(from) || !indices.contains(to)) throw std::invalid_argument("Network boundary missing from causal plan.");
                 edge(from, to);
             }
         }
@@ -710,7 +785,18 @@ auto plan_causal_schedule(json::object& diagram, const ElementRegistry& registry
             if (!task.port) orders.at(task.node).as_array().emplace_back(task.id);
             for (const auto child : task.followers) if (--tasks[child].degree == 0) ready.push(child);
         }
-        if (visited != tasks.size()) return {"Cross-node stream precedence contains a direct-feedthrough cycle."};
+        if (visited != tasks.size()) {
+            // The tasks left are on, or wait for, a loop through network boundaries without causal memory.
+            std::string names;
+            std::size_t listed = 0;
+            for (const auto& task : tasks) {
+                if (task.degree == 0 || task.port) continue;
+                if (listed++ < 12) names += (names.empty() ? "" : ", ") + task.id;
+            }
+            if (listed > 12) names += ", ...";
+            return {"A loop through network boundaries is a direct-feedthrough cycle: it needs causal memory (for example "
+                    "a Delay) on one of its nodes. Elements on or behind the loop: " + names + "."};
+        }
         candidate["causal_schedule"] = json::object{{"version", 1}, {"nodes", std::move(orders)}};
         validate_schedule(candidate);
         diagram = std::move(candidate);
@@ -718,6 +804,151 @@ auto plan_causal_schedule(json::object& diagram, const ElementRegistry& registry
     } catch (const std::exception& ex) {
         return {std::string("Cannot plan diagram: ") + ex.what()};
     }
+}
+
+
+
+auto explicit_boundaries(const json::object& diagram) -> std::vector<BoundaryPair>
+{
+    struct End {
+        std::string id, node;
+        BoundaryType type;
+        const json::object* params;
+        std::string element_type;
+    };
+    std::map<std::string, std::vector<End>> by_stream;
+    for (const auto& value : elements_of(diagram_schema(diagram))) {
+        if (!value.is_object()) continue;
+        const auto& element = value.as_object();
+        const auto* type_name = element.if_contains("type");
+        const auto kind = type_name && type_name->is_string() ? boundary_type(type_name->as_string()) : std::nullopt;
+        if (!kind) continue;
+        const auto id = string_field(element, "id", "element");
+        const auto* node = element.if_contains("node");
+        if (!node || !node->is_string()) continue; // not placed: a local graph, no deployment
+        static const json::object empty;
+        const auto* params = element.if_contains("params");
+        const auto& p = params && params->is_object() ? params->as_object() : empty;
+        const auto* stream_id = p.if_contains("stream_id");
+        if (!stream_id || !stream_id->is_string()) {
+            throw std::invalid_argument("Network boundary '" + id + "' needs a 'stream_id'.");
+        }
+        const auto key = wire::to_string(wire::parse_stream_id(std::string(stream_id->as_string())));
+        by_stream[key].push_back(End{id, std::string(node->as_string()), *kind, &p, std::string(type_name->as_string())});
+    }
+    std::vector<BoundaryPair> pairs;
+    for (const auto& [key, ends] : by_stream) {
+        std::vector<const End*> sinks, sources;
+        for (const auto& end : ends) (end.type.sink ? sinks : sources).push_back(&end);
+        const auto what = "Stream " + key;
+        if (sinks.size() > 1) {
+            throw std::invalid_argument(what + " has more than one sink: '" + sinks[0]->id + "' and '" + sinks[1]->id + "'.");
+        }
+        if (sinks.empty() || sources.empty()) continue; // its partner is outside the diagram: an external stream
+        const auto& sink = *sinks.front();
+        BoundaryPair pair{wire::parse_stream_id(key), sink.type.kind, {sink.node, sink.id}, {}, std::nullopt};
+        std::set<std::string> source_nodes;
+        for (const auto* source : sources) {
+            if (source->type.kind != sink.type.kind) {
+                throw std::invalid_argument(what + ": sink '" + sink.id + "' and source '" + source->id + "' are of different kinds.");
+            }
+            if (source->node == sink.node) {
+                throw std::invalid_argument(what + ": source '" + source->id + "' is on the sink's node; a network boundary connects two nodes.");
+            }
+            if (!source_nodes.insert(source->node).second) {
+                throw std::invalid_argument(what + " has two sources on node " + source->node + ".");
+            }
+            for (const auto* name : shared_parameters(sink.type.kind)) {
+                const auto a = effective_parameter(sink.element_type, *sink.params, name);
+                const auto b = effective_parameter(source->element_type, *source->params, name);
+                if (!a.is_null() && !b.is_null() && a != b) {
+                    throw std::invalid_argument(what + ": '" + sink.id + "' and '" + source->id + "' differ in '" + name + "'.");
+                }
+            }
+            pair.consumers.push_back({source->node, source->id});
+        }
+        // producer_node / consumer_nodes are set by deployment (extract_node_schema):
+        // whatever the diagram holds there is ignored and overwritten.
+        if (sink.type.kind == BoundaryKind::Packet) {
+            const auto* roles = sink.params->if_contains("timestamps");
+            const auto* rate = sink.params->if_contains("sample_rate");
+            pair.per_packet_timestamps = roles && roles->is_array() && !roles->as_array().empty() && (!rate || rate->is_null());
+        }
+        // The pinned type, from whichever end pins it (they agree where both do).
+        std::vector<const End*> all{&sink};
+        all.insert(all.end(), sources.begin(), sources.end());
+        for (const auto* end : all) {
+            const auto* type = end->params->if_contains("type");
+            if (!pair.type && type && type->is_string()) pair.type = parse_signal_type(type->as_string());
+        }
+        pairs.push_back(std::move(pair));
+    }
+    return pairs;
+}
+
+auto local_equivalent(const json::object& schema) -> json::object
+{
+    struct End {
+        std::string id;
+        BoundaryType type;
+    };
+    std::map<std::string, std::vector<End>> by_stream;
+    for (const auto& value : elements_of(schema)) {
+        if (!value.is_object()) continue;
+        const auto& element = value.as_object();
+        const auto* type_name = element.if_contains("type");
+        const auto kind = type_name && type_name->is_string() ? boundary_type(type_name->as_string()) : std::nullopt;
+        const auto* params = element.if_contains("params");
+        const auto* stream_id = params && params->is_object() ? params->as_object().if_contains("stream_id") : nullptr;
+        if (!kind || !stream_id || !stream_id->is_string()) continue;
+        try {
+            const auto key = wire::to_string(wire::parse_stream_id(std::string(stream_id->as_string())));
+            by_stream[key].push_back(End{string_field(element, "id", "element"), *kind});
+        } catch (const std::exception&) {
+            // An invalid stream_id is reported when the element is created.
+        }
+    }
+    std::map<std::string, std::string> source_to_sink; // removed source -> its pair's sink
+    std::set<std::string> sinks;
+    for (const auto& [_, ends] : by_stream) {
+        const auto sink_count = std::ranges::count_if(ends, [](const End& e) { return e.type.sink; });
+        if (sink_count != 1 || ends.size() < 2 ||
+            std::ranges::any_of(ends, [&](const End& e) { return e.type.kind != ends.front().type.kind; })) {
+            continue;
+        }
+        const auto& sink = *std::ranges::find_if(ends, [](const End& e) { return e.type.sink; });
+        sinks.insert(sink.id);
+        for (const auto& end : ends) {
+            if (!end.type.sink) source_to_sink[end.id] = sink.id;
+        }
+    }
+    if (sinks.empty()) return schema;
+
+    const auto connections = connections_of(schema);
+    std::map<std::pair<std::string, std::size_t>, std::pair<std::string, std::size_t>> driver; // (sink, port) -> output
+    for (const auto& c : connections) {
+        if (sinks.contains(c.to_element)) driver[{c.to_element, c.to_port}] = {c.from_element, c.from_port};
+    }
+    json::array kept;
+    for (const auto& c : connections) {
+        if (sinks.contains(c.to_element)) continue;
+        if (const auto it = source_to_sink.find(c.from_element); it != source_to_sink.end()) {
+            if (const auto d = driver.find({it->second, c.from_port}); d != driver.end()) {
+                kept.push_back(connection_json(d->second.first, d->second.second, c.to_element, c.to_port));
+            }
+            continue;
+        }
+        kept.push_back(connection_json(c.from_element, c.from_port, c.to_element, c.to_port));
+    }
+    auto result = schema;
+    json::array elements;
+    for (const auto& value : elements_of(schema)) {
+        const auto id = string_field(value.as_object(), "id", "element");
+        if (!sinks.contains(id) && !source_to_sink.contains(id)) elements.push_back(value);
+    }
+    result["elements"] = std::move(elements);
+    result["connections"] = std::move(kept);
+    return result;
 }
 
 auto producer_endpoints(const json::object& diagram, const std::string_view node_uuid) -> std::vector<transport::DataPeer>
@@ -728,20 +959,15 @@ auto producer_endpoints(const json::object& diagram, const std::string_view node
                                      node.node_uuid, node.data_security == "trusted_plaintext"};
     }
     std::vector<transport::DataPeer> result;
-    for (const auto& stream : parse_streams(diagram)) {
-        const bool consumes = std::ranges::any_of(stream.consumers, [&](const auto& c) { return c.node_uuid == node_uuid; });
-        if (!consumes || stream.producer.node_uuid == node_uuid) {
-            continue;
-        }
-        const auto it = endpoints.find(stream.producer.node_uuid);
+    for (const auto& pair : explicit_boundaries(diagram)) {
+        const bool consumes = std::ranges::any_of(pair.consumers, [&](const auto& c) { return c.node_uuid == node_uuid; });
+        if (!consumes) continue;
+        const auto it = endpoints.find(pair.producer.node_uuid);
         if (it == endpoints.end() || it->second.url.empty()) {
-            throw std::invalid_argument("Stream " + wire::to_string(stream.stream_id) + ": producer node " + stream.producer.node_uuid +
-                                        " has no endpoint in 'runtime_nodes'.");
+            throw std::invalid_argument("Stream " + wire::to_string(pair.stream_id) + ": producer node " + pair.producer.node_uuid +
+                                        " (sink '" + pair.producer.element + "') has no endpoint in 'runtime_nodes'.");
         }
-        auto peer = it->second;
-        if (std::ranges::find(result, peer) == result.end()) {
-            result.push_back(std::move(peer));
-        }
+        if (std::ranges::find(result, it->second) == result.end()) result.push_back(it->second);
     }
     return result;
 }

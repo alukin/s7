@@ -33,6 +33,10 @@ auto node_part(const boost::json::object& diagram, const std::string& uuid) -> N
 {
     NodePart part{deployment::extract_node_schema(diagram, uuid), deployment::producer_endpoints(diagram, uuid),
                   deployment::model_time_step_ns(diagram), {}, {}, deployment::model_time_rate(diagram)};
+    for (const auto& pair : deployment::explicit_boundaries(diagram)) {
+        part.paired_boundaries = part.paired_boundaries || pair.producer.node_uuid == uuid ||
+            std::ranges::any_of(pair.consumers, [&](const auto& c) { return c.node_uuid == uuid; });
+    }
     for (const auto& node : deployment::parse_runtime_nodes(diagram)) {
         if (node.node_uuid == uuid) {
             part.data_endpoint = node.data_endpoint;
@@ -842,7 +846,9 @@ auto ControlPlane::handle_get_node_info(const boost::json::object& request) cons
     }
     out["data_protocol"] = boost::json::object{{"packet_versions", std::move(packet_versions)},
                                                {"extensions", std::move(extensions)},
-                                               {"signal_types", std::move(signal_types)}};
+                                               {"signal_types", std::move(signal_types)},
+                                               // Array streams (NetArraySink / NetArraySource): whole arrays per packet.
+                                               {"array_streams", boost::json::array{1}}};
     out["causal_schedule_versions"] = boost::json::array{1};
     // Its UTC clock is the shared "utc" domain only while it is synchronized
     // within the bound; otherwise it is this node's own domain.

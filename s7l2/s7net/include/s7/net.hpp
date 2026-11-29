@@ -5,6 +5,7 @@
 #define S7NET_INCLUDE_S7_NET_HPP
 
 #include <string>
+#include <string_view>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -159,6 +160,12 @@ using NetSource = NetSourceT<SignalType::F64>;
 
 // A stream configuration for a stream id (UUID text) with default limits.
 [[nodiscard]] stream::StreamConfig net_stream_config(const std::string& stream_id);
+
+// The RFC 9562 Nil UUID: a network boundary's producer_node / consumer_nodes
+// before deployment sets them (the diagram's placement and pairing decide the
+// nodes). It never names a node.
+inline constexpr std::string_view kUndeployedNode = "00000000-0000-0000-0000-000000000000";
+[[nodiscard]] inline bool undeployed_node(const std::string_view uuid) { return uuid.empty() || uuid == kUndeployedNode; }
 
 class RuntimeNetContext {
 public:

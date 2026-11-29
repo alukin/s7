@@ -50,7 +50,11 @@ sys.path.insert(0, str(S7PY / "tools" / "transport_lab"))
 from run_pair import NODE_A, NODE_B, NODE_C, CERTS, STUDIO_TLS, issue_observer_certificate, node_config  # noqa: E402
 
 DT = 0.01
-STREAM = {"max_elements_per_packet": 1, "max_batch_latency_ms": 10, "send_log": {"max_packets": 16}}
+STREAM_ID = "8d7e6f5a-4b32-4dac-9e8f-7a6b5c4d3e2f"
+# The fan-out's explicit boundary: one NetSink on A, a NetSource on B and on C.
+SINK = {"type": "F64", "stream_id": STREAM_ID, "max_elements_per_packet": 1, "max_batch_latency_ms": 10,
+        "send_log_max_packets": 16}
+SOURCE = {"type": "F64", "stream_id": STREAM_ID, "max_elements_per_packet": 1}
 SCENARIOS = {
     "fanout": {"stall_s": 0, "max_block_ms": 3000},
     "backpressure": {"stall_s": 1.0, "max_block_ms": 3000},
@@ -58,19 +62,21 @@ SCENARIOS = {
 }
 
 
-def diagram(ports):
+def diagram(ports, max_block_ms):
     elements = [{"id": "one", "type": "Constant", "params": {"value": 1}, "node": NODE_A},
-                {"id": "count", "type": "Accumulator", "params": {}, "node": NODE_A}]
-    wires = [("one", "count", 0)]
+                {"id": "count", "type": "Accumulator", "params": {}, "node": NODE_A},
+                {"id": "count_out", "type": "NetSink", "params": dict(SINK, max_block_ms=max_block_ms), "node": NODE_A}]
+    wires = [("one", "count", 0), ("count", "count_out", 0)]
     for name, node in (("b", NODE_B), ("c", NODE_C)):
         elements += [
+            {"id": f"count_in_{name}", "type": "NetSource", "params": dict(SOURCE), "node": node},
             {"id": f"out_{name}", "type": "Gain", "params": {"factor": 1}, "node": node},
             {"id": f"previous_{name}", "type": "Delay", "params": {}, "node": node},
             {"id": f"diff_{name}", "type": "Adder", "params": {"weights": [1, -1]}, "node": node},
             {"id": f"unit_{name}", "type": "Constant", "params": {"value": 1}, "node": node},
             {"id": f"bad_{name}", "type": "Comparator", "params": {"operation": "ne"}, "node": node},
             {"id": f"errors_{name}", "type": "Accumulator", "params": {}, "node": node}]
-        wires += [("count", f"out_{name}", 0), (f"out_{name}", f"previous_{name}", 0), (f"out_{name}", f"diff_{name}", 0),
+        wires += [(f"count_in_{name}", f"out_{name}", 0), (f"out_{name}", f"previous_{name}", 0), (f"out_{name}", f"diff_{name}", 0),
                   (f"previous_{name}", f"diff_{name}", 1), (f"diff_{name}", f"bad_{name}", 0),
                   (f"unit_{name}", f"bad_{name}", 1), (f"bad_{name}", f"errors_{name}", 0)]
     return {"document_kind": "s7.diagram", "dt": DT,
@@ -174,7 +180,7 @@ def run(args, work):
                 nodes.processes.clear()
                 if attempt == 3:
                     raise
-        d = diagram(ports)
+        d = diagram(ports, scenario["max_block_ms"])
         for name in "bc":   # values are recorded on C++ consumers
             if kinds[name] == "cpp":
                 node = NODE_B if name == "b" else NODE_C
@@ -183,16 +189,12 @@ def run(args, work):
                 d["schema"]["connections"].append({"from_element": f"errors_{name}", "from_port": 0,
                                                    "to_element": f"record_{name}", "to_port": 0})
         (work / "diagram.json").write_text(json.dumps(d))
-        nodes.ctl("check", str(work / "diagram.json"), "--write", str(work / "planned.json"))
-        planned = json.loads((work / "planned.json").read_text())
-        if len(planned["streams"]) != 1 or len({c["node_uuid"] for c in planned["streams"][0]["consumers"]}) != 2:
-            raise RuntimeError(f"expected one stream with two consumer nodes: {planned['streams']}")
-        stream = planned["streams"][0]
-        stream.update({k: v for k, v in STREAM.items() if k != "send_log"})
-        stream["send_log"].update(STREAM["send_log"], max_block_ms=scenario["max_block_ms"])
-        (work / "planned.json").write_text(json.dumps(planned))
+        checked = nodes.ctl("check", str(work / "diagram.json"), "--write", str(work / "planned.json"))
+        pairs = [line for line in checked.splitlines() if line.startswith("stream ")]
+        if len(pairs) != 1 or not (f"({NODE_B})" in pairs[0] and f"({NODE_C})" in pairs[0]):
+            raise RuntimeError(f"expected one explicit pair with two consumer nodes: {checked}")
         nodes.ctl("deploy", str(work / "planned.json"), *STUDIO_TLS)
-        stream_id = stream["stream_id"]
+        stream_id = STREAM_ID
         time.sleep(2.0)
         if scenario["stall_s"]:
             nodes.processes["c"].send_signal(signal.SIGSTOP)

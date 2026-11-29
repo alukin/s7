@@ -761,10 +761,8 @@ public:
                 throw std::invalid_argument("Plaintext data endpoints require explicit trusted_plaintext policy.");
             }
         }
-        const bool generated_streams = std::ranges::any_of(definition.elements, [](const auto& element) {
-            return element.id.starts_with("__stream_") && (element.type == "NetSource" || element.type == "NetSink");
-        });
-        if (generated_streams && !definition.causal_order)
+        // A node in an explicit boundary pair runs the pair's static schedule (ADR-027).
+        if (part.paired_boundaries && !definition.causal_order)
             throw std::invalid_argument("A deployed network graph requires a validated causal schedule; deploy it with the current Studio or s7ctl.");
         const auto schema = build_schema_from_definition(definition);
         // The diagram's model-time rate (doc/S7_Sample_Rate_Model.md): seeds

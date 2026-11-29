@@ -67,6 +67,10 @@ struct StreamConfig {
     wire::StreamId stream_id{};
     SignalType type{SignalType::F64};
     std::uint32_t max_elements_per_packet{1024};
+    // An array stream (NetArraySink / NetArraySource): every value is this
+    // many consecutive elements, and every packet holds whole values
+    // (max_elements_per_packet is a multiple of it). 0: a stream of scalars.
+    std::uint32_t array_elements{0};
     std::chrono::milliseconds max_batch_latency{10};
     std::uint32_t send_log_max_packets{4096};
     std::chrono::milliseconds max_block{2000};

@@ -38,13 +38,16 @@ j::object loop(std::size_t memory,bool nested,bool third) {
     else connections.emplace_back(connection("sum","state"));
     return {{"runtime_nodes",runtimes},{"dt",.001},{"schema",j::object{{"name","loop"},{"dt",.001},{"elements",elements},{"connections",connections}}}};
 }
-void assign(j::object& d) {auto e=deployment::assign_streams(d,deployment::infer_output_types(d));expect(e.empty(),e.empty()?"":e.front());}
+// The loops are drawn with wires between nodes; the explicit editing action places their boundaries.
+void assign(j::object& d) {auto r=deployment::insert_network_boundaries(d,deployment::infer_output_types(d));expect(r.errors.empty(),r.errors.empty()?"":r.errors.front());}
 void plan(j::object& d) {assign(d);auto e=deployment::plan_causal_schedule(d);expect(e.empty(),e.empty()?"":e.front());}
 void run(j::object d,const std::vector<std::string>& observed,const std::vector<double>& initial,bool ramp) {
     plan(d);
     // A one-packet window exercises consumption credit as well as ordering.
-    for(auto& value:d.at("streams").as_array()) {
-        auto& s=value.as_object();s["max_elements_per_packet"]=1;s["send_log"]=j::object{{"max_packets",1},{"max_block_ms",500}};s["max_wait_ms"]=500;
+    for(auto& value:d.at("schema").at("elements").as_array()) {
+        auto& e=value.as_object();const auto type=std::string(e.at("type").as_string());auto& p=e["params"].as_object();
+        if(type=="NetSink"){p["max_elements_per_packet"]=1;p["send_log_max_packets"]=1;p["max_block_ms"]=500;}
+        if(type=="NetSource"){p["max_elements_per_packet"]=1;p["max_wait_ms"]=500;}
     }
     auto endpoint=std::make_shared<transport::InMemoryRuntimeNetEndpoint>();RuntimeNetContext::set_endpoint(endpoint);
     std::array<std::exception_ptr,3> failures{};std::vector<std::thread> owners;
@@ -86,8 +89,8 @@ void independent() {
     expect(before==d.at("causal_schedule"),"insertion order changed plan");
     for(const auto& node:{nodes[0],nodes[1]}) {
         const auto& order=d.at("causal_schedule").at("nodes").at(node).as_array();
-        auto position=[&](const std::string& suffix){for(std::size_t n=0;n<order.size();++n)if(std::string(order[n].as_string()).ends_with(suffix))return n;return order.size();};
-        expect(position("_out")<position("_in"),"ready outgoing work held behind receive");
+        auto position=[&](const std::string& suffix){for(std::size_t n=0;n<order.size();++n)if(std::string(order[n].as_string()).find(suffix)!=std::string::npos)return n;return order.size();};
+        expect(position("_send")<position("_receive_"),"ready outgoing work held behind receive");
     }
     run(d,{"a_in","b_in"},{3.,2.},false);
     // Local fan-out shares one incoming stream value rather than receiving it twice.
@@ -99,7 +102,8 @@ void independent() {
     auto tampered=d;
     for(auto& item:tampered.at("causal_schedule").at("nodes").as_object()) {
         auto& order=item.value().as_array();
-        std::stable_sort(order.begin(),order.end(),[](const auto& a,const auto& b){return std::string(a.as_string()).ends_with("_in")>std::string(b.as_string()).ends_with("_in");});
+        auto receive=[](const auto& v){return std::string(v.as_string()).find("_receive_")!=std::string::npos;};
+        std::stable_sort(order.begin(),order.end(),[&](const auto& a,const auto& b){return receive(a)>receive(b);});
     }
     bool refused=false;try{static_cast<void>(deployment::extract_node_schema(tampered,nodes[0]));}catch(const std::invalid_argument&){refused=true;}
     expect(refused,"cross-node wait cycle in received schedule accepted");
@@ -112,7 +116,7 @@ int main() try {
     invalid.at("schema").at("elements").as_array()[0].as_object()["params"]=j::object{{"factor",1}};
     assign(invalid);const auto before=j::serialize(invalid);const auto errors=deployment::plan_causal_schedule(invalid);
     expect(!errors.empty() && j::serialize(invalid)==before,"invalid graph mutated or accepted");
-    expect(errors.front().find("state")!=std::string::npos && errors.front().find("Cross-node streams")!=std::string::npos,"cycle diagnostic missing elements/streams");
+    expect(errors.front().find("state")!=std::string::npos && errors.front().find("network boundaries")!=std::string::npos,"cycle diagnostic missing elements/boundaries: "+errors.front());
     int requests=0;const auto result=deployment::deploy_diagram(invalid,deployment::infer_output_types(invalid),[&](const auto&,const auto&)->j::object{++requests;return {};});
     expect(!result.committed && !result.errors.empty() && requests==0,"invalid cycle reached a node");
     auto direct_state=loop(0,false,false);

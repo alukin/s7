@@ -32,11 +32,13 @@ transport::FrameStreamConfig config_from_params(const ElementCreationContext& ct
     config.max_batch_latency = std::chrono::milliseconds(ctx.get_int("max_batch_latency_ms"));
     config.max_block = std::chrono::milliseconds(ctx.get_int("max_block_ms"));
     config.max_wait = std::chrono::milliseconds(ctx.get_int("max_wait_ms"));
-    if (ctx.has_param("producer_node")) config.producer_node = ctx.get_string("producer_node");
+    // The Nil UUID (kUndeployedNode) is "not deployed yet": not a node.
+    if (ctx.has_param("producer_node") && !undeployed_node(ctx.get_string("producer_node")))
+        config.producer_node = ctx.get_string("producer_node");
     if (ctx.has_param("consumer_nodes")) for (const auto& node : ctx.params.at("consumer_nodes").as_array()) {
         if (!node.is_string()) throw std::invalid_argument("consumer_nodes must contain node UUIDs");
         static_cast<void>(wire::parse_stream_id(std::string(node.as_string())));
-        config.consumer_nodes.emplace_back(node.as_string());
+        if (!undeployed_node(node.as_string())) config.consumer_nodes.emplace_back(node.as_string());
     }
     if (!config.producer_node.empty()) static_cast<void>(wire::parse_stream_id(config.producer_node));
     d.validate();

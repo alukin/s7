@@ -6,11 +6,15 @@
 Node "source" (A) generates a deterministic 48 kHz test programme:
   0-10 s   logarithmic sine sweep 20 Hz -> 20 kHz, amplitude 0.25
   10 s on  five steady tones (100, 400, 1600, 6000, 12000 Hz), 0.08 each
-Node "equalizer" (B) runs the bundled AudioEqualizer on the stream and
-records the stream as received and the equalizer output (compact binary).
+The programme crosses to node B through an explicit network boundary
+(NetSink "programme_send" on A, NetSource "programme_receive" on B; buffered:
+4800 samples = 100 ms per packet). Node "equalizer" (B) runs the bundled
+AudioEqualizer on the stream and records the stream as received and the
+equalizer output (compact binary).
 The endpoints are placeholders: tools/run_g2_audio_demo.py and Studio's
 Deploy fill in the real nodes. Studio's local Run executes the same graph
-in one process (the equivalent local chain).
+in one process, the boundary pair replaced by a direct connection (the
+equivalent local chain).
 
   python3 tools/generate_g2_audio_example.py           # write the diagram
   python3 tools/generate_g2_audio_example.py --check   # fail if it is stale
@@ -23,7 +27,7 @@ import sys
 
 from diagram_layout import compact, fit
 from example_runs import with_run
-from g2_audio import NODE_A, NODE_B
+from g2_audio import NODE_A, NODE_B, STREAM_ID
 
 ROOT = Path(__file__).resolve().parents[1]
 PATH = ROOT / "examples" / "audio" / "two_node_equalizer.s7diagram"
@@ -32,6 +36,8 @@ CHIRP = {"start_hz": 20, "end_hz": 20000, "sweep_time": 10.0, "amplitude": 0.25}
 TONE_START = 10.0
 TONES = (100, 400, 1600, 6000, 12000)
 TONE_AMPLITUDE = 0.08
+# Buffered stream settings (G2 decision): 100 ms packets, a 5 s wait for late data.
+STREAM = {"max_elements_per_packet": 4800, "sample_rate": [RATE, 1], "timestamps": ["MODEL_TIME"]}
 GAINS = (("low_db", 6.0), ("low_mid_db", 0.0), ("mid_db", -9.0), ("high_mid_db", 3.0), ("high_db", -6.0))
 
 
@@ -74,14 +80,20 @@ def document():
     element("programme", "Adder", NODE_A, {"weights": [1.0, 1.0]}, 46, 28, "Programme (node A)")
     wire("sweep_part", "programme", 0)
     wire("tone_part", "programme", 1)
+    # The explicit network boundary: node A sends the programme, node B receives it.
+    element("programme_send", "NetSink", NODE_A, {"type": "F64", "stream_id": STREAM_ID, **STREAM, "max_batch_latency_ms": 100},
+            56, 24, "Send to node B")
+    wire("programme", "programme_send")
+    element("programme_receive", "NetSource", NODE_B, {"type": "F64", "stream_id": STREAM_ID, **STREAM, "max_wait_ms": 5000},
+            60, 32, "Receive from node A")
 
     # Node B: the equalizer and the recordings.
     element("equalizer", "AudioEqualizer", NODE_B, {}, 66, 28, "AudioEqualizer (node B)", schema=equalizer)
-    wire("programme", "equalizer", 0)
+    wire("programme_receive", "equalizer", 0)
     for i, (port, gain) in enumerate(GAINS, start=1):
         element(port, "Constant", NODE_B, {"type": "F64", "value": gain}, 52, 42 + 8 * i, f"{port} = {gain:g} dB")
         wire(port, "equalizer", i)
-    for ident, source, description in (("record_in", "programme", "G2 programme as received by node B"),
+    for ident, source, description in (("record_in", "programme_receive", "G2 programme as received by node B"),
                                        ("record_out", "equalizer", "G2 AudioEqualizer output")):
         element(ident, "RecordingSink", NODE_B, {"type": "F64", "file_path": f"{ident}.s7b", "sample_rate_hz": RATE,
                                                   "format": "compact-binary", "description": description},
@@ -96,8 +108,10 @@ def document():
 
     note = ("G2 TWO-NODE AUDIO EQUALIZER (48 kHz)\n"
             "Node A (source): log sweep 20 Hz-20 kHz for 10 s, then tones at 100, 400, 1600, 6000 and 12000 Hz.\n"
+            "Explicit network boundary: programme_send (node A) -> programme_receive (node B), 100 ms packets.\n"
             "Node B (equalizer): bundled AudioEqualizer, gains +6/0/-9/+3/-6 dB; records input and output.\n"
-            "Deploy: tools/run_g2_audio_demo.py (two nodes) or Studio Deploy. Run in Studio = the same graph locally;\n"
+            "Deploy: tools/run_g2_audio_demo.py (two nodes) or Studio Deploy. Run in Studio = the same graph locally\n"
+            "(the boundary pair becomes a direct connection); "
             "it writes record_in.s7b and record_out.s7b into Studio's working directory. examples/audio/two_node_equalizer.md")
     doc = {
         "id": "two_node_equalizer", "dt": 1 / RATE, "document_kind": "s7.diagram",

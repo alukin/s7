@@ -181,7 +181,7 @@ ElementMetadata decode(const object& source)
         ParameterSpec parameter;
         parameter.name = string(p, "name", context);
         const auto label = context + "." + parameter.name;
-        keys(p, {"name", "type", "description", "default", "required", "min", "max", "enum_values"}, label);
+        keys(p, {"name", "type", "description", "default", "required", "min", "max", "enum_values", "set_by_deployment"}, label);
         unique(parameter_names, parameter.name, label);
         parameter.type = string(p, "type", label);
         if (parameter.type != "real" && parameter.type != "int" && parameter.type != "bool" && parameter.type != "string" &&
@@ -191,6 +191,10 @@ ElementMetadata decode(const object& source)
         parameter.default_value = required(p, "default", label);
         parameter.required = boolean(p, "required", label);
         parameter.enum_values = strings(p, "enum_values", label);
+        if (const auto* derived = p.if_contains("set_by_deployment")) {
+            if (!derived->is_bool()) invalid(label, "set_by_deployment must be true or false");
+            parameter.set_by_deployment = derived->as_bool();
+        }
         for (const auto* key : {"min", "max"}) if (const auto* bound = p.if_contains(key)) {
             if (!bound->is_number() || !std::isfinite(bound->to_number<double>())) invalid(label, "bounds must be finite numbers");
             (std::string_view(key) == "min" ? parameter.min_value : parameter.max_value) = bound->to_number<double>();

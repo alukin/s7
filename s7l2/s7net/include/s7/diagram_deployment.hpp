@@ -5,35 +5,22 @@
 #define S7NET_INCLUDE_S7_DIAGRAM_DEPLOYMENT_HPP
 
 // Deploying one diagram across nodes (S7_Network_Wire_Protocol_v1.md,
-// section 12.1, items 1 and 6).
+// section 12.1, items 1 and 6; S7_Architecture_Overview.md, "Explicit
+// Network Boundaries").
 //
 // Every element of the diagram's schema carries a `node` attribute (a
-// node_uuid listed in the diagram's `runtime_nodes`). A connection between
-// elements on different nodes is carried by a stream; the diagram's
-// `streams` array describes each one. Studio assigns the streams before
-// deploying (assign_streams); every node receives the whole diagram and runs
-// its own part of it (extract_node_schema), with a NetSink / NetSource in
-// place of each stream end.
+// node_uuid listed in the diagram's `runtime_nodes`). Network communication
+// is explicit: the diagram places a sink element on the producing node and a
+// source element with the same `stream_id` on each consuming node (NetSink /
+// NetSource, NetFrameSink / NetFrameSource, NetArraySink / NetArraySource).
+// Deployment never inserts network communication: a connection between
+// elements on different nodes is refused (tools/update_diagrams.py migrates
+// diagrams that still have such connections or a `streams` list). Every node
+// receives the whole diagram and runs its own part (extract_node_schema).
 //
-//   "runtime_nodes": [ { "node_uuid": "...", "name": "node-a", "endpoint": "ws://host:9002" } ],
-//   "streams": [ {
-//       "stream_id": "<uuid>",
-//       "producer": { "node_uuid": "...", "element": "osc", "port": 0 },
-//       "consumers": [ { "node_uuid": "...", "element": "gain", "port": 0 } ],
-//       "data_type": "F64",
-//       "max_elements_per_packet": 1024, "max_batch_latency_ms": 10,
-//       "send_log": { "max_packets": 4096, "max_block_ms": 2000 },
-//       "max_wait_ms": 2000,
-//       "sample_rate": { "numerator": 1000, "denominator": 1 },
-//       "timestamps": [ { "role": "MODEL_TIME", "clock_domain": "model" } ],
-//       "max_latency_ms": 50                       (optional)
-//   } ]
-//
-// Timing is derived from the diagram: with a model-time step (`dt`, seconds)
-// a stream is uniformly sampled at 1 / dt in MODEL_TIME (clock domain
-// "model"), one element per step; without one it carries the producer's
-// PROCESSING_TIME (clock domain "utc": the nodes' NTP-synchronized UTC
-// clocks) on every packet.
+// StreamDescriptor below is the wire protocol's stream descriptor (section
+// 12.1 item 1, descriptor fixtures); deployment no longer derives one from a
+// diagram.
 
 #include <cstddef>
 #include <functional>
@@ -98,17 +85,9 @@ struct StreamDescriptor {
 // base of every node. The ns step above is rounded and only paces real time.
 [[nodiscard]] auto model_time_rate(const boost::json::object& diagram) -> std::optional<Rate>;
 
-// The timing every stream of this diagram gets.
-struct StreamTiming {
-    std::optional<stream::SampleRate> sample_rate;
-    std::vector<TimestampDeclaration> timestamps;
-
-    bool operator==(const StreamTiming&) const = default;
-};
-[[nodiscard]] auto stream_timing(const boost::json::object& diagram) -> StreamTiming;
-
 [[nodiscard]] auto parse_runtime_nodes(const boost::json::object& diagram) -> std::vector<RuntimeNode>;
-// Throws std::invalid_argument on a malformed descriptor.
+// Stream descriptors (wire protocol section 12.1 item 1) listed under
+// `streams` in a JSON object. Throws std::invalid_argument on a malformed one.
 [[nodiscard]] auto parse_streams(const boost::json::object& diagram) -> std::vector<StreamDescriptor>;
 [[nodiscard]] auto to_json(const StreamDescriptor& stream) -> boost::json::object;
 
@@ -123,14 +102,31 @@ struct StreamTiming {
 // inference over the whole schema); nothing if unknown.
 using OutputTypeLookup = std::function<std::optional<SignalType>(const std::string& element, std::size_t port)>;
 
-// Studio, before deploying: checks placement (every element on a listed
-// node) and rewrites `streams` to cover exactly the connections between
-// nodes, one stream per producing output port. A stream keeps its id and
-// settings while its producer stays on the same node with the same type,
-// and timing (stream_timing), so redeployments continue it; otherwise it gets
-// a new random id.
-// Returns the problems found (the diagram is unchanged if any).
-[[nodiscard]] auto assign_streams(boost::json::object& diagram, const OutputTypeLookup& output_type) -> std::vector<std::string>;
+// Before deploying (Studio, s7ctl): every element is placed on a listed node,
+// no connection crosses nodes, the diagram has no `streams` list (generated
+// stream ends are gone; tools/update_diagrams.py migrates), and the explicit
+// boundaries pair consistently. Returns the problems found; changes nothing.
+[[nodiscard]] auto check_network_boundaries(const boost::json::object& diagram) -> std::vector<std::string>;
+
+// An explicit editing action, never part of deployment (Studio's "Insert
+// network boundary", s7ctl insert-boundaries, tools/update_diagrams.py):
+// replaces connections between elements on different nodes -- all of them, or
+// those `selected` accepts -- by explicit boundary pairs. Per producing output
+// port: one NetSink on its node and one NetSource with the same new stream_id
+// on each consuming node, typed with the port's type (from `output_type`).
+// With the diagram's dt the stream is sampled at exactly 1 / dt and stamped
+// with MODEL_TIME, otherwise with the producer's PROCESSING_TIME. A `streams`
+// list saved by an earlier version is consumed: a producing port keeps its
+// stream's id and settings. The new elements are placed on their nodes but
+// get no Studio layout. On any error the diagram is unchanged.
+struct BoundaryInsertion {
+    std::vector<std::string> errors;
+    std::vector<std::string> inserted; // ids of the new elements, sinks first
+};
+using ConnectionFilter = std::function<bool(const std::string& from_element, std::size_t from_port,
+                                            const std::string& to_element, std::size_t to_port)>;
+[[nodiscard]] auto insert_network_boundaries(boost::json::object& diagram, const OutputTypeLookup& output_type,
+                                             const ConnectionFilter& selected = {}) -> BoundaryInsertion;
 
 // Validate the complete flattened graph, then derive outgoing-first static
 // orders over all node fragments and send-before-receive stream edges. Runs
@@ -140,16 +136,51 @@ using OutputTypeLookup = std::function<std::optional<SignalType>(const std::stri
 [[nodiscard]] auto plan_causal_schedule(boost::json::object& diagram,
     const ElementRegistry& registry = ElementRegistry::instance()) -> std::vector<std::string>;
 
-// A node: its part of the diagram as a runtime schema. Elements placed on
-// the node and the connections between them are kept; each stream the node
-// produces gets a NetSink fed from the producing port, each stream it
-// consumes a NetSource feeding the consuming ports, both pinned to the
-// stream's type. Throws std::invalid_argument if a connection crosses nodes
-// without a stream, or the diagram is otherwise inconsistent.
+// A node: its part of the diagram as a runtime schema: the elements placed on
+// the node and the connections between them, with its explicit boundaries'
+// producer_node / consumer_nodes set from their pairing. Nothing is added.
+// Throws std::invalid_argument if a connection crosses nodes, the diagram has
+// a `streams` list, or it is otherwise inconsistent.
 [[nodiscard]] auto extract_node_schema(const boost::json::object& diagram, std::string_view node_uuid) -> boost::json::object;
 
-// The nodes producing the streams this node consumes (endpoint and expected
-// identity): the data peers it connects to.
+// Explicit network boundaries (S7_Architecture_Overview.md, "Explicit Network
+// Boundaries"): sink and source elements placed in the diagram -- NetSink /
+// NetSource (packet streams of scalars), NetFrameSink / NetFrameSource
+// (multichannel frames) and NetArraySink / NetArraySource (whole arrays).
+enum class BoundaryKind { Packet, Frame, Array };
+struct BoundaryEnd {
+    std::string node_uuid;
+    std::string element;
+};
+// One sink and the sources with its stream_id, on other nodes (at most one
+// source per node). Their kind, pinned type, shape and packet settings agree.
+// A sink's consumer_nodes and a source's producer_node are set by deployment:
+// extract_node_schema writes the pairing's nodes there, overwriting any value.
+struct BoundaryPair {
+    wire::StreamId stream_id{};
+    BoundaryKind kind{BoundaryKind::Packet};
+    BoundaryEnd producer;
+    std::vector<BoundaryEnd> consumers;
+    std::optional<SignalType> type; // when an end pins it
+    bool per_packet_timestamps{};   // packet pairs: timestamp roles without a sample_rate (TIMESTAMPS extension)
+};
+// The diagram's explicit boundary pairs. A boundary element whose partner is
+// not in the diagram is an external stream and is not returned (the
+// deployment neither connects nor schedules it). Throws std::invalid_argument
+// for an inconsistent pairing, naming the elements.
+[[nodiscard]] auto explicit_boundaries(const boost::json::object& diagram) -> std::vector<BoundaryPair>;
+
+// Studio's local Run of a distributed diagram: one process, no network. Each
+// complete boundary pair in `schema` (one sink and its sources with the same
+// stream_id, of one kind) is replaced by direct connections, from what feeds
+// the sink's input port k to what each source's output port k feeds: the
+// values a lossless deployment delivers in the same step, since the causal
+// schedule sends before it receives. Placement is ignored; a boundary element
+// without a partner stays (an external stream). Deployment never uses this.
+[[nodiscard]] auto local_equivalent(const boost::json::object& schema) -> boost::json::object;
+
+// The nodes producing the streams this node consumes through its explicit
+// boundaries (endpoint and expected identity): the data peers it connects to.
 [[nodiscard]] auto producer_endpoints(const boost::json::object& diagram, std::string_view node_uuid)
     -> std::vector<transport::DataPeer>;
 

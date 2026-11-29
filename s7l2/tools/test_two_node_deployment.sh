@@ -100,7 +100,9 @@ EOF
 node_config s7_runtime_node "$PORT_A" > "$WORK/a.json"
 node_config s7_runtime_node_b "$PORT_B" > "$WORK/b.json"
 
-# source (A) -> double (A) -> scale (B) -> out (B)
+# source (A) -> double (A) -> send (A) ... receive (B) -> scale (B) -> out (B):
+# the network boundary is explicit (S7_Architecture_Overview.md).
+STREAM_ID=5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d
 diagram() {
   cat <<EOF
 {
@@ -114,12 +116,15 @@ diagram() {
     "elements": [
       { "id": "source", "type": "Constant", "params": { $SOURCE_TYPE"value": 21 }, "node": "$NODE_A" },
       { "id": "double", "type": "Gain", "params": { "factor": 2 }, "node": "$NODE_A" },
+      { "id": "send", "type": "NetSink", "params": { "type": "$STREAM_TYPE", "stream_id": "$STREAM_ID" }, "node": "$NODE_A" },
+      { "id": "receive", "type": "NetSource", "params": { "type": "$STREAM_TYPE", "stream_id": "$STREAM_ID" }, "node": "$NODE_B" },
       { "id": "scale", "type": "Gain", "params": { "factor": $1 }, "node": "$NODE_B" },
       { "id": "out", "type": "Gain", "params": { "factor": 1 }, "node": "$NODE_B" }
     ],
     "connections": [
       { "from_element": "source", "from_port": 0, "to_element": "double", "to_port": 0 },
-      { "from_element": "double", "from_port": 0, "to_element": "scale", "to_port": 0 },
+      { "from_element": "double", "from_port": 0, "to_element": "send", "to_port": 0 },
+      { "from_element": "receive", "from_port": 0, "to_element": "scale", "to_port": 0 },
       { "from_element": "scale", "from_port": 0, "to_element": "out", "to_port": 0 }
     ]
   },
@@ -192,7 +197,7 @@ PY
   grep -q 'data listener policy\|not enabled trusted_plaintext' "$WORK/wrong-policy.log" || fail "data policy mismatch not reported: $(cat "$WORK/wrong-policy.log")"
 fi
 
-# 1) Deploy; keep the diagram with its streams for the next deployment. With
+# 1) Deploy; keep the deployed diagram for the next deployment. With
 #    dt both nodes step on one 20 ms UTC grid from the same activation time.
 run "$CTL" deploy "$WORK/diagram.json" "${TLS[@]}" --write "$WORK/deployed.json" > "$WORK/deploy1.log" || fail "first deployment: $(cat "$WORK/deploy1.log")"
 ACTIVATE_AT="$(sed -n 's/^activate_at_ns //p' "$WORK/deploy1.log")"
@@ -232,14 +237,15 @@ run "$CTL" streams "wss://127.0.0.1:$PORT_B" "${TLS[@]}" > "$WORK/streams-b.json
 json_check "$WORK/streams-b.json" \
   "len(r['streams'])==1 and r['streams'][0]['role']=='consumer' and r['streams'][0]['data_type']=='$STREAM_TYPE' and r['streams'][0]['fault']=='NONE' and r['streams'][0]['elements']>10" \
   || fail "node B consumes the $STREAM_TYPE stream: $(cat "$WORK/streams-b.json")"
-STREAM_ID="$(python3 -c "import json; print(json.load(open('$WORK/streams-b.json'))['streams'][0]['stream_id'])")"
+json_check "$WORK/streams-b.json" "r['streams'][0]['stream_id']=='$STREAM_ID'" \
+  || fail "node B consumes the explicit boundary's stream: $(cat "$WORK/streams-b.json")"
 json_check "$WORK/streams-b.json" \
   "r['streams'][0]['latency']['samples']>0 and 0<=r['streams'][0]['latency']['p50_ns']<1000000000" \
   || fail "node B measures the stream's latency: $(cat "$WORK/streams-b.json")"
 
 run "$CTL" config "wss://127.0.0.1:$PORT_B" "${TLS[@]}" > "$WORK/config-b.json"
 json_check "$WORK/config-b.json" \
-  "r['type']=='NETWORK_CONFIGURATION' and r['revision']==1 and r['diagram']['streams'][0]['stream_id']=='$STREAM_ID' and any(e['type']=='NetSource' for e in r['node_schema']['elements']) and not any(e['id']=='double' for e in r['node_schema']['elements'])" \
+  "r['type']=='NETWORK_CONFIGURATION' and r['revision']==1 and any(e['id']=='receive' and e['params']['producer_node']=='$NODE_A' for e in r['node_schema']['elements']) and not any(e['id']=='double' for e in r['node_schema']['elements'])" \
   || fail "node B returns the deployed diagram and its part: $(cat "$WORK/config-b.json")"
 
 # 2) Redeploy a change on both nodes: the same stream continues.
@@ -309,6 +315,10 @@ def element(id, type, node, params=None, **extra):
     return dict(id=id, type=type, node=node, params=params or {}, **extra)
 def wire(src, dst, port=0):
     return dict(from_element=src, from_port=0, to_element=dst, to_port=port)
+# The loop crosses the nodes twice, through explicit boundaries.
+FIRST, SUM = '6b5c4d3e-2f10-4b8a-9c7d-5e4f3a2b1c0d', '7c6d5e4f-3a21-4c9b-8d7e-6f5a4b3c2d1e'
+def boundary(id, type, node, stream):
+    return element(id, type, node, dict(type='F64', stream_id=stream))
 d['schema'] = dict(name='nested_feedback', elements=[
     element('state', 'Schema', a, schema=dict(name='memory',
         elements=[dict(id='hold', type='Delay', params=dict(initial_value=0))], connections=[],
@@ -316,10 +326,12 @@ d['schema'] = dict(name='nested_feedback', elements=[
         exposed_outputs=[dict(name='y', type='F64', element='hold', port=0)])),
     element('first', 'Gain', a, dict(factor=1)),
     element('one', 'Constant', b, dict(value=1)), element('sum', 'Adder', b),
+    boundary('first_out', 'NetSink', a, FIRST), boundary('first_in', 'NetSource', b, FIRST),
+    boundary('sum_out', 'NetSink', b, SUM), boundary('sum_in', 'NetSource', a, SUM),
     element('record_a', 'RecordingSink', a, dict(file_path='feedback-a.gnuplot', sample_rate_hz=50, format='gnuplot-text')),
     element('record_b', 'RecordingSink', b, dict(file_path='feedback-b.gnuplot', sample_rate_hz=50, format='gnuplot-text'))],
-    connections=[wire('state','first'),wire('first','sum'),wire('one','sum',1),
-        wire('sum','state'),wire('first','record_a'),wire('sum','record_b')])
+    connections=[wire('state','first'),wire('first','first_out'),wire('first_in','sum'),wire('one','sum',1),
+        wire('sum','sum_out'),wire('sum_in','state'),wire('first','record_a'),wire('sum','record_b')])
 if 'py' in (kind_a, kind_b):
     # s7py: no nested schemas, and RecordingSink only on C++ nodes. The flat Delay on A is
     # the loop's causal memory; A's record of `first` is n only if B computed sum = first + 1.
@@ -336,8 +348,8 @@ else:
     bad['schema']['elements'][0]['schema']['elements'][0] = dict(id='hold', type='Gain', params=dict(factor=1))
 (work / 'invalid-loop.json').write_text(json.dumps(bad))
 PY
-CYCLE_PATTERN='Cycle detected without causal memory.*state/hold'
-if $WITH_PY; then CYCLE_PATTERN="Cycle detected without causal memory"; fi
+CYCLE_PATTERN='loop through network boundaries is a direct-feedthrough cycle.*state/hold'
+if $WITH_PY; then CYCLE_PATTERN="loop through network boundaries is a direct-feedthrough cycle.*state"; fi
 for command in check deploy; do
   if run "$CTL" "$command" "$WORK/invalid-loop.json" "${TLS[@]}" > "$WORK/invalid-$command.log" 2>&1; then fail "$command accepted an uninitialized loop"; fi
   grep -q "$CYCLE_PATTERN" "$WORK/invalid-$command.log" || fail "missing cycle diagnostic: $(cat "$WORK/invalid-$command.log")"
@@ -350,9 +362,11 @@ import json, sys
 from pathlib import Path
 p=Path(sys.argv[1]);d=json.loads(p.read_text())
 assert d['causal_schedule']['version']==1
-for stream in d['streams']:
-    stream['max_elements_per_packet']=1
-    stream['send_log']['max_packets']=64
+for e in d['schema']['elements']:
+    if e['type'] in ('NetSink', 'NetSource'):
+        e['params']['max_elements_per_packet']=1
+    if e['type'] == 'NetSink':
+        e['params']['send_log_max_packets']=64
 p.write_text(json.dumps(d))
 PY
 run "$CTL" deploy "$WORK/feedback-planned.json" "${TLS[@]}" > "$WORK/deploy-feedback.log" || fail "feedback deployment"
@@ -363,7 +377,7 @@ for role in a b; do
   python3 - "$WORK/feedback-planned.json" "$WORK/feedback-streams-$role.json" <<'PY' || fail "feedback did not progress without faults"
 import json, sys
 d, status = (json.load(open(p)) for p in sys.argv[1:])
-ids={s['stream_id'] for s in d['streams']}
+ids={e['params']['stream_id'] for e in d['schema']['elements'] if e['type']=='NetSink'}
 active=[s for s in status['streams'] if s['stream_id'] in ids]
 assert len(active)==2 and all(s['fault']=='NONE' and s['elements']>=20 for s in active),active
 PY

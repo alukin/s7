@@ -127,6 +127,9 @@ struct CheckedSchema {
 [[nodiscard]] CheckedSchema check_schema(const Schema& schema);
 [[nodiscard]] CheckedSchema check_local_schema(const Schema& schema);
 [[nodiscard]] CheckedSchema check_experimental_array_schema(const Schema& schema);
+// check_schema_structure that also admits registered array elements, as
+// check_local_schema does (distributed planning of array-valued graphs).
+[[nodiscard]] CheckedSchema check_local_schema_structure(const Schema& schema);
 // Placement/causality preflight when a diagram has not supplied a model rate.
 // Checks factories, types, wiring and memory cycles; never invents a rate or
 // prepares numerical stages. Compilation still uses strict check_schema().

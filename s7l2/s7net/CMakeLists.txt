@@ -4,6 +4,7 @@
 add_library(s7net STATIC
     src/net.cpp
     src/net_frames.cpp
+    src/net_arrays.cpp
     src/diagram_deployment.cpp
     src/canonical_json.cpp
     src/deployment_client.cpp

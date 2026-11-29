@@ -2,7 +2,8 @@
 # SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 # SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
 
-# s7ctl infers stream types of plugin elements once it loads the plugin.
+# s7ctl types the network boundaries it inserts from plugin elements' outputs
+# once it loads the plugin; check reports the explicit pair.
 # Usage: plugin_types_test.sh <s7ctl> <test plugin .so>
 set -euo pipefail
 # In a cross build, S7_RUN runs the target's programs (Wine); run drops the
@@ -31,22 +32,31 @@ cat > diagram.json <<JSON
 }
 JSON
 
-if S7_PLUGIN_PATH= HOME="$WORK" run "$CTL" check diagram.json > without.log 2>&1; then
+# The wire between nodes needs an explicit boundary; insert-boundaries types it
+# from the plugin element's output, so it needs the plugin.
+if S7_PLUGIN_PATH= HOME="$WORK" run "$CTL" insert-boundaries diagram.json --write explicit.json > without.log 2>&1; then
   echo "FAIL: a diagram with an unknown element type passed"; cat without.log; exit 1
 fi
 grep -q "TestPluginConstant" without.log || { echo "FAIL: the unknown type is not named"; cat without.log; exit 1; }
+if run "$CTL" check diagram.json --plugin "$PLUGIN" > wired.log 2>&1; then echo "FAIL: a wire between nodes passed"; exit 1; fi
+grep -q "crosses nodes" wired.log || { echo "FAIL: the wire between nodes is not named"; cat wired.log; exit 1; }
 
-S7_PLUGIN_PATH= HOME="$WORK" run "$CTL" check diagram.json --plugin "$PLUGIN" --write deployed.json > with.log 2> plugin.log \
+S7_PLUGIN_PATH= HOME="$WORK" run "$CTL" insert-boundaries diagram.json --plugin "$PLUGIN" --write explicit.json > insert.log 2> plugin.log \
+  || { echo "FAIL: insert-boundaries with the plugin"; cat insert.log plugin.log; exit 1; }
+grep -q "^inserted p_send$" plugin.log || { echo "FAIL: no boundary inserted"; cat plugin.log; exit 1; }
+python3 -c "import json,sys; d=json.load(open('explicit.json')); s=[e for e in d['schema']['elements'] if e['id']=='p_send']; assert s[0]['params']['type']=='F64'" \
+  || { echo "FAIL: the boundary is not typed F64"; exit 1; }
+S7_PLUGIN_PATH= HOME="$WORK" run "$CTL" check explicit.json --plugin "$PLUGIN" --write deployed.json > with.log 2> plugin.log \
   || { echo "FAIL: check with the plugin"; cat with.log plugin.log; exit 1; }
-grep -q "^stream .* F64 p:0 ($A) -> g:0 ($B)$" with.log || { echo "FAIL: stream not inferred"; cat with.log; exit 1; }
+grep -q "^stream .* F64 p_send ($A) -> p_receive_2 ($B)$" with.log || { echo "FAIL: explicit pair not reported"; cat with.log; exit 1; }
 grep -q "^node $A 2 elements$" with.log || { echo "FAIL: node A part"; cat with.log; exit 1; }
-python3 -c "import json,sys; d=json.load(open('deployed.json')); assert d['streams'][0]['data_type']=='F64'" \
+python3 -c "import json,sys; d=json.load(open('deployed.json')); assert d['causal_schedule']['version']==1 and 'streams' not in d" \
   || { echo "FAIL: --write"; exit 1; }
 if grep -q "Plugin" with.log; then echo "FAIL: plugin progress on stdout"; cat with.log; exit 1; fi
 
 # The same through a plugin directory.
 mkdir plugins-dir && cp "$PLUGIN" plugins-dir/
-S7_PLUGIN_PATH= HOME="$WORK" run "$CTL" check diagram.json --plugin-dir plugins-dir > dir.log 2>/dev/null \
-  || { echo "FAIL: check with --plugin-dir"; cat dir.log; exit 1; }
-grep -q "^stream .* F64" dir.log || { echo "FAIL: stream not inferred through --plugin-dir"; cat dir.log; exit 1; }
+S7_PLUGIN_PATH= HOME="$WORK" run "$CTL" insert-boundaries diagram.json --plugin-dir plugins-dir --write dir.json > dir.log 2>/dev/null \
+  || { echo "FAIL: insert-boundaries with --plugin-dir"; cat dir.log; exit 1; }
+grep -q '"type":"F64"' dir.json || { echo "FAIL: boundary not typed through --plugin-dir"; cat dir.json; exit 1; }
 echo "s7ctl plugin types: OK"

@@ -19,6 +19,8 @@ import time
 
 NODE_A = "11111111-2222-3333-4444-555555555555"   # the test credentials' node identities
 NODE_B = "33333333-4444-5555-6666-777777777777"
+# The G2 chain's explicit network boundary (node A sends the programme, node B receives it).
+STREAM_ID = "9e8f7a6b-5c43-4ebd-8f9a-8b7c6d5e4f3a"
 OID = "2.25.4266950079767543379770189370854073200"
 DESIGN_RATE = 48000.0  # the G2 chain's rate
 # AudioEqualizer bands (docs/CONTROL_ELEMENTS.md): kind and frequency; the
@@ -188,3 +190,34 @@ def wait_port(host, port, process=None, timeout=15.0):
         except OSError:
             time.sleep(0.1)
     raise RuntimeError(f"nothing listens on {host}:{port}")
+
+
+def local_equivalent(schema):
+    """The schema for a run in one process without a network: each complete
+    boundary pair (one sink and its sources with the same stream_id) becomes
+    direct connections, as s7net's local_equivalent does for Studio's Run."""
+    sinks = ("NetSink", "NetArraySink", "NetFrameSink")
+    sources = ("NetSource", "NetArraySource", "NetFrameSource")
+    by_stream = {}
+    for e in schema["elements"]:
+        if e["type"] in sinks + sources and "stream_id" in e.get("params", {}):
+            by_stream.setdefault(e["params"]["stream_id"].lower(), []).append(e)
+    pair_of = {}   # source id -> sink id
+    for ends in by_stream.values():
+        found = [e for e in ends if e["type"] in sinks]
+        if len(found) == 1 and len(ends) > 1:
+            pair_of.update({e["id"]: found[0]["id"] for e in ends if e["type"] in sources})
+    removed = set(pair_of) | set(pair_of.values())
+    driver = {(c["to_element"], c["to_port"]): (c["from_element"], c["from_port"])
+              for c in schema["connections"] if c["to_element"] in removed}
+    connections = []
+    for c in schema["connections"]:
+        if c["to_element"] in removed:
+            continue
+        if c["from_element"] in pair_of:
+            source = driver.get((pair_of[c["from_element"]], c["from_port"]))
+            if source:
+                connections.append(dict(c, from_element=source[0], from_port=source[1]))
+            continue
+        connections.append(c)
+    return dict(schema, elements=[e for e in schema["elements"] if e["id"] not in removed], connections=connections)

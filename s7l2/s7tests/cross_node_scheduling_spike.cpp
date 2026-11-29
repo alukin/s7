@@ -85,7 +85,7 @@ auto compile(const json::object& schema) -> s7::ExecutableGraph
 // same-step order with send/receive events immediately after each producer.
 // This is a spike, not a general distributed compiler (no coupled regions).
 void project(s7::ExecutableGraph& part, const s7::ExecutableGraph& whole,
-             const std::vector<s7::deployment::StreamDescriptor>& streams)
+             const std::map<std::string, std::string>& producer_of_stream)
 {
     require(whole.coupled_regions.empty() && whole.trapezoid_rhs.empty(), "unsupported numerical fixture");
     require(part.domains.size() == 1, "single-rate fixtures only");
@@ -96,12 +96,9 @@ void project(s7::ExecutableGraph& part, const s7::ExecutableGraph& whole,
     auto rank = [&](const std::string& id) {
         auto* stream = dynamic_cast<s7::NetStreamElement*>(part.elements.at(id).get());
         if (!stream) return ranks.at(id);
-        const auto descriptor = std::ranges::find_if(streams, [&](const auto& s) {
-            return s.stream_id == stream->stream_config().stream_id;
-        });
-        require(descriptor != streams.end(), "missing stream descriptor");
-        require(descriptor->producer.port == 0, "single-output fixture only");
-        return ranks.at(descriptor->producer.element) + (stream->type_name() == "NetSink" ? 1 : 2);
+        const auto producer = producer_of_stream.find(s7::wire::to_string(stream->stream_config().stream_id));
+        require(producer != producer_of_stream.end(), "missing boundary pair");
+        return ranks.at(producer->second) + (stream->type_name() == "NetSink" ? 1 : 2);
     };
     std::ranges::stable_sort(part.causal_order, {}, rank);
     part.causal_execution.clear();
@@ -112,24 +109,41 @@ void project(s7::ExecutableGraph& part, const s7::ExecutableGraph& whole,
 auto run(const std::string& name, bool memory_on_b, bool nested, bool independent,
          bool projected, unsigned window, unsigned slow_ms) -> json::object
 {
-    auto input = diagram(memory_on_b, nested, independent);
+    // The serial reference is the diagram as drawn, wires between nodes included;
+    // the nodes run it with explicit boundaries in place of those wires.
+    const auto wired = diagram(memory_on_b, nested, independent);
+    auto input = wired;
     const auto types = s7::deployment::infer_output_types(input);
-    require(s7::deployment::assign_streams(input, types).empty(), "stream assignment");
-    for (auto& value : input.at("streams").as_array()) {
-        auto& stream = value.as_object();
-        stream["max_elements_per_packet"] = 1;
-        stream["max_wait_ms"] = 1000;
-        stream["send_log"] = json::object{{"max_packets", window}, {"max_block_ms", 1000}};
+    require(s7::deployment::insert_network_boundaries(input, types).errors.empty(), "boundaries placed");
+    for (auto& value : input.at("schema").at("elements").as_array()) {
+        auto& e = value.as_object();
+        const auto type = std::string(e.at("type").as_string());
+        auto& params = e["params"].as_object();
+        if (type == "NetSink") {
+            params["max_elements_per_packet"] = 1;
+            params["send_log_max_packets"] = window;
+            params["max_block_ms"] = 1000;
+        } else if (type == "NetSource") {
+            params["max_elements_per_packet"] = 1;
+            params["max_wait_ms"] = 1000;
+        }
     }
-    auto whole = compile(s7::deployment::diagram_schema(input));
+    std::map<std::string, std::string> producer_of_stream;
+    for (const auto& pair : s7::deployment::explicit_boundaries(input)) {
+        for (const auto& c : input.at("schema").at("connections").as_array()) {
+            if (c.at("to_element").as_string() == pair.producer.element) {
+                producer_of_stream[s7::wire::to_string(pair.stream_id)] = std::string(c.at("from_element").as_string());
+            }
+        }
+    }
+    auto whole = compile(s7::deployment::diagram_schema(wired));
     auto part_a = s7::deployment::extract_node_schema(input, kA);
     auto part_b = s7::deployment::extract_node_schema(input, kB);
     part_a["dt"] = part_b["dt"] = 1.0;
     std::array<s7::ExecutableGraph, 2> graphs{compile(part_a), compile(part_b)};
-    const auto streams = s7::deployment::parse_streams(input);
     json::array orders;
     for (auto& graph : graphs) {
-        if (projected) project(graph, whole, streams);
+        if (projected) project(graph, whole, producer_of_stream);
         json::array order;
         for (const auto& id : graph.causal_order) order.emplace_back(id);
         orders.emplace_back(std::move(order));

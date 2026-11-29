@@ -568,9 +568,44 @@ void test_extreme_send_times()
 
 } // namespace
 
+// Array streams (NetArraySink / NetArraySource): every packet holds whole
+// arrays. A latency flush never seals part of an array, and a consumer
+// treats a packet holding part of one as malformed.
+void test_array_stream_packets()
+{
+    auto c = config(SignalType::F64, 8, 16);
+    c.array_elements = 4; // arrays of 4 elements, 2 per packet
+    stream::MemorySequenceStore sequences;
+    stream::StreamProducer producer(c, sequences);
+    stream::StreamConsumer consumer(c, 7);
+    Link link{producer, consumer};
+    link.connect();
+    const auto t0 = stream::Clock::now();
+    const std::vector<double> first{1, 2, 3, 4};
+    expect(producer.append(first.data(), first.size(), t0) == 4, "one array accepted");
+    expect(producer.flush(t0 + milliseconds(10)), "a whole array is flushed after max_batch_latency");
+    // Part of an array (as after a backpressured publish) waits for its rest, whatever the latency.
+    const std::vector<double> second{5, 6, 7, 8};
+    expect(producer.append(second.data(), 2, t0 + milliseconds(11)) == 2, "half an array accepted");
+    expect(!producer.flush(t0 + milliseconds(100)), "half an array is not sealed");
+    expect(producer.append(second.data() + 2, 2, t0 + milliseconds(101)) == 2, "the rest accepted");
+    expect(producer.flush(t0 + milliseconds(200)), "the completed array is flushed");
+    link.pump(t0 + milliseconds(200));
+    expect(take_all(consumer) == std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8}, "whole arrays arrive in order");
+    expect(consumer.fault_code() == stream::FaultCode::None, "no fault");
+
+    // A packet with 6 elements (one and a half arrays) is malformed.
+    wire::DataPacket partial{SignalType::F64, 7, 2, {}, {}};
+    const std::vector<double> six{9, 10, 11, 12, 13, 14};
+    wire::encode_elements(SignalType::F64, six.data(), six.size(), partial.payload);
+    consumer.on_packet(partial, t0);
+    expect(consumer.stats().malformed == 1 && consumer.available() == 0, "a packet with part of an array is refused");
+}
+
 int main()
 try {
     test_batching_and_delivery();
+    test_array_stream_packets();
     test_gap_and_type_mismatch();
     test_consumer_packet_limits();
     test_reconnect_replays_without_loss();
