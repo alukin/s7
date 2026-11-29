@@ -218,17 +218,28 @@ private:
     class GraphHost;
     friend class GraphHost;
     // Declared last so the graph (and its network elements) is destroyed first.
+    // graph_mutex_ guards graph_ and is held for a whole step, which can wait
+    // for stream data up to max_wait. Control requests therefore read only
+    // state_mutex_ (short holds) and atomics. Lock order: graph_mutex_, then
+    // state_mutex_; never the reverse.
     mutable std::mutex graph_mutex_;
     std::unique_ptr<NodeRuntime> graph_;
+    mutable std::mutex state_mutex_;
     std::atomic<bool> stepping_{false};
-    GraphPacing pacing_;                  // guarded by graph_mutex_
-    std::uint64_t pacing_generation_{0};  // changes with every graph (guarded by graph_mutex_)
+    GraphPacing pacing_;                  // guarded by state_mutex_
+    std::uint64_t pacing_generation_{0};  // changes with every graph (guarded by state_mutex_)
+    // The active graph's step count and ADR-029 retry exactness, published by
+    // the stepping thread after every step (retry_ guarded by state_mutex_).
+    std::atomic<std::uint64_t> published_steps_{0};
+    NodeRuntime::RetryExactness retry_;
+    std::uint64_t retry_generation_{0};
+    void publish_step_state();  // called with graph_mutex_ held
     std::atomic<std::int64_t> lag_ns_{0};
     std::atomic<std::int64_t> max_lag_ns_{0};
     std::atomic<std::uint64_t> grid_rebases_{0};
     // Steps the graph if it is still the one of `generation`.
     bool step_generation(std::uint64_t generation);
-    // A committed graph waiting for its activation time (guarded by graph_mutex_).
+    // A committed graph waiting for its activation time (guarded by state_mutex_).
     struct PendingGraph {
         std::unique_ptr<NodeRuntime> runtime;
         std::vector<transport::DataPeer> data_peers;

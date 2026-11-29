@@ -16,6 +16,8 @@ and writes report.json, report.md, response.svg and float WAV files.
 
 Subcommands:
   local     both nodes on this host (the default for tests)
+  failure   both nodes on this host with an injected fault (disconnect, stall,
+            outage, producer-crash) and the documented operator step
   two-host  node A here, node B on another host over ssh
   node      run one node (used by local/two-host, or by hand on each host)
   deploy    deploy to running nodes and record control-plane metrics
@@ -23,6 +25,7 @@ Subcommands:
 
 Examples:
   python3 tools/run_g2_audio_demo.py local --output /tmp/g2-local
+  python3 tools/run_g2_audio_demo.py failure --scenario outage --output /tmp/g2-outage
   python3 tools/run_g2_audio_demo.py two-host --host-b al@192.168.0.249 \\
       --address-a 192.168.0.18 --address-b 192.168.0.249 \\
       --remote-src /var/tmp/s7/src --remote-runtime /var/tmp/s7/build/s7runtime/s7runtime \\
@@ -33,13 +36,17 @@ directory) is written. No audio device, firewall or system setting is
 touched; opening the node ports between hosts is the operator's step.
 """
 import argparse
+import bisect
 import copy
+import datetime
 import json
 import math
+import os
 from pathlib import Path
 import shlex
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -87,7 +94,7 @@ def cmd_node(args):
     (work / "stop").unlink(missing_ok=True)
     config = node_config(args.certs, CERT_NAMES[args.role], args.port, studio_fingerprint(args.certs), args.data_security, args.bind)
     (work / f"node-{args.role}.json").write_text(json.dumps(config, indent=1))
-    log = open(work / f"node-{args.role}.log", "w")
+    log = open(work / f"node-{args.role}.log", "a")   # a restarted node appends
     process = subprocess.Popen([str(args.runtime), "--schema", str(work / f"node-{args.role}.json"),
                                 "--state-dir", str(work / f"state-{args.role}"), "--serve-seconds", str(int(args.seconds) + 30)],
                                cwd=work, stdout=log, stderr=subprocess.STDOUT)
@@ -96,6 +103,7 @@ def cmd_node(args):
     signal.signal(signal.SIGINT, lambda *_: stopping.update(signal=True))
     samples = []
     started = time.monotonic()
+    (work / f"runtime-{args.role}.pid").write_text(str(process.pid))   # for crash injection
     try:
         wait_port("127.0.0.1" if args.bind in ("0.0.0.0", "127.0.0.1") else args.bind, args.port, process)
         print("ready", flush=True)
@@ -130,8 +138,11 @@ def ctl(args, *command, cwd=None):
     return result.stdout
 
 
-def plan(args, out):
-    """The example with these endpoints and buffered stream settings, planned by s7ctl check."""
+def plan(args, out, edit=None):
+    """The example with these endpoints and buffered stream settings, planned by s7ctl check.
+
+    edit(diagram), if given, changes the diagram before planning. Every plan
+    assigns new stream ids."""
     diagram = json.loads(EXAMPLE.read_text())
     for node, endpoint in zip(diagram["runtime_nodes"], (args.endpoint_a, args.endpoint_b)):
         node["endpoint"] = endpoint
@@ -139,6 +150,8 @@ def plan(args, out):
             host = endpoint.split("://", 1)[1].rsplit(":", 1)
             node["data_endpoint"] = ("wss" if args.data_security == "mtls" else "ws") + f"://{host[0]}:{int(host[1]) + 2}"
             node["data_security"] = args.data_security
+    if edit:
+        edit(diagram)
     (out / "diagram.json").write_text(json.dumps(diagram))
     result = subprocess.run([str(args.ctl), "check", str(out / "diagram.json"), "--write", str(out / "planned.json")],
                             capture_output=True, text=True, timeout=60)
@@ -527,21 +540,25 @@ def prepare_output(path):
     return out
 
 
+def in_output(args, run, prefix):
+    """run(args, out) in --output, or in a temporary directory kept only when the check fails (tests)."""
+    if args.output is not None:
+        return run(args, prepare_output(args.output))
+    out = Path(tempfile.mkdtemp(prefix=prefix))
+    try:
+        status = run(args, out)
+    except BaseException:
+        print(f"kept {out}", file=sys.stderr)
+        raise
+    if status == 0:
+        shutil.rmtree(out)
+    else:
+        print(f"kept {out}", file=sys.stderr)
+    return status
+
+
 def cmd_local(args):
-    if args.output is None:
-        # A temporary directory, kept only when the check fails (tests).
-        out = Path(tempfile.mkdtemp(prefix="s7-g2-audio-"))
-        try:
-            status = run_local(args, out)
-        except BaseException:
-            print(f"kept {out}", file=sys.stderr)
-            raise
-        if status == 0:
-            shutil.rmtree(out)
-        else:
-            print(f"kept {out}", file=sys.stderr)
-        return status
-    return run_local(args, prepare_output(args.output))
+    return in_output(args, run_local, "s7-g2-audio-")
 
 
 def run_local(args, out):
@@ -594,6 +611,369 @@ def cmd_two_host(args):
     return cmd_check(args, out, out)
 
 
+# ---------------------------------------------------------------- failure scenarios
+
+FAULT_AT = 2.0      # seconds after activation: inside the sweep, whose samples never repeat
+POLL_INTERVAL = 0.25
+CONTROL_LIMIT_MS = 1000  # per s7ctl request, including its process start and TLS handshake
+SCENARIOS = {
+    "disconnect": {
+        "fault": "refuse", "seconds": 1.5, "max_wait_ms": 5000, "expect": "lossless",
+        "injected": "node B's data connection is reset and every reconnect refused for 1.5 s (max_wait 5 s)",
+        "contract": "lossless: node B reconnects and resumes, node A replays from its send log; no stream fault "
+                    "(wire protocol 12.1 item 2)"},
+    "stall": {
+        "fault": "stall", "seconds": 3.0, "max_wait_ms": 5000, "expect": "lossless",
+        "injected": "the data path forwards nothing for 3 s while the connection stays open (max_wait 5 s)",
+        "contract": "lossless: the data waits in TCP and node A's send log, node B waits less than max_wait; "
+                    "no stream fault"},
+    "outage": {
+        "fault": "refuse", "seconds": 5.0, "max_wait_ms": 2000, "expect": "underrun",
+        "injected": "the data path is down for 5 s, longer than the stream's max_wait (2 s)",
+        "contract": "node B faults UNDERRUN and stops stepping, values are never repeated or invented; node A keeps "
+                    "producing; s7ctl recover resumes node B, which accepts the next packet it receives as the new "
+                    "start; data lost in the fault stays lost and stays reported"},
+    "producer-crash": {
+        "fault": "kill", "max_wait_ms": 2000, "expect": "crash",
+        "injected": "node A's s7runtime is killed (SIGKILL)",
+        "contract": "process crashes are detected, not recovered: node B faults and keeps serving control; the "
+                    "operator restarts node A and deploys a new revision, which runs from the start"},
+}
+
+
+def node_status(args, endpoint):
+    """INFO timing and STREAM_STATUS of one node, with how long each control request took."""
+    status = {}
+    try:
+        started = time.monotonic()
+        status["timing"] = json.loads(ctl(args, "info", endpoint))["state"]["timing"]
+        status["info_ms"] = (time.monotonic() - started) * 1000
+        started = time.monotonic()
+        status["streams"] = json.loads(ctl(args, "streams", endpoint))["streams"]
+        status["streams_ms"] = (time.monotonic() - started) * 1000
+    except (RuntimeError, ValueError, KeyError, subprocess.TimeoutExpired) as error:
+        status["error"] = str(error)[-300:]
+    return status
+
+
+def stream_of(status, stream_id, role):
+    return next((s for s in status.get("streams", []) if s["stream_id"] == stream_id and s["role"] == role), None)
+
+
+class FaultProxy:
+    """tools/fault_proxy.py in front of node A's data listener."""
+
+    def __init__(self, listen_port, target_port, log_path):
+        self.process = subprocess.Popen([sys.executable, str(Path(__file__).with_name("fault_proxy.py")),
+                                         "--listen", f"127.0.0.1:{listen_port}", "--target", f"127.0.0.1:{target_port}"],
+                                        stdin=subprocess.PIPE, stdout=open(log_path, "w"), text=True)
+        self.log_path = log_path
+        wait_port("127.0.0.1", listen_port, self.process)
+
+    def send(self, command):
+        self.process.stdin.write(command + "\n")
+        self.process.stdin.flush()
+
+    def close(self):
+        if self.process.poll() is None:
+            self.send("quit")
+            try:
+                self.process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+        return [json.loads(line) for line in Path(self.log_path).read_text().splitlines() if line.strip()]
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def recording_paths(suffix):
+    def edit(diagram):
+        for element in diagram["schema"]["elements"]:
+            if element["id"] in ("record_in", "record_out"):
+                element["params"]["file_path"] = f"{element['id']}{suffix}.s7b"
+    return edit
+
+
+def deploy_revision(args, out, edit=None):
+    planned = plan(args, out, edit)
+    deployed = ctl(args, "deploy", str(out / "planned.json"))
+    activate = next(int(line.split()[1]) for line in deployed.splitlines() if line.startswith("activate_at_ns "))
+    return planned["streams"][0]["stream_id"], activate / 1e9
+
+
+def cmd_failure(args):
+    return in_output(args, run_failure, f"s7-g2-{args.scenario}-")
+
+
+def run_failure(args, out):
+    """One failure scenario on this host: inject the fault, apply the documented operator step, check."""
+    scenario = SCENARIOS[args.scenario]
+    args.data_security, args.max_wait_ms = "mtls", scenario["max_wait_ms"]
+    ports = free_port_pair()
+    args.endpoint_a, args.endpoint_b = (f"wss://127.0.0.1:{p}" for p in ports)
+    proxy_port = free_port()
+    events, polls = [], []
+
+    def event(name, **fields):
+        events.append({"t": time.time(), "event": name, **fields})
+        print(f"  {name} {fields if fields else ''}", flush=True)
+
+    def through_proxy(diagram):
+        # Node B reaches node A's data listener through the proxy; control stays direct.
+        diagram["runtime_nodes"][0]["data_endpoint"] = f"wss://127.0.0.1:{proxy_port}"
+
+    def poll(stream_id):
+        entry = {"t": time.time(), "a": node_status(args, args.endpoint_a), "b": node_status(args, args.endpoint_b)}
+        entry["consumer"] = stream_of(entry["b"], stream_id, "consumer")
+        entry["producer"] = stream_of(entry["a"], stream_id, "producer")
+        polls.append(entry)
+        return entry
+
+    def run_until(deadline, stream_id, action=None):
+        while time.time() < deadline:
+            entry = poll(stream_id)
+            if action and action(entry):
+                action = None
+            time.sleep(max(0.0, min(POLL_INTERVAL, deadline - time.time())))
+
+    nodes, proxy = {}, None
+    node_dir = {role: out / f"node-{role}" for role in "ab"}
+    try:
+        for role, port in zip("ab", ports):
+            nodes[role] = start_node(node_command(args, role, port, node_dir[role], "127.0.0.1", args.runtime, args.certs), role)
+        proxy = FaultProxy(proxy_port, ports[0] + 2, out / "proxy.jsonl")
+        stream_id, activate = deploy_revision(args, out, through_proxy)
+        event("deployed", revision=1, stream_id=stream_id, activate_utc=activate)
+        run_until(activate + FAULT_AT, stream_id)
+
+        if scenario["fault"] in ("refuse", "stall"):
+            proxy.send(f"{scenario['fault']} {scenario['seconds']}")
+            event("fault_injected", fault=scenario["fault"], seconds=scenario["seconds"])
+        if scenario["expect"] == "lossless":
+            run_until(activate + args.seconds, stream_id)
+        elif scenario["expect"] == "underrun":
+            path_back = time.time() + scenario["seconds"]
+            run_until(path_back, stream_id)
+            event("path_restored")
+            # The operator's step: once node B has reconnected, recover its faulted stream.
+            run_until(time.time() + 1.5, stream_id)
+            consumer = polls[-1]["consumer"] or {}
+            if consumer.get("state") == "faulted":
+                event("operator_recover", output=ctl(args, "recover", args.endpoint_b, stream_id).strip()[-300:])
+            else:
+                event("operator_recover_skipped", consumer_state=consumer.get("state"))
+            run_until(activate + args.seconds + scenario["seconds"], stream_id)
+        else:   # producer crash
+            pid = int((node_dir["a"] / "runtime-a.pid").read_text())
+            os.kill(pid, signal.SIGKILL)
+            event("fault_injected", fault="SIGKILL node A", pid=pid)
+            detected = {}
+
+            def faulted(entry):
+                if (entry["consumer"] or {}).get("state") == "faulted":
+                    detected["t"] = entry["t"]
+                    return True
+                return False
+            run_until(time.time() + scenario["max_wait_ms"] / 1000 + 5, stream_id, faulted)
+            event("crash_detected" if detected else "crash_not_detected", at=detected.get("t"))
+            finish_node(nodes.pop("a"), lambda: (node_dir["a"] / "stop").touch(), "a")
+            # The operator's step: restart node A (same state directory) and deploy a new revision.
+            nodes["a"] = start_node(node_command(args, "a", ports[0], node_dir["a"], "127.0.0.1", args.runtime, args.certs), "a")
+            event("node_a_restarted")
+            old_stream = stream_id
+            stream_id, activate = deploy_revision(args, out, lambda d: (through_proxy(d), recording_paths("-r2")(d)))
+            event("deployed", revision=2, stream_id=stream_id, activate_utc=activate)
+            run_until(activate + args.seconds, stream_id)
+            event("revision_1_stream_at_end", status=stream_of(node_status(args, args.endpoint_b), old_stream, "consumer"),
+                  producer=stream_of(node_status(args, args.endpoint_a), old_stream, "producer"))
+    finally:
+        for role in "ba":
+            if role in nodes:
+                finish_node(nodes[role], lambda r=role: (node_dir[r] / "stop").touch(), role)
+        proxy_events = proxy.close() if proxy else []
+    (out / "failure-run.json").write_text(json.dumps({"scenario": args.scenario, **scenario, "fault_at_s": FAULT_AT, "max_elements_per_packet": args.packet,
+                                                       "events": events, "proxy": proxy_events, "polls": polls}, indent=1))
+    return check_failure(args, out)
+
+
+def align(x, extra_seconds=40):
+    """Map the received samples onto the programme.
+
+    Returns segments [recorded_start, programme_start, length] in recording
+    order and the index of the first received sample that matches no
+    programme sample (None when every sample is a programme sample). A
+    segment starting later in the programme than the previous one ended is a
+    gap (lost samples); one starting earlier is a repetition. A resumption
+    point is accepted only when the next 32 samples match too, so a stray
+    value is not mistaken for a resynchronization."""
+    expected = programme(len(x) + int(extra_seconds * RATE))[0]
+    window = 32
+
+    def matches(i, q):
+        n = min(window, len(x) - i)
+        return q + n <= len(expected) and all(abs(x[i + k] - expected[q + k]) <= TOL_INPUT for k in range(n))
+
+    order = keys = None
+    segments, i, p = [], 0, 0
+    while i < len(x):
+        if p < len(expected) and abs(x[i] - expected[p]) <= TOL_INPUT:
+            if not segments or segments[-1][0] + segments[-1][2] != i or segments[-1][1] + segments[-1][2] != p:
+                segments.append([i, p, 0])
+            segments[-1][2] += 1
+            i, p = i + 1, p + 1
+            continue
+        if order is None:
+            order = sorted(range(len(expected)), key=expected.__getitem__)
+            keys = [expected[q] for q in order]
+        lo, hi = bisect.bisect_left(keys, x[i] - TOL_INPUT), bisect.bisect_right(keys, x[i] + TOL_INPUT)
+        candidates = sorted(q for q in (order[k] for k in range(lo, hi)) if matches(i, q))
+        if not candidates:
+            return segments, i
+        forward = [q for q in candidates if q >= p]
+        p = forward[0] if forward else candidates[-1]
+    return segments, None
+
+
+def check_recordings(directory, suffix=""):
+    """Every received sample against the programme, and the output against the reference equalizer."""
+    x, rate = read_recording(directory / f"record_in{suffix}.s7b")
+    y = read_recording(directory / f"record_out{suffix}.s7b")[0]
+    segments, stray = align(x)
+    count = min(len(x), len(y))
+    reference = equalizer_reference(x[:count], gains_db())
+    gaps = [b[1] - (a[1] + a[2]) for a, b in zip(segments, segments[1:])]
+    return {"input_samples": len(x), "output_samples": len(y), "rate_hz": rate,
+            "segments": [{"recorded_start": s[0], "programme_start": s[1], "length": s[2]} for s in segments],
+            "lost_samples": sum(g for g in gaps if g > 0), "repeated_samples": -sum(g for g in gaps if g < 0),
+            "first_unmatched_sample": stray,
+            "output_vs_reference_max_error": max((abs(a - b) for a, b in zip(y[:count], reference)), default=0.0)}
+
+
+def check_failure(args, out):
+    """The scenario's documented outcome, from the polls, the proxy log and the recordings."""
+    run = json.loads((out / "failure-run.json").read_text())
+    expect, problems, results = run["expect"], [], {}
+    events = {e["event"]: e for e in run["events"]}
+    injected = events["fault_injected"]["t"]
+    polls = run["polls"]
+    consumer_states = [(p["t"], p["consumer"]) for p in polls if p.get("consumer")]
+    faulted = [(t, c) for t, c in consumer_states if c["state"] == "faulted" or c["fault"] != "NONE"]
+    producer_faults = sorted({p["producer"]["fault"] for p in polls if p.get("producer")})
+    results["proxy"] = [e for e in run["proxy"] if e["event"] not in ("ready", "connection")]
+    results["data_connections"] = sum(1 for e in run["proxy"] if e["event"] == "connection")
+    results["producer_faults"] = producer_faults
+    results["producer_send_log_depth_max"] = max((p["producer"]["send_log_depth"] for p in polls if p.get("producer")), default=None)
+    last = consumer_states[-1][1] if consumer_states else {}
+    results["consumer_at_end"] = {k: last.get(k) for k in ("state", "fault", "elements", "packets", "next_sequence", "replayed",
+                                                            "duplicates_discarded", "recent_faults")}
+    results["control_request_ms_max"] = {name: max((p[name].get(k, 0) for p in polls for k in ("info_ms", "streams_ms")), default=None)
+                                         for name in ("a", "b")}
+    node_b = out / "node-b"
+
+    def expect_true(condition, message):
+        if not condition:
+            problems.append(message)
+
+    # The fault must stay inspectable: node B answers control requests promptly
+    # even while its step waits for data (the polls run s7ctl, a new process each).
+    expect_true(results["control_request_ms_max"]["b"] is not None and results["control_request_ms_max"]["b"] < CONTROL_LIMIT_MS,
+                f"node B took {results['control_request_ms_max']['b']:.0f} ms to answer a control request (limit {CONTROL_LIMIT_MS} ms)")
+
+    def recordings(suffix, label):
+        r = check_recordings(node_b, suffix)
+        results[label] = r
+        expect_true(r["first_unmatched_sample"] is None,
+                    f"{label}: sample {r['first_unmatched_sample']} is not a programme sample (invented or corrupted)")
+        expect_true(r["repeated_samples"] == 0, f"{label}: {r['repeated_samples']} samples repeated")
+        expect_true(r["output_vs_reference_max_error"] <= TOL_OUTPUT,
+                    f"{label}: output differs from the reference equalizer by {r['output_vs_reference_max_error']:.3g}")
+        expect_true(r["input_samples"] == r["output_samples"],
+                    f"{label}: {r['input_samples']} input but {r['output_samples']} output samples")
+        return r
+
+    def detected():
+        # The fault's own UTC time (ms) from node B's recent faults; a poll's time
+        # is not, because control requests can wait while node B's step waits.
+        stamps = [datetime.datetime.fromisoformat(f["at"].replace("Z", "+00:00")).timestamp()
+                  for _, c in faulted for f in c.get("recent_faults", [])]
+        detection = min(stamps) - injected if stamps else None
+        results["fault_detected_after_s"] = detection
+        results["consumer_fault_codes"] = sorted({c["fault"] for _, c in faulted})
+        return detection
+
+    if expect == "lossless":
+        cut = [e for e in run["proxy"] if e["event"] in ("refuse_start", "stall_start")]
+        expect_true(cut and cut[0]["connections"] >= 1, "the fault did not hit an open data connection")
+        expect_true(not faulted, f"the consumer stream faulted: {faulted[0][1]['fault'] if faulted else ''}")
+        expect_true(producer_faults in ([], ["NONE"]), f"producer stream faults {producer_faults}")
+        r = recordings("", "recording")
+        expect_true(len(r["segments"]) == 1 and r["segments"][0]["programme_start"] == 0,
+                    f"the recording is not one contiguous run from the start: {r['segments'][:4]}")
+        # The whole normal check: programme, equalizer, local one-process run, tones and sweep.
+        full = cmd_check(args, node_b, out / "full-check")
+        results["full_check"] = "passed" if full == 0 else "failed (see full-check/report.md)"
+        expect_true(full == 0, "the full G2 check failed on the recordings")
+    elif expect == "underrun":
+        detection = detected()
+        expect_true(faulted and faulted[0][1]["fault"] == "UNDERRUN",
+                    f"expected an UNDERRUN fault on node B, saw {results['consumer_fault_codes']}")
+        expect_true(detection is not None and detection <= run["max_wait_ms"] / 1000 + 2.0,
+                    f"fault detected after {detection} s, later than max_wait + 2 s")
+        expect_true(producer_faults in ([], ["NONE"]), f"node A's producer stream faulted: {producer_faults}")
+        expect_true("operator_recover" in events, "node B's stream was not faulted when the path came back, or recovery was skipped")
+        recovered_at = events.get("operator_recover", {}).get("t", math.inf)
+        after = [c for t, c in consumer_states if t > recovered_at + 1.0]
+        results["consumer_elements_after_recovery"] = [after[0]["elements"], after[-1]["elements"]] if after else None
+        expect_true(len(after) >= 2 and after[-1]["elements"] > after[0]["elements"] and after[-1]["state"] == "active",
+                    "node B did not resume receiving after s7ctl recover")
+        expect_true(any(f["code"] == "UNDERRUN" for f in last.get("recent_faults", [])),
+                    "the UNDERRUN fault is no longer reported after recovery")
+        r = recordings("", "recording")
+        expect_true(r["segments"] and r["segments"][0]["programme_start"] == 0, "the recording does not start at the programme's start")
+        # The loss is visible in the stream status too: sequences skipped by the recovery.
+        skipped = last.get("next_sequence", 0) - last.get("packets", 0)
+        results["packets_skipped_per_stream_status"] = skipped
+        packet = run.get("max_elements_per_packet", args.packet)
+        expect_true((r["lost_samples"] > 0) == (skipped > 0) and r["lost_samples"] <= skipped * packet,
+                    f"{r['lost_samples']} samples lost but {skipped} packets reported skipped")
+    else:   # producer crash
+        detection = detected()
+        expect_true(detection is not None and detection <= run["max_wait_ms"] / 1000 + 2.0,
+                    f"node B did not report the crash within max_wait + 2 s (after {detection} s)")
+        old = events.get("revision_1_stream_at_end", {}).get("status") or {}
+        results["revision_1_stream_at_end"] = {k: old.get(k) for k in ("state", "fault", "elements", "recent_faults")}
+        # The restarted node A: its sequence reservation makes any packet it sends for
+        # the old stream a visible gap (wire protocol 12.1 item 2, producer restart).
+        producer = events.get("revision_1_stream_at_end", {}).get("producer") or {}
+        results["revision_1_producer_after_restart"] = {k: producer.get(k) for k in ("state", "fault", "packets", "next_sequence")}
+        expect_true(old.get("state") == "faulted", "revision 1's stream is no longer reported faulted at the end")
+        r = recordings("", "revision_1")
+        expect_true(len(r["segments"]) <= 1 and (not r["segments"] or r["segments"][0]["programme_start"] == 0),
+                    f"revision 1's recording is not a prefix of the programme: {r['segments'][:4]}")
+        r2_dir = out / "revision-2"
+        r2_dir.mkdir()
+        for name in ("record_in", "record_out"):
+            shutil.copy(node_b / f"{name}-r2.s7b", r2_dir / f"{name}.s7b")
+        shutil.copy(node_b / "node-b-metrics.json", r2_dir)
+        full = cmd_check(args, r2_dir, r2_dir)
+        results["revision_2_full_check"] = "passed" if full == 0 else "failed (see revision-2/report.md)"
+        expect_true(full == 0, "revision 2 did not pass the full G2 check")
+
+    revision = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    report = {"scenario": run["scenario"], "passed": not problems, "problems": problems, "injected": run["injected"],
+              "contract": run["contract"], "fault_at_s": run["fault_at_s"], "revision": revision,
+              "script_sha256": sha256_file(__file__), "host": host_profile(), "results": results}
+    (out / "failure-report.json").write_text(json.dumps(report, indent=1))
+    print(("PASSED" if not problems else "FAILED") + f" {run['scenario']}: report in {out / 'failure-report.json'}")
+    for problem in problems:
+        print(f"  - {problem}")
+    return 0 if not problems else 1
+
+
 def main():
     build = default_build()
     certs = ROOT / "s7runtime" / "examples" / "certs"
@@ -632,6 +1012,12 @@ def main():
     q.add_argument("--output", type=Path, required=True)
     q.add_argument("--keep-local", action="store_true")
 
+    q = sub.add_parser("failure", help="both nodes on this host, inject a fault on the data path or crash node A, check")
+    common(q, ctl=True); deploying(q)
+    q.add_argument("--scenario", choices=sorted(SCENARIOS), required=True)
+    q.add_argument("--output", type=Path, help="report directory (default: a temporary one, removed when the check passes)")
+    q.add_argument("--keep-local", action="store_true")
+
     q = sub.add_parser("node", help="run one node (stops on SIGTERM, after --seconds, or when <dir>/stop appears)")
     common(q)
     q.add_argument("--role", choices=("a", "b"), required=True)
@@ -661,10 +1047,11 @@ def main():
         path = getattr(args, attr, None)
         if path is not None and not Path(path).is_file():
             p.error(f"{path} not found (build s7runtime and s7ctl, or pass --{attr})")
-    if hasattr(args, "seconds") and args.command in ("local", "two-host", "deploy") and args.seconds < REQUIRED_SECONDS + 0.5:
+    if hasattr(args, "seconds") and args.command in ("local", "two-host", "deploy", "failure") and args.seconds < REQUIRED_SECONDS + 0.5:
         p.error(f"--seconds must be at least {REQUIRED_SECONDS + 0.5}")
     try:
-        return {"local": cmd_local, "two-host": cmd_two_host, "node": cmd_node, "deploy": cmd_deploy, "check": cmd_check}[args.command](args)
+        return {"local": cmd_local, "two-host": cmd_two_host, "node": cmd_node, "deploy": cmd_deploy, "check": cmd_check,
+                "failure": cmd_failure}[args.command](args)
     except (RuntimeError, OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

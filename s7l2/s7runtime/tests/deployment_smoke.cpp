@@ -1256,6 +1256,77 @@ void test_array_schema_declaration()
            "headless schema preserves the declared array shape");
 }
 
+// A step that waits for stream data (up to max_wait) holds the graph; the
+// control plane must still answer, since an operator inspects exactly then.
+void test_control_answers_while_a_step_waits()
+{
+    auto definition = s7::JsonSchemaLoader::load_from_json(constant_gain_fragment(1.0));
+    definition.control = studio_authorization();
+    definition.clock.assume_synchronized = true;
+    const auto state_dir = make_temp_state_dir("waiting");
+    {
+        s7::RuntimeService service{definition, state_dir};
+        service.initialize_graph();
+        const auto node = service.runtime_instance_uuid();
+        const auto studio = verified_peer("s7_studio.cert.pem");
+        auto deploy = [&](const json::array& elements, const std::chrono::milliseconds delay) {
+            const json::object diagram{
+                {"document_kind", "s7.diagram"},
+                {"runtime_nodes", json::array{json::object{{"node_uuid", node}, {"endpoint", "in-process"}}}},
+                {"schema", json::object{{"name", "waiting"}, {"elements", elements}, {"connections", json::array{}}}},
+                {"dt", 0.01},
+            };
+            return s7::deployment::deploy_diagram(
+                diagram, s7::deployment::infer_output_types(diagram),
+                [&](const s7::deployment::RuntimeNode&, const json::object& message) {
+                    return s7::parse_json_precise(service.handle_control_request_json(studio, json::serialize(message))).as_object();
+                },
+                s7::deployment::DeployOptions{.activation_delay = delay});
+        };
+        // No producer: the first step waits 1.5 s for data, then the stream underruns.
+        const auto first = deploy(json::array{json::object{
+                                      {"id", "in"}, {"type", "NetSource"}, {"node", node},
+                                      {"params", json::object{{"stream_id", "7f6e5d4c-3b2a-4f1e-8d9c-8b7a6f5e4d3c"},
+                                                              {"type", "F64"}, {"max_wait_ms", 1500}}}}},
+                                  std::chrono::milliseconds(0));
+        expect(first.committed, "deployed the waiting graph");
+        std::atomic<bool> stop{false};
+        std::ostringstream out;
+        std::ostringstream err;
+        std::thread serving([&] { static_cast<void>(service.serve(stop, std::nullopt, out, err)); });
+        std::this_thread::sleep_for(std::chrono::milliseconds(300)); // the step is now waiting
+
+        auto timed = [&](const ControlPeer& peer, const std::string& request) {
+            const auto started = std::chrono::steady_clock::now();
+            auto response = s7::parse_json_precise(service.handle_control_request_json(peer, request)).as_object();
+            return std::pair{std::chrono::steady_clock::now() - started, std::move(response)};
+        };
+        const auto [info_time, info] = timed(ControlPeer{}, R"({"type":"GET_NODE_INFO","request_id":"i","protocol_version":1})");
+        const auto [status_time, status] = timed(ControlPeer{}, R"({"type":"GET_STREAM_STATUS","request_id":"s","protocol_version":1})");
+        const auto [list_time, list] = timed(ControlPeer{}, R"({"type":"LIST_DEPLOYMENTS","request_id":"l","protocol_version":1})");
+        const auto still_waiting = status.at("streams").as_array().at(0).as_object().at("state").as_string() != "faulted";
+        // A scheduled deployment commits without waiting for the step either.
+        const auto started = std::chrono::steady_clock::now();
+        const auto second = deploy(json::array{json::object{{"id", "c"}, {"type", "Constant"}, {"node", node},
+                                                            {"params", json::object{{"value", 5.0}}}}},
+                                   std::chrono::milliseconds(2000));
+        const auto deploy_time = std::chrono::steady_clock::now() - started;
+        stop = true;
+        serving.join();
+
+        const auto limit = std::chrono::milliseconds(500);
+        const auto ms = [](auto d) { return std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(d).count()); };
+        expect(info.at("type").as_string() == "NODE_INFO" && info_time < limit, "NODE_INFO answered in " + ms(info_time) + " ms");
+        expect(still_waiting, "the requests were answered while the step still waited");
+        expect(status.at("type").as_string() == "STREAM_STATUS" && status_time < limit,
+               "STREAM_STATUS answered in " + ms(status_time) + " ms");
+        expect(list.contains("timing") && list_time < limit, "LIST_DEPLOYMENTS answered in " + ms(list_time) + " ms");
+        expect(second.committed && second.activate_at_ns, "scheduled the next graph");
+        expect(deploy_time < std::chrono::milliseconds(800), "the scheduled deployment committed in " + ms(deploy_time) + " ms");
+    }
+    std::filesystem::remove_all(state_dir);
+}
+
 int main(int argc, char** argv)
 try {
     if (argc == 2 && std::string_view(argv[1]) == "--array-schema") {
@@ -1279,6 +1350,7 @@ try {
     test_large_deployment_over_mtls();
     test_clock_loss();
     test_grid_pacing();
+    test_control_answers_while_a_step_waits();
     return 0;
 } catch (const std::exception& ex) {
     std::cerr << "s7runtime deployment smoke: " << ex.what() << '\n';

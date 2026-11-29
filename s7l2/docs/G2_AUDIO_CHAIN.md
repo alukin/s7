@@ -394,7 +394,85 @@ with the old parser.
   runs, not guarantees. The development host is several times faster than
   typical student machines (see section 1 for the CPU-quota emulation).
 
-## 5. Next steps
+## 5. Failure and recovery (2026-11-29)
+
+The G4 demonstration needs failure and recovery results as well as a clean
+run. `run_g2_audio_demo.py failure --scenario NAME` runs both nodes on this
+host and puts `tools/fault_proxy.py` on node B's data connection to node A.
+The proxy forwards bytes unchanged, so mTLS stays end to end, and injects one
+fault at 2 s, inside the sweep, whose samples never repeat. Control requests
+go directly to the nodes. The run then applies the operator step the contract
+documents and checks the result:
+- **Every received sample:** mapped onto the programme. A jump forward is
+  lost data; a jump back would be a repetition; a value that matches no
+  programme sample would be invented or corrupted.
+- **The output:** the reference equalizer applied to the received input,
+  within 1e-9.
+- **The stream states:** polled every 0.25 s on both nodes, and compared
+  with the [wire protocol](../../doc/S7_Network_Wire_Protocol_v1.md),
+  section 12.1, items 2 and 3.
+- **Responsiveness:** node B answers every control request within 1 s.
+
+ctest runs all four scenarios (`s7_g2_failure_*`, about 30 s each), and
+writes `failure-report.json` in the output directory.
+
+| Scenario | Injected fault | Documented outcome | Result |
+| --- | --- | --- | --- |
+| `disconnect` | Connection reset, reconnects refused for 1.5 s (`max_wait` 5 s) | Lossless: reconnect, `RESUME`, replay; no fault | Passed. Node A replayed 21 packets. One contiguous recording from sample 0; the full G2 check (section 4) passed |
+| `stall` | Nothing forwarded for 3 s; the connection stays open | Lossless: the data waits; no fault | Passed. Node A's send log held up to 28 packets. The full G2 check passed |
+| `outage` | Path down for 5 s (`max_wait` 2 s) | `UNDERRUN` on node B, node A keeps producing; `s7ctl recover` resumes node B from the next packet; the loss stays reported | Passed. `UNDERRUN` 2.21 s after the cut; node A unaffected (send log up to 65 packets). After recovery, node B resumed. Recording: programme samples 0–95,999, then from sample 408,000: 312,000 samples lost, matching the 65 sequences the stream status shows as skipped (144 packets, `next_sequence` 209). The `UNDERRUN` stays in `recent_faults`. No sample repeated or invented |
+| `producer-crash` | Node A's `s7runtime` killed (SIGKILL) | Detected, not recovered: node B faults; the operator restarts node A and deploys a new revision | Passed. Node B reported the fault 2.07 s after the kill. Its revision-1 recording is an exact prefix of the programme (91,200 samples). Node A restarted with revision 1 from its state directory, and its sequence numbers jumped to 65,536 (the durable range reservation). Revision 2 (new stream id) passed the full G2 check |
+
+All results are from the run on 2026-11-29 after the fix below. Each
+scenario's output still equals the reference equalizer applied to its input
+(largest error 2.0e-15), across the gaps.
+
+**Deliberate breakage:** the checks fail as they should when the data are
+wrong.
+- `disconnect` with a 7 s outage reports the `UNDERRUN` and the failed full
+  check.
+- One corrupted sample in a passing `outage` recording is reported at its
+  index, together with the output mismatch.
+
+### Defect found and fixed: control requests waited for a waiting step
+
+- **What happened:** during the `stall` run before the fix, node B took
+  2,977 ms to answer `INFO`, for exactly the time its step waited for data.
+  In `outage`, its status requests took up to 1,976 ms.
+- **Cause:** one mutex in `RuntimeService` guarded the graph and also the
+  pacing, the pending activation and the status that control requests read.
+  The stepping thread held it for a whole step, and a `NetSource` step may
+  wait up to `max_wait` for data. Node status, stream status and the commit
+  of a scheduled deployment therefore all waited behind the step. Control
+  requests are handled on one thread, so each blocked request also delayed
+  every later one.
+- **Fix:**
+  - `graph_mutex_` now guards only the graph.
+  - The pacing, the pending activation and the ADR-029 retry status have
+    their own short-held mutex.
+  - The stepping thread publishes the step count and the retry status after
+    every step.
+- **Result:** node B now answers within 22 ms in every scenario.
+- **Test:** `s7runtime_deployment_smoke` (`test_control_answers_while_a_step_waits`)
+  deploys a `NetSource` with no producer and checks that `GET_NODE_INFO`,
+  `GET_STREAM_STATUS`, `LIST_DEPLOYMENTS` and a scheduled deployment are
+  answered within 500 ms while the step waits. It failed before the fix
+  (`NODE_INFO answered in 1200 ms`).
+
+### Observations and limits
+
+- **A possible improvement, not a defect:** after the `outage`, node A still
+  held all 65 missing packets in its send log and replayed them when node B
+  reconnected. Node B's stream was faulted, so it discarded them, as the
+  contract specifies. Recovery could be lossless whenever the producer still
+  holds the data; that would be a contract change for a later release.
+- **One host:** the scenarios run both nodes on one host. The same transport
+  paths are used across hosts, but the faults were not repeated against the
+  VM.
+- **Duration:** the documented detection times are bounded by `max_wait`
+  plus the data node B has buffered. The checks allow `max_wait` + 2 s.
+
+## 6. Next steps
 
 1. Run `two-host` against the VM for the release candidate and add the
    report to the release evidence.

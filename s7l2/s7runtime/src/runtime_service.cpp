@@ -797,12 +797,12 @@ public:
         const GraphPacing pacing{graph.model_time_step_ns, activate_at_ns.value_or(now), graph.model_time_rate};
         if (activate_at_ns && *activate_at_ns > now) {
             // The serving loop installs it at that time; the current graph runs until then.
-            std::lock_guard<std::mutex> lock(service_.graph_mutex_);
+            std::lock_guard<std::mutex> lock(service_.state_mutex_);
             service_.pending_ = PendingGraph{std::move(graph.runtime), graph.data_peers, pacing};
             return;
         }
         {
-            std::lock_guard<std::mutex> lock(service_.graph_mutex_);
+            std::lock_guard<std::mutex> lock(service_.state_mutex_);
             service_.pending_.reset(); // superseded
         }
         service_.install_graph(std::move(graph.runtime), graph.data_peers, pacing);
@@ -900,14 +900,12 @@ RuntimeService::RuntimeService(RuntimeSchemaDefinition definition, std::filesyst
                 // ADR-029: a retry after a fault is inexact when elements with
                 // private state had already stepped.
                 boost::json::object execution{{"inexact_retry_faults", 0}, {"last_inexact_elements", boost::json::array{}}};
-                std::lock_guard<std::mutex> lock(graph_mutex_);
-                if (graph_) {
-                    const auto& retry = graph_->retry_exactness();
-                    execution["inexact_retry_faults"] = retry.inexact_faults;
-                    boost::json::array elements;
-                    for (const auto& id : retry.last_elements) elements.emplace_back(id);
-                    execution["last_inexact_elements"] = std::move(elements);
-                }
+                // The published snapshot: graph_mutex_ may be held by a waiting step.
+                std::lock_guard<std::mutex> lock(state_mutex_);
+                execution["inexact_retry_faults"] = retry_.inexact_faults;
+                boost::json::array elements;
+                for (const auto& id : retry_.last_elements) elements.emplace_back(id);
+                execution["last_inexact_elements"] = std::move(elements);
                 return execution;
             },
         });
@@ -955,13 +953,17 @@ void RuntimeService::initialize_graph() {
     }
     std::lock_guard<std::mutex> lock(graph_mutex_);
     graph_ = std::move(runtime);
+    std::lock_guard<std::mutex> state(state_mutex_);
     pacing_ = GraphPacing{};
     ++pacing_generation_;
+    published_steps_ = graph_->step_count();
+    retry_ = graph_->retry_exactness();
+    retry_generation_ = pacing_generation_;
 }
 
 auto RuntimeService::pacing() const -> GraphPacing
 {
-    std::lock_guard<std::mutex> lock(graph_mutex_);
+    std::lock_guard<std::mutex> lock(state_mutex_);
     return pacing_;
 }
 
@@ -996,8 +998,12 @@ void RuntimeService::install_graph(std::unique_ptr<NodeRuntime> runtime, const s
         std::lock_guard<std::mutex> lock(graph_mutex_);
         auto previous = std::exchange(graph_, std::move(runtime));
         previous.reset();
+        std::lock_guard<std::mutex> state(state_mutex_);
         pacing_ = pacing;
         ++pacing_generation_;
+        published_steps_ = graph_ ? graph_->step_count() : 0;
+        retry_ = graph_ ? graph_->retry_exactness() : NodeRuntime::RetryExactness{};
+        retry_generation_ = pacing_generation_;
         max_lag_ns_ = 0;
     }
     if (const auto beast = std::dynamic_pointer_cast<transport::BeastRuntimeNetEndpoint>(network_endpoint_)) {
@@ -1009,7 +1015,7 @@ bool RuntimeService::apply_due_activation()
 {
     std::optional<PendingGraph> due;
     {
-        std::lock_guard<std::mutex> lock(graph_mutex_);
+        std::lock_guard<std::mutex> lock(state_mutex_);
         if (!pending_ || clock::utc_now_ns() < pending_->pacing.origin_utc_ns) {
             return false;
         }
@@ -1021,18 +1027,38 @@ bool RuntimeService::apply_due_activation()
 
 auto RuntimeService::pending_activation_ns() const -> std::optional<std::int64_t>
 {
-    std::lock_guard<std::mutex> lock(graph_mutex_);
+    std::lock_guard<std::mutex> lock(state_mutex_);
     return pending_ ? std::optional<std::int64_t>{pending_->pacing.origin_utc_ns} : std::nullopt;
 }
 
 bool RuntimeService::step_generation(const std::uint64_t generation)
 {
     std::lock_guard<std::mutex> lock(graph_mutex_);
-    if (generation != pacing_generation_ || !graph_) {
-        return false;
+    {
+        std::lock_guard<std::mutex> state(state_mutex_);
+        if (generation != pacing_generation_ || !graph_) {
+            return false;
+        }
     }
-    graph_->step();
+    try {
+        graph_->step();
+    } catch (...) {
+        publish_step_state();
+        throw;
+    }
+    publish_step_state();
     return true;
+}
+
+void RuntimeService::publish_step_state()
+{
+    published_steps_ = graph_->step_count();
+    const auto& retry = graph_->retry_exactness();
+    std::lock_guard<std::mutex> state(state_mutex_);
+    if (retry.inexact_faults != retry_.inexact_faults || retry_generation_ != pacing_generation_) {
+        retry_ = retry;
+        retry_generation_ = pacing_generation_;
+    }
 }
 
 auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::optional<std::chrono::steady_clock::time_point> deadline,
@@ -1050,8 +1076,8 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
     GraphPacing current;
     bool have_generation = false;
     std::int64_t grid_index = 0;  // grid: index of the next step
-    std::uint64_t inexact_reported = 0; // ADR-029 faults already logged for inexact_graph
-    const NodeRuntime* inexact_graph = nullptr;
+    std::uint64_t inexact_reported = 0; // ADR-029 faults already logged for inexact_generation
+    std::uint64_t inexact_generation = 0;
     auto next_rate_step = started; // rate: when the next step is due
     bool faulted = false;
     std::uint64_t recoveries_at_fault = 0;
@@ -1088,7 +1114,7 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
             wake_limit = now + std::chrono::nanoseconds(std::max<std::int64_t>(0, *at - clock::utc_now_ns()));
         }
         {
-            std::lock_guard<std::mutex> lock(graph_mutex_);
+            std::lock_guard<std::mutex> lock(state_mutex_);
             if (!have_generation || generation != pacing_generation_) {
                 // A new graph: its own pacing, from its first step.
                 have_generation = true;
@@ -1124,7 +1150,7 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
                         : (slot - grid_index) * *current.period_ns;
                     out << "runtime.execution.grid_rebased skipped_steps=" << slot - grid_index << '\n';
                     ++grid_rebases_;
-                    std::lock_guard<std::mutex> lock(graph_mutex_);
+                    std::lock_guard<std::mutex> lock(state_mutex_);
                     if (generation == pacing_generation_) {
                         pacing_.origin_utc_ns = current.origin_utc_ns;
                     }
@@ -1169,12 +1195,12 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
             err << "runtime.execution.error=" << ex.what() << '\n';
             {
                 // ADR-029: say when resuming after recovery cannot be exact.
-                std::lock_guard<std::mutex> lock(graph_mutex_);
-                if (graph_.get() != inexact_graph) { inexact_graph = graph_.get(); inexact_reported = 0; } // a new deployment
-                if (graph_ && graph_->retry_exactness().inexact_faults > inexact_reported) {
-                    inexact_reported = graph_->retry_exactness().inexact_faults;
+                std::lock_guard<std::mutex> lock(state_mutex_);
+                if (retry_generation_ != inexact_generation) { inexact_generation = retry_generation_; inexact_reported = 0; } // a new deployment
+                if (retry_.inexact_faults > inexact_reported) {
+                    inexact_reported = retry_.inexact_faults;
                     std::string elements;
-                    for (const auto& id : graph_->retry_exactness().last_elements) elements += (elements.empty() ? "" : ",") + id;
+                    for (const auto& id : retry_.last_elements) elements += (elements.empty() ? "" : ",") + id;
                     err << "runtime.execution.retry_inexact elements=" << elements << '\n';
                 }
             }
@@ -1211,12 +1237,18 @@ void RuntimeService::step() {
     if (!graph_) {
         throw std::logic_error("RuntimeService::step() called before initialize_graph().");
     }
-    graph_->step();
+    try {
+        graph_->step();
+    } catch (...) {
+        publish_step_state();
+        throw;
+    }
+    publish_step_state();
 }
 
 std::uint64_t RuntimeService::step_count() const {
-    std::lock_guard<std::mutex> lock(graph_mutex_);
-    return graph_ ? graph_->step_count() : 0;
+    // Published after every step: graph_mutex_ may be held by a waiting step.
+    return published_steps_.load();
 }
 
 double RuntimeService::active_real_output(const std::string& element_id, const std::size_t port) const {

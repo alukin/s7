@@ -34,6 +34,14 @@ if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
         COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/run_g2_audio_demo.py local
                 --runtime $<TARGET_FILE:s7runtime> --ctl $<TARGET_FILE:s7ctl>)
     set_tests_properties(s7_g2_audio_equalizer_local PROPERTIES TIMEOUT 300 LABELS "integration")
+    # Failure and recovery (docs/G2_AUDIO_CHAIN.md, section 5): a fault injected on
+    # the data path (tools/fault_proxy.py) or a crashed node A; about 30 s each.
+    foreach(scenario disconnect stall outage producer-crash)
+        add_test(NAME s7_g2_failure_${scenario}
+            COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/run_g2_audio_demo.py failure --scenario ${scenario}
+                    --runtime $<TARGET_FILE:s7runtime> --ctl $<TARGET_FILE:s7ctl>)
+        set_tests_properties(s7_g2_failure_${scenario} PROPERTIES TIMEOUT 300 LABELS "integration")
+    endforeach()
     # The saved example matches its generator (tools/generate_g2_audio_example.py).
     add_test(NAME s7_g2_audio_example_current
         COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/generate_g2_audio_example.py --check)
