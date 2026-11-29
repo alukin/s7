@@ -69,7 +69,11 @@ public:
                 const double multiplex = t < 0.5
                     ? (left + right) / 2 + (left - right) / 2 * std::sin(2 * pilot) + 0.09 * std::sin(pilot)
                     : left;
-                phase += 2 * pi * (1200 + 75000 * multiplex) / rate;
+                // The station is at a fixed RF frequency: it appears at
+                // station - tuned frequency, so the diagram's tuning and
+                // FrequencyShifter must bring it to (near) 0 Hz.
+                constexpr double station_hz = 88'700'000.0 + 1200.0;
+                phase += 2 * pi * (station_hz - frequency + 75000 * multiplex) / rate;
                 output[2*i] = static_cast<float>(std::cos(phase));
                 output[2*i+1] = static_cast<float>(std::sin(phase));
             }

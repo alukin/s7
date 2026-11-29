@@ -125,8 +125,8 @@ int main(int argc,char** argv) {
         Window fm;
         fm.openPath(QString::fromUtf8(S7_FM_EXAMPLE));
         const auto fmDocument = fm.currentDocument();
-        require(fmDocument.as_object().at("schema").as_object().at("elements").as_array().size() == 7,
-                "Studio opens all seven elements in the FM receiver diagram");
+        require(fmDocument.as_object().at("schema").as_object().at("elements").as_array().size() == 8,
+                "Studio opens all eight elements in the FM receiver diagram");
         require(fmDocument.as_object().at("studio_run").as_object().at("runtime_seconds").to_number<double>() == -1.0,
                 "The FM receiver defaults to continuous playback");
 #endif

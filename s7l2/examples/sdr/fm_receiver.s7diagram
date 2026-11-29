@@ -8,7 +8,7 @@
   },
   "sheet": {
     "orientation": "landscape",
-    "width_mm": 480,
+    "width_mm": 560,
     "height_mm": 220
   },
   "schema": {
@@ -30,7 +30,15 @@
           ],
           "block_frames": 8192,
           "queue_frames": 32768,
-          "options": "{\"frequency_hz\":\"88700000\",\"bandwidth_hz\":\"500000\",\"antenna\":\"A_BALANCED\",\"gain_mode\":\"auto\"}"
+          "options": "{\"frequency_hz\":\"88850000\",\"bandwidth_hz\":\"600000\",\"antenna\":\"A_BALANCED\",\"gain_mode\":\"auto\"}"
+        }
+      },
+      {
+        "id": "tune",
+        "type": "FrequencyShifter",
+        "params": {
+          "type": "C32",
+          "shift_hz": 150000.0
         }
       },
       {
@@ -94,6 +102,12 @@
       {
         "from_element": "receiver",
         "from_port": 0,
+        "to_element": "tune",
+        "to_port": 0
+      },
+      {
+        "from_element": "tune",
+        "from_port": 0,
         "to_element": "channel",
         "to_port": 0
       },
@@ -150,9 +164,17 @@
         "title": "SoapySDR RX · 88.7 MHz"
       },
       {
-        "id": "channel",
+        "id": "tune",
         "position": [
           16,
+          19
+        ],
+        "title": "Shift station to 0 Hz"
+      },
+      {
+        "id": "channel",
+        "position": [
+          30,
           19
         ],
         "title": "Channel IF · 336 kHz"
@@ -160,7 +182,7 @@
       {
         "id": "demod",
         "position": [
-          30,
+          44,
           19
         ],
         "title": "FM multiplex · ±75 kHz"
@@ -168,7 +190,7 @@
       {
         "id": "stereo",
         "position": [
-          44,
+          58,
           19
         ],
         "title": "Pilot stereo · 50 µs"
@@ -176,7 +198,7 @@
       {
         "id": "left",
         "position": [
-          59,
+          73,
           15
         ],
         "title": "Left · 48 kHz"
@@ -184,7 +206,7 @@
       {
         "id": "right",
         "position": [
-          59,
+          73,
           24
         ],
         "title": "Right · 48 kHz"
@@ -192,7 +214,7 @@
       {
         "id": "playback",
         "position": [
-          73,
+          87,
           19
         ],
         "title": "Stereo playback"
@@ -204,6 +226,24 @@
         "from": {
           "port": [
             "receiver",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tune",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "tune",
             "out",
             0
           ]
@@ -338,7 +378,7 @@
           "width": 1100,
           "height": 210,
           "font_size": 17,
-          "text": "**Live FM stereo · 88.7 MHz**  \nThe SoapySDR source tunes Українське Радіо — Чернігівська хвиля on RX channel 0. The decoder tracks the 19 kHz pilot and blends to mono when the pilot fades.  \nPress F5 in Studio to listen continuously and Shift+F5 to stop. See the [FM receiver guide](qrc:/s7studio/help/examples/sdr/FM_RECEIVER.md) for device and station settings."
+          "text": "**Live FM stereo · 88.7 MHz**  \nThe SoapySDR source tunes 150 kHz above Українське Радіо — Чернігівська хвиля (88.85 MHz) on RX channel 0, and a FrequencyShifter (+150 kHz) moves the station from −150 kHz to 0 Hz, away from the receiver's DC offset. The decoder tracks the 19 kHz pilot and blends to mono when the pilot fades.  \nPress F5 in Studio to listen continuously and Shift+F5 to stop. See the [FM receiver guide](qrc:/s7studio/help/examples/sdr/FM_RECEIVER.md) for device and station settings."
         }
       }
     ]
