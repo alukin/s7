@@ -221,25 +221,13 @@ auto build_schema_from_object(const boost::json::object& root, const ElementRegi
             ? params_it->value().as_object()
             : boost::json::object{};
         const auto* nested_schema = optional_object(element, "schema");
-
-        if (nested_schema) {
-            const auto nested_definition = boost::json::value(*nested_schema);
-            schema.add_element(id, [nested_definition, &registry] {
-                auto nested_schema_value = SchemaLibraryLoader::build_schema(nested_definition, registry);
-                return std::make_unique<Schema>(std::move(nested_schema_value));
-            });
-            continue;
-        }
-
-        const auto* descriptor = registry.find(type);
-        if (!descriptor) {
-            throw std::invalid_argument("Unsupported element type in schema library payload: '" + type + "'.");
-        }
-
-        schema.add_element(make_element_spec(id, *descriptor, params));
+        SchemaLibraryLoader::add_element(schema, id, type, params,
+                                         nested_schema ? boost::json::value(*nested_schema) : boost::json::value(), registry);
     }
 
-    const auto& connections = expect_array(root, "connections");
+    static const boost::json::array no_connections;
+    const auto* listed = root.if_contains("connections");
+    const auto& connections = listed ? expect_array(root, "connections") : no_connections;
     for (const auto& connection_value : connections) {
         const auto& connection = expect_object(connection_value, "connection");
         schema.connect(string_value(connection, "from_element"),
@@ -518,6 +506,23 @@ void SchemaLibraryLoader::register_library(const SchemaLibraryDefinition& defini
 void SchemaLibraryLoader::register_library_file(const std::filesystem::path& file_path, ElementRegistry& registry)
 {
     register_library(load_from_file(file_path), registry);
+}
+
+void SchemaLibraryLoader::add_element(Schema& schema, const std::string& id, const std::string& type,
+                                      const boost::json::object& params, const boost::json::value& nested_schema,
+                                      const ElementRegistry& registry)
+{
+    if (nested_schema.is_object()) {
+        schema.add_element(id, [nested_schema, &registry] {
+            return std::make_unique<Schema>(SchemaLibraryLoader::build_schema(nested_schema, registry));
+        });
+        return;
+    }
+    const auto* descriptor = registry.find(type);
+    if (!descriptor) {
+        throw std::invalid_argument("Unsupported element type: '" + type + "' (element '" + id + "').");
+    }
+    schema.add_element(make_element_spec(id, *descriptor, params));
 }
 
 auto SchemaLibraryLoader::build_schema(const boost::json::value& schema_json, const ElementRegistry& registry) -> Schema

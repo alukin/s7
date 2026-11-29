@@ -350,58 +350,10 @@ auto build_schema_from_definition(const RuntimeSchemaDefinition& definition) -> 
         schema->set_rate(s7::Rate::from_hz(static_cast<double>(definition.simulation.sample_rate_hz)));
     }
 
+    // Elements are created exactly as every other S7 schema loader creates
+    // them (SchemaLibraryLoader, ADR-030).
     for (const auto& element : definition.elements) {
-        const auto& params = element.params;
-
-        if (element.nested_schema.is_object()) {
-            const auto nested_definition = parse_schema_definition(element.nested_schema);
-            schema->add_element(element.id, [nested_definition] {
-                auto nested = build_schema_from_definition(nested_definition);
-                return std::unique_ptr<s7::Element>(nested.release());
-            });
-            continue;
-        }
-
-        // Registry elements: built-ins, network elements and plugins (generic ones get inferred types).
-        if (const auto* descriptor = registry.find(element.type)) {
-            schema->add_element(s7::make_element_spec(element.id, *descriptor, params));
-            continue;
-        }
-
-        // File I/O elements are not in the registry yet.
-        if (element.type == "RealGnuplotFileSink") {
-            const auto file_path = std::filesystem::path(expect_string(params, "file_path"));
-            schema->add_element(element.id, [file_path] {
-                return std::make_unique<s7::io::RealGnuplotFileSink>(file_path);
-            });
-            continue;
-        }
-
-        if (element.type == "RealCompactBinaryFileSink") {
-            const auto file_path = std::filesystem::path(expect_string(params, "file_path"));
-            schema->add_element(element.id, [file_path] {
-                return std::make_unique<s7::io::RealCompactBinaryFileSink>(file_path);
-            });
-            continue;
-        }
-
-        if (element.type == "RealGnuplotFileSource") {
-            const auto file_path = std::filesystem::path(expect_string(params, "file_path"));
-            schema->add_element(element.id, [file_path] {
-                return std::make_unique<s7::io::RealGnuplotFileSource>(file_path);
-            });
-            continue;
-        }
-
-        if (element.type == "RealCompactBinaryFileSource") {
-            const auto file_path = std::filesystem::path(expect_string(params, "file_path"));
-            schema->add_element(element.id, [file_path] {
-                return std::make_unique<s7::io::RealCompactBinaryFileSource>(file_path);
-            });
-            continue;
-        }
-
-        throw std::invalid_argument("Unsupported runtime element type: '" + element.type + "'.");
+        SchemaLibraryLoader::add_element(*schema, element.id, element.type, element.params, element.nested_schema, registry);
     }
 
     for (const auto& connection : definition.connections) {
@@ -1296,7 +1248,7 @@ std::vector<std::filesystem::path> RuntimeService::output_files() const {
     std::vector<std::filesystem::path> files;
 
     for (const auto& element : definition_.elements) {
-        if (element.type == "RecordingSink" || element.type == "RealGnuplotFileSink" || element.type == "RealCompactBinaryFileSink") {
+        if (element.type == "RecordingSink") {
             const auto params_it = element.params.find("file_path");
             if (params_it != element.params.end() && params_it->value().is_string()) {
                 files.emplace_back(params_it->value().as_string().c_str());

@@ -61,9 +61,11 @@
     },
     {
       "id": "digital_plot",
-      "type": "RealGnuplotFileSink",
+      "type": "RecordingSink",
       "params": {
-        "file_path": "oscillator_20_periods_digital.gnuplot"
+        "file_path": "oscillator_20_periods_digital.gnuplot",
+        "format": "gnuplot-text",
+        "sample_rate_hz": 1000
       }
     },
     {
@@ -77,9 +79,11 @@
     },
     {
       "id": "analog_plot",
-      "type": "RealGnuplotFileSink",
+      "type": "RecordingSink",
       "params": {
-        "file_path": "oscillator_20_periods.gnuplot"
+        "file_path": "oscillator_20_periods.gnuplot",
+        "format": "gnuplot-text",
+        "sample_rate_hz": 1000
       }
     }
   ],

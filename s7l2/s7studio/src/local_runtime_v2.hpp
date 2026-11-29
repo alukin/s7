@@ -8,6 +8,7 @@
 #include <s7/element_registry.hpp>
 #include <s7/element_catalog.hpp>
 #include <s7/net.hpp>
+#include <s7/schema_library.hpp>
 
 #include <boost/json.hpp>
 
@@ -24,177 +25,19 @@
 
 namespace s7studio::runtime {
 
-inline s7::Schema buildSchema(const boost::json::value& schemaJson);
-
-namespace detail {
-
-inline const boost::json::object& expectObject(const boost::json::value& value, std::string_view name)
-{
-    if (!value.is_object()) {
-        throw std::invalid_argument("Expected object for '" + std::string(name) + "'.");
-    }
-    return value.as_object();
-}
-
-inline const boost::json::array& expectArray(const boost::json::object& object, std::string_view key)
-{
-    const auto it = object.find(key);
-    if (it == object.end() || !it->value().is_array()) {
-        throw std::invalid_argument("Expected array field '" + std::string(key) + "'.");
-    }
-    return it->value().as_array();
-}
-
-inline std::string expectString(const boost::json::object& object, std::string_view key)
-{
-    const auto it = object.find(key);
-    if (it == object.end() || !it->value().is_string()) {
-        throw std::invalid_argument("Expected string field '" + std::string(key) + "'.");
-    }
-    return it->value().as_string().c_str();
-}
-
-inline double getDouble(const boost::json::object& object, std::string_view key, double default_value)
-{
-    const auto it = object.find(key);
-    if (it == object.end()) {
-        return default_value;
-    }
-    if (it->value().is_double()) {
-        return it->value().as_double();
-    }
-    if (it->value().is_int64()) {
-        return static_cast<double>(it->value().as_int64());
-    }
-    if (it->value().is_uint64()) {
-        return static_cast<double>(it->value().as_uint64());
-    }
-    throw std::invalid_argument("Expected numeric field '" + std::string(key) + "'.");
-}
-
-inline std::size_t getSizeT(const boost::json::object& object, std::string_view key, std::size_t default_value)
-{
-    const auto it = object.find(key);
-    if (it == object.end()) {
-        return default_value;
-    }
-    if (it->value().is_uint64()) {
-        return static_cast<std::size_t>(it->value().as_uint64());
-    }
-    if (it->value().is_int64()) {
-        const auto value = it->value().as_int64();
-        if (value < 0) {
-            throw std::invalid_argument("Field '" + std::string(key) + "' must be non-negative.");
-        }
-        return static_cast<std::size_t>(value);
-    }
-    throw std::invalid_argument("Expected integer field '" + std::string(key) + "'.");
-}
-
-// Create element from registry
-inline void addElementFromRegistry(s7::Schema& schema,
-                                   const std::string& id,
-                                   const std::string& type,
-                                   const boost::json::object& params)
+// A schema from its JSON, built by the one S7 builder (SchemaLibraryLoader,
+// ADR-030) with the built-in and network elements registered.
+inline s7::Schema buildSchema(const boost::json::value& schemaJson)
 {
     auto& registry = s7::ElementRegistry::instance();
     s7::register_builtin_elements(registry);
     s7::register_net_elements(registry);
-
-    const auto* descriptor = registry.find(type);
-    if (!descriptor) {
-        throw std::invalid_argument("Unknown element type: '" + type + "'");
+    if (schemaJson.is_object() && !schemaJson.as_object().contains("name")) {
+        auto named = schemaJson.as_object();
+        named["name"] = "s7studio_demo";
+        return s7::SchemaLibraryLoader::build_schema(named, registry);
     }
-
-    schema.add_element(s7::make_element_spec(id, *descriptor, params));
-}
-
-inline void addNestedSchemaElement(s7::Schema& schema,
-                                   const std::string& id,
-                                   const boost::json::value& nested_schema)
-{
-    const auto nested_definition = nested_schema;
-    schema.add_element(id, [nested_definition] {
-        auto nested = buildSchema(nested_definition);
-        return std::make_unique<s7::Schema>(std::move(nested));
-    });
-}
-
-inline void addElementFromJson(s7::Schema& schema, const boost::json::object& elementObj)
-{
-    const auto id = expectString(elementObj, "id");
-    const auto type = expectString(elementObj, "type");
-    const auto paramsIt = elementObj.find("params");
-    const auto& params = paramsIt != elementObj.end() && paramsIt->value().is_object()
-        ? paramsIt->value().as_object()
-        : boost::json::object{};
-
-    const auto schemaIt = elementObj.find("schema");
-    const auto hasNestedSchema = schemaIt != elementObj.end() && schemaIt->value().is_object();
-
-    if (hasNestedSchema) {
-        addNestedSchemaElement(schema, id, schemaIt->value());
-        return;
-    }
-
-    // Try to create from registry
-    try {
-        addElementFromRegistry(schema, id, type, params);
-    } catch (const std::exception& e) {
-        throw std::invalid_argument("Failed to add element '" + id + "' of type '" + type + "': " + e.what());
-    }
-}
-
-} // namespace detail
-
-inline s7::Schema buildSchema(const boost::json::value& schemaJson)
-{
-    if (!schemaJson.is_object()) {
-        throw std::invalid_argument("Schema root must be a JSON object.");
-    }
-
-    const auto& root = detail::expectObject(schemaJson, "root");
-    const auto name = root.if_contains("name") && root.at("name").is_string()
-        ? root.at("name").as_string().c_str()
-        : std::string{"s7studio_demo"};
-
-    s7::Schema schema{name};
-    // "dt": 0.001 seeds every element with no rate of its own
-    // (doc/S7_Sample_Rate_Model.md), the same field name/meaning as
-    // s7runtime's and s7core's schema-library JSON formats. A nested
-    // "Schema" element's own schema object (addNestedSchemaElement above)
-    // needs its own "dt" the same way -- nothing propagates one down to it.
-    if (const auto* dt = root.if_contains("dt")) {
-        if (!dt->is_number()) {
-            throw std::invalid_argument("'dt' must be a positive number of seconds.");
-        }
-        schema.set_rate(s7::Rate::from_seconds(dt->to_number<double>()));
-    }
-
-    const auto elementsIt = root.find("elements");
-    if (elementsIt == root.end()) {
-        throw std::invalid_argument("Schema must contain an 'elements' array.");
-    }
-
-    for (const auto& elementValue : detail::expectArray(root, "elements")) {
-        detail::addElementFromJson(schema, detail::expectObject(elementValue, "element"));
-    }
-
-    const auto connectionsIt = root.find("connections");
-    if (connectionsIt != root.end()) {
-        for (const auto& connectionValue : detail::expectArray(root, "connections")) {
-            const auto& connectionObj = detail::expectObject(connectionValue, "connection");
-            schema.connect(detail::expectString(connectionObj, "from_element"),
-                           detail::getSizeT(connectionObj, "from_port", 0),
-                           detail::expectString(connectionObj, "to_element"),
-                           detail::getSizeT(connectionObj, "to_port", 0));
-        }
-    }
-
-    for (auto& port : s7::parse_exposed_ports(root, "exposed_inputs")) schema.expose_input(std::move(port));
-    for (auto& port : s7::parse_exposed_ports(root, "exposed_outputs")) schema.expose_output(std::move(port));
-
-    return schema;
+    return s7::SchemaLibraryLoader::build_schema(schemaJson, registry);
 }
 
 inline std::vector<std::string> collectSamples(const s7::Schema& schema, const s7::NodeRuntime& runtime)

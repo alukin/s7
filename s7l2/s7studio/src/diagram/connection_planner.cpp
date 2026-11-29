@@ -107,7 +107,9 @@ auto ConnectionPlanner::typeProblem(const WireEnd& driver, const WireEnd& input)
                     return arrayObserverPortProblem(kind, shape ? &*shape : nullptr);
                 }
                 s7::Schema schema("observer_source");
-                runtime::detail::addElementFromRegistry(schema, source.id, source.type, source.params);
+                s7::register_builtin_elements(s7::ElementRegistry::instance());
+                s7::register_net_elements(s7::ElementRegistry::instance());
+                s7::SchemaLibraryLoader::add_element(schema, source.id, source.type, source.params, {});
                 auto resolved = s7::TypeResolver::resolve(schema);
                 if (!resolved.ok()) return QString::fromStdString(resolved.errors.front());
                 const auto& spec = schema.elements().front();

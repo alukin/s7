@@ -46,9 +46,11 @@
     },
     {
       "id": "sink",
-      "type": "RealGnuplotFileSink",
+      "type": "RecordingSink",
       "params": {
-        "file_path": "nested_schema_demo.gnuplot"
+        "file_path": "nested_schema_demo.gnuplot",
+        "format": "gnuplot-text",
+        "sample_rate_hz": 1
       }
     }
   ],

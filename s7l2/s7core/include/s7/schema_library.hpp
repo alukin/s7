@@ -63,8 +63,15 @@ public:
     static void register_library(const SchemaLibraryDefinition& definition, ElementRegistry& registry);
     static void register_library_file(const std::filesystem::path& file_path, ElementRegistry& registry);
 
+    // The one builder of a schema from its JSON (ADR-030): nodes, Studio and
+    // tools all use it. "connections" may be omitted.
     [[nodiscard]] static auto build_schema(const boost::json::value& schema_json,
                                            const ElementRegistry& registry = ElementRegistry::instance()) -> Schema;
+    // Adds one element as build_schema does: a nested schema when
+    // `nested_schema` is an object, otherwise the registered type with `params`.
+    static void add_element(Schema& schema, const std::string& id, const std::string& type, const boost::json::object& params,
+                            const boost::json::value& nested_schema,
+                            const ElementRegistry& registry = ElementRegistry::instance());
 };
 
 } // namespace s7
