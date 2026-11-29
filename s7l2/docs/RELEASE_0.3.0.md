@@ -303,6 +303,11 @@ plugin safety/determinism requirements. It **does not** commit to a parallel
 scheduler in 0.3.0. Sequential compiled execution remains the reference until
 a separate decision and validation contract justify a new mode.
 
+Network boundary elements on their own threads (buffered and vector
+`NetSink` / `NetSource`): experiments postponed to 0.3.0 (maintainer,
+2026-11-29), measure first; plan and trigger in the
+[parallelism record](RELEASE_0.3.0_RUNTIME_PARALLELISM.md#network-boundary-elements-on-their-own-threads-deferred-2026-11-29).
+
 Additional candidates — multi-rate distributed scheduling, coherence
 domains and independent-clock alignment, generic zero-delay feedback,
 remote observation subscriptions, durable process-crash replay and broader

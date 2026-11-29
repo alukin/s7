@@ -90,6 +90,52 @@ is approved for implementation. This page records evidence and questions for
    throughput, latency, CPU, memory, synchronization and regressions. Test
    sanitizer and supported-platform behavior where practical.
 
+## Network boundary elements on their own threads (deferred 2026-11-29)
+
+**Question (maintainer, 2026-11-29):** can threads make network sinks and
+sources, especially buffered and vector ones, fast and independent of the
+graph? **Decided: experiments postponed to 0.3.0;** only the fsync below was
+taken off the graph thread in 0.2.0.
+
+- **What a step does today** (`s7transport/src/transport.cpp`,
+  `stream_protocol.cpp`): socket I/O already runs on the node's one asio I/O
+  thread. A `NetSink` / `NetArraySink` publish still copies into the open
+  packet and, when it is full, encodes it on the graph thread. A `NetSource`
+  / `NetArraySource` receive copies from the buffer the I/O thread fills.
+  Both take one stream-table mutex shared by every stream of the node, by the
+  I/O thread (which builds outgoing messages under it) and by status requests.
+- **Done in 0.2.0:** the durable sequence-range reservation is written ahead,
+  at half of the current range, on `FileSequenceStore`'s own thread
+  (`SequenceReservation`); before, the graph thread wrote and fsync'ed it,
+  under that mutex, every 65,536 packets (about every 1.4 s with one sample
+  per packet at 48 kHz). Test: `stream_protocol_smoke`
+  `test_reservation_ahead`. s7py and s7java still write it synchronously.
+- **What threads cannot change:** a lossless stream blocks or faults when the
+  other end stops taking data; a thread moves the buffer, it does not remove
+  the wait. Independence from network jitter is buffer depth (a sizing
+  decision).
+- **Evidence so far:** scalar G2 audio is sustained up to 192 kHz with node B
+  at 12 % of a core, node A's CPU mostly pacing
+  ([G2_AUDIO_CHAIN.md](G2_AUDIO_CHAIN.md), section 1). Vector streams are
+  unmeasured. The development host is 3–10x faster than typical users'.
+- **0.3.0 experiments, in order:**
+  1. **Measure first.** Extend `tools/measure_g2_audio_rate.py` (or a sibling)
+     to array streams, F32[256] to F32[4096] at 1–48 kHz step rates,
+     unrestricted and with `--cpus` / `--cpu-quota`. Record per-step time in
+     publish / receive and the stream-table lock wait.
+  2. **Then, if the trigger below fires:** per-stream locking and a bounded
+     single-producer/single-consumer hand-off between the graph and the I/O
+     side, with packet encoding on the I/O side; a small asio thread pool
+     (a strand per connection) if TLS encryption on one I/O thread is the
+     limit. Keep exactly-once order, fault visibility (a full hand-off blocks
+     or faults as the send log does) and the causal schedule's
+     send-before-receive order.
+- **Reopen trigger:** in that benchmark, publish + receive take more than
+  10 % of a step's time budget at a release workload (G2 48 kHz scalar, or a
+  vector stream a release example uses), or the stream-table lock wait
+  exceeds 1 % of steps by more than 100 µs, on the development host with the
+  20 % CPU quota.
+
 ## Related 0.3.0 research: hardware and multi-rate time
 
 0.3.0 adds hardware-based elements, starting with sound sources and sinks
