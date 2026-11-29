@@ -130,3 +130,35 @@ Performance figures are measurements, not guarantees:
 - **s7py:** it steps in Python, so its sustainable rate is far below C++'s.
   The mixed tests run at 50–100 Hz. Diagrams for s7py nodes should stay
   within that range until measured otherwise.
+
+## 7. Discrepancy: generated stream ends contradict explicit network boundaries
+
+Reported on 2026-11-29; the maintainer's architectural decision is pending.
+
+- **The design documents:**
+  - `S7_Architecture_Overview.md`, "Explicit Network Boundaries": "Network
+    communication is represented explicitly using NetSource and NetSink
+    elements. Network communication is never inserted implicitly by
+    deployment tools."
+  - The same principle appears in `S7_Terminology.md`, `S7_VISION.md` and
+    the ADR "Explicit Network Boundaries".
+- **The implementation and the wire protocol document:**
+  - `s7net/src/diagram_deployment.cpp` (`assign_streams`,
+    `extract_node_schema`) turns every connection between elements placed
+    on different nodes into a generated stream: `__stream_<id>_out` and
+    `_in` elements, recorded in the diagram's `streams`.
+  - Studio's Deploy to Nodes, `s7ctl check` and `s7ctl deploy` use it.
+  - `S7_Network_Wire_Protocol_v1.md` section 12.1 item 6 describes this as
+    implemented on 2026-10-05.
+- **What relies on it:**
+  - the G2 two-node equalizer and its failure scenarios;
+  - `tools/test_two_node_deployment.sh` and `tools/test_mixed_streams.py`;
+  - the static causal schedule (ADR-027);
+  - this matrix's rows that cite those tests.
+
+  Hand-written `NetSink` / `NetSource` elements remain supported
+  (`DISTRIBUTED_CAUSAL_SCHEDULE.md`).
+- **New designs follow the explicit principle.** The local audio loop
+  places its network boundary elements explicitly
+  (`LOCAL_AUDIO_LOOP_DESIGN.md`, L1).
+

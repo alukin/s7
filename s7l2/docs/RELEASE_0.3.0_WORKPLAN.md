@@ -40,7 +40,7 @@ LIVE. Do not require live RF/physical audio hardware in normal CI.
 
 | ID | Mandatory 0.3.0 gate | Scope | Required evidence |
 | --- | --- | --- | --- |
-| **H0** | Device-paced causal execution | Reviewed single-device full-duplex audio, explicit hardware owners, honest rate/clock handling, queues and stop/drain | Fake-device graph conformance, deterministic regression of state/delay/rollback, failures, opt-in device runs |
+| **H0** | Device-paced causal execution | Reviewed single-device full-duplex audio, explicit hardware owners, honest rate/clock handling, queues and stop/drain; the networked local audio loop (microphone → equalizer node → speakers): decisions L1–L6 in [LOCAL_AUDIO_LOOP_DESIGN.md](LOCAL_AUDIO_LOOP_DESIGN.md#9-decisions-maintainer), 2026-11-29 | Fake-device graph conformance, deterministic regression of state/delay/rollback, failures, opt-in device runs |
 | **H1** | MIT-SDR complete lab collection | **SDR01–SDR24** exactly; follow [course map](../education/mit-sdr/COURSE_MAP.md) | 24 individual canonical diagrams/guides, source-mapped oracles, recorded-IQ fixtures, headless and Studio checks, qualified RF subset |
 | **H2** | MIT-Audio complete lab collection | **AU01–AU12** exactly; follow [course map](../education/mit-audio/COURSE_MAP.md) | 12 canonical diagrams/guides, independent audio DSP math, synthetic/WAV samples, headless/Studio checks, live duplex and effect measurements |
 | **H3** | Physical low-latency audio | A named same-clock 48 kHz interface, microphone/Hi-Z instrument -> S7 -> headphones; bypass and selected effects | Analog loopback latency distribution, graph service time, FIFO state, dropout/underrun/overrun count, CPU and latency under load; **10 ms initial target is to be measured, not presumed** |

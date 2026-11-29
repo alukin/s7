@@ -1,6 +1,10 @@
 # Local audio loop: microphone → equalizer node → speakers
 
-**Status:** design for review, 2026-11-29. Nothing here is implemented. The
+**Status:** design reviewed with the maintainer on 2026-11-29; decisions
+L1–L6 are recorded in section 9 and supersede the recommendations in
+sections 4–8 where they differ (notably L1: blocks at explicit network
+boundaries, not a pipelined stream). Nothing here is implemented; it is
+an input to 0.3.0 H0. The
 maintainer agreed on 2026-11-28 to design this once the one-way G2 chain and
 printing were done, as a 0.3.0-track item. It depends on the 0.3.0 H0 gate
 ("device-paced causal execution", [0.3.0 work plan](RELEASE_0.3.0_WORKPLAN.md))
@@ -206,3 +210,209 @@ counted):
   documentation, fake-device tests): about 3 days;
 - device ownership in deployed graphs: about 2 days;
 - the live qualification: about 1 day.
+
+## 9. Decisions (maintainer)
+
+- **L1 — How the loop avoids a network round trip per sample. DECIDED
+  2026-11-29: B, frame processing.**
+  - **Choice:** the A → B → A round trip is due once per block of audio
+    samples (for example 64) instead of once per sample. The loop stays
+    lockstep at block granularity: no pipelined stream (option A) is added.
+  - **Why:** the per-sample budget is 20.8 µs at 48 kHz for a round trip.
+    The measured one-way packet latency over loopback mTLS on the
+    development host was p50 0.256 ms and p99 0.505 ms (transport lab,
+    1-element packets, 2026-11-29). Per-sample lockstep is therefore 12–25
+    times too slow. A 64-sample block gives 1.33 ms per round trip.
+  - **Realized with existing network I/O** (maintainer's correction,
+    2026-11-29). The packet transports already move blocks:
+    - `NetFrameSink` / `NetFrameSource` (`sample_frames_v1`, multichannel
+      frames batched into packets, `docs/FRAME_TRANSPORT.md`);
+    - `NetSink` / `NetSource` with `max_elements_per_packet` set to the block
+      size.
+
+    No remote array transport and no array-valued equalizer are needed. The
+    graph stays per-sample, and each sample is one logical step with the
+    existing elements, including `AudioEqualizer`.
+  - **Explicit network boundaries, by design** (maintainer, 2026-11-29;
+    `S7_Architecture_Overview.md`: "Network communication is represented
+    explicitly using NetSource and NetSink elements. Network communication
+    is never inserted implicitly by deployment tools."). The loop's network
+    boundaries are elements placed in the saved diagram (for example
+    `NetFrameSink` / `NetFrameSource`), whose parameters declare the block
+    size and packet policy. The loop does not use the deployment tools'
+    generated stream ends (see the discrepancy in the
+    [support matrix](DISTRIBUTED_SUPPORT_MATRIX_0.2.0.md), section 7). The runtime never infers a "cut" from the
+    graph's structure. Block-wise execution applies only at these explicit
+    boundary elements, and their block size and the resulting latency are
+    visible in the diagram, Studio and the saved file.
+  - **New work in the runtime:**
+    - **Block-wise execution at the explicit boundaries.** Node A runs the
+      part of its schedule up to its explicit network send (microphone →
+      boundary) for all samples of a block, then the part after its
+      explicit network receive (boundary → speaker) for the same samples,
+      once B's block has arrived. Node B processes
+      the block sample by sample as data arrives.
+    - **What makes it valid:** every element still evaluates its samples in
+      order, and each step's in-step dependencies are kept (hardware I/O
+      contract section 9: "a block of N frames permits N logical frame
+      evaluations, never one substituted graph step"). Interleaving the two
+      sides needs one condition, which the planner checks relative to the
+      explicit boundary elements and refuses the graph without: no causal
+      memory or private state on node A carries values from the receive
+      side back to the send side.
+    - **Node A paced by capture blocks** (L3).
+  - **Rejected:**
+    - A, a pipelined return stream with *N* samples of causal memory
+      between the nodes. It is tolerant of jitter across hosts, but it is a
+      new kind of stream memory;
+    - C, A first and frames later;
+    - D, measuring host ↔ VM latency before choosing.
+  - **Known risk:** a block round trip that ever takes longer than one
+    block is a dropout, so jitter between hosts may exceed the budget.
+  - **Reopen when:**
+    - the fake-device loop test reports any `DEADLINE_MISSED` at the chosen
+      block size; or
+    - the opt-in host → Fedora-45 VM loop at the chosen block size has
+      more than 1 deadline miss in 10 minutes, or its block round trip p99
+      (`STREAM_STATUS` latency of the two streams) exceeds the block
+      period.
+
+    Either reopens L1 for that topology; option A is then the first
+    candidate.
+
+- **L4 — Which devices node A may use. DECIDED 2026-11-29: D, one
+  full-duplex session first, an explicit adaptive resampler later.**
+  - **History:** first decided B (independent devices, a queue, reported
+    slips). Reopened the same day by the maintainer's clean-sound
+    requirement (L2), because each slip drops or repeats a block, which
+    is an audible click, typically once per 13–67 s with 20–100 ppm
+    crystals at 48 kHz.
+  - **Choice, phase 1:** node A's capture and playback boundaries reference
+    one full-duplex device session, so there is one clock and no drift.
+    Two independent devices are refused before anything opens.
+    `hardware.cpp:192`, which refuses same-rate capture plus playback, is
+    relaxed for the shared-session case only (under H0).
+  - **Choice, phase 2, a separate item:** an explicit adaptive resampler
+    element in the diagram before node A's playback boundary.
+    - A delay-locked loop holds the playback queue at its target depth by
+      adjusting a high-quality resampler's ratio continuously, within
+      about ±200 ppm, as zita-ajbridge / zita-njbridge, PipeWire and
+      roc-toolkit do.
+    - S7's `Resampler` needs variable fractional-ratio support for it.
+    - Acceptance: fake devices drifting at ±100 ppm for 10 minutes with
+      zero slips; THD+N at 1 kHz below −90 dB; a stated queue-depth step
+      response.
+  - **Rejected:**
+    - B, slips (with or without crossfades): audible;
+    - C now: about 3–4 days that the first demonstration does not need.
+  - **Reopen when** a demonstration or teaching lab requires two
+    independent devices, or the duplex device's capture and playback
+    positions drift apart by more than one block in a 10-minute live run
+    (boundary position counters). That would mean the session is not
+    one-clock after all.
+
+- **L3 — What paces each node. DECIDED 2026-11-29: A, capture paces node A,
+  data paces node B.**
+  - **Choice:**
+    - Node A steps one block whenever its capture device delivers one, as
+      the existing capture-driven `hardware::Run` does (capture is the
+      primary boundary).
+    - Node B steps when its explicit receive boundary has a block. It has
+      no grid or clock of its own.
+    - The loop has no UTC grid. The playback device's clock appears only as
+      playback-queue slips, reported under L4.
+  - **Why:**
+    - It adds no clock beyond the two crystals L4 already accepts.
+    - It respects the hardware contract's ban on a second wall-clock
+      throttle (section 9).
+    - It reuses the capture-first runner.
+  - **Rejected:**
+    - B, both nodes on the UTC grid: a third clock, and the throttle the
+      contract forbids;
+    - C, playback paces node A: capture overruns lose input, and the runner
+      is capture-first;
+    - D, measuring first.
+  - **Reopen when:** in the opt-in live run, node B's queued blocks grow
+    without bound (its boundary's `buffered_elements` keeps rising for 60 s
+    at a steady input), or node A records a capture overrun while its graph
+    is not over budget (boundary fault counters). Either means data pacing
+    or capture pacing does not hold on that host.
+
+- **L2 — What a late block from node B does. DECIDED 2026-11-29: D, strict
+  by default, with an explicit concealment element available. Requirement
+  (maintainer): clean sound, with no clicks and no added noise.**
+  - **Default:** without the element, a late block faults the explicit
+    receive boundary (`DEADLINE_MISSED`), node A's graph stops, the
+    playback device's own underrun is reported, and the operator recovers
+    with `RECOVER_STREAM`. Nothing is invented.
+  - **The concealment element:** an element drawn in the diagram after
+    node A's receive boundary. It uses established techniques:
+    - **Jitter buffer:** a target depth of one to a few blocks, adapted to
+      the measured arrival jitter, so ordinary jitter never reaches
+      concealment.
+    - **Packet-loss concealment:** the waveform continues by pitch-synchronous
+      repetition with overlap-add, fades to silence over 10–20 ms if the gap
+      lasts, and crossfades back into the real signal (raised cosine, a few
+      ms) when data resumes. A block that arrives after it was concealed is
+      discarded within that crossfade. Start and stop use fade ramps; there
+      is never a hard switch to zero.
+    - **Counted and reported:** concealed blocks, discarded late blocks and
+      the jitter buffer's depth.
+  - **Prior art for the techniques:** JackTrip (auto queue, packet-loss
+    concealment), WebRTC NetEq (expand/merge), Opus packet-loss concealment,
+    roc-toolkit, and PipeWire's RTP and roc modules.
+  - **Rejected:**
+    - A alone: one late block silences the loop until recovery;
+    - B alone: concealment by default would hide faults;
+    - C, implicit concealment in the transport: it invents values.
+  - **Acceptance (fake-device test):**
+    - Input: a 1 kHz sine and a log sweep, with late blocks injected at
+      random.
+    - Outside concealed spans, the output equals the reference equalizer of
+      the input (bitwise against the one-process run).
+    - At every transition, the largest sample-to-sample step stays below
+      1.2 × the signal's own largest step.
+    - Energy above 4 kHz in the 10 ms around a transition stays below
+      −60 dB relative to the 1 kHz tone (no click energy).
+    - The opt-in live run adds a listening check.
+  - **Reopen when** either acceptance metric fails at the chosen block
+    size, or the live run reports more than one concealment per minute on
+    one host. Ordinary jitter should never reach concealment there; if it
+    does, the jitter buffer or L1 needs revisiting.
+
+- **L5 — Block size and jitter-buffer depth. DECIDED 2026-11-29: a simple
+  fixed 256-sample block for 0.2.0; measured sizing recorded for 0.3.0.**
+  - **0.2.0:** any loop experiment uses a fixed block of 256 samples
+    (5.33 ms at 48 kHz) and a jitter-buffer target of one block. Nothing is
+    tuned.
+  - **Why:** the maintainer's direction (2026-11-29) is simple solutions in
+    0.2.0, with hardware-oriented development in 0.3.0. The measured
+    loopback round trip (about 1.0 ms at p99, idle host, 1-element packets)
+    leaves 256 samples a wide margin on one host.
+  - **Recorded for 0.3.0 (H0):** once the fake-device loop exists, measure
+    the round-trip distribution at 64, 128 and 256 samples, on one host and
+    host ↔ Fedora-45 VM, under a G2-style load. Choose defaults where p99.9
+    stays below half the block deadline. The jitter buffer adapts to the
+    measured arrival jitter.
+  - **Rejected for 0.2.0:**
+    - 64 samples: p99 uses about 75% of the deadline;
+    - 128 samples with tuning, and measuring first: both are hardware-phase
+      work.
+  - **Reopen when** the 0.3.0 measurements exist, or a 0.2.0 experiment at
+    256 samples records any `DEADLINE_MISSED` on one host.
+
+- **L6 — Release. DECIDED 2026-11-29: 0.3.0, in the hardware-oriented phase
+  (H0).**
+  - **Choice:** the loop's implementation and qualification belong to
+    0.3.0. Nothing of it is a 0.2.0 gate. This document and decisions
+    L1–L5 are recorded as inputs to the 0.3.0 H0 work
+    ([0.3.0 work plan](RELEASE_0.3.0_WORKPLAN.md)), including:
+    - block execution at explicit boundaries;
+    - capture pacing;
+    - the concealment element;
+    - the duplex session;
+    - the adaptive resampler, a later item.
+  - **Why:** the maintainer's direction, simple solutions in 0.2.0; and the
+    loop needs H0's device-paced runs and session ownership.
+  - **Reopen when** the maintainer moves a loop item into an earlier
+    release.
