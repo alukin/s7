@@ -68,6 +68,12 @@ class Element:
         """The rate this element pins by itself (Element::declared_rate), if any."""
         return None
 
+    def adopt_rate(self, rate: Fraction) -> None:
+        """Called before every run with the rate of the element's connected set (Element::adopt_rate):
+        an element whose behaviour depends on the step derives its step size, sample counts or
+        increments here, from physical parameters. Raise SchemaError for a value that has no
+        meaning at this rate."""
+
     def step(self, inputs: list[float]) -> None:
         raise NotImplementedError
 

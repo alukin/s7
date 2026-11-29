@@ -24,7 +24,7 @@ from s7node import diagram as diagrams  # noqa: E402
 from s7node.graph import (ELEMENT_TYPES, Element, Graph, SchemaError, TrapezoidIntegrator,  # noqa: E402
                           rate_from_hz, rate_from_seconds, rate_from_step_ns, schema_rate)
 from s7core.registry import Registry  # noqa: E402
-from s7core.spec import GENERIC, Port  # noqa: E402
+from s7core.spec import GENERIC, Param, Port  # noqa: E402
 from s7node.jcs import canonicalize, configuration_digest, loads  # noqa: E402
 
 CERTS = ROOT.parent / "s7l2" / "s7runtime" / "examples" / "certs"
@@ -137,10 +137,10 @@ class GraphTest(unittest.TestCase):
 
     def test_euler_integrator_closes_a_loop(self):
         # x' = -x, x(0) = 1, forward Euler: x[n] = (1 - dt)^n, x[n] visible after step n + 1.
-        dt = 0.01
-        g = Graph(schema([{"id": "x", "type": "EulerIntegrator", "params": {"dt": dt, "initial_value": 1}},
+        dt = 0.01   # the integrator follows its set's rate, here the seed (adopt_rate)
+        g = Graph(schema([{"id": "x", "type": "EulerIntegrator", "params": {"initial_value": 1}},
                           {"id": "neg", "type": "Gain", "params": {"factor": -1}}],
-                         [("x", "neg", 0), ("neg", "x", 0)]))
+                         [("x", "neg", 0), ("neg", "x", 0)]), rate_from_seconds(dt))
         self.assertEqual(run(g, 2, "x", "neg"), [(1.0, -1.0), (1 - dt, -(1 - dt))])
         for _ in range(98):
             g.step()
@@ -148,34 +148,43 @@ class GraphTest(unittest.TestCase):
 
     def test_euler_serialized_default_substeps(self):
         elements = [{"id": "x", "type": "EulerIntegrator",
-                     "params": {"dt": 0.1, "initial_value": 1, "substeps": 1}},
+                     "params": {"initial_value": 1, "substeps": 1}},
                     {"id": "neg", "type": "Gain", "params": {"factor": -1}}]
         connections = [("x", "neg", 0), ("neg", "x", 0)]
-        self.assertEqual(run(graph(elements, connections), 2, "x"), [(1.0,), (0.9,)])
+        self.assertEqual(run(graph(elements, connections, Fraction(10)), 2, "x"), [(1.0,), (0.9,)])
         elements[0]["params"]["substeps"] = 2
         with self.assertRaisesRegex(SchemaError, "substeps greater than 1"):
             graph(elements, connections)
 
     def test_oscillator(self):
-        g = Graph(schema([{"id": "o", "type": "AnalogOscillator",
-                           "params": {"amplitude": 2, "frequency_hz": 1, "sample_rate_hz": 4, "phase": 0}}]))
-        values = [v for v, in run(g, 3, "o")]
-        self.assertTrue(all(math.isclose(a, b, abs_tol=1e-12) for a, b in zip(values, [0, 2, 0])))
+        # 1 Hz at the run's 4 Hz: a quarter turn per step; the same element at 8 Hz turns half as fast.
+        oscillator = [{"id": "o", "type": "AnalogOscillator",
+                       "params": {"amplitude": 2, "frequency_hz": 1, "offset": 0.5, "phase": 0}}]
+        values = [v for v, in run(Graph(schema(oscillator), Fraction(4)), 3, "o")]
+        self.assertTrue(all(math.isclose(a, b, abs_tol=1e-12) for a, b in zip(values, [0.5, 2.5, 0.5])))
+        values = [v for v, in run(Graph(schema(oscillator), Fraction(8)), 3, "o")]
+        self.assertTrue(all(math.isclose(a, b, abs_tol=1e-12) for a, b in zip(values, [0.5, 0.5 + math.sqrt(2), 2.5])))
+        with self.assertRaisesRegex(SchemaError, "offset must be finite"):
+            Graph(schema([{"id": "o", "type": "AnalogOscillator", "params": {"offset": math.inf}}]), Fraction(4))
 
     def test_step_generator(self):
-        g = Graph(schema([{"id": "s", "type": "StepGenerator",
-                           "params": {"start_sample": 2, "initial_value": -1, "final_value": 4, "sample_rate_hz": 10}},
-                          {"id": "x", "type": "EulerIntegrator", "params": {"dt": 0.1}}], [("s", "x", 0)]))
-        self.assertEqual([v for v, in run(g, 4, "s")], [-1.0, -1.0, 4.0, 4.0])
-        self.assertEqual(Graph(schema([{"id": "s", "type": "StepGenerator"}])).elements["s"].rate(), 1000)
-        for params, message in (({"sample_rate_hz": 0}, "finite and positive"), ({"start_sample": -1}, "at least 0"),
-                                ({"final_value": math.inf}, "must be finite"),
-                                ({"sample_rate_hz": 1e-12}, "between 1 ns and 9e9 s")):
-            with self.subTest(params), self.assertRaisesRegex(SchemaError, message):
-                Graph(schema([{"id": "s", "type": "StepGenerator", "params": params}]))
-        with self.assertRaisesRegex(SchemaError, "rate conflict"):
-            Graph(schema([{"id": "s", "type": "StepGenerator"}, {"id": "x", "type": "EulerIntegrator", "params": {"dt": 0.01}}],
-                         [("s", "x", 0)]))
+        # start_time 0.2 s is two samples at 10 Hz and four at 20 Hz (adopt_rate, Rate::whole_samples).
+        step = {"id": "s", "type": "StepGenerator", "params": {"start_time": 0.2, "initial_value": -1, "final_value": 4}}
+        self.assertEqual([v for v, in run(Graph(schema([step]), Fraction(10)), 4, "s")], [-1.0, -1.0, 4.0, 4.0])
+        self.assertEqual([v for v, in run(Graph(schema([step]), Fraction(20)), 5, "s")], [-1.0] * 4 + [4.0])
+        self.assertIsNone(Graph(schema([{"id": "s", "type": "StepGenerator"}]), Fraction(1000)).elements["s"].rate())
+        # A duration that is not a whole number of samples at the run's rate is refused, naming the element.
+        for start, message in ((0.15, r"Element 's' at 10 Hz: 'start_time' of 0.150000 s is not a whole number of "
+                                      r"samples at 10 Hz\."),
+                               (-0.1, "'start_time' of -0.100000 s is not a whole number")):
+            with self.subTest(start), self.assertRaisesRegex(SchemaError, message):
+                Graph(schema([{"id": "s", "type": "StepGenerator", "params": {"start_time": start}}]), Fraction(10))
+        with self.assertRaisesRegex(SchemaError, "must be finite"):
+            Graph(schema([{"id": "s", "type": "StepGenerator", "params": {"final_value": math.inf}}]), Fraction(10))
+        # The former sample-count and rate parameters are unknown, as in s7core.
+        for legacy in ("start_sample", "sample_rate_hz"):
+            with self.subTest(legacy), self.assertRaisesRegex(SchemaError, f"unknown parameter '{legacy}'"):
+                Graph(schema([{"id": "s", "type": "StepGenerator", "params": {legacy: 1}}]), Fraction(10))
 
     def test_hysteresis_relay(self):
         # A ramp up and down through thresholds -1 and 0.5: on at 0.5 and above, off at -1 and below.
@@ -197,20 +206,33 @@ class GraphTest(unittest.TestCase):
             evaluate("HysteresisRelay", {}, math.nan)
 
     def test_pwm(self):
-        # period 4: duty is read at steps 0, 4, 8, clamped to [0, 1]; gate is 1 while sample/4 < duty.
-        pwm = ELEMENT_TYPES["PWM"]("p", {"period_samples": 4, "sample_rate_hz": 1})
+        # period 4 s at 1 Hz, 4 samples: duty is read at steps 0, 4, 8, clamped to [0, 1]; gate is 1 while sample/4 < duty.
+        pwm = ELEMENT_TYPES["PWM"]("p", {"period": 4})
+        pwm.adopt_rate(Fraction(1))
         gates = []
         for duty in [0.5, 0.0, 1.0, 1.0, 0.3, 0.9, 0.9, 0.9, 7.0, 0.0, 0.0, 0.0, -1.0]:
             pwm.step([duty])
             gates.append(pwm.outputs[0])
         self.assertEqual(gates, [1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 0.0])
-        self.assertEqual(pwm.rate(), 1)
-        for params, message in (({"period_samples": 1}, "at least 2"), ({"period_samples": 65505}, "at most 65504"),
-                                ({"sample_rate_hz": 0}, "finite positive sample_rate_hz")):
-            with self.subTest(params), self.assertRaisesRegex(SchemaError, message):
-                ELEMENT_TYPES["PWM"]("p", params)
+        self.assertIsNone(pwm.rate())
+        # The default 100 us carrier is 10 samples at 100 kHz; the same element follows another rate.
+        default = ELEMENT_TYPES["PWM"]("p", {})
+        default.adopt_rate(Fraction(100_000))
+        self.assertEqual(default.period, 10)
+        default.adopt_rate(Fraction(200_000))
+        self.assertEqual(default.period, 20)
+        for period, rate, message in ((1, 1, r"PWM period must be 2\.\.65504 samples; it is 1\."),
+                                      (65505, 1, "it is 65505"),
+                                      (0.5, 3, "'period' of 0.500000 s is not a whole number of samples at 3 Hz")):
+            with self.subTest(period), self.assertRaisesRegex(SchemaError, message):
+                ELEMENT_TYPES["PWM"]("p", {"period": period}).adopt_rate(Fraction(rate))
+        for legacy in ("period_samples", "sample_rate_hz"):
+            with self.subTest(legacy), self.assertRaisesRegex(SchemaError, f"unknown parameter '{legacy}'"):
+                evaluate("PWM", {legacy: 4}, 0.5)
         with self.assertRaisesRegex(RuntimeError, "PWM duty must be finite"):
-            ELEMENT_TYPES["PWM"]("p", {}).step([math.inf])
+            stepped = ELEMENT_TYPES["PWM"]("p", {})
+            stepped.adopt_rate(Fraction(100_000))
+            stepped.step([math.inf])
 
     def test_invalid_schemas(self):
         cases = {
@@ -406,54 +428,80 @@ class MathElementTest(unittest.TestCase):
     def test_stateless_elements_join_an_implicit_derivative(self):
         # Pendulum x'' = -sin(x): the trapezoid solver reevaluates Trig; energy v^2/2 - cos(x) oscillates
         # within the method's O(dt^2) error instead of drifting (at most 1.8e-6 over 50 000 steps).
-        dt = 0.01
-        g = Graph(schema([{"id": "x", "type": "TrapezoidIntegrator", "params": {"dt": dt, "initial_value": 1}},
-                          {"id": "v", "type": "TrapezoidIntegrator", "params": {"dt": dt}},
+        g = Graph(schema([{"id": "x", "type": "TrapezoidIntegrator", "params": {"initial_value": 1}},
+                          {"id": "v", "type": "TrapezoidIntegrator", "params": {}},
                           {"id": "sin", "type": "Trig", "params": {}},
                           {"id": "minus", "type": "Gain", "params": {"factor": -1}}],
-                         [("v", "x", 0), ("x", "sin", 0), ("sin", "minus", 0), ("minus", "v", 0)]))
+                         [("v", "x", 0), ("x", "sin", 0), ("sin", "minus", 0), ("minus", "v", 0)]), Fraction(100))
         energy = -math.cos(1.0)
         for _ in range(5000):
             g.step()
             self.assertLess(abs(g.sample("v") ** 2 / 2 - math.cos(g.sample("x")) - energy), 1e-5)
 
 
+class Pinned(Element):
+    """A test element that declares its own rate, as a library element or a device may."""
+
+    parameters = (Param("hz", "real", 100.0, "Its rate"),)
+
+    def __init__(self, element_id, params):
+        super().__init__(element_id, params)
+        self.hz = self.read(params, "hz")
+
+    def rate(self):
+        return rate_from_hz(self.hz)
+
+    def step(self, inputs):
+        self.outputs[0] = 0.0
+
+
 class RateTest(unittest.TestCase):
-    """RateResolver (s7core/src/rate_inference.cpp): mandatory, like a type check."""
+    """RateResolver (s7core/src/rate_inference.cpp): mandatory, like a type check. Elements follow
+    their set's rate and recompute what depends on it before every run (adopt_rate)."""
 
-    def integrators(self, dt_a, dt_b):
-        return schema([{"id": "a", "type": "EulerIntegrator", "params": {"dt": dt_a}},
-                       {"id": "b", "type": "EulerIntegrator", "params": {"dt": dt_b}}], [("a", "b", 0), ("b", "a", 0)])
+    def integrators(self):
+        return schema([{"id": "a", "type": "EulerIntegrator"}, {"id": "b", "type": "EulerIntegrator"}],
+                      [("a", "b", 0), ("b", "a", 0)])
 
-    def test_connected_elements_share_one_rate(self):
-        Graph(self.integrators(0.01, 0.01))
-        # Rates are exact rationals, not rounded to a nanosecond: a sub-nanosecond period
-        # mismatch is a conflict too (rate_inference_smoke.cpp, "fractional_rate_conflict").
+    def test_elements_adopt_their_set_rate(self):
+        g = Graph(self.integrators(), Fraction(100))
+        self.assertEqual((g.elements["a"].dt, g.elements["b"].dt), (0.01, 0.01))
+        # The same schema at another rate: the step is recomputed, not fixed when the schema was written.
+        g = Graph(self.integrators(), Fraction(48_000))
+        self.assertEqual(g.elements["a"].dt, 1 / 48_000)
+        # dt is no longer a parameter (s7core: "unknown parameter 'dt'").
+        with self.assertRaisesRegex(SchemaError, "unknown parameter 'dt'"):
+            Graph(schema([{"id": "x", "type": "EulerIntegrator", "params": {"dt": 0.01}}]), Fraction(100))
+
+    def test_a_declared_rate_is_shared_by_its_set(self):
+        types = {**ELEMENT_TYPES, "Pinned": Pinned}
+        pinned = schema([{"id": "p", "type": "Pinned", "params": {"hz": 250}}, {"id": "x", "type": "EulerIntegrator"}],
+                        [("p", "x", 0)])
+        self.assertEqual(Graph(pinned, None, types=types).elements["x"].dt, 0.004)
+        # The seed only fills sets that pin no rate: it is not compared with an element's own.
+        self.assertEqual(Graph(pinned, Fraction(1000), types=types).elements["x"].dt, 0.004)
+        # Rates are exact rationals: a sub-nanosecond period mismatch is a conflict too
+        # (rate_inference_smoke.cpp, "fractional_rate_conflict").
+        two = schema([{"id": "p", "type": "Pinned", "params": {"hz": 100}}, {"id": "q", "type": "Pinned", "params": {"hz": 50}},
+                      {"id": "sum", "type": "Adder"}], [("p", "sum", 0), ("q", "sum", 1)])
+        with self.assertRaisesRegex(SchemaError, r"rate conflict: 'q' declares 50 Hz but 'p', connected to it, declares 100 Hz"):
+            Graph(two, None, types=types)
+        two["elements"][0]["params"]["hz"], two["elements"][1]["params"]["hz"] = 1 / 0.0010000001, 1 / 0.0010000002
         with self.assertRaisesRegex(SchemaError, "rate conflict"):
-            Graph(self.integrators(0.0010000001, 0.0010000002))
-        with self.assertRaisesRegex(SchemaError, r"rate conflict: 'b' declares 50 Hz but 'a', connected to it, declares 100 Hz"):
-            Graph(self.integrators(0.01, 0.02))
-        # An oscillator pins its sample rate the same way.
-        with self.assertRaisesRegex(SchemaError, "rate conflict"):
-            Graph(schema([{"id": "o", "type": "AnalogOscillator", "params": {"sample_rate_hz": 1000}},
-                          {"id": "x", "type": "EulerIntegrator", "params": {"dt": 0.01}}], [("o", "x", 0)]))
+            Graph(two, None, types=types)
 
     def test_seed_and_undetermined_rate(self):
         constant = schema([{"id": "c", "type": "Constant"}, {"id": "g", "type": "Gain"}], [("c", "g", 0)])
         with self.assertRaisesRegex(SchemaError, r"the rate of 'c' cannot be determined \(connected to: c, g\)"):
             Graph(constant)
         Graph(constant, rate_from_step_ns(10_000_000))
-        # Every connected set needs a rate: an integrator pins only its own.
-        with self.assertRaisesRegex(SchemaError, "the rate of 'k' cannot be determined"):
-            Graph(schema([{"id": "x", "type": "EulerIntegrator", "params": {"dt": 0.1}}, {"id": "k", "type": "Constant"},
-                          {"id": "neg", "type": "Gain"}], [("x", "neg", 0), ("neg", "x", 0)]))
-        # The seed only fills sets that pin no rate: it is not compared with an element's own.
-        Graph(self.integrators(0.01, 0.01), rate_from_step_ns(1_000_000))
+        with self.assertRaisesRegex(SchemaError, "the rate of 'a' cannot be determined"):
+            Graph(self.integrators())
 
     def test_invalid_steps(self):
-        for dt in (0, -0.01, 1e-10):
-            with self.subTest(dt), self.assertRaisesRegex(SchemaError, "element 'a': a model-time step"):
-                Graph(self.integrators(dt, 0.01))
+        for dt, message in ((0, "positive, finite"), (-0.01, "positive, finite"), (1e-10, "between 1 ns and 9e9 s")):
+            with self.subTest(dt), self.assertRaisesRegex(SchemaError, message):
+                schema_rate({"dt": dt})
 
     def test_schema_rate(self):
         self.assertEqual(schema_rate({"dt": 0.001}), Fraction(1000))
@@ -479,13 +527,19 @@ class RateTest(unittest.TestCase):
         self.assertEqual(executor.stage(constant, 10_000_000).step_ns, 10_000_000)
         with self.assertRaisesRegex(SchemaError, "cannot be determined"):
             executor.stage(constant, None)
-        # Every element's own rate must be the diagram's (NodeRuntime::set_model_time_rate),
-        # even one that nothing connects to another rate.
-        diagram = {"dt": 0.01, "schema": schema([{"id": "x", "type": "EulerIntegrator", "params": {"dt": 0.01}, "node": NODE},
+        # The diagram's dt is every element's rate: the integrator adopts it, and the same
+        # diagram at another dt runs with that step (doc/S7_Sample_Rate_Model.md section 8).
+        diagram = {"dt": 0.01, "schema": schema([{"id": "x", "type": "EulerIntegrator", "node": NODE},
                                                   {"id": "k", "type": "Constant", "node": NODE}], [("k", "x", 0)])}
-        executor.stage(diagrams.extract_node_schema(diagram, NODE), diagrams.model_time_step_ns(diagram))
-        diagram["schema"]["elements"][0]["params"]["dt"] = 0.02
-        with self.assertRaisesRegex(SchemaError, "model-time rate 100 Hz conflicts with element 'x' at 50 Hz"):
+        staged = executor.stage(diagrams.extract_node_schema(diagram, NODE), diagrams.model_time_step_ns(diagram))
+        self.assertEqual(staged.graph.elements["x"].dt, 0.01)
+        diagram["dt"] = 0.02
+        staged = executor.stage(diagrams.extract_node_schema(diagram, NODE), diagrams.model_time_step_ns(diagram))
+        self.assertEqual(staged.graph.elements["x"].dt, 0.02)
+        # An element that declares its own rate must still match the run's (NodeRuntime::set_model_time_rate).
+        executor.types = {**executor.types, "Pinned": Pinned}
+        diagram["schema"]["elements"].append({"id": "p", "type": "Pinned", "params": {"hz": 100}, "node": NODE})
+        with self.assertRaisesRegex(SchemaError, "model-time rate 50 Hz conflicts with element 'p' at 100 Hz"):
             executor.stage(diagrams.extract_node_schema(diagram, NODE), diagrams.model_time_step_ns(diagram))
 
 
@@ -493,17 +547,17 @@ class TrapezoidTest(unittest.TestCase):
     """The implicit TrapezoidIntegrator (s7l2/docs/TRAPEZOID_INTEGRATION.md)."""
 
     def decay(self, dt, k, initial=1.0, order=1):
-        elements = [{"id": "x", "type": "TrapezoidIntegrator", "params": {"dt": dt, "initial_value": initial}},
+        elements = [{"id": "x", "type": "TrapezoidIntegrator", "params": {"initial_value": initial}},
                     {"id": "f", "type": "Gain", "params": {"factor": -k}}]
-        return Graph(schema(elements[::order], [("x", "f", 0), ("f", "x", 0)]))
+        return Graph(schema(elements[::order], [("x", "f", 0), ("f", "x", 0)]), rate_from_seconds(dt))
 
     def oscillator(self, dt, reverse=False):
         # x' = v, v' = -x: two implicit states coupled directly, without a Delay.
-        elements = [{"id": "x", "type": "TrapezoidIntegrator", "params": {"dt": dt, "initial_value": 1}},
-                    {"id": "v", "type": "TrapezoidIntegrator", "params": {"dt": dt}},
+        elements = [{"id": "x", "type": "TrapezoidIntegrator", "params": {"initial_value": 1}},
+                    {"id": "v", "type": "TrapezoidIntegrator", "params": {}},
                     {"id": "minus_x", "type": "Gain", "params": {"factor": -1}}]
         return Graph(schema(elements[::-1] if reverse else elements,
-                            [("v", "x", 0), ("x", "minus_x", 0), ("minus_x", "v", 0)]))
+                            [("v", "x", 0), ("x", "minus_x", 0), ("minus_x", "v", 0)]), rate_from_seconds(dt))
 
     def test_scalar_decay_follows_the_exact_discrete_solution(self):
         # x' = -k x: x[n+1] = x[n] (1 - k dt/2) / (1 + k dt/2); x[n] is visible after step n + 1.
@@ -532,14 +586,14 @@ class TrapezoidTest(unittest.TestCase):
 
     def test_derivative_through_stateful_feedthrough_is_refused(self):
         with self.assertRaisesRegex(SchemaError, "stateful direct-feedthrough element 'acc'"):
-            Graph(schema([{"id": "x", "type": "TrapezoidIntegrator", "params": {"dt": 0.1}},
-                          {"id": "acc", "type": "Accumulator"}], [("x", "acc", 0), ("acc", "x", 0)]))
+            Graph(schema([{"id": "x", "type": "TrapezoidIntegrator", "params": {}},
+                          {"id": "acc", "type": "Accumulator"}], [("x", "acc", 0), ("acc", "x", 0)]), Fraction(10))
         # A stateful element the derivative does not reach through a trial state is fine:
         # the oscillator is held for the step, like any source.
-        g = Graph(schema([{"id": "x", "type": "TrapezoidIntegrator", "params": {"dt": 0.25}},
-                          {"id": "o", "type": "AnalogOscillator", "params": {"sample_rate_hz": 4, "frequency_hz": 1}},
+        g = Graph(schema([{"id": "x", "type": "TrapezoidIntegrator", "params": {}},
+                          {"id": "o", "type": "AnalogOscillator", "params": {"frequency_hz": 1}},
                           {"id": "sum", "type": "Adder", "params": {"weights": [1, -1]}}],
-                         [("o", "sum", 0), ("x", "sum", 1), ("sum", "x", 0)]))
+                         [("o", "sum", 0), ("x", "sum", 1), ("sum", "x", 0)]), Fraction(4))
         self.assertEqual([e.id for e in g.trapezoid_rhs], ["sum"])
         run(g, 8, "x")
 
@@ -558,7 +612,7 @@ class TrapezoidTest(unittest.TestCase):
         g = Graph(schema([{"id": "one", "type": "Constant", "params": {"value": 1}},
                           {"id": "ramp", "type": "Accumulator", "params": {"initial_value": -1}},
                           {"id": "y", "type": "TrapezoidIntegrator", "params": {"mode": "sampled"}}],
-                         [("one", "ramp", 0), ("ramp", "y", 0)]))
+                         [("one", "ramp", 0), ("ramp", "y", 0)]), Fraction(1))
         self.assertEqual([y for y, in run(g, 5, "y")], [n * n / 2 for n in range(5)])
         with self.assertRaisesRegex(SchemaError, "cycle without causal memory"):
             Graph(schema([{"id": "y", "type": "TrapezoidIntegrator", "params": {"mode": "sampled"}},

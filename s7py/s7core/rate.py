@@ -62,10 +62,45 @@ def rate_from_hz(hz: float) -> Fraction:
     return rate_from_seconds(1.0 / hz)
 
 
+def rate_hz(rate: Fraction) -> float:
+    """Rate::to_hz: numerator / denominator in binary64."""
+    return float(rate.numerator) / float(rate.denominator)
+
+
+def rate_period(rate: Fraction) -> float:
+    """detail::rate_period<double>: the step in seconds, denominator / numerator in binary64."""
+    return float(rate.denominator) / float(rate.numerator)
+
+
+_ONE_MICRO = _long_double(Fraction(1, 10**6))  # 1e-6L
+
+
+def whole_samples(rate: Fraction, seconds: float) -> int | None:
+    """Rate::whole_samples: seconds * rate as a whole number of samples, computed in long double
+    (within 1e-6 of a whole number), or None."""
+    if not math.isfinite(seconds) or seconds < 0:
+        return None
+    samples = _long_double(_long_double(Fraction(seconds) * rate.numerator) / rate.denominator)
+    if samples > _UINT64_MAX:
+        return None
+    whole = math.floor(samples + Fraction(1, 2))   # std::round: halves away from zero (samples >= 0)
+    if abs(samples - whole) > _ONE_MICRO:
+        return None
+    return whole
+
+
+def duration_samples(rate: Fraction, seconds: float, name: str) -> int:
+    """detail::duration_samples: a duration parameter as whole samples, or SchemaError naming it."""
+    samples = whole_samples(rate, seconds)
+    if samples is None:
+        raise SchemaError(f"'{name}' of {seconds:f} s is not a whole number of samples at {rate_text(rate)}.")
+    return samples
+
+
 def rate_text(rate: Fraction) -> str:
     if rate.denominator == 1:
         return f"{rate.numerator} Hz"
-    return f"{float(rate):g} Hz ({rate.numerator}/{rate.denominator})"
+    return f"{rate_hz(rate):g} Hz ({rate.numerator}/{rate.denominator})"
 
 
 def schema_rate(schema: dict, step_rate_hz: float = 0.0) -> Fraction | None:

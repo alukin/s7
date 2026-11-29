@@ -46,7 +46,15 @@ def resolve_rates(wiring: Wiring, seed: Fraction | None) -> None:
         for group, ids in members.items():
             if group not in pinned:
                 raise SchemaError(f"the rate of '{ids[0]}' cannot be determined (connected to: {', '.join(ids)}); "
-                                  "pin a rate on one of them (e.g. an integrator's \"dt\"), or set the schema's dt")
+                                  "set the schema's dt, or connect them to an element that declares a rate")
+    # Every element adopts its set's rate, before every run (validation.cpp: adopt_rate).
+    for group, ids in members.items():
+        rate = pinned[group][0] if group in pinned else seed
+        for element_id in ids:
+            try:
+                wiring.elements[element_id].adopt_rate(rate)
+            except SchemaError as error:
+                raise SchemaError(f"Element '{element_id}' at {rate_text(rate)}: {error}") from None
 
 
 def require_model_time_rate(elements, rate: Fraction) -> None:

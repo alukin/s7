@@ -7,8 +7,8 @@
   "schema": {
     "name": "damped_oscillator",
     "elements": [
-      { "id": "velocity", "type": "EulerIntegrator", "params": { "dt": 0.01, "initial_value": 1.0 }, "node": "33333333-4444-5555-6666-777777777777" },
-      { "id": "position", "type": "EulerIntegrator", "params": { "dt": 0.01, "initial_value": 0.0 }, "node": "33333333-4444-5555-6666-777777777777" },
+      { "id": "velocity", "type": "EulerIntegrator", "params": { "initial_value": 1.0 }, "node": "33333333-4444-5555-6666-777777777777" },
+      { "id": "position", "type": "EulerIntegrator", "params": { "initial_value": 0.0 }, "node": "33333333-4444-5555-6666-777777777777" },
       { "id": "acceleration", "type": "Adder", "params": { "weights": [-39.48, -1.0] }, "node": "33333333-4444-5555-6666-777777777777" }
     ],
     "connections": [
