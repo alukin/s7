@@ -420,7 +420,7 @@ writes `failure-report.json` in the output directory.
 | --- | --- | --- | --- |
 | `disconnect` | Connection reset, reconnects refused for 1.5 s (`max_wait` 5 s) | Lossless: reconnect, `RESUME`, replay; no fault | Passed. Node A replayed 21 packets. One contiguous recording from sample 0; the full G2 check (section 4) passed |
 | `stall` | Nothing forwarded for 3 s; the connection stays open | Lossless: the data waits; no fault | Passed. Node A's send log held up to 28 packets. The full G2 check passed |
-| `outage` | Path down for 5 s (`max_wait` 2 s) | `UNDERRUN` on node B, node A keeps producing; `s7ctl recover` resumes node B from the next packet; the loss stays reported | Passed. `UNDERRUN` 2.21 s after the cut; node A unaffected (send log up to 65 packets). After recovery, node B resumed. Recording: programme samples 0–95,999, then from sample 408,000: 312,000 samples lost, matching the 65 sequences the stream status shows as skipped (144 packets, `next_sequence` 209). The `UNDERRUN` stays in `recent_faults`. No sample repeated or invented |
+| `outage` | Path down for 5 s (`max_wait` 2 s) | `UNDERRUN` on node B, node A keeps producing; `s7ctl recover` resumes node B, which RESUMEs from its position (amended contract, below); anything lost stays reported | Passed. `UNDERRUN` 2.21 s after the cut; node A unaffected (send log up to 65 packets). **Before the amendment:** recording 0–95,999, then from sample 408,000: 312,000 samples lost, matching the 65 sequences the stream status showed as skipped. **After it** (two runs): node A resent the 65 packets it still held; one contiguous recording, 0 samples lost, 0 skipped sequences. The `UNDERRUN` stays in `recent_faults`. No sample repeated or invented |
 | `producer-crash` | Node A's `s7runtime` killed (SIGKILL) | Detected, not recovered: node B faults; the operator restarts node A and deploys a new revision | Passed. Node B reported the fault 2.07 s after the kill. Its revision-1 recording is an exact prefix of the programme (91,200 samples). Node A restarted with revision 1 from its state directory, and its sequence numbers jumped to 65,536 (the durable range reservation). Revision 2 (new stream id) passed the full G2 check |
 
 All results are from the run on 2026-11-29 after the fix below. Each
@@ -461,11 +461,15 @@ wrong.
 
 ### Observations and limits
 
-- **A possible improvement, not a defect:** after the `outage`, node A still
-  held all 65 missing packets in its send log and replayed them when node B
-  reconnected. Node B's stream was faulted, so it discarded them, as the
-  contract specifies. Recovery could be lossless whenever the producer still
-  holds the data; that would be a contract change for a later release.
+- **Recovery amended (maintainer, 2026-11-29):** after the first `outage`
+  runs, node A still held all 65 missing packets in its send log, but node B,
+  faulted, had discarded them. A recovered consumer now RESUMEs from its
+  position (wire protocol section 12.1 items 2 and 3), so the producer
+  resends what it still holds. This also fixes the recovery deadlock after a
+  send-log overflow ([support matrix](DISTRIBUTED_SUPPORT_MATRIX_0.2.0.md#4-recovery-after-an-overflow-caused-by-a-faulted-consumer)).
+  Packets a producer sent before the RESUME reached it can still arrive
+  first and become the consumer's new start; the resent ones are then
+  discarded as duplicates. That loss is reported, as before.
 - **One host:** the scenarios run both nodes on one host. The same transport
   paths are used across hosts, but the faults were not repeated against the
   VM.

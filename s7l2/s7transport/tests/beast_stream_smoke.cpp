@@ -346,6 +346,50 @@ void test_resume_across_dropped_connections()
     expect(statuses.front().fault == stream::FaultCode::None, "no fault across reconnects");
 }
 
+// RECOVER_STREAM on a consumer RESUMEs from its position (wire protocol 12.1
+// item 3): the packets it dropped while faulted are resent, and a producer
+// whose send log they filled continues after its own recovery.
+void test_recovered_consumer_resumes()
+{
+    transport::BeastRuntimeNetEndpoint server;
+    const auto port = server.configure_server(0);
+    transport::BeastRuntimeNetEndpoint client;
+    client.configure_client("ws://127.0.0.1:" + std::to_string(port));
+    auto c = config("5e4d3c2b-1a0f-4e9d-8c7b-6a5f4e3d2c1b");
+    c.max_elements_per_packet = 1;
+    c.max_batch_latency = milliseconds(1);
+    c.send_log_max_packets = 8;
+    c.max_block = milliseconds(300);
+    c.max_wait = milliseconds(100);
+    const auto producer = server.open_producer(c);
+    const auto consumer = client.open_consumer(c);
+    const auto publish = [&](const double v) { return server.publish(producer, &v, 1).fault; };
+    double value = -1;
+    for (int i = 0; i < 4; ++i) expect(publish(i) == stream::FaultCode::None, "published " + std::to_string(i));
+    for (int i = 0; i < 4; ++i) {
+        expect(client.receive(consumer, &value, 1).fault == stream::FaultCode::None && value == i, "received " + std::to_string(i));
+    }
+    expect(wait_for([&] { return server.stream_statuses().front().send_log_depth == 0; }), "the consumer acknowledged 0..3");
+    // Nothing more arrives in time: the consumer underruns, and drops what comes meanwhile.
+    expect(client.receive(consumer, &value, 1).fault == stream::FaultCode::Underrun, "the consumer underruns");
+    // 4..11 fill the producer's log (8 packets) unacknowledged; 12 cannot be logged.
+    for (int i = 4; i < 12; ++i) expect(publish(i) == stream::FaultCode::None, "logged " + std::to_string(i));
+    expect(publish(12) == stream::FaultCode::SendLogOverflow, "the producer overflows");
+    expect(wait_for([&] { return client.stream_statuses().front().packets == 4; }, milliseconds(200)),
+           "the faulted consumer took nothing more");
+
+    expect(client.recover_stream(c.stream_id) && server.recover_stream(c.stream_id), "both ends recovered");
+    for (int i = 4; i < 12; ++i) {
+        const auto result = client.receive(consumer, &value, 1);
+        expect(result.fault == stream::FaultCode::None && value == i,
+               "value " + std::to_string(i) + " resent after recovery (got " + std::to_string(value) + ")");
+    }
+    for (int i = 12; i < 40; ++i) {
+        expect(publish(i) == stream::FaultCode::None, "published " + std::to_string(i) + " after recovery");
+        expect(client.receive(consumer, &value, 1).fault == stream::FaultCode::None && value == i, "received " + std::to_string(i));
+    }
+}
+
 void test_two_mtls_consumers()
 {
     const auto certs = std::filesystem::path(S7_TEST_CERT_DIR);
@@ -1169,6 +1213,7 @@ try {
     test_stream_packet_limit_over_websocket();
     test_small_packets_are_not_delayed();
     test_resume_across_dropped_connections();
+    test_recovered_consumer_resumes();
     test_two_mtls_consumers();
     test_malformed_message_closes_connection();
     test_inbound_limit();

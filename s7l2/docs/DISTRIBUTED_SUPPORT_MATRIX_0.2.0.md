@@ -56,7 +56,7 @@ with s7py nodes):
 | Producer restart: sequence reservation, visible gap | yes | yes | two-node section 3 |
 | `RECOVER_STREAM`; resume at the next grid slot | yes | yes (fixed 2026-11-29) | two-node section 3, `s7_mixed_*` |
 | Backpressure: a slow consumer blocks the producer without loss | yes | yes | `s7_mixed_backpressure_*` |
-| `SEND_LOG_OVERFLOW` reported after `max_block_ms` | yes | yes | `tools/test_mixed_streams.py overflow` (manual, section 4) |
+| `SEND_LOG_OVERFLOW` reported after `max_block_ms`; recovery resumes from the consumer's position | yes | yes | `s7_mixed_overflow_*`, section 4 |
 | Separate data listener, `trusted_plaintext` | yes | yes | `tests/test_split.py`, two-node runs |
 | Nested schemas, plugins, schema libraries | yes | no: refused | — |
 | Element set | full | core: `Constant`, `Gain`, `Adder`, `Multiply`, `Delay`, `PreviousValue`, `Accumulator`, integrators, sources, math and control elements (`s7py/README.md`) | refusal of unknown types |
@@ -77,34 +77,32 @@ with s7py nodes):
 | A node without schedule v1 | refused by the deployment client | checked by removing s7py's capability (commit beaccf2) |
 | Unknown element parameter (e.g. a former `dt`) | refused, naming the parameter | `test_node.py`, C++ validation |
 
-## 4. Known limitation: recovery after an overflow caused by a faulted consumer
+## 4. Recovery after an overflow caused by a faulted consumer
 
-**Found on 2026-11-29** with `tools/test_mixed_streams.py overflow`. The
-maintainer has not yet decided how to handle it.
+**Found and fixed on 2026-11-29**, with `tools/test_mixed_streams.py overflow`
+(the maintainer approved the protocol amendment that day).
 
-- **What happens:**
-  1. A consumer is frozen long enough that the producer's send log fills and
-     the producer faults with `SEND_LOG_OVERFLOW`.
-  2. The consumer can also fault (`UNDERRUN`) when it resumes. Its graph's
-     deadline passed while it was frozen, before its transport had
-     delivered the buffered packets.
-  3. The faulted consumer drops the packets it received without
-     acknowledging them, so its position keeps the producer's log full.
-  4. After `RECOVER_STREAM` on both ends, the consumer waits for a "next
-     packet", but the producer has already sent everything in its log and
-     cannot publish more. It faults again after `max_block_ms`.
-- **Where it was seen:** with an s7py producer, in 2 of 5 runs (C++ consumer)
-  and 1 of 2 runs (s7py consumer).
-- **Where it was not seen:** in 16 runs with a C++ producer, whose consumers
-  did not fault on resume.
-- **Why it is not s7py-specific:** both implementations have the same
-  recovery code paths (`StreamConsumer::recover`, `StreamProducer::next_message`).
-- **Possible remedy, for decision:** a consumer re-sends `RESUME` when its
-  stream is recovered, so the producer resends from that consumer's
-  position. That changes the wire protocol (section 12.1 items 2 and 3), so
-  it needs the maintainer's approval.
-- **Until then:** the overflow is always reported and nothing is invented. If
-  recovery does not resume the stream, redeploy (new stream identities).
+- **What happened:**
+  1. A consumer was frozen until the producer's send log filled and the
+     producer faulted with `SEND_LOG_OVERFLOW`.
+  2. The consumer could also fault (`UNDERRUN`) when it resumed. Its graph's
+     deadline passed while it was frozen.
+  3. The faulted consumer dropped packets without acknowledging them, so its
+     position kept the producer's log full.
+  4. After `RECOVER_STREAM`, it waited for a "next packet" that the producer
+     had already sent and could never send again, so the producer faulted
+     again.
+- **Before the fix:** 3 of 7 runs failed with an s7py producer.
+- **Fix, in both implementations:** a recovered consumer RESUMEs from its
+  position (wire protocol section 12.1 items 2 and 3), so the producer
+  resends what it still holds.
+- **Tests:** `s7transport_beast_stream_smoke` (`test_recovered_consumer_resumes`)
+  and s7py's `test_recovered_consumer_resumes_from_its_position`. Both fail
+  without the fix.
+- **After the fix:** 24 of 24 overflow runs pass across producer and
+  consumer kinds, including runs where every end faulted (no loss at all
+  then). The G2 `outage` scenario became lossless.
+- **Not updated:** s7java, outside the 0.2.0 claims.
 
 ## 5. Continuous integration
 
@@ -114,7 +112,7 @@ maintainer has not yet decided how to handle it.
   - s7py's unit and conformance tests (`s7py_unit_tests`);
   - the fixture checks against this build (`s7py_schedule_fixtures_current`,
     `s7py_element_fixtures_current`);
-  - 9 two-node and 6 three-node mixed-implementation scenarios.
+  - 9 two-node and 8 three-node mixed-implementation scenarios.
 - Without the package, the scenarios with s7py nodes are not registered, and
   CMake says so.
 - The tests that bind ports use separate port ranges and retry a node that

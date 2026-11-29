@@ -2172,8 +2172,15 @@ auto BeastRuntimeNetEndpoint::recover_stream(const wire::StreamId& stream_id) ->
     const bool found = impl_->table.recover(stream_id);
     std::lock_guard lock(impl_->table.mutex);
     impl_->table.for_each([&](StreamEntry& entry) {
-        if (entry.producer && entry.config.stream_id == stream_id) {
+        if (entry.config.stream_id != stream_id) return;
+        if (entry.producer) {
             impl_->table.on_producer_data(entry);
+        } else if (entry.consumer && !entry.frame && impl_->table.on_consumer_opened) {
+            // A recovered consumer RESUMEs from its position (wire protocol 12.1 item 3):
+            // the producer resends what it still holds and its send log follows this
+            // consumer again. Without it, packets the faulted consumer dropped were never
+            // resent, and a producer whose log they filled could not recover.
+            impl_->table.on_consumer_opened(entry);
         }
     });
     return found;

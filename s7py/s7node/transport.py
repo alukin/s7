@@ -236,6 +236,11 @@ class StreamTable:
                     (entry.producer or entry.consumer).recover()
                     if entry.producer:
                         self.on_producer_data(entry)
+                    else:
+                        # A recovered consumer RESUMEs from its position (wire protocol 12.1
+                        # item 3): the producer resends what it still holds, and its send log
+                        # follows this consumer again instead of staying full.
+                        self.on_consumer_opened(entry)
                     found = True
             self.changed.notify_all()
             return found

@@ -22,7 +22,8 @@ s7py node. Scenarios (wire protocol section 12.1 item 2):
   overflow      C is frozen for 4 s, longer than max_block_ms (1 s): node A
                 reports SEND_LOG_OVERFLOW instead of dropping data silently;
                 after C resumes, the operator recovers every faulted stream
-                (s7ctl recover) and both consumers receive again
+                (s7ctl recover); recovered consumers RESUME from their
+                positions, and both consumers receive again
 
   python3 tools/test_mixed_streams.py fanout --kinds cpp,py,cpp
   python3 tools/test_mixed_streams.py overflow --kinds py,cpp,py --keep
@@ -238,7 +239,9 @@ def run(args, work):
             if args.scenario != "overflow" and value != 0:
                 problems.append(f"consumer {name} saw {value:g} lost, duplicated or reordered values")
         if args.scenario == "overflow":
-            # Data lost in the fault stays lost: each recovered gap may count once per consumer.
+            # A recovered consumer RESUMEs from its position (wire protocol 12.1 item 3): the producer
+            # resends what it holds. Packets in flight before that RESUME can still become a new
+            # start, so errors counts the discontinuities the recovery left (reported, not invented).
             report["note"] = "after overflow and recovery, errors counts the discontinuities the recovery left"
     finally:
         nodes.stop()

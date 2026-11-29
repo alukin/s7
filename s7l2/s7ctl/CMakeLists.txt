@@ -66,10 +66,12 @@ if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
                     set_tests_properties(s7_two_node_${data_security}_${kinds} PROPERTIES TIMEOUT 120 LABELS "integration")
                 endforeach()
             endforeach()
-            # Fan-out to two consumers and a slow consumer (backpressure without loss),
-            # three nodes of mixed kinds (tools/test_mixed_streams.py, about 10 s each).
+            # Fan-out to two consumers, a slow consumer (backpressure without loss) and an
+            # overflowing one (reported, then recovered), three nodes of mixed kinds
+            # (tools/test_mixed_streams.py, about 10 s each).
             foreach(spec IN ITEMS "fanout|cpp,py,cpp" "fanout|py,cpp,py" "fanout|py,py,py"
-                                  "backpressure|cpp,py,cpp" "backpressure|py,cpp,py" "backpressure|py,py,cpp")
+                                  "backpressure|cpp,py,cpp" "backpressure|py,cpp,py" "backpressure|py,py,cpp"
+                                  "overflow|cpp,py,cpp" "overflow|py,py,cpp")
                 string(REPLACE "|" ";" parts "${spec}")
                 list(GET parts 0 scenario)
                 list(GET parts 1 kinds)

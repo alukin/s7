@@ -662,8 +662,8 @@ SCENARIOS = {
         "fault": "refuse", "seconds": 5.0, "max_wait_ms": 2000, "expect": "underrun",
         "injected": "the data path is down for 5 s, longer than the stream's max_wait (2 s)",
         "contract": "node B faults UNDERRUN and stops stepping, values are never repeated or invented; node A keeps "
-                    "producing; s7ctl recover resumes node B, which accepts the next packet it receives as the new "
-                    "start; data lost in the fault stays lost and stays reported"},
+                    "producing; s7ctl recover resumes node B, which RESUMEs from its position, so node A resends what "
+                    "its send log still holds; anything lost stays lost and is reported (wire protocol 12.1 items 2-3)"},
     "producer-crash": {
         "fault": "kill", "max_wait_ms": 2000, "expect": "crash",
         "injected": "node A's s7runtime is killed (SIGKILL)",

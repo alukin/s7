@@ -128,6 +128,44 @@ class TransportTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(fault, stream.SEND_LOG_OVERFLOW, "nobody acknowledges: the full send log faults the stream")
         self.assertGreaterEqual(self.a.table.statuses()[0]["blocked_ms_total"], 90)
 
+    async def test_recovered_consumer_resumes_from_its_position(self):
+        # RECOVER_STREAM on a consumer RESUMEs from its position (wire protocol 12.1 item 3): the
+        # packets it dropped while faulted are resent, and a producer whose send log they filled
+        # continues after its own recovery. The same case as s7transport_beast_stream_smoke.
+        limits = dict(max_elements_per_packet=1, max_batch_latency_ms=1)
+        producer = self.a.table.open(config(consumer_nodes=[NODE_B], send_log_max_packets=8, max_block_ms=300, **limits),
+                                     "producer")
+        consumer = self.b.table.open(config(producer_node=NODE_A, max_wait_ms=100, **limits), "consumer")
+        self.connect_b_to_a()
+
+        def publish(value):
+            return self.a.table.publish(producer, f64([float(value)]))
+
+        def receive():
+            got, fault, _ = self.b.table.receive(consumer, 1)
+            return (wire.values(F64, got)[0] if got else None), fault
+
+        for i in range(4):
+            self.assertIsNone(await in_thread(publish, i))
+        for i in range(4):
+            self.assertEqual(await in_thread(receive), (float(i), None))
+        for _ in range(100):   # the consumer acknowledges 0..3
+            if self.a.table.statuses()[0]["send_log_depth"] == 0:
+                break
+            await asyncio.sleep(0.01)
+        self.assertEqual(await in_thread(receive), (None, stream.UNDERRUN), "nothing arrives in time")
+        for i in range(4, 12):   # fill the producer's log; the faulted consumer drops them
+            self.assertIsNone(await in_thread(publish, i))
+        self.assertEqual(await in_thread(publish, 12), stream.SEND_LOG_OVERFLOW)
+
+        self.assertTrue(self.b.table.recover(STREAM_ID))
+        self.assertTrue(self.a.table.recover(STREAM_ID))
+        for i in range(4, 12):
+            self.assertEqual(await in_thread(receive), (float(i), None), f"value {i} resent after recovery")
+        for i in range(12, 40):
+            self.assertIsNone(await in_thread(publish, i), f"published {i} after recovery")
+            self.assertEqual(await in_thread(receive), (float(i), None))
+
     async def test_only_configured_nodes_take_part(self):
         # The producer serves the stream only to its consumer nodes: B is not one.
         self.a.table.open(config(consumer_nodes=["99999999-0000-4000-8000-000000000000"]), "producer")
