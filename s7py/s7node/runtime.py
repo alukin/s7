@@ -212,8 +212,12 @@ class Executor:
             self.max_lag_ns = max(self.max_lag_ns, lag_ns)
         return True
 
-    def _report_watches(self, now: int) -> None:
-        if not self._watches or self.graph is None or now - self._last_watch_ns < 1_000_000_000:
+    def report_final_watches(self) -> None:
+        """The watched outputs once more when the node stops (the last periodic line can be old)."""
+        self._report_watches(utc_now_ns(), force=True)
+
+    def _report_watches(self, now: int, force: bool = False) -> None:
+        if not self._watches or self.graph is None or (not force and now - self._last_watch_ns < 1_000_000_000):
             return
         self._last_watch_ns = now
         values = " ".join(f"{e}={self.graph.sample(e):.6g}" for e in self._watches if e in self.graph.elements)

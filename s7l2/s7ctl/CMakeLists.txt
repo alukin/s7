@@ -66,6 +66,19 @@ if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
                     set_tests_properties(s7_two_node_${data_security}_${kinds} PROPERTIES TIMEOUT 120 LABELS "integration")
                 endforeach()
             endforeach()
+            # Fan-out to two consumers and a slow consumer (backpressure without loss),
+            # three nodes of mixed kinds (tools/test_mixed_streams.py, about 10 s each).
+            foreach(spec IN ITEMS "fanout|cpp,py,cpp" "fanout|py,cpp,py" "fanout|py,py,py"
+                                  "backpressure|cpp,py,cpp" "backpressure|py,cpp,py" "backpressure|py,py,cpp")
+                string(REPLACE "|" ";" parts "${spec}")
+                list(GET parts 0 scenario)
+                list(GET parts 1 kinds)
+                string(REPLACE "," "-" name "${kinds}")
+                add_test(NAME s7_mixed_${scenario}_${name}
+                    COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/test_mixed_streams.py ${scenario}
+                            --kinds ${kinds} --build ${CMAKE_BINARY_DIR})
+                set_tests_properties(s7_mixed_${scenario}_${name} PROPERTIES TIMEOUT 120 LABELS "integration")
+            endforeach()
         else()
             message(STATUS "Python cryptography package not found: two-node tests with s7py nodes are not registered")
         endif()

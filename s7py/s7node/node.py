@@ -293,6 +293,7 @@ class Node:
             stepping.cancel()
             ticks.cancel()
             clock.cancel()
+            self.executor.report_final_watches()
             log(f"runtime.execution.steps={self.executor.graph.steps if self.executor.graph else 0}")
 
 
