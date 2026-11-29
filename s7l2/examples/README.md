@@ -303,3 +303,6 @@ See the [SDR examples](sdr/README.md).
 
 - [SoapySDR stereo FM receiver diagram](sdr/fm_receiver.s7diagram) and
   [tuning and playback guide](sdr/FM_RECEIVER.md).
+- [Offline FM channel selection](sdr/fm_channel_select.s7diagram): two
+  stations in one 672 kS/s capture, one selected with a FrequencyShifter and a
+  decimating Resampler; runs without a radio.

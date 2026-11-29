@@ -1,0 +1,570 @@
+{
+  "id": "fm_channel_select",
+  "dt": 1.4880952380952381e-06,
+  "document_kind": "s7.diagram",
+  "description": "Offline SDR channel selection with FrequencyShifter, a declared Resampler and FmDemodulator.",
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 570.0,
+    "height_mm": 210.0
+  },
+  "studio_run": {
+    "runtime_seconds": 1,
+    "clear_scope_traces": true
+  },
+  "schema": {
+    "name": "fm_channel_select",
+    "elements": [
+      {
+        "id": "tone_a",
+        "type": "AnalogOscillator",
+        "params": {
+          "type": "F64",
+          "amplitude": 0.5,
+          "frequency_hz": 1000
+        }
+      },
+      {
+        "id": "fm_a",
+        "type": "FmModulator",
+        "params": {
+          "deviation_hz": 75000
+        }
+      },
+      {
+        "id": "place_a",
+        "type": "FrequencyShifter",
+        "params": {
+          "type": "C32",
+          "shift_hz": -150000.0
+        }
+      },
+      {
+        "id": "tone_b",
+        "type": "AnalogOscillator",
+        "params": {
+          "type": "F64",
+          "amplitude": 0.5,
+          "frequency_hz": 1700
+        }
+      },
+      {
+        "id": "fm_b",
+        "type": "FmModulator",
+        "params": {
+          "deviation_hz": 75000
+        }
+      },
+      {
+        "id": "place_b",
+        "type": "FrequencyShifter",
+        "params": {
+          "type": "C32",
+          "shift_hz": 150000.0
+        }
+      },
+      {
+        "id": "capture",
+        "type": "Adder",
+        "params": {
+          "type": "C32"
+        }
+      },
+      {
+        "id": "select",
+        "type": "FrequencyShifter",
+        "params": {
+          "type": "C32",
+          "shift_hz": 150000.0
+        }
+      },
+      {
+        "id": "channel",
+        "type": "Resampler",
+        "params": {
+          "type": "C32",
+          "output_rate_hz": 336000
+        }
+      },
+      {
+        "id": "demod",
+        "type": "FmDemodulator",
+        "params": {
+          "deviation_hz": 75000
+        }
+      },
+      {
+        "id": "iq",
+        "type": "ComplexToReIm",
+        "params": {
+          "type": "C32"
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "tone_a",
+        "from_port": 0,
+        "to_element": "fm_a",
+        "to_port": 0
+      },
+      {
+        "from_element": "fm_a",
+        "from_port": 0,
+        "to_element": "place_a",
+        "to_port": 0
+      },
+      {
+        "from_element": "place_a",
+        "from_port": 0,
+        "to_element": "capture",
+        "to_port": 0
+      },
+      {
+        "from_element": "tone_b",
+        "from_port": 0,
+        "to_element": "fm_b",
+        "to_port": 0
+      },
+      {
+        "from_element": "fm_b",
+        "from_port": 0,
+        "to_element": "place_b",
+        "to_port": 0
+      },
+      {
+        "from_element": "place_b",
+        "from_port": 0,
+        "to_element": "capture",
+        "to_port": 1
+      },
+      {
+        "from_element": "capture",
+        "from_port": 0,
+        "to_element": "select",
+        "to_port": 0
+      },
+      {
+        "from_element": "select",
+        "from_port": 0,
+        "to_element": "channel",
+        "to_port": 0
+      },
+      {
+        "from_element": "channel",
+        "from_port": 0,
+        "to_element": "demod",
+        "to_port": 0
+      },
+      {
+        "from_element": "capture",
+        "from_port": 0,
+        "to_element": "iq",
+        "to_port": 0
+      }
+    ]
+  },
+  "probes": [
+    {
+      "name": "I",
+      "element": "iq",
+      "port": 0,
+      "unit": ""
+    },
+    {
+      "name": "Q",
+      "element": "iq",
+      "port": 1,
+      "unit": ""
+    },
+    {
+      "name": "Recovered audio",
+      "element": "demod",
+      "port": 0,
+      "unit": ""
+    }
+  ],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "tone_a",
+        "position": [
+          2,
+          13
+        ],
+        "title": "Station A audio: 1000 Hz"
+      },
+      {
+        "id": "fm_a",
+        "position": [
+          15,
+          13
+        ],
+        "title": "FM, 75 kHz deviation"
+      },
+      {
+        "id": "place_a",
+        "position": [
+          28,
+          13
+        ],
+        "title": "Place at -150 kHz"
+      },
+      {
+        "id": "tone_b",
+        "position": [
+          2,
+          22
+        ],
+        "title": "Station B audio: 1700 Hz"
+      },
+      {
+        "id": "fm_b",
+        "position": [
+          15,
+          22
+        ],
+        "title": "FM, 75 kHz deviation"
+      },
+      {
+        "id": "place_b",
+        "position": [
+          28,
+          22
+        ],
+        "title": "Place at +150 kHz"
+      },
+      {
+        "id": "capture",
+        "position": [
+          41,
+          17
+        ],
+        "title": "672 kS/s capture"
+      },
+      {
+        "id": "select",
+        "position": [
+          54,
+          17
+        ],
+        "title": "Select A: shift +150 kHz"
+      },
+      {
+        "id": "channel",
+        "position": [
+          67,
+          17
+        ],
+        "title": "Decimate to 336 kHz"
+      },
+      {
+        "id": "demod",
+        "position": [
+          80,
+          17
+        ],
+        "title": "FM demodulator"
+      },
+      {
+        "id": "iq",
+        "position": [
+          41,
+          26
+        ],
+        "title": "Capture I/Q"
+      },
+      {
+        "id": "spectrum",
+        "position": [
+          54,
+          26
+        ],
+        "observer": true,
+        "type": "LiveSpectrum",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "I",
+            "Q"
+          ]
+        },
+        "title": "Capture spectrum"
+      },
+      {
+        "id": "audio",
+        "position": [
+          93,
+          17
+        ],
+        "observer": true,
+        "type": "Scope",
+        "params": {
+          "channel_count": 1,
+          "channel_names": [
+            "Recovered audio"
+          ],
+          "channel_units": [
+            ""
+          ]
+        },
+        "title": "Recovered audio"
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "tone_a",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "fm_a",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "fm_a",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "place_a",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "place_a",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "capture",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "tone_b",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "fm_b",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "fm_b",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "place_b",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "place_b",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "capture",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "select",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "select",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "channel",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "channel",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "demod",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "iq",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "iq",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "spectrum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "iq",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "spectrum",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "demod",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "audio",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          2
+        ],
+        "params": {
+          "text": "FM CHANNEL SELECTION (offline, no radio)\nA 672 kS/s capture holds station A at -150 kHz (1 kHz tone) and station B at +150 kHz (1.7 kHz tone).\nFrequencyShifter +150 kHz brings A to 0 Hz; the Resampler declares 336 kHz and filters B out; the demodulator recovers 1 kHz.\nRun 1 s at 672,000 Hz. Live spectrum: both stations; Recovered audio: a 1 kHz sine of amplitude 0.5.\nTry shift_hz -150000 on 'select' to hear station B. examples/sdr/README.md",
+          "width": 2000,
+          "height": 172,
+          "font_size": 14
+        }
+      }
+    ]
+  }
+}

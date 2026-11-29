@@ -3829,6 +3829,176 @@
       }
     },
     {
+      "type_name": "FrequencyShifter",
+      "display_name": "Frequency Shifter",
+      "description": "Shifts a complex signal's spectrum by shift_hz: y = x * exp(j(2 pi shift n / rate + phase)). A positive shift moves it up; to bring a channel at +150 kHz to 0 Hz use -150000. Follows the run's rate; |shift_hz| must be below half of it. Exact 64-bit phase accumulator (no drift) with a rotator. Use before a decimating Resampler to select an SDR channel.",
+      "category": "signal_processing",
+      "version": "1.0.0",
+      "tags": [
+        "SDR",
+        "mixer",
+        "NCO",
+        "tuning"
+      ],
+      "input_ports": [
+        {
+          "name": "in",
+          "description": "Complex input sample.",
+          "type": "F64",
+          "optional": false,
+          "type_rule": "T"
+        }
+      ],
+      "output_ports": [
+        {
+          "name": "out",
+          "description": "Shifted complex sample.",
+          "type": "F64",
+          "optional": false,
+          "type_rule": "T"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "type",
+          "type": "type",
+          "description": "Pins the element's type (otherwise inferred from connections)",
+          "default": null,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "shift_hz",
+          "type": "real",
+          "description": "Frequency shift in Hz (positive moves the spectrum up); its magnitude must be below half the run rate.",
+          "default": 0,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "phase",
+          "type": "real",
+          "description": "Initial oscillator phase in radians.",
+          "default": 0,
+          "required": false,
+          "enum_values": []
+        }
+      ],
+      "type_variables": [
+        {
+          "name": "T",
+          "allowed": [
+            "C32",
+            "C64",
+            "C128"
+          ],
+          "pin_parameter": "type",
+          "defaults_to": ""
+        }
+      ],
+      "visual": {
+        "shape": "box",
+        "color": "#4CAF50",
+        "max_width": 110,
+        "max_height": 52,
+        "icon_name": ""
+      },
+      "variadic_inputs": {
+        "enabled": false,
+        "min_count": 0,
+        "max_count": 0,
+        "port_name_template": "",
+        "signal_type": "F64",
+        "type_rule": "",
+        "count_parameter": ""
+      }
+    },
+    {
+      "type_name": "ControlledFrequencyShifter",
+      "display_name": "Controlled Frequency Shifter",
+      "description": "Shifts a complex signal's spectrum by the shift_hz input, read every step: y = x * exp(j phase[n]), phase advancing by 2 pi shift / rate per sample. The phase stays continuous when the shift changes; a shift not below half the rate faults the step. Follows the run's rate. For tracking and automatic frequency control; FrequencyShifter takes a fixed shift.",
+      "category": "signal_processing",
+      "version": "1.0.0",
+      "tags": [
+        "SDR",
+        "mixer",
+        "NCO",
+        "tuning",
+        "AFC"
+      ],
+      "input_ports": [
+        {
+          "name": "in",
+          "description": "Complex input sample.",
+          "type": "F64",
+          "optional": false,
+          "type_rule": "T"
+        },
+        {
+          "name": "shift_hz",
+          "description": "Frequency shift in Hz for this sample.",
+          "type": "F64",
+          "optional": false,
+          "type_rule": ""
+        }
+      ],
+      "output_ports": [
+        {
+          "name": "out",
+          "description": "Shifted complex sample.",
+          "type": "F64",
+          "optional": false,
+          "type_rule": "T"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "type",
+          "type": "type",
+          "description": "Pins the element's type (otherwise inferred from connections)",
+          "default": null,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "phase",
+          "type": "real",
+          "description": "Initial oscillator phase in radians.",
+          "default": 0,
+          "required": false,
+          "enum_values": []
+        }
+      ],
+      "type_variables": [
+        {
+          "name": "T",
+          "allowed": [
+            "C32",
+            "C64",
+            "C128"
+          ],
+          "pin_parameter": "type",
+          "defaults_to": ""
+        }
+      ],
+      "visual": {
+        "shape": "box",
+        "color": "#4CAF50",
+        "max_width": 110,
+        "max_height": 52,
+        "icon_name": ""
+      },
+      "variadic_inputs": {
+        "enabled": false,
+        "min_count": 0,
+        "max_count": 0,
+        "port_name_template": "",
+        "signal_type": "F64",
+        "type_rule": "",
+        "count_parameter": ""
+      }
+    },
+    {
       "type_name": "ReImToComplex",
       "stateless": true,
       "display_name": "Re/Im to Complex",

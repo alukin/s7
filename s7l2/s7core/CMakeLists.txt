@@ -213,6 +213,11 @@ target_compile_definitions(s7core_filter_design_smoke PRIVATE
     S7_FILTER_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/filter_design_scipy.json")
 add_test(NAME s7core_filter_design_smoke COMMAND s7core_filter_design_smoke)
 
+# FrequencyShifter and ControlledFrequencyShifter against exact rational phases.
+s7_add_test_executable(s7core_frequency_shifter_smoke tests/frequency_shifter_smoke.cpp)
+target_link_libraries(s7core_frequency_shifter_smoke PRIVATE s7core)
+add_test(NAME s7core_frequency_shifter_smoke COMMAND s7core_frequency_shifter_smoke)
+
 s7_add_test_executable(s7core_design_rate_smoke tests/design_rate_smoke.cpp)
 target_link_libraries(s7core_design_rate_smoke PRIVATE s7core)
 add_test(NAME s7core_design_rate_smoke COMMAND s7core_design_rate_smoke)

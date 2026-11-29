@@ -17,3 +17,16 @@ s7_add_test_executable(s7radio_modulation_smoke tests/modulation_smoke.cpp)
 target_link_libraries(s7radio_modulation_smoke PRIVATE s7radio)
 s7_enable_project_warnings(s7radio_modulation_smoke)
 add_test(NAME s7radio_modulation_smoke COMMAND s7radio_modulation_smoke)
+
+# SDR channel selection offline: FrequencyShifter + declared Resampler + FM demodulator.
+s7_add_test_executable(s7radio_channel_select_smoke tests/channel_select_smoke.cpp)
+target_link_libraries(s7radio_channel_select_smoke PRIVATE s7radio)
+s7_enable_project_warnings(s7radio_channel_select_smoke)
+add_test(NAME s7radio_channel_select_smoke COMMAND s7radio_channel_select_smoke)
+
+# The offline channel-selection example matches its generator.
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME s7radio_fm_channel_example_current
+        COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/generate_fm_channel_example.py --check)
+endif()

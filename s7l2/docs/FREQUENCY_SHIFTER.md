@@ -1,4 +1,4 @@
-# Frequency shifter (plan for 0.2.0)
+# Frequency shifter
 
 **Status:** planned for 0.2.0. The maintainer decided the choices on
 2026-11-29 (section 7):
@@ -7,7 +7,17 @@
 - a 64-bit accumulator with a rotator;
 - an offline example plus a live `fm_receiver` check.
 
-Not implemented yet.
+**Implemented on 2026-11-29:**
+- `s7core/include/s7/frequency_shifter.hpp`;
+- tests `s7core_frequency_shifter_smoke` and `s7radio_channel_select_smoke`;
+- the offline example `examples/sdr/fm_channel_select.s7diagram`;
+- `fm_receiver` retuned off-station.
+
+- **The live radio check** (2026-11-29, recorded in
+  `examples/sdr/FM_RECEIVER.md`): the capture was clean with the shifter in
+  the graph, the station appeared at −150 kHz, and the receiver's DC offset
+  stayed at 0 Hz, outside the station.
+- **Audio quality is not yet compared:** reception was too weak that day.
 
 ## 1. Why
 
@@ -77,7 +87,7 @@ this is a second element rather than an optional port. It follows the
 - **Zero shift:** a shift of 0 with phase 0 passes samples through unchanged,
   bit for bit.
 
-## 4. Verification plan (`s7core_frequency_shifter_smoke`)
+## 4. Verification (`s7core_frequency_shifter_smoke`, `s7radio_channel_select_smoke`)
 
 All references are computed independently in the test:
 
@@ -111,6 +121,23 @@ All references are computed independently in the test:
      gain and frequency), and the other station's tone is attenuated by at
      least 60 dB, the Resampler's anti-aliasing stopband.
 
+### Results (2026-11-29)
+
+- **Exact samples:** every sample for C32, C64 and C128, with shifts
+  +1234 Hz, −7000 Hz and 0 and phases 0 and 0.75 rad, matches the exact
+  rational phase.
+  - The bound is the type's rounding plus the oscillator's resolution,
+    2π·(n+2)·2⁻⁶⁵. That is about 1e-15 rad after 6,000 samples and shows up
+    only in C128, which first failed a plain 1e-15 tolerance at sample 6,383.
+  - A zero shift with zero phase is bit-exact.
+- **Long run:** 10⁸ samples give a largest phase error of 1.6e-11 rad, which
+  is the resolution limit 2π·10⁸·2⁻⁶⁵ ≈ 1.7e-11, and a magnitude error of
+  6.5e-15.
+- **Channel selection, offline:** station A's 1 kHz tone is recovered at
+  0.499989 (0.5 sent), and station B's tone residue is 2.9e-8, 145 dB below.
+- **Deliberate breakage:** never resetting the rotator fails the magnitude
+  check, and a conjugated phasor fails the exact-sample check.
+
 ## 5. Examples and documentation
 
 - **New offline example:** `examples/sdr/fm_channel_select.s7diagram` is the
@@ -118,7 +145,8 @@ All references are computed independently in the test:
   hardware: Live Spectrum shows both stations, a Scope shows the recovered
   tone, and its README gives the values to check.
 - **`fm_receiver.s7diagram`:** retune the radio 150 kHz above the station
-  (88.85 MHz) and add `FrequencyShifter` (−150 kHz) before the decimating
+  (88.85 MHz), so that the station arrives at −150 kHz, and add
+  `FrequencyShifter` (+150 kHz) before the decimating
   `Resampler`, so the station no longer sits on the receiver's DC. This
   needs an opt-in live check on the LibreSDR at `ip:analog.local` (receive
   only), with the result recorded in `FM_RECEIVER.md`.

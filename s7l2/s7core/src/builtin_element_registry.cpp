@@ -6,6 +6,7 @@
 #include "s7/convert.hpp"
 #include "s7/elements.hpp"
 #include "s7/filter_design.hpp"
+#include "s7/frequency_shifter.hpp"
 #include "s7/resampler.hpp"
 #include "s7/schema_library.hpp"
 #include "s7_schema_elements.hpp"
@@ -601,6 +602,33 @@ void register_builtin_elements(ElementRegistry& registry)
                                        [spec](const Rate& rate) { return filter_design::design(spec, rate); });
         },
         metadata.at("AnalogPrototypeFilter")));
+
+    // Complex frequency shifters (docs/FREQUENCY_SHIFTER.md), rate-following.
+    registry.register_element(ElementDescriptor(
+        "FrequencyShifter",
+        [](const ElementCreationContext& ctx) {
+            return visit_signal_type(ctx.type(), [&]<SignalType T>() -> std::unique_ptr<Element> {
+                if constexpr (T == SignalType::C32 || T == SignalType::C64 || T == SignalType::C128) {
+                    return std::make_unique<FrequencyShifterT<T>>(ctx.get_real("shift_hz"), ctx.get_real("phase"));
+                } else {
+                    return unsupported_type(ctx);
+                }
+            });
+        },
+        metadata.at("FrequencyShifter")));
+
+    registry.register_element(ElementDescriptor(
+        "ControlledFrequencyShifter",
+        [](const ElementCreationContext& ctx) {
+            return visit_signal_type(ctx.type(), [&]<SignalType T>() -> std::unique_ptr<Element> {
+                if constexpr (T == SignalType::C32 || T == SignalType::C64 || T == SignalType::C128) {
+                    return std::make_unique<ControlledFrequencyShifterT<T>>(ctx.get_real("phase"));
+                } else {
+                    return unsupported_type(ctx);
+                }
+            });
+        },
+        metadata.at("ControlledFrequencyShifter")));
 
     registry.register_element(ElementDescriptor(
         "ReImToComplex",

@@ -79,6 +79,8 @@ keys must be supplied even when metadata provides a suggested value.
 | FirFilter | taps, overflow, A, design_rate_hz | Nonempty typed taps; current sample first; zero history; refused at a rate other than its design rate |
 | IirFilter | b0, b1, a1, design_rate_hz | Subtract a1 feedback; zero previous input/output; refused at a rate other than its design rate |
 | Biquad | kind, frequency_hz, q, gain_db | RBJ cookbook section or first-order lowpass1/highpass1/allpass1; follows the run rate (coefficients computed for each run); frequency below half the rate; F32/F64/F128, real or complex |
+| FrequencyShifter | shift_hz, phase | Complex C32/C64/C128; y = x·exp(j(2π·shift·n/rate + phase)); follows the run rate, \|shift\| below half of it; exact 64-bit phase ([frequency shifter](FREQUENCY_SHIFTER.md)) |
+| ControlledFrequencyShifter | phase | shift_hz is an F64 input read every step; continuous phase; a shift not below half the rate faults the step |
 | AnalogPrototypeFilter | response, band, order, cutoff_hz, low_hz, high_hz, ripple_db | Butterworth/Chebyshev I/Bessel, order 1–12, low/high/band-pass/band-stop; follows the run rate; edges below half the rate ([filter design](FILTER_DESIGN_ELEMENTS.md)) |
 | ReImToComplex, ComplexToReIm, ComplexToMagnitudePhase | none | Component type relationships; phase in radians |
 | Convert | from, to, mode, rounding, overflow | mode required; explicit conversion, no implicit wire conversion |
