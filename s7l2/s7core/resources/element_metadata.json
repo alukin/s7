@@ -3566,6 +3566,269 @@
       }
     },
     {
+      "type_name": "Biquad",
+      "display_name": "Biquad Filter",
+      "description": "One IIR section: second-order kinds from the RBJ audio-EQ cookbook, or first-order low-pass, high-pass and allpass sections, all by the bilinear transform prewarped at frequency_hz. Follows the run's rate: the coefficients are computed for the rate the graph runs at, so frequency_hz keeps its meaning at any rate above 2*frequency_hz. Zero initial state; the current input feeds through.",
+      "category": "signal_processing",
+      "version": "1.0.0",
+      "tags": [
+        "filter",
+        "equalizer"
+      ],
+      "input_ports": [
+        {
+          "name": "in",
+          "description": "Input signal sample.",
+          "type": "F64",
+          "optional": false,
+          "type_rule": "T"
+        }
+      ],
+      "output_ports": [
+        {
+          "name": "out",
+          "description": "Filtered output sample.",
+          "type": "F64",
+          "optional": false,
+          "type_rule": "T"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "type",
+          "type": "type",
+          "description": "Pins the element's type (otherwise inferred from connections)",
+          "default": null,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "kind",
+          "type": "enum",
+          "description": "Section kind: lowpass, highpass, bandpass (0 dB peak), notch, allpass, peak (needs gain_db), lowshelf, highshelf; first-order lowpass1, highpass1, allpass1 (q and gain_db unused).",
+          "default": "lowpass",
+          "required": false,
+          "enum_values": [
+            "lowpass",
+            "highpass",
+            "bandpass",
+            "notch",
+            "allpass",
+            "peak",
+            "lowshelf",
+            "highshelf",
+            "lowpass1",
+            "highpass1",
+            "allpass1"
+          ]
+        },
+        {
+          "name": "frequency_hz",
+          "type": "real",
+          "description": "Corner or centre frequency in Hz; must be below half the run rate.",
+          "default": 1000,
+          "required": false,
+          "min": 0.0,
+          "enum_values": []
+        },
+        {
+          "name": "q",
+          "type": "real",
+          "description": "Quality factor (> 0). 0.7071 gives a Butterworth low/high-pass and the steepest monotonic shelf.",
+          "default": 0.7071067811865476,
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "enum_values": []
+        },
+        {
+          "name": "gain_db",
+          "type": "real",
+          "description": "Gain in dB at the centre (peak) or of the shelf (lowshelf, highshelf); unused by the other kinds.",
+          "default": 0,
+          "required": false,
+          "min": -48.0,
+          "max": 48.0,
+          "enum_values": []
+        }
+      ],
+      "type_variables": [
+        {
+          "name": "T",
+          "allowed": [
+            "F32",
+            "F64",
+            "F128",
+            "C32",
+            "C64",
+            "C128"
+          ],
+          "pin_parameter": "type",
+          "defaults_to": ""
+        }
+      ],
+      "visual": {
+        "shape": "box",
+        "color": "#4CAF50",
+        "max_width": 110,
+        "max_height": 52,
+        "icon_name": ""
+      },
+      "variadic_inputs": {
+        "enabled": false,
+        "min_count": 0,
+        "max_count": 0,
+        "port_name_template": "",
+        "signal_type": "F64",
+        "type_rule": "",
+        "count_parameter": ""
+      }
+    },
+    {
+      "type_name": "AnalogPrototypeFilter",
+      "display_name": "Analog Prototype Filter",
+      "description": "Butterworth, Chebyshev I or Bessel filter of order 1-12, designed as low-pass, high-pass, band-pass or band-stop by prewarped frequency transformation and the bilinear transform, run as a cascade of second-order sections. Follows the run's rate: the coefficients are computed for the rate the graph runs at. Butterworth and Bessel are -3.01 dB at the cutoff (or band edges); Chebyshev I is -ripple_db there. Zero initial state; the current input feeds through.",
+      "category": "signal_processing",
+      "version": "1.0.0",
+      "tags": [
+        "filter",
+        "butterworth",
+        "chebyshev",
+        "bessel"
+      ],
+      "input_ports": [
+        {
+          "name": "in",
+          "description": "Input signal sample.",
+          "type": "F64",
+          "optional": false,
+          "type_rule": "T"
+        }
+      ],
+      "output_ports": [
+        {
+          "name": "out",
+          "description": "Filtered output sample.",
+          "type": "F64",
+          "optional": false,
+          "type_rule": "T"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "type",
+          "type": "type",
+          "description": "Pins the element's type (otherwise inferred from connections)",
+          "default": null,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "response",
+          "type": "enum",
+          "description": "Prototype: butterworth (maximally flat), chebyshev1 (equiripple passband) or bessel (maximally flat group delay).",
+          "default": "butterworth",
+          "required": false,
+          "enum_values": [
+            "butterworth",
+            "chebyshev1",
+            "bessel"
+          ]
+        },
+        {
+          "name": "band",
+          "type": "enum",
+          "description": "lowpass and highpass use cutoff_hz; bandpass and bandstop use low_hz and high_hz.",
+          "default": "lowpass",
+          "required": false,
+          "enum_values": [
+            "lowpass",
+            "highpass",
+            "bandpass",
+            "bandstop"
+          ]
+        },
+        {
+          "name": "order",
+          "type": "int",
+          "description": "Prototype order 1-12. Band-pass and band-stop filters have twice as many poles.",
+          "default": 2,
+          "required": false,
+          "min": 1.0,
+          "max": 12.0,
+          "enum_values": []
+        },
+        {
+          "name": "cutoff_hz",
+          "type": "real",
+          "description": "Low-pass or high-pass cutoff in Hz; must be below half the run rate.",
+          "default": 100,
+          "required": false,
+          "min": 0.0,
+          "enum_values": []
+        },
+        {
+          "name": "low_hz",
+          "type": "real",
+          "description": "Lower band edge in Hz (band-pass, band-stop).",
+          "default": 50,
+          "required": false,
+          "min": 0.0,
+          "enum_values": []
+        },
+        {
+          "name": "high_hz",
+          "type": "real",
+          "description": "Upper band edge in Hz (band-pass, band-stop); must be above low_hz and below half the run rate.",
+          "default": 200,
+          "required": false,
+          "min": 0.0,
+          "enum_values": []
+        },
+        {
+          "name": "ripple_db",
+          "type": "real",
+          "description": "Chebyshev I passband ripple in dB (> 0); unused by the other responses.",
+          "default": 1,
+          "required": false,
+          "max": 10.0,
+          "min": 0.0,
+          "enum_values": []
+        }
+      ],
+      "type_variables": [
+        {
+          "name": "T",
+          "allowed": [
+            "F32",
+            "F64",
+            "F128",
+            "C32",
+            "C64",
+            "C128"
+          ],
+          "pin_parameter": "type",
+          "defaults_to": ""
+        }
+      ],
+      "visual": {
+        "shape": "box",
+        "color": "#4CAF50",
+        "max_width": 110,
+        "max_height": 52,
+        "icon_name": ""
+      },
+      "variadic_inputs": {
+        "enabled": false,
+        "min_count": 0,
+        "max_count": 0,
+        "port_name_template": "",
+        "signal_type": "F64",
+        "type_rule": "",
+        "count_parameter": ""
+      }
+    },
+    {
       "type_name": "ReImToComplex",
       "stateless": true,
       "display_name": "Re/Im to Complex",
@@ -4014,6 +4277,15 @@
           "required": false,
           "min": 20.0,
           "max": 200.0,
+          "enum_values": []
+        },
+        {
+          "name": "output_rate_hz",
+          "type": "real",
+          "description": "Optional rate in Hz of the output domain: declares the rate this Resampler converts to (for example a decimation stage), and the elements after it follow that rate. Without it, the output domain takes its rate from its other elements or the run.",
+          "default": null,
+          "required": false,
+          "min": 0.0,
           "enum_values": []
         }
       ],

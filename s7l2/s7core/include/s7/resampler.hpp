@@ -13,6 +13,7 @@
 #include "s7/rate.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -85,6 +86,10 @@ private:
 /// When it lowers the rate, the input first passes a linear-phase
 /// anti-aliasing low-pass (resampling::design_anti_aliasing), adding its group
 /// delay. Before enough input exists, the first input sample is held.
+/// An optional output rate declares the rate it converts to, pinning its
+/// output domain (a decimation or interpolation stage whose following
+/// elements all follow the run's rate); without one, the output domain takes
+/// its rate from its other elements or the run.
 /// Floating-point and complex floating-point types.
 template <SignalType Type>
 class ResamplerT final : public Element, public RateChangingElement {
@@ -92,16 +97,22 @@ public:
     using value_type = signal_storage_t<Type>;
     using weight_type = signal_storage_t<component_signal_type(Type)>;
 
-    explicit ResamplerT(int order = 0, double stopband_attenuation_db = 60)
+    explicit ResamplerT(int order = 0, double stopband_attenuation_db = 60, std::optional<double> output_rate_hz = std::nullopt)
         : Element("Resampler", true), order_(order), attenuation_db_(stopband_attenuation_db)
     {
         if (order < 0 || order > 2) throw std::invalid_argument("Resampler order must be 0, 1 or 2.");
         if (!(stopband_attenuation_db >= 20 && stopband_attenuation_db <= 200))
             throw std::invalid_argument("Resampler stopband_attenuation_db must be between 20 and 200.");
+        if (output_rate_hz) {
+            if (!std::isfinite(*output_rate_hz) || *output_rate_hz <= 0)
+                throw std::invalid_argument("Resampler output_rate_hz must be a positive finite number.");
+            declared_output_ = Rate::from_hz(*output_rate_hz);
+        }
         register_input(0, port_names::in, Type, nullptr);
         register_output(0, port_names::out, Type, &output_);
     }
 
+    [[nodiscard]] std::optional<Rate> declared_rate() const override { return declared_output_; }
     void adopt_rate(const Rate& rate) override { output_rate_ = rate; }
     void adopt_input_rate(const Rate& input) override
     {
@@ -197,6 +208,7 @@ private:
     int order_;
     double attenuation_db_;
     std::optional<Rate> input_rate_, output_rate_;
+    std::optional<Rate> declared_output_;  // output_rate_hz, when given
     std::vector<weight_type> taps_;
     std::vector<value_type> samples_;
     std::size_t first_{};

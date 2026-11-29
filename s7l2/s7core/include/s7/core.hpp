@@ -14,6 +14,7 @@
 #include "s7/element_plugin.hpp"
 #include "s7/element_registry.hpp"
 #include "s7/elements.hpp"
+#include "s7/filter_design.hpp"
 #include "s7/graph.hpp"
 #include "s7/hardware_converters.hpp"
 #include "s7/schema_library.hpp"

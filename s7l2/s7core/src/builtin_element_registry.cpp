@@ -5,6 +5,7 @@
 
 #include "s7/convert.hpp"
 #include "s7/elements.hpp"
+#include "s7/filter_design.hpp"
 #include "s7/resampler.hpp"
 #include "s7/schema_library.hpp"
 #include "s7_schema_elements.hpp"
@@ -131,6 +132,20 @@ std::unique_ptr<Element> make_accumulating(const ElementCreationContext& ctx, Ma
 {
     throw std::invalid_argument(ctx.metadata.type_name + " does not support type " +
                                 std::string(signal_type_name(ctx.type())) + ".");
+}
+
+// A designed filter (docs/FILTER_DESIGN_ELEMENTS.md) for real and complex
+// F32/F64/F128 signals; F16 coefficients are too coarse for useful designs.
+std::unique_ptr<Element> make_section_filter(const ElementCreationContext& ctx, const char* type_name,
+                                             std::function<std::vector<filter_design::Section>(const Rate&)> design)
+{
+    return visit_signal_type(ctx.type(), [&]<SignalType T>() -> std::unique_ptr<Element> {
+        if constexpr (signal_type_info(T).is_floating() && T != SignalType::F16 && T != SignalType::C16) {
+            return std::make_unique<SectionFilterT<T>>(type_name, std::move(design));
+        } else {
+            return unsupported_type(ctx);
+        }
+    });
 }
 
 } // namespace
@@ -524,8 +539,11 @@ void register_builtin_elements(ElementRegistry& registry)
         [](const ElementCreationContext& ctx) {
             return visit_signal_type(ctx.type(), [&]<SignalType T>() -> std::unique_ptr<Element> {
                 if constexpr (signal_type_info(T).is_floating()) {
+                    const auto* output = ctx.params.if_contains("output_rate_hz");
+                    const auto output_rate = output && !output->is_null() ? std::optional{ctx.get_real("output_rate_hz")}
+                                                                          : std::nullopt;
                     return std::make_unique<ResamplerT<T>>(static_cast<int>(ctx.get_int("order")),
-                                                           ctx.get_real("stopband_attenuation_db"));
+                                                           ctx.get_real("stopband_attenuation_db"), output_rate);
                 } else {
                     return unsupported_type(ctx);
                 }
@@ -558,6 +576,31 @@ void register_builtin_elements(ElementRegistry& registry)
             });
         },
         metadata.at("IirFilter")));
+
+    // Rate-following designed filters: the coefficients are computed in
+    // adopt_rate from physical frequencies.
+    registry.register_element(ElementDescriptor(
+        "Biquad",
+        [](const ElementCreationContext& ctx) {
+            const filter_design::BiquadSpec spec{filter_design::biquad_kind(ctx.get_string("kind")), ctx.get_real("frequency_hz"),
+                                                 ctx.get_real("q"), ctx.get_real("gain_db")};
+            filter_design::validate(spec);
+            return make_section_filter(ctx, "Biquad", [spec](const Rate& rate) { return filter_design::design(spec, rate); });
+        },
+        metadata.at("Biquad")));
+
+    registry.register_element(ElementDescriptor(
+        "AnalogPrototypeFilter",
+        [](const ElementCreationContext& ctx) {
+            const filter_design::PrototypeSpec spec{filter_design::response(ctx.get_string("response")),
+                                                    filter_design::band(ctx.get_string("band")),
+                                                    static_cast<int>(ctx.get_int("order")), ctx.get_real("cutoff_hz"),
+                                                    ctx.get_real("low_hz"), ctx.get_real("high_hz"), ctx.get_real("ripple_db")};
+            filter_design::validate(spec);
+            return make_section_filter(ctx, "AnalogPrototypeFilter",
+                                       [spec](const Rate& rate) { return filter_design::design(spec, rate); });
+        },
+        metadata.at("AnalogPrototypeFilter")));
 
     registry.register_element(ElementDescriptor(
         "ReImToComplex",

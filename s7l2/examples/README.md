@@ -248,6 +248,17 @@ Impulse experiments for gain, delay, RC, RLC and mechanical response. [Experimen
 | [rc](frequency_response/rc.s7diagram) |
 | [rlc](frequency_response/rlc.s7diagram) |
 
+## Designed filters (4)
+
+Biquad and analog-prototype filters (Butterworth, Bessel, Chebyshev I) measured with the Frequency Response viewer. [Experiment guide](filters/README.md). Typical run: 2 s at 1 kHz.
+
+| Diagram |
+|---|
+| [bessel lowpass](filters/bessel_lowpass.s7diagram) |
+| [biquad notch](filters/biquad_notch.s7diagram) |
+| [butterworth lowpass](filters/butterworth_lowpass.s7diagram) |
+| [chebyshev bandpass](filters/chebyshev_bandpass.s7diagram) |
+
 ## Time–frequency (8)
 
 STFT and Morlet CWT examples for tones, transients and a PLL. [Experiment guide](time_frequency/README.md). Typical run: 8 s at 1024 Hz; PLL 6 s at 1 kHz.

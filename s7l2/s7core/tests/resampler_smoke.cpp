@@ -300,6 +300,66 @@ void sample_counter_matches_general() {
     }
 }
 
+// output_rate_hz declares the rate a Resampler converts to: it pins the
+// output domain, so the elements after it follow that rate (a decimation stage).
+void declared_output_rate() {
+    auto& registry = s7::ElementRegistry::instance();
+    const auto build = [&](boost::json::object params, const std::string& after, boost::json::object after_params, bool pinned_neighbour) {
+        s7::Schema schema("declared");
+        schema.set_rate(s7::Rate::from_hz(6)); // the run's rate
+        schema.add_element(s7::make_element_spec("source", *registry.find("ChirpGenerator"), {}));
+        schema.add_element(s7::make_element_spec("resample", *registry.find("Resampler"), std::move(params)));
+        schema.add_element(s7::make_element_spec("after", *registry.find(after), std::move(after_params)));
+        schema.connect("source", 0, "resample", 0);
+        schema.connect("resample", 0, "after", 0);
+        if (pinned_neighbour) {  // a 4 Hz source in the output domain
+            schema.add_element("pinned", [] { return std::make_unique<s7::AnalogOscillator>(1, 1, 4.0); });
+            schema.add_element(s7::make_element_spec("sum", *registry.find("Adder"), {}));
+            schema.connect("after", 0, "sum", 0);
+            schema.connect("pinned", 0, "sum", 1);
+        }
+        return schema;
+    };
+    const auto gain = boost::json::object{{"factor", 1.0}};
+    {   // Declared 3 Hz: two domains, the output side at 3 Hz.
+        const auto schema = build({{"output_rate_hz", 3}}, "Gain", gain, false);
+        require(errors(schema).empty(), "a declared output rate validates: " + errors(schema));
+        const auto graph = s7::Compiler::compile(schema);
+        require(graph.rates.at("after") == s7::Rate::from_hz(3) && graph.rates.at("source") == s7::Rate::from_hz(6) &&
+                    graph.domains.size() == 2 && !graph.domain_links.empty(),
+                "output_rate_hz pins the output domain at 3 Hz");
+        s7::NodeRuntime runtime(s7::Compiler::compile(schema));
+        runtime.set_model_time_rate(s7::Rate::from_hz(6));
+        for (int k = 0; k < 12; ++k) runtime.step();
+    }
+    {   // Without it the output side takes the run's rate: one domain, unchanged values.
+        const auto graph = s7::Compiler::compile(build({}, "Gain", gain, false));
+        require(graph.rates.at("after") == s7::Rate::from_hz(6) && graph.domains.size() == 1, "without output_rate_hz the run's rate applies");
+    }
+    {   // Equal to the input rate: one domain, a pass-through.
+        const auto graph = s7::Compiler::compile(build({{"output_rate_hz", 6}}, "Gain", gain, false));
+        require(graph.domains.size() == 1, "an output rate equal to the input rate is one domain");
+    }
+    {   // A rate-following element after it adopts the declared rate: 2 Hz is
+        // valid at 6 Hz but not below half of 3 Hz.
+        const auto biquad = boost::json::object{{"frequency_hz", 2}};
+        const auto refused = errors(build({{"output_rate_hz", 3}}, "Biquad", biquad, false));
+        require(refused.find("frequency_hz = 2 Hz is not below half the rate (1.5 Hz)") != std::string::npos,
+                "the element after a declared Resampler follows its rate: " + refused);
+        require(errors(build({}, "Biquad", biquad, false)).empty(), "the same Biquad is valid at the run's 6 Hz");
+    }
+    {   // A neighbour pinned to another rate conflicts with the declared one.
+        const auto conflict = errors(build({{"output_rate_hz", 3}}, "Gain", gain, true));
+        require(conflict.find("Rate conflict") != std::string::npos, "a conflicting pinned neighbour is reported: " + conflict);
+    }
+    {   // A zero rate is refused.
+        std::string refused;
+        try { refused = errors(build({{"output_rate_hz", 0}}, "Gain", gain, false)); }
+        catch (const std::exception& error) { refused = error.what(); }
+        require(refused.find("output_rate_hz") != std::string::npos, "a zero output rate is refused: " + refused);
+    }
+}
+
 int main() try {
     s7::register_builtin_elements(s7::ElementRegistry::instance());
     sample_counter_matches_general();
@@ -311,7 +371,8 @@ int main() try {
     feedback_across_domains();
     nested_resampler();
     integer_rate_positions();
-    std::cout << "Resampler orders, anti-aliasing, rate domain scheduling, pass-through and feedback rules passed\n";
+    declared_output_rate();
+    std::cout << "Resampler orders, anti-aliasing, rate domain scheduling, pass-through, declared output rates and feedback rules passed\n";
 } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';
     return 1;

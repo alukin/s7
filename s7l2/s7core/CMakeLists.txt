@@ -30,6 +30,7 @@ add_library(s7core SHARED
     src/type_inference.cpp
     src/rate.cpp
     src/resampler.cpp
+    src/filter_design.cpp
     src/rate_inference.cpp
     src/convert.cpp
     src/platform.cpp
@@ -204,6 +205,14 @@ s7_add_test_executable(s7core_robustness_smoke tests/robustness_smoke.cpp)
 target_link_libraries(s7core_robustness_smoke PRIVATE s7core Threads::Threads)
 add_test(NAME s7core_robustness_smoke COMMAND s7core_robustness_smoke)
 
+# Biquad and AnalogPrototypeFilter against independent analytic references
+# and SciPy's designs (tools/gen_filter_fixtures.py).
+s7_add_test_executable(s7core_filter_design_smoke tests/filter_design_smoke.cpp)
+target_link_libraries(s7core_filter_design_smoke PRIVATE s7core)
+target_compile_definitions(s7core_filter_design_smoke PRIVATE
+    S7_FILTER_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/filter_design_scipy.json")
+add_test(NAME s7core_filter_design_smoke COMMAND s7core_filter_design_smoke)
+
 s7_add_test_executable(s7core_design_rate_smoke tests/design_rate_smoke.cpp)
 target_link_libraries(s7core_design_rate_smoke PRIVATE s7core)
 add_test(NAME s7core_design_rate_smoke COMMAND s7core_design_rate_smoke)
@@ -275,6 +284,9 @@ find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
     add_test(NAME s7core_audio_equalizer_resource
         COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/generate_audio_equalizer.py --check)
+    # The designed-filter examples match their generator (tools/generate_filter_examples.py).
+    add_test(NAME s7core_filter_examples_current
+        COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/generate_filter_examples.py --check)
 endif()
 
 s7_add_test_executable(s7core_model_time_smoke tests/model_time_smoke.cpp)

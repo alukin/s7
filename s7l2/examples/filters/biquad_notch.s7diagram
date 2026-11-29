@@ -1,0 +1,219 @@
+{
+  "id": "biquad_notch",
+  "dt": 0.001,
+  "document_kind": "s7.diagram",
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 300,
+    "height_mm": 250
+  },
+  "studio_run": {
+    "runtime_seconds": 2,
+    "clear_scope_traces": true
+  },
+  "schema": {
+    "name": "biquad_notch",
+    "elements": [
+      {
+        "id": "excitation",
+        "type": "ImpulseGenerator",
+        "params": {
+          "area": 1,
+          "start_time": 0.05
+        }
+      },
+      {
+        "id": "filter",
+        "type": "Biquad",
+        "params": {
+          "kind": "notch",
+          "frequency_hz": 50,
+          "q": 5
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "excitation",
+        "from_port": 0,
+        "to_element": "filter",
+        "to_port": 0
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "excitation",
+        "position": [
+          3,
+          22
+        ],
+        "title": "One-sample pulse"
+      },
+      {
+        "id": "filter",
+        "position": [
+          23,
+          22
+        ],
+        "title": "Biquad notch"
+      },
+      {
+        "id": "response",
+        "position": [
+          43,
+          22
+        ],
+        "observer": true,
+        "type": "FrequencyResponse",
+        "params": {},
+        "title": "Frequency response"
+      },
+      {
+        "id": "input_scope",
+        "position": [
+          3,
+          36
+        ],
+        "observer": true,
+        "type": "Scope",
+        "params": {
+          "channel_count": 1,
+          "channel_names": [
+            "Input Scope"
+          ]
+        },
+        "title": "Excitation vs time"
+      },
+      {
+        "id": "output_scope",
+        "position": [
+          43,
+          36
+        ],
+        "observer": true,
+        "type": "Scope",
+        "params": {
+          "channel_count": 1,
+          "channel_names": [
+            "Output Scope"
+          ]
+        },
+        "title": "Response vs time"
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "excitation",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "filter",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "excitation",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "response",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "filter",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "response",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "observe_input_scope",
+        "from": {
+          "port": [
+            "excitation",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "input_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "observe_output_scope",
+        "from": {
+          "port": [
+            "filter",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "output_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          2
+        ],
+        "params": {
+          "text": "Biquad notch, 50 Hz, Q 5 (mains hum)\nRun 2 s at 1000 Hz; open the time scopes, then Frequency response → Analyze captured impulse.\nGain is exactly zero at 50 Hz and about -3 dB at 45 and 55 Hz (bandwidth f/Q = 10 Hz).\nAway from the notch the gain is close to 0 dB: -0.07 dB at 25 and 100 Hz.\nChange the filter's parameters in its Properties; the coefficients follow the run's rate.",
+          "width": 1040,
+          "height": 160,
+          "font_size": 12
+        }
+      }
+    ]
+  }
+}
