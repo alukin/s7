@@ -152,7 +152,8 @@ def host_profile():
                    if line.startswith("MemTotal:")), 0)
     # No host name: reports are meant to be shared; roles identify the nodes.
     return {"os": os_name(), "kernel": platform.release(), "cpu": cpu,
-            "logical_cpus": os.cpu_count(), "memory_mib": memory // 1024, "load_average": os.getloadavg()}
+            "logical_cpus": os.cpu_count(), "memory_mib": memory // 1024, "libc": " ".join(platform.libc_ver()),
+            "load_average": os.getloadavg()}
 
 
 def sha256_file(path):

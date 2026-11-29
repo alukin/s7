@@ -61,6 +61,12 @@ CERT_NAMES = {"a": "s7_runtime_node", "b": "s7_runtime_node_b"}
 # of a sweep for the response curve.
 TOL_INPUT = 1e-9
 TOL_OUTPUT = 1e-9
+# Distributed vs local run: bit-identical when node B runs the same s7runtime
+# binary as the local run. Another build may round differently: S7 compiles in
+# GNU mode, where GCC contracts a*b+c into fused multiply-adds when the target
+# has FMA (e.g. Oracle Linux 10's default -march=x86-64-v3, not Ubuntu's
+# x86-64), so last-bit differences are expected and this bound applies.
+TOL_CROSS_TOOLCHAIN = 1e-12
 TOL_TONE_DB = 0.01
 TOL_SWEEP_DB = 0.5
 
@@ -362,11 +368,17 @@ def cmd_check(args, directory=None, out=None):
     common = min(count, len(lx), len(ly))
     differ_in = sum(1 for a, b in zip(x[:common], lx) if a != b)
     differ_out = sum(1 for a, b in zip(y[:common], ly) if a != b)
+    difference = max((abs(a - b) for a, b in zip(y[:common], ly)), default=0.0)
+    node_b = directory / "node-b-metrics.json"
+    same_binary = node_b.exists() and json.loads(node_b.read_text()).get("runtime_sha256") == sha256_file(args.runtime)
+    criterion = "bit-identical" if same_binary else f"within {TOL_CROSS_TOOLCHAIN:g} (node B runs another s7runtime build)"
     results["distributed_vs_local"] = {"compared_samples": common, "input_samples_differing": differ_in,
                                        "output_samples_differing": differ_out, "local_run_seconds": local_seconds,
-                                       "max_abs_output_difference": max((abs(a - b) for a, b in zip(y[:common], ly)), default=0.0)}
-    if differ_in or differ_out or common < REQUIRED_SECONDS * RATE:
-        problems.append(f"distributed and local runs differ: {differ_in} input / {differ_out} output samples of {common}")
+                                       "max_abs_output_difference": difference, "criterion": criterion,
+                                       "bit_identical": differ_in == 0 and differ_out == 0}
+    if common < REQUIRED_SECONDS * RATE or differ_in or (differ_out if same_binary else difference > TOL_CROSS_TOOLCHAIN):
+        problems.append(f"distributed and local runs differ ({criterion}): {differ_in} input / {differ_out} output samples "
+                        f"of {common}, max difference {difference:.3g}")
     if not args.keep_local:
         for name in ("record_in.s7b", "record_out.s7b"):
             (work / name).unlink(missing_ok=True)
@@ -409,11 +421,14 @@ def cmd_check(args, directory=None, out=None):
 
     metrics = summarize_metrics(directory)
     stream = metrics.get("stream", {})
+    warnings = []
+    if stream and stream["latency_ms"]["min"] < 0:
+        warnings.append("negative packet latency: the hosts' clocks are not synchronized, so latency and lag figures are invalid")
     if stream and (stream["faults"] != ["NONE"] or stream["malformed"] or stream["lost_resumes"]):
         problems.append(f"stream faults {stream['faults']}, malformed {stream['malformed']}, lost resumes {stream['lost_resumes']}")
     revision = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     dirty = bool(subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--", "."], capture_output=True, text=True).stdout.strip())
-    report = {"passed": not problems, "problems": problems, "revision": revision, "worktree_modified": dirty,
+    report = {"passed": not problems, "problems": problems, "warnings": warnings, "revision": revision, "worktree_modified": dirty,
               "diagram": str(EXAMPLE.relative_to(ROOT)), "diagram_sha256": sha256_file(EXAMPLE),
               "script_sha256": sha256_file(__file__), "equalizer_gains_db": gains, "checker_host": host_profile(),
               "results": results, "metrics": metrics}
@@ -422,6 +437,8 @@ def cmd_check(args, directory=None, out=None):
     print(("PASSED" if not problems else "FAILED") + f": report in {out}")
     for problem in problems:
         print(f"  - {problem}")
+    for warning in warnings:
+        print(f"  ! {warning}")
     return 0 if not problems else 1
 
 
@@ -432,12 +449,15 @@ def markdown(report):
              f"diagram `{report['diagram']}` (sha256 {report['diagram_sha256'][:12]}), gains {report['equalizer_gains_db']} dB.", ""]
     if report["problems"]:
         lines += ["## Problems", ""] + [f"- {p}" for p in report["problems"]] + [""]
+    if report.get("warnings"):
+        lines += ["## Warnings", ""] + [f"- {w}" for w in report["warnings"]] + [""]
     rec = r["recorded_samples"]
     lines += ["## Correctness", "",
               f"- Recorded on node B: {rec['input']} input and {rec['output']} output samples at {rec['rate_hz']:g} Hz.",
               f"- Input vs programme: max error {r['input_vs_programme']['max_abs_error']:.3g} (tolerance {TOL_INPUT:g}).",
               f"- Output vs independent equalizer: max error {r['output_vs_reference_equalizer']['max_abs_error']:.3g} (tolerance {TOL_OUTPUT:g}).",
-              f"- Distributed vs local one-process run: {r['distributed_vs_local']['output_samples_differing']} of "
+              f"- Distributed vs local one-process run ({r['distributed_vs_local']['criterion']}): "
+              f"{r['distributed_vs_local']['output_samples_differing']} of "
               f"{r['distributed_vs_local']['compared_samples']} output samples differ "
               f"(max difference {r['distributed_vs_local']['max_abs_output_difference']:.3g}).",
               f"- Peak level: input {r['levels']['input_peak']:.3f}, output {r['levels']['output_peak']:.3f}.", "",

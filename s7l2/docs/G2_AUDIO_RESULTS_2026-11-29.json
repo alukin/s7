@@ -1,0 +1,995 @@
+{
+ "date": "2026-11-29",
+ "scope": "G2 two-node audio equalizer with AudioEqualizer 2.0.0 (rate-following Biquad allpasses); tools/run_g2_audio_demo.py",
+ "note": "Correctness is the qualification evidence. The cross-host timing figures are disturbed: another session's workload kept the host load at 18-25 during the cross-host runs, and the freshly booted VM's clock drifted by up to 21 ms (one negative latency warning). The clean timing evidence is the 2026-11-28 file (equalizer 1.0.0, same transport). Node B on the VM is built with GCC 15.2 defaulting to x86-64-v3 (FMA contraction), the host with GCC 16 for x86-64: outputs agree within 8.3e-16, not bit for bit (docs/G2_AUDIO_CHAIN.md, Equivalence across builds).",
+ "builds": {
+  "development_host": "Ubuntu 26.04.1, GCC 16 trunk, -march default x86-64, Release",
+  "vm": "Oracle Linux 10.2, gcc-toolset-15 GCC 15.2.1, -march default x86-64-v3 (FMA), Release"
+ },
+ "runs": {
+  "local": {
+   "description": "Both nodes on the development host (loopback), shared mTLS connection",
+   "passed": true,
+   "problems": [],
+   "warnings": [],
+   "diagram_sha256": "9110a49976dd07d7be6f5eb3a50f6724f0ecd9476904485a198f1d057aa80fc4",
+   "equalizer_gains_db": [
+    6.0,
+    0.0,
+    -9.0,
+    3.0,
+    -6.0
+   ],
+   "results": {
+    "recorded_samples": {
+     "input": 777601,
+     "output": 777601,
+     "rate_hz": 48000.0
+    },
+    "input_vs_programme": {
+     "max_abs_error": 4.018505233487943e-11,
+     "tolerance": 1e-09,
+     "first_bad_sample": null
+    },
+    "output_vs_reference_equalizer": {
+     "max_abs_error": 1.9984014443252818e-15,
+     "tolerance": 1e-09
+    },
+    "distributed_vs_local": {
+     "compared_samples": 777601,
+     "input_samples_differing": 0,
+     "output_samples_differing": 0,
+     "max_abs_output_difference": 0.0,
+     "criterion": "bit-identical",
+     "bit_identical": true
+    },
+    "tone_gains": {
+     "window_s": [
+      10.5,
+      14.0
+     ],
+     "tolerance_db": 0.01,
+     "tones": [
+      {
+       "frequency_hz": 100.0,
+       "measured_db": 3.949064689055142,
+       "analytic_db": 3.949064689055633,
+       "error_db": -4.907185768843192e-13
+      },
+      {
+       "frequency_hz": 12000.0,
+       "measured_db": -1.2907433980170344,
+       "analytic_db": -1.2907433980170946,
+       "error_db": 6.017408793468348e-14
+      },
+      {
+       "frequency_hz": 1600.0,
+       "measured_db": -8.699473533693908,
+       "analytic_db": -8.699473533694421,
+       "error_db": 5.133671265866724e-13
+      },
+      {
+       "frequency_hz": 400.0,
+       "measured_db": 0.4588166485555346,
+       "analytic_db": 0.4588166485548029,
+       "error_db": 7.316924843792094e-13
+      },
+      {
+       "frequency_hz": 6000.0,
+       "measured_db": 2.2305809290102587,
+       "analytic_db": 2.2305809290101677,
+       "error_db": 9.103828801926284e-14
+      }
+     ]
+    },
+    "sweep_response": {
+     "tolerance_db": 0.5,
+     "points": [
+      {
+       "frequency_hz": 31.5,
+       "measured_db": 5.695465800543512,
+       "analytic_db": 5.69469063806088,
+       "error_db": 0.0007751624826317638
+      },
+      {
+       "frequency_hz": 40,
+       "measured_db": 5.52469550461422,
+       "analytic_db": 5.524350931306634,
+       "error_db": 0.00034457330758641547
+      },
+      {
+       "frequency_hz": 50,
+       "measured_db": 5.292102852507798,
+       "analytic_db": 5.291966498369635,
+       "error_db": 0.00013635413816359687
+      },
+      {
+       "frequency_hz": 63,
+       "measured_db": 4.958231962035117,
+       "analytic_db": 4.955608243987824,
+       "error_db": 0.002623718047292556
+      },
+      {
+       "frequency_hz": 80,
+       "measured_db": 4.490889637848931,
+       "analytic_db": 4.490146383869063,
+       "error_db": 0.0007432539798681859
+      },
+      {
+       "frequency_hz": 100,
+       "measured_db": 3.951238902748786,
+       "analytic_db": 3.949064689055633,
+       "error_db": 0.002174213693153071
+      },
+      {
+       "frequency_hz": 125,
+       "measured_db": 3.329441653445499,
+       "analytic_db": 3.3295007892489896,
+       "error_db": -5.913580349048431e-05
+      },
+      {
+       "frequency_hz": 160,
+       "measured_db": 2.5610459430486805,
+       "analytic_db": 2.6061034374017797,
+       "error_db": -0.04505749435309925
+      },
+      {
+       "frequency_hz": 200,
+       "measured_db": 1.9744119076193745,
+       "analytic_db": 1.97434495267273,
+       "error_db": 6.695494664454849e-05
+      },
+      {
+       "frequency_hz": 250,
+       "measured_db": 1.4052759047929622,
+       "analytic_db": 1.406261041845107,
+       "error_db": -0.0009851370521447578
+      },
+      {
+       "frequency_hz": 315,
+       "measured_db": 0.9185469297288927,
+       "analytic_db": 0.90273487913732,
+       "error_db": 0.015812050591572757
+      },
+      {
+       "frequency_hz": 400,
+       "measured_db": 0.4587869496706378,
+       "analytic_db": 0.4588166485548029,
+       "error_db": -2.9698884165096917e-05
+      },
+      {
+       "frequency_hz": 500,
+       "measured_db": 0.07060894541190978,
+       "analytic_db": 0.07107200725521746,
+       "error_db": -0.0004630618433076883
+      },
+      {
+       "frequency_hz": 630,
+       "measured_db": -0.4058955950477061,
+       "analytic_db": -0.38645784126284416,
+       "error_db": -0.019437753784861955
+      },
+      {
+       "frequency_hz": 800,
+       "measured_db": -1.0950086775617809,
+       "analytic_db": -1.0952385345115232,
+       "error_db": 0.00022985694974231308
+      },
+      {
+       "frequency_hz": 1000,
+       "measured_db": -2.3418721268804643,
+       "analytic_db": -2.3424729735430194,
+       "error_db": 0.0006008466625551101
+      },
+      {
+       "frequency_hz": 1250,
+       "measured_db": -4.968697352557571,
+       "analytic_db": -4.972795068371955,
+       "error_db": 0.004097715814383562
+      },
+      {
+       "frequency_hz": 1600,
+       "measured_db": -8.693628802072077,
+       "analytic_db": -8.699473533694421,
+       "error_db": 0.005844731622344668
+      },
+      {
+       "frequency_hz": 2000,
+       "measured_db": -5.170006296772068,
+       "analytic_db": -5.168741157062709,
+       "error_db": -0.0012651397093588201
+      },
+      {
+       "frequency_hz": 2500,
+       "measured_db": -2.070066282387673,
+       "analytic_db": -2.069509279010097,
+       "error_db": -0.0005570033775761374
+      },
+      {
+       "frequency_hz": 3150,
+       "measured_db": -0.3221107390591005,
+       "analytic_db": -0.32199718912622355,
+       "error_db": -0.00011354993287693294
+      },
+      {
+       "frequency_hz": 4000,
+       "measured_db": 0.9590594490948623,
+       "analytic_db": 0.9592284004894645,
+       "error_db": -0.00016895139460215702
+      },
+      {
+       "frequency_hz": 5000,
+       "measured_db": 1.926002962777028,
+       "analytic_db": 1.9265538706810081,
+       "error_db": -0.0005509079039800469
+      },
+      {
+       "frequency_hz": 6300,
+       "measured_db": 2.1821085690249733,
+       "analytic_db": 2.1827100519661036,
+       "error_db": -0.0006014829411302713
+      },
+      {
+       "frequency_hz": 8000,
+       "measured_db": 1.2303157197087717,
+       "analytic_db": 1.229962647627855,
+       "error_db": 0.0003530720809168386
+      },
+      {
+       "frequency_hz": 10000,
+       "measured_db": -0.1305407432346999,
+       "analytic_db": -0.13099552891701285,
+       "error_db": 0.0004547856823129415
+      },
+      {
+       "frequency_hz": 12500,
+       "measured_db": -1.558517383047896,
+       "analytic_db": -1.5589331829929072,
+       "error_db": 0.0004157999450111749
+      },
+      {
+       "frequency_hz": 16000,
+       "measured_db": -3.3410775401658133,
+       "analytic_db": -3.3415162182429925,
+       "error_db": 0.00043867807717923313
+      }
+     ]
+    },
+    "levels": {
+     "input_peak": 0.33525788383272864,
+     "output_peak": 0.4914559468059456
+    }
+   },
+   "metrics": {
+    "data_security": "shared",
+    "stream_settings": {
+     "max_elements_per_packet": 4800,
+     "max_batch_latency_ms": 100,
+     "max_wait_ms": 5000
+    },
+    "node_a": {
+     "step_rate_hz": 47998.416048051375,
+     "lag_ms_last": 0.001374,
+     "lag_ms_max_polled": 0.018856,
+     "max_lag_ms_since_activation": 0.965832,
+     "rebases": 0,
+     "host": {
+      "os": "Ubuntu 26.04.1 LTS",
+      "kernel": "7.0.0-44-generic",
+      "cpu": "AMD Ryzen 9 7940HS w/ Radeon 780M Graphics",
+      "logical_cpus": 16,
+      "memory_mib": 60775,
+      "libc": "glibc 2.43",
+      "load_average": [
+       2.59326171875,
+       3.51611328125,
+       3.5908203125
+      ]
+     },
+     "peak_rss_mib": 21.75,
+     "cpu_percent": 18.772240019315753
+    },
+    "node_b": {
+     "step_rate_hz": 48016.33912468779,
+     "lag_ms_last": 100.105809,
+     "lag_ms_max_polled": 100.25096,
+     "max_lag_ms_since_activation": 101.652225,
+     "rebases": 0,
+     "host": {
+      "os": "Ubuntu 26.04.1 LTS",
+      "kernel": "7.0.0-44-generic",
+      "cpu": "AMD Ryzen 9 7940HS w/ Radeon 780M Graphics",
+      "logical_cpus": 16,
+      "memory_mib": 60775,
+      "libc": "glibc 2.43",
+      "load_average": [
+       2.59326171875,
+       3.51611328125,
+       3.5908203125
+      ]
+     },
+     "peak_rss_mib": 22.4140625,
+     "cpu_percent": 3.6271210831406053
+    },
+    "stream": {
+     "elements_received": 734407,
+     "packets": 154,
+     "consumer_buffered_elements_max": 4798,
+     "consumer_buffered_elements_mean": 4788.384615384615,
+     "producer_send_log_depth_max": 0,
+     "latency_ms": {
+      "min": 0.131307,
+      "mean": 0.245732,
+      "max": 1.36058,
+      "p50": 0.256,
+      "p99": 0.512
+     },
+     "late": 0,
+     "faults": [
+      "NONE"
+     ],
+     "replayed": 0,
+     "duplicates_discarded": 0,
+     "malformed": 0,
+     "lost_resumes": 0
+    }
+   }
+  },
+  "two_host_shared": {
+   "description": "Node A on the development host, node B on the Oracle Linux 10.2 VirtualBox VM (freshly booted), shared mTLS connection",
+   "passed": true,
+   "problems": [],
+   "warnings": [],
+   "diagram_sha256": "9110a49976dd07d7be6f5eb3a50f6724f0ecd9476904485a198f1d057aa80fc4",
+   "equalizer_gains_db": [
+    6.0,
+    0.0,
+    -9.0,
+    3.0,
+    -6.0
+   ],
+   "results": {
+    "recorded_samples": {
+     "input": 801085,
+     "output": 801085,
+     "rate_hz": 48000.0
+    },
+    "input_vs_programme": {
+     "max_abs_error": 4.018505233487943e-11,
+     "tolerance": 1e-09,
+     "first_bad_sample": null
+    },
+    "output_vs_reference_equalizer": {
+     "max_abs_error": 1.8318679906315083e-15,
+     "tolerance": 1e-09
+    },
+    "distributed_vs_local": {
+     "compared_samples": 801085,
+     "input_samples_differing": 0,
+     "output_samples_differing": 716886,
+     "max_abs_output_difference": 8.326672684688674e-16,
+     "criterion": "within 1e-12 (node B runs another s7runtime build)",
+     "bit_identical": false
+    },
+    "tone_gains": {
+     "window_s": [
+      10.5,
+      14.0
+     ],
+     "tolerance_db": 0.01,
+     "tones": [
+      {
+       "frequency_hz": 100.0,
+       "measured_db": 3.9490646890551395,
+       "analytic_db": 3.949064689055633,
+       "error_db": -4.933831121434196e-13
+      },
+      {
+       "frequency_hz": 12000.0,
+       "measured_db": -1.290743398017031,
+       "analytic_db": -1.2907433980170946,
+       "error_db": 6.350475700855895e-14
+      },
+      {
+       "frequency_hz": 1600.0,
+       "measured_db": -8.699473533693904,
+       "analytic_db": -8.699473533694421,
+       "error_db": 5.169198402654729e-13
+      },
+      {
+       "frequency_hz": 400.0,
+       "measured_db": 0.4588166485555401,
+       "analytic_db": 0.4588166485548029,
+       "error_db": 7.371880883511039e-13
+      },
+      {
+       "frequency_hz": 6000.0,
+       "measured_db": 2.2305809290102556,
+       "analytic_db": 2.2305809290101677,
+       "error_db": 8.79296635503124e-14
+      }
+     ]
+    },
+    "sweep_response": {
+     "tolerance_db": 0.5,
+     "points": [
+      {
+       "frequency_hz": 31.5,
+       "measured_db": 5.695465800543512,
+       "analytic_db": 5.69469063806088,
+       "error_db": 0.0007751624826317638
+      },
+      {
+       "frequency_hz": 40,
+       "measured_db": 5.52469550461422,
+       "analytic_db": 5.524350931306634,
+       "error_db": 0.00034457330758641547
+      },
+      {
+       "frequency_hz": 50,
+       "measured_db": 5.292102852507798,
+       "analytic_db": 5.291966498369635,
+       "error_db": 0.00013635413816359687
+      },
+      {
+       "frequency_hz": 63,
+       "measured_db": 4.958231962035117,
+       "analytic_db": 4.955608243987824,
+       "error_db": 0.002623718047292556
+      },
+      {
+       "frequency_hz": 80,
+       "measured_db": 4.490889637848931,
+       "analytic_db": 4.490146383869063,
+       "error_db": 0.0007432539798681859
+      },
+      {
+       "frequency_hz": 100,
+       "measured_db": 3.951238902748786,
+       "analytic_db": 3.949064689055633,
+       "error_db": 0.002174213693153071
+      },
+      {
+       "frequency_hz": 125,
+       "measured_db": 3.329441653445499,
+       "analytic_db": 3.3295007892489896,
+       "error_db": -5.913580349048431e-05
+      },
+      {
+       "frequency_hz": 160,
+       "measured_db": 2.5610459430486805,
+       "analytic_db": 2.6061034374017797,
+       "error_db": -0.04505749435309925
+      },
+      {
+       "frequency_hz": 200,
+       "measured_db": 1.9744119076193745,
+       "analytic_db": 1.97434495267273,
+       "error_db": 6.695494664454849e-05
+      },
+      {
+       "frequency_hz": 250,
+       "measured_db": 1.4052759047929622,
+       "analytic_db": 1.406261041845107,
+       "error_db": -0.0009851370521447578
+      },
+      {
+       "frequency_hz": 315,
+       "measured_db": 0.9185469297288927,
+       "analytic_db": 0.90273487913732,
+       "error_db": 0.015812050591572757
+      },
+      {
+       "frequency_hz": 400,
+       "measured_db": 0.4587869496706378,
+       "analytic_db": 0.4588166485548029,
+       "error_db": -2.9698884165096917e-05
+      },
+      {
+       "frequency_hz": 500,
+       "measured_db": 0.07060894541190978,
+       "analytic_db": 0.07107200725521746,
+       "error_db": -0.0004630618433076883
+      },
+      {
+       "frequency_hz": 630,
+       "measured_db": -0.405895595047707,
+       "analytic_db": -0.38645784126284416,
+       "error_db": -0.019437753784862843
+      },
+      {
+       "frequency_hz": 800,
+       "measured_db": -1.0950086775617809,
+       "analytic_db": -1.0952385345115232,
+       "error_db": 0.00022985694974231308
+      },
+      {
+       "frequency_hz": 1000,
+       "measured_db": -2.341872126880463,
+       "analytic_db": -2.3424729735430194,
+       "error_db": 0.0006008466625564424
+      },
+      {
+       "frequency_hz": 1250,
+       "measured_db": -4.9686973525575695,
+       "analytic_db": -4.972795068371955,
+       "error_db": 0.004097715814385339
+      },
+      {
+       "frequency_hz": 1600,
+       "measured_db": -8.693628802072077,
+       "analytic_db": -8.699473533694421,
+       "error_db": 0.005844731622344668
+      },
+      {
+       "frequency_hz": 2000,
+       "measured_db": -5.170006296772068,
+       "analytic_db": -5.168741157062709,
+       "error_db": -0.0012651397093588201
+      },
+      {
+       "frequency_hz": 2500,
+       "measured_db": -2.070066282387673,
+       "analytic_db": -2.069509279010097,
+       "error_db": -0.0005570033775761374
+      },
+      {
+       "frequency_hz": 3150,
+       "measured_db": -0.3221107390591005,
+       "analytic_db": -0.32199718912622355,
+       "error_db": -0.00011354993287693294
+      },
+      {
+       "frequency_hz": 4000,
+       "measured_db": 0.9590594490948623,
+       "analytic_db": 0.9592284004894645,
+       "error_db": -0.00016895139460215702
+      },
+      {
+       "frequency_hz": 5000,
+       "measured_db": 1.926002962777028,
+       "analytic_db": 1.9265538706810081,
+       "error_db": -0.0005509079039800469
+      },
+      {
+       "frequency_hz": 6300,
+       "measured_db": 2.1821085690249733,
+       "analytic_db": 2.1827100519661036,
+       "error_db": -0.0006014829411302713
+      },
+      {
+       "frequency_hz": 8000,
+       "measured_db": 1.2303157197087717,
+       "analytic_db": 1.229962647627855,
+       "error_db": 0.0003530720809168386
+      },
+      {
+       "frequency_hz": 10000,
+       "measured_db": -0.1305407432346999,
+       "analytic_db": -0.13099552891701285,
+       "error_db": 0.0004547856823129415
+      },
+      {
+       "frequency_hz": 12500,
+       "measured_db": -1.558517383047896,
+       "analytic_db": -1.5589331829929072,
+       "error_db": 0.0004157999450111749
+      },
+      {
+       "frequency_hz": 16000,
+       "measured_db": -3.3410775401658133,
+       "analytic_db": -3.3415162182429925,
+       "error_db": 0.00043867807717923313
+      }
+     ]
+    },
+    "levels": {
+     "input_peak": 0.3352578838327525,
+     "output_peak": 0.4914559468059455
+    }
+   },
+   "metrics": {
+    "data_security": "shared",
+    "stream_settings": {
+     "max_elements_per_packet": 4800,
+     "max_batch_latency_ms": 100,
+     "max_wait_ms": 5000
+    },
+    "node_a": {
+     "step_rate_hz": 48013.028951109765,
+     "lag_ms_last": 0.019267,
+     "lag_ms_max_polled": 1.18476,
+     "max_lag_ms_since_activation": 12.03773,
+     "rebases": 0,
+     "host": {
+      "os": "Ubuntu 26.04.1 LTS",
+      "kernel": "7.0.0-44-generic",
+      "cpu": "AMD Ryzen 9 7940HS w/ Radeon 780M Graphics",
+      "logical_cpus": 16,
+      "memory_mib": 60775,
+      "libc": "glibc 2.43",
+      "load_average": [
+       17.7041015625,
+       8.30224609375,
+       5.2314453125
+      ]
+     },
+     "peak_rss_mib": 21.97265625,
+     "cpu_percent": 56.17974840243663
+    },
+    "node_b": {
+     "step_rate_hz": 47126.60459839096,
+     "lag_ms_last": 113.458026,
+     "lag_ms_max_polled": 115.015355,
+     "max_lag_ms_since_activation": 235.623845,
+     "rebases": 0,
+     "host": {
+      "os": "Oracle Linux Server 10.2",
+      "kernel": "6.12.0-208.112.5.2.el10uek.x86_64",
+      "cpu": "AMD Ryzen 9 7940HS w/ Radeon 780M Graphics",
+      "logical_cpus": 14,
+      "memory_mib": 31634,
+      "load_average": [
+       3.22314453125,
+       1.28564453125,
+       0.4677734375
+      ]
+     },
+     "peak_rss_mib": 19.265625,
+     "cpu_percent": 8.352885251959835
+    },
+    "stream": {
+     "elements_received": 723739,
+     "packets": 151,
+     "consumer_buffered_elements_max": 4723,
+     "consumer_buffered_elements_mean": 2809.5,
+     "producer_send_log_depth_max": 1,
+     "latency_ms": {
+      "min": 3.853547,
+      "mean": 10.481784,
+      "max": 135.185949,
+      "p50": 16.384,
+      "p99": 65.536
+     },
+     "late": 0,
+     "faults": [
+      "NONE"
+     ],
+     "replayed": 0,
+     "duplicates_discarded": 0,
+     "malformed": 0,
+     "lost_resumes": 0
+    }
+   }
+  },
+  "two_host_split_mtls_120s": {
+   "description": "As two_host_shared with a separate mTLS data listener, 120 s run",
+   "passed": true,
+   "problems": [],
+   "warnings": [
+    "negative packet latency: the hosts' clocks are not synchronized, so latency and lag figures are invalid"
+   ],
+   "diagram_sha256": "9110a49976dd07d7be6f5eb3a50f6724f0ecd9476904485a198f1d057aa80fc4",
+   "equalizer_gains_db": [
+    6.0,
+    0.0,
+    -9.0,
+    3.0,
+    -6.0
+   ],
+   "results": {
+    "recorded_samples": {
+     "input": 5808772,
+     "output": 5808772,
+     "rate_hz": 48000.0
+    },
+    "input_vs_programme": {
+     "max_abs_error": 3.210681514955951e-10,
+     "tolerance": 1e-09,
+     "first_bad_sample": null
+    },
+    "output_vs_reference_equalizer": {
+     "max_abs_error": 1.8318679906315083e-15,
+     "tolerance": 1e-09
+    },
+    "distributed_vs_local": {
+     "compared_samples": 5808772,
+     "input_samples_differing": 0,
+     "output_samples_differing": 5267523,
+     "max_abs_output_difference": 8.326672684688674e-16,
+     "criterion": "within 1e-12 (node B runs another s7runtime build)",
+     "bit_identical": false
+    },
+    "tone_gains": {
+     "window_s": [
+      10.5,
+      14.0
+     ],
+     "tolerance_db": 0.01,
+     "tones": [
+      {
+       "frequency_hz": 100.0,
+       "measured_db": 3.9490646890551395,
+       "analytic_db": 3.949064689055633,
+       "error_db": -4.933831121434196e-13
+      },
+      {
+       "frequency_hz": 12000.0,
+       "measured_db": -1.290743398017031,
+       "analytic_db": -1.2907433980170946,
+       "error_db": 6.350475700855895e-14
+      },
+      {
+       "frequency_hz": 1600.0,
+       "measured_db": -8.699473533693904,
+       "analytic_db": -8.699473533694421,
+       "error_db": 5.169198402654729e-13
+      },
+      {
+       "frequency_hz": 400.0,
+       "measured_db": 0.4588166485555401,
+       "analytic_db": 0.4588166485548029,
+       "error_db": 7.371880883511039e-13
+      },
+      {
+       "frequency_hz": 6000.0,
+       "measured_db": 2.2305809290102556,
+       "analytic_db": 2.2305809290101677,
+       "error_db": 8.79296635503124e-14
+      }
+     ]
+    },
+    "sweep_response": {
+     "tolerance_db": 0.5,
+     "points": [
+      {
+       "frequency_hz": 31.5,
+       "measured_db": 5.695465800543512,
+       "analytic_db": 5.69469063806088,
+       "error_db": 0.0007751624826317638
+      },
+      {
+       "frequency_hz": 40,
+       "measured_db": 5.52469550461422,
+       "analytic_db": 5.524350931306634,
+       "error_db": 0.00034457330758641547
+      },
+      {
+       "frequency_hz": 50,
+       "measured_db": 5.292102852507798,
+       "analytic_db": 5.291966498369635,
+       "error_db": 0.00013635413816359687
+      },
+      {
+       "frequency_hz": 63,
+       "measured_db": 4.958231962035117,
+       "analytic_db": 4.955608243987824,
+       "error_db": 0.002623718047292556
+      },
+      {
+       "frequency_hz": 80,
+       "measured_db": 4.490889637848931,
+       "analytic_db": 4.490146383869063,
+       "error_db": 0.0007432539798681859
+      },
+      {
+       "frequency_hz": 100,
+       "measured_db": 3.951238902748786,
+       "analytic_db": 3.949064689055633,
+       "error_db": 0.002174213693153071
+      },
+      {
+       "frequency_hz": 125,
+       "measured_db": 3.329441653445499,
+       "analytic_db": 3.3295007892489896,
+       "error_db": -5.913580349048431e-05
+      },
+      {
+       "frequency_hz": 160,
+       "measured_db": 2.5610459430486805,
+       "analytic_db": 2.6061034374017797,
+       "error_db": -0.04505749435309925
+      },
+      {
+       "frequency_hz": 200,
+       "measured_db": 1.9744119076193745,
+       "analytic_db": 1.97434495267273,
+       "error_db": 6.695494664454849e-05
+      },
+      {
+       "frequency_hz": 250,
+       "measured_db": 1.4052759047929622,
+       "analytic_db": 1.406261041845107,
+       "error_db": -0.0009851370521447578
+      },
+      {
+       "frequency_hz": 315,
+       "measured_db": 0.9185469297288927,
+       "analytic_db": 0.90273487913732,
+       "error_db": 0.015812050591572757
+      },
+      {
+       "frequency_hz": 400,
+       "measured_db": 0.4587869496706378,
+       "analytic_db": 0.4588166485548029,
+       "error_db": -2.9698884165096917e-05
+      },
+      {
+       "frequency_hz": 500,
+       "measured_db": 0.07060894541190978,
+       "analytic_db": 0.07107200725521746,
+       "error_db": -0.0004630618433076883
+      },
+      {
+       "frequency_hz": 630,
+       "measured_db": -0.405895595047707,
+       "analytic_db": -0.38645784126284416,
+       "error_db": -0.019437753784862843
+      },
+      {
+       "frequency_hz": 800,
+       "measured_db": -1.0950086775617809,
+       "analytic_db": -1.0952385345115232,
+       "error_db": 0.00022985694974231308
+      },
+      {
+       "frequency_hz": 1000,
+       "measured_db": -2.341872126880463,
+       "analytic_db": -2.3424729735430194,
+       "error_db": 0.0006008466625564424
+      },
+      {
+       "frequency_hz": 1250,
+       "measured_db": -4.9686973525575695,
+       "analytic_db": -4.972795068371955,
+       "error_db": 0.004097715814385339
+      },
+      {
+       "frequency_hz": 1600,
+       "measured_db": -8.693628802072077,
+       "analytic_db": -8.699473533694421,
+       "error_db": 0.005844731622344668
+      },
+      {
+       "frequency_hz": 2000,
+       "measured_db": -5.170006296772068,
+       "analytic_db": -5.168741157062709,
+       "error_db": -0.0012651397093588201
+      },
+      {
+       "frequency_hz": 2500,
+       "measured_db": -2.070066282387673,
+       "analytic_db": -2.069509279010097,
+       "error_db": -0.0005570033775761374
+      },
+      {
+       "frequency_hz": 3150,
+       "measured_db": -0.3221107390591005,
+       "analytic_db": -0.32199718912622355,
+       "error_db": -0.00011354993287693294
+      },
+      {
+       "frequency_hz": 4000,
+       "measured_db": 0.9590594490948623,
+       "analytic_db": 0.9592284004894645,
+       "error_db": -0.00016895139460215702
+      },
+      {
+       "frequency_hz": 5000,
+       "measured_db": 1.926002962777028,
+       "analytic_db": 1.9265538706810081,
+       "error_db": -0.0005509079039800469
+      },
+      {
+       "frequency_hz": 6300,
+       "measured_db": 2.1821085690249733,
+       "analytic_db": 2.1827100519661036,
+       "error_db": -0.0006014829411302713
+      },
+      {
+       "frequency_hz": 8000,
+       "measured_db": 1.2303157197087717,
+       "analytic_db": 1.229962647627855,
+       "error_db": 0.0003530720809168386
+      },
+      {
+       "frequency_hz": 10000,
+       "measured_db": -0.1305407432346999,
+       "analytic_db": -0.13099552891701285,
+       "error_db": 0.0004547856823129415
+      },
+      {
+       "frequency_hz": 12500,
+       "measured_db": -1.558517383047896,
+       "analytic_db": -1.5589331829929072,
+       "error_db": 0.0004157999450111749
+      },
+      {
+       "frequency_hz": 16000,
+       "measured_db": -3.3410775401658133,
+       "analytic_db": -3.3415162182429925,
+       "error_db": 0.00043867807717923313
+      }
+     ]
+    },
+    "levels": {
+     "input_peak": 0.3352578838378378,
+     "output_peak": 0.4914559468059455
+    }
+   },
+   "metrics": {
+    "data_security": "mtls",
+    "stream_settings": {
+     "max_elements_per_packet": 4800,
+     "max_batch_latency_ms": 100,
+     "max_wait_ms": 5000
+    },
+    "node_a": {
+     "step_rate_hz": 48010.62938156334,
+     "lag_ms_last": 0.014111,
+     "lag_ms_max_polled": 3.431743,
+     "max_lag_ms_since_activation": 39.265571,
+     "rebases": 0,
+     "host": {
+      "os": "Ubuntu 26.04.1 LTS",
+      "kernel": "7.0.0-44-generic",
+      "cpu": "AMD Ryzen 9 7940HS w/ Radeon 780M Graphics",
+      "logical_cpus": 16,
+      "memory_mib": 60775,
+      "libc": "glibc 2.43",
+      "load_average": [
+       24.1416015625,
+       13.80859375,
+       7.6474609375
+      ]
+     },
+     "peak_rss_mib": 22.0234375,
+     "cpu_percent": 58.03359362794991
+    },
+    "node_b": {
+     "step_rate_hz": 48065.016453372846,
+     "lag_ms_last": 66.712781,
+     "lag_ms_max_polled": 125.470534,
+     "max_lag_ms_since_activation": 155.966563,
+     "rebases": 0,
+     "host": {
+      "os": "Oracle Linux Server 10.2",
+      "kernel": "6.12.0-208.112.5.2.el10uek.x86_64",
+      "cpu": "AMD Ryzen 9 7940HS w/ Radeon 780M Graphics",
+      "logical_cpus": 14,
+      "memory_mib": 31634,
+      "load_average": [
+       0.462890625,
+       0.86767578125,
+       0.4189453125
+      ]
+     },
+     "peak_rss_mib": 19.65625,
+     "cpu_percent": 8.377206867094934
+    },
+    "stream": {
+     "elements_received": 5728581,
+     "packets": 1195,
+     "consumer_buffered_elements_max": 4799,
+     "consumer_buffered_elements_mean": 3790.032967032967,
+     "producer_send_log_depth_max": 1,
+     "latency_ms": {
+      "min": -1.661821,
+      "mean": 10.064618,
+      "max": 46.209692,
+      "p50": 16.384,
+      "p99": 32.768
+     },
+     "late": 0,
+     "faults": [
+      "NONE"
+     ],
+     "replayed": 0,
+     "duplicates_discarded": 0,
+     "malformed": 0,
+     "lost_resumes": 0
+    }
+   }
+  }
+ }
+}
