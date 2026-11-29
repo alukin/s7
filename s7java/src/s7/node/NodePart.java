@@ -9,114 +9,93 @@ import java.util.List;
 import java.util.Map;
 
 import s7.net.DataEndpoint.DataPeer;
-import s7.stream.StreamDescriptor;
 import s7.wire.WireFormat;
 
 /**
  * A node's part of a deployed diagram, as s7net's diagram_deployment.cpp extract_node_schema() and
- * producer_endpoints() derive it: its elements, the connections between them, a NetSink for each
- * stream it produces and a NetSource for each it consumes, and the producer nodes it connects to.
+ * producer_endpoints() derive it: its elements and the connections between them, with its explicit
+ * network boundaries (NetSink / NetSource paired by stream_id) given the pairing's
+ * producer_node / consumer_nodes, and the producer nodes it connects to. Nothing is inserted: a
+ * connection between nodes, or a 'streams' list from an earlier version, is refused.
  */
 public final class NodePart {
     public final Map<String, Object> schema = new LinkedHashMap<>();
     public final List<DataPeer> dataPeers = new ArrayList<>();
     public final Long stepNs; // the diagram's model-time step
 
-    private static Map<String, Object> connection(Object from, Object fromPort, Object to, Object toPort) {
-        Map<String, Object> c = new LinkedHashMap<>();
-        c.put("from_element", from);
-        c.put("from_port", fromPort);
-        c.put("to_element", to);
-        c.put("to_port", toPort);
-        return c;
+    /** One sink and its sources on other nodes, by stream_id. */
+    private record Pair(String sinkNode, String sinkId, List<String> sourceNodes) {
     }
 
     @SuppressWarnings("unchecked")
     public NodePart(Map<String, Object> diagram, String node) {
         Map<String, Object> source = (Map<String, Object>) diagram.getOrDefault("schema", diagram);
+        if (diagram.get("streams") instanceof List<?> streams && !streams.isEmpty()) {
+            throw new IllegalArgumentException("The diagram has a 'streams' list: generated network streams are no longer "
+                    + "supported; place NetSink / NetSource elements explicitly (tools/update_diagrams.py migrates).");
+        }
         Map<String, String> placement = new LinkedHashMap<>();
+        Map<String, Pair> pairs = new LinkedHashMap<>();
+        for (Object item : (List<Object>) source.get("elements")) {
+            Map<String, Object> e = (Map<String, Object>) item;
+            String where = e.get("node") instanceof String s ? s : "";
+            placement.put((String) e.get("id"), where);
+            String type = String.valueOf(e.get("type"));
+            Map<String, Object> params = e.get("params") instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of();
+            if (where.isEmpty() || !(type.equals("NetSink") || type.equals("NetSource")) || !(params.get("stream_id") instanceof String id)) {
+                continue;
+            }
+            String key = WireFormat.streamIdText(WireFormat.parseStreamId(id));
+            Pair pair = pairs.computeIfAbsent(key, k -> new Pair(null, null, new ArrayList<>()));
+            if (type.equals("NetSink")) {
+                if (pair.sinkNode() != null) {
+                    throw new IllegalArgumentException("Network boundary " + key + " has more than one sink.");
+                }
+                pairs.put(key, new Pair(where, (String) e.get("id"), pair.sourceNodes()));
+            } else {
+                pair.sourceNodes().add(where);
+            }
+        }
+        pairs.values().removeIf(p -> p.sinkNode() == null || p.sourceNodes().isEmpty()); // external streams
         List<Object> elements = new ArrayList<>();
         for (Object item : (List<Object>) source.get("elements")) {
             Map<String, Object> e = (Map<String, Object>) item;
-            placement.put((String) e.get("id"), e.get("node") instanceof String s ? s : "");
-            if (node.equals(placement.get(e.get("id")))) {
-                Map<String, Object> copy = new LinkedHashMap<>(e);
-                copy.remove("node");
-                elements.add(copy);
+            if (!node.equals(placement.get(e.get("id")))) {
+                continue;
             }
-        }
-        List<Object> connections = new ArrayList<>();
-        List<String> produced = new ArrayList<>();
-        List<String> consumed = new ArrayList<>();
-        for (Object item : (List<Object>) diagram.getOrDefault("streams", List.of())) {
-            StreamDescriptor d = StreamDescriptor.fromJson(item);
-            String id = WireFormat.streamIdText(d.streamId);
-            List<Object> roles = new ArrayList<>();
-            d.timestamps.forEach(t -> roles.add(WireFormat.roleName(t.role())));
-            if (d.producer.nodeUuid().equals(node)) {
-                produced.add(d.producer.element() + ":" + d.producer.port());
-                List<Object> consumerNodes = new ArrayList<>();
-                d.consumers.forEach(c -> {
-                    if (!consumerNodes.contains(c.nodeUuid())) {
-                        consumerNodes.add(c.nodeUuid());
-                    }
-                });
-                Map<String, Object> params = new LinkedHashMap<>();
-                params.put("stream_id", id);
-                params.put("type", d.dataType.name());
-                params.put("max_elements_per_packet", d.maxElementsPerPacket);
-                params.put("max_batch_latency_ms", d.maxBatchLatencyMs);
-                params.put("send_log_max_packets", d.sendLogMaxPackets);
-                params.put("max_block_ms", d.maxBlockMs);
-                params.put("consumer_nodes", consumerNodes);
-                params.put("timestamps", roles);
-                if (d.sampleRate != null) {
-                    params.put("sample_rate", List.of(d.sampleRate[0], d.sampleRate[1]));
-                }
-                elements.add(Map.of("id", "__stream_" + id + "_out", "type", "NetSink", "params", params));
-                connections.add(connection(d.producer.element(), d.producer.port(), "__stream_" + id + "_out", 0L));
-            }
-            boolean consumes = false;
-            for (StreamDescriptor.End c : d.consumers) {
-                if (c.nodeUuid().equals(node)) {
-                    consumed.add(d.producer.element() + ":" + d.producer.port() + "->" + c.element() + ":" + c.port());
-                    connections.add(connection("__stream_" + id + "_in", 0L, c.element(), c.port()));
-                    consumes = true;
-                }
-            }
-            if (consumes) {
-                Map<String, Object> params = new LinkedHashMap<>();
-                params.put("stream_id", id);
-                params.put("type", d.dataType.name());
-                params.put("max_wait_ms", d.maxWaitMs);
-                params.put("producer_node", d.producer.nodeUuid());
-                params.put("timestamps", roles);
-                if (d.sampleRate != null) {
-                    params.put("sample_rate", List.of(d.sampleRate[0], d.sampleRate[1]));
-                }
-                if (d.maxLatencyMs != null) {
-                    params.put("max_latency_ms", d.maxLatencyMs);
-                }
-                elements.add(Map.of("id", "__stream_" + id + "_in", "type", "NetSource", "params", params));
-                if (!d.producer.nodeUuid().equals(node)) {
-                    DataPeer peer = peerOf(diagram, d.producer.nodeUuid(), id);
+            Map<String, Object> copy = new LinkedHashMap<>(e);
+            copy.remove("node");
+            Map<String, Object> params = e.get("params") instanceof Map<?, ?> m ? new LinkedHashMap<>((Map<String, Object>) m) : null;
+            if (params != null && params.get("stream_id") instanceof String id) {
+                String key = WireFormat.streamIdText(WireFormat.parseStreamId(id));
+                Pair pair = pairs.get(key);
+                if (pair != null && "NetSink".equals(e.get("type"))) {
+                    List<Object> consumers = new ArrayList<>();
+                    pair.sourceNodes().forEach(n -> { if (!consumers.contains(n)) consumers.add(n); });
+                    params.put("consumer_nodes", consumers); // set by deployment
+                } else if (pair != null && "NetSource".equals(e.get("type"))) {
+                    params.put("producer_node", pair.sinkNode()); // set by deployment
+                    DataPeer peer = peerOf(diagram, pair.sinkNode(), key);
                     if (!dataPeers.contains(peer)) {
                         dataPeers.add(peer);
                     }
                 }
+                copy.put("params", params);
             }
+            elements.add(copy);
         }
+        List<Object> connections = new ArrayList<>();
         for (Object item : (List<Object>) source.getOrDefault("connections", List.of())) {
             Map<String, Object> c = (Map<String, Object>) item;
-            boolean fromHere = node.equals(placement.get(c.get("from_element")));
-            boolean toHere = node.equals(placement.get(c.get("to_element")));
-            String link = c.get("from_element") + ":" + c.get("from_port") + "->" + c.get("to_element") + ":" + c.get("to_port");
-            if (fromHere && toHere) {
+            String from = placement.getOrDefault(c.get("from_element"), "");
+            String to = placement.getOrDefault(c.get("to_element"), "");
+            String link = c.get("from_element") + ":" + c.get("from_port") + " -> " + c.get("to_element") + ":" + c.get("to_port");
+            if (!from.equals(to) && (from.equals(node) || to.equals(node))) {
+                throw new IllegalArgumentException("Connection " + link + " crosses nodes: network communication needs "
+                        + "explicit NetSink / NetSource elements.");
+            }
+            if (from.equals(node)) {
                 connections.add(new LinkedHashMap<>(c));
-            } else if (fromHere && !produced.contains(c.get("from_element") + ":" + c.get("from_port"))) {
-                throw new IllegalArgumentException("Connection " + link + " leaves this node without a stream.");
-            } else if (toHere && !consumed.contains(link)) {
-                throw new IllegalArgumentException("Connection " + link + " enters this node without a stream.");
             }
         }
         schema.put("name", source.getOrDefault("name", "diagram") + "@" + node);

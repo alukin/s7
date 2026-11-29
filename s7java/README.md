@@ -25,8 +25,8 @@ languages exchange streams. Standard library only, Java 21 or later.
   `spiffe://s7/node/<uuid>` SAN of its certificate) and served only to its consumer nodes. Sockets
   use `TCP_NODELAY`.
 - `s7.node`: `DataNode` runs its part of a deployed diagram, which it derives as `s7net` does
-  (`NodePart`: its elements, a `NetSink` for each stream it produces, a `NetSource` for each it
-  consumes), on the UTC grid of the diagram's `dt`. `Graph` steps with the S7 causal semantics for
+  (`NodePart`: its elements, including the explicit `NetSink` / `NetSource` pairs placed in the
+  diagram, bound to their pair's nodes; a connection between nodes is refused), on the UTC grid of the diagram's `dt`. `Graph` steps with the S7 causal semantics for
   F64 signals and the elements `Constant`, `Gain`, `Adder`, `Accumulator`, `Delay` /
   `PreviousValue`, `Comparator`, `NetSink` and `NetSource`.
 - `s7.json`: a small JSON reader and writer that keeps integers and reals apart, as Boost.JSON does.

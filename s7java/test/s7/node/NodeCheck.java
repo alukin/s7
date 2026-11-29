@@ -38,7 +38,7 @@ public final class NodeCheck {
         expect(false, what + ": refused");
     }
 
-    /** A stream from count on P to out on Q; {@code producerNode} is P's runtime_nodes entry. */
+    /** An explicit boundary from count on P to out on Q; {@code producerNode} is P's runtime_nodes entry. */
     @SuppressWarnings("unchecked")
     static Map<String, Object> diagram(String producerNode) {
         return (Map<String, Object>) Json.parse("""
@@ -46,17 +46,33 @@ public final class NodeCheck {
                  "runtime_nodes": [%s, {"node_uuid": "%s", "endpoint": "wss://127.0.0.1:2"}],
                  "schema": {"name": "d", "elements": [
                    {"id": "count", "type": "Constant", "params": {"value": 1}, "node": "%s"},
+                   {"id": "send", "type": "NetSink", "params": {"type": "F64", "stream_id": "4fa82c76-77bf-4cc6-8aa7-b2cdd52cfa9f"}, "node": "%s"},
+                   {"id": "receive", "type": "NetSource", "params": {"type": "F64", "stream_id": "4FA82C76-77BF-4CC6-8AA7-B2CDD52CFA9F"}, "node": "%s"},
                    {"id": "out", "type": "Gain", "params": {"factor": 1}, "node": "%s"}],
-                  "connections": [{"from_element": "count", "from_port": 0, "to_element": "out", "to_port": 0}]},
-                 "dt": 0.001,
-                 "streams": [{"stream_id": "4fa82c76-77bf-4cc6-8aa7-b2cdd52cfa9f",
-                   "producer": {"node_uuid": "%s", "element": "count", "port": 0},
-                   "consumers": [{"node_uuid": "%s", "element": "out", "port": 0}],
-                   "data_type": "F64", "max_elements_per_packet": 1024, "max_batch_latency_ms": 10,
-                   "send_log": {"max_packets": 4096, "max_block_ms": 2000}, "max_wait_ms": 2000,
-                   "sample_rate": {"numerator": 1000, "denominator": 1},
-                   "timestamps": [{"role": "MODEL_TIME", "clock_domain": "model"}]}]}
-                """.formatted(producerNode, Q, P, Q, P, Q));
+                  "connections": [{"from_element": "count", "from_port": 0, "to_element": "send", "to_port": 0},
+                                  {"from_element": "receive", "from_port": 0, "to_element": "out", "to_port": 0}]},
+                 "dt": 0.001}
+                """.formatted(producerNode, Q, P, P, Q, Q));
+    }
+
+    /** Explicit boundaries: bindings set from the pairing; nothing inserted; wires between nodes refused. */
+    @SuppressWarnings("unchecked")
+    static void explicitBoundaries() {
+        Map<String, Object> d = diagram(node("\"endpoint\": \"wss://127.0.0.1:1\""));
+        NodePart consumer = new NodePart(d, Q);
+        List<Object> elements = (List<Object>) consumer.schema.get("elements");
+        expect(elements.size() == 2, "nothing inserted on the consumer");
+        Map<String, Object> receive = (Map<String, Object>) ((Map<String, Object>) elements.get(0)).get("params");
+        expect(P.equals(receive.get("producer_node")), "producer_node set from the pairing");
+        NodePart producer = new NodePart(d, P);
+        Map<String, Object> send = (Map<String, Object>) ((Map<String, Object>) ((List<Object>) producer.schema.get("elements")).get(1)).get("params");
+        expect(List.of(Q).equals(send.get("consumer_nodes")), "consumer_nodes set from the pairing");
+        ((List<Object>) ((Map<String, Object>) d.get("schema")).get("connections"))
+                .add(Map.of("from_element", "count", "from_port", 0L, "to_element", "out", "to_port", 0L));
+        refused(() -> new NodePart(d, Q), "crosses nodes", "a wire between nodes");
+        Map<String, Object> old = diagram(node("\"endpoint\": \"wss://127.0.0.1:1\""));
+        old.put("streams", List.of(Map.of("stream_id", "4fa82c76-77bf-4cc6-8aa7-b2cdd52cfa9f")));
+        refused(() -> new NodePart(old, Q), "'streams' list", "a generated streams list");
     }
 
     static String node(String fields) {
@@ -143,6 +159,7 @@ public final class NodeCheck {
 
     public static void main(String[] args) throws InterruptedException {
         dataPeers();
+        explicitBoundaries();
         identities();
         graphs();
         System.out.println("node: " + checks + " checks pass");

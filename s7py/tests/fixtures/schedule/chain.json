@@ -4,10 +4,10 @@
    "11111111-2222-3333-4444-555555555555": [
     "one",
     "count",
-    "__stream_14bde996-767f-41fc-af87-4633b60686b3_out"
+    "count_out"
    ],
    "33333333-4444-5555-6666-777777777777": [
-    "__stream_14bde996-767f-41fc-af87-4633b60686b3_in",
+    "count_in",
     "out"
    ]
   },
@@ -38,6 +38,12 @@
    {
     "from_element": "count",
     "from_port": 0,
+    "to_element": "count_out",
+    "to_port": 0
+   },
+   {
+    "from_element": "count_in",
+    "from_port": 0,
     "to_element": "out",
     "to_port": 0
    }
@@ -58,6 +64,24 @@
     "type": "Accumulator"
    },
    {
+    "id": "count_out",
+    "node": "11111111-2222-3333-4444-555555555555",
+    "params": {
+     "stream_id": "2b1c0d9e-8f7a-4b6c-9d5e-4f3a2b1c0d9e",
+     "type": "F64"
+    },
+    "type": "NetSink"
+   },
+   {
+    "id": "count_in",
+    "node": "33333333-4444-5555-6666-777777777777",
+    "params": {
+     "stream_id": "2b1c0d9e-8f7a-4b6c-9d5e-4f3a2b1c0d9e",
+     "type": "F64"
+    },
+    "type": "NetSource"
+   },
+   {
     "id": "out",
     "node": "33333333-4444-5555-6666-777777777777",
     "params": {
@@ -67,40 +91,5 @@
    }
   ],
   "name": "chain"
- },
- "streams": [
-  {
-   "consumers": [
-    {
-     "element": "out",
-     "node_uuid": "33333333-4444-5555-6666-777777777777",
-     "port": 0
-    }
-   ],
-   "data_type": "F64",
-   "max_batch_latency_ms": 10,
-   "max_elements_per_packet": 1024,
-   "max_wait_ms": 2000,
-   "producer": {
-    "element": "count",
-    "node_uuid": "11111111-2222-3333-4444-555555555555",
-    "port": 0
-   },
-   "sample_rate": {
-    "denominator": 1,
-    "numerator": 1000
-   },
-   "send_log": {
-    "max_block_ms": 2000,
-    "max_packets": 4096
-   },
-   "stream_id": "14bde996-767f-41fc-af87-4633b60686b3",
-   "timestamps": [
-    {
-     "clock_domain": "model",
-     "role": "MODEL_TIME"
-    }
-   ]
-  }
- ]
+ }
 }

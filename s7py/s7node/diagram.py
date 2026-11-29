@@ -104,21 +104,69 @@ def parse_runtime_nodes(diagram: dict) -> list[RuntimeNode]:
     return nodes
 
 
-def stream_element_id(stream: StreamDescriptor, end: str) -> str:
-    return f"__stream_{wire.stream_id_text(stream.stream_id)}_{end}"
+# Explicit network boundaries (S7_Architecture_Overview.md): sink/source elements placed in the
+# diagram, paired by stream_id as s7net's explicit_boundaries does.
+_BOUNDARIES = {"NetSink": ("packet", True), "NetSource": ("packet", False),
+               "NetFrameSink": ("frame", True), "NetFrameSource": ("frame", False),
+               "NetArraySink": ("array", True), "NetArraySource": ("array", False)}
+_SHARED = {"packet": ("type", "max_elements_per_packet", "sample_rate", "timestamps"),
+           "frame": ("type", "channels", "frame_rate", "encoding", "max_frames_per_packet"),
+           "array": ("type", "shape", "max_arrays_per_packet", "sample_rate")}
+
+
+@dataclass
+class BoundaryPair:
+    stream_id: str
+    kind: str
+    producer: tuple[str, str]           # (node, element)
+    consumers: list[tuple[str, str]]
+
+
+def explicit_boundaries(diagram: dict) -> list[BoundaryPair]:
+    """One sink and its sources per stream_id, on other nodes (one source per node), agreeing on
+    kind, type, shape and packet settings; a boundary whose partner is outside the diagram is an
+    external stream and is not returned. Raises SchemaError naming the elements. The pairing's
+    nodes are set by deployment (producer_node / consumer_nodes, overwritten)."""
+    by_stream: dict[str, list] = {}
+    for element in _elements(diagram_schema(diagram)):
+        kind = _BOUNDARIES.get(element.get("type")) if isinstance(element, dict) else None
+        if kind is None or not isinstance(element.get("node"), str):
+            continue
+        params = element.get("params") if isinstance(element.get("params"), dict) else {}
+        if not isinstance(params.get("stream_id"), str):
+            raise SchemaError(f"Network boundary '{element.get('id')}' needs a 'stream_id'.")
+        key = wire.stream_id_text(wire.parse_stream_id(params["stream_id"]))
+        by_stream.setdefault(key, []).append((element["id"], element["node"], kind, params))
+    pairs = []
+    for key, ends in sorted(by_stream.items()):
+        sinks = [e for e in ends if e[2][1]]
+        sources = [e for e in ends if not e[2][1]]
+        what = f"Stream {key}"
+        if len(sinks) > 1:
+            raise SchemaError(f"{what} has more than one sink: '{sinks[0][0]}' and '{sinks[1][0]}'.")
+        if not sinks or not sources:
+            continue
+        sink_id, sink_node, (kind, _), sink_params = sinks[0]
+        nodes = set()
+        for source_id, node, (source_kind, _), params in sources:
+            if source_kind != kind:
+                raise SchemaError(f"{what}: sink '{sink_id}' and source '{source_id}' are of different kinds.")
+            if node == sink_node:
+                raise SchemaError(f"{what}: source '{source_id}' is on the sink's node; a network boundary connects two nodes.")
+            if node in nodes:
+                raise SchemaError(f"{what} has two sources on node {node}.")
+            nodes.add(node)
+            for name in _SHARED[kind]:
+                a, b = sink_params.get(name), params.get(name)
+                if a is not None and b is not None and a != b:
+                    raise SchemaError(f"{what}: '{sink_id}' and '{source_id}' differ in '{name}'.")
+        # producer_node / consumer_nodes are set by deployment (extract_node_schema overwrites them).
+        pairs.append(BoundaryPair(key, kind, (sink_node, sink_id), [(s[1], s[0]) for s in sources]))
+    return pairs
 
 
 def _connection(from_element, from_port, to_element, to_port) -> dict:
     return {"from_element": from_element, "from_port": from_port, "to_element": to_element, "to_port": to_port}
-
-
-def _with_timing(element: dict, stream: StreamDescriptor) -> dict:
-    """A stream end element with the stream's timing parameters."""
-    if stream.sample_rate:
-        element["params"]["sample_rate"] = list(stream.sample_rate)
-    if stream.max_latency_ms is not None and element["type"] == "NetSource":
-        element["params"]["max_latency_ms"] = stream.max_latency_ms
-    return element
 
 
 def _index(connection: dict, key: str) -> int:
@@ -136,49 +184,27 @@ def extract_node_schema(diagram: dict, node_uuid: str) -> dict:
             raise SchemaError("element: 'id' must be a string.")
         node = element.get("node")
         placement[element["id"]] = node if isinstance(node, str) else ""
-    streams = parse_streams(diagram)
+    if diagram.get("streams"):
+        raise SchemaError("The diagram has a 'streams' list: generated network streams are no longer supported; "
+                          "place NetSink / NetSource elements explicitly (s7l2/tools/update_diagrams.py migrates).")
 
     def on_node(element: str) -> bool:
         return placement.get(element) == node_uuid
 
     name = schema.get("name") if isinstance(schema.get("name"), str) else "diagram"
     elements = [{key: value for key, value in e.items() if key != "node"} for e in _elements(schema) if on_node(e["id"])]
+    # Explicit boundaries on this node: the pairing names their peers; producer_node /
+    # consumer_nodes are set by deployment, overwriting any value (never inserted elements).
+    complete = {}
+    for pair in explicit_boundaries(diagram):
+        complete[pair.producer[1]] = ("consumer_nodes", [node for node, _ in pair.consumers])
+        for _, element in pair.consumers:
+            complete[element] = ("producer_node", pair.producer[0])
+    for element in elements:
+        if element["id"] in complete:
+            key, value = complete[element["id"]]
+            element["params"] = {**(element.get("params") or {}), key: value}
     connections = []
-    produced = set()  # (producer element, port) of the streams produced here
-    consumed = set()  # (from element, port, to element, port) of the stream connections consumed here
-    for stream in streams:
-        stream_id = wire.stream_id_text(stream.stream_id)
-        roles = [wire.ROLE_NAMES[role] for role, _ in stream.timestamps]
-        if stream.producer.node_uuid == node_uuid:
-            if not on_node(stream.producer.element):
-                raise SchemaError(f"Stream {stream_id}: producer '{stream.producer.element}' is not placed on this node.")
-            produced.add((stream.producer.element, stream.producer.port))
-            consumer_nodes = []
-            for consumer in stream.consumers:
-                if consumer.node_uuid not in consumer_nodes:
-                    consumer_nodes.append(consumer.node_uuid)
-            elements.append(_with_timing({
-                "id": stream_element_id(stream, "out"), "type": "NetSink",
-                "params": {"stream_id": stream_id, "type": stream.data_type.name,
-                           "max_elements_per_packet": stream.max_elements_per_packet,
-                           "max_batch_latency_ms": stream.max_batch_latency_ms,
-                           "send_log_max_packets": stream.send_log_max_packets, "max_block_ms": stream.max_block_ms,
-                           "consumer_nodes": consumer_nodes, "timestamps": roles}}, stream))
-            connections.append(_connection(stream.producer.element, stream.producer.port, stream_element_id(stream, "out"), 0))
-        consumes = False
-        for consumer in stream.consumers:
-            if consumer.node_uuid != node_uuid:
-                continue
-            if not on_node(consumer.element):
-                raise SchemaError(f"Stream {stream_id}: consumer '{consumer.element}' is not placed on this node.")
-            consumed.add((stream.producer.element, stream.producer.port, consumer.element, consumer.port))
-            connections.append(_connection(stream_element_id(stream, "in"), 0, consumer.element, consumer.port))
-            consumes = True
-        if consumes:
-            elements.append(_with_timing({
-                "id": stream_element_id(stream, "in"), "type": "NetSource",
-                "params": {"stream_id": stream_id, "type": stream.data_type.name, "max_wait_ms": stream.max_wait_ms,
-                           "producer_node": stream.producer.node_uuid, "timestamps": roles}}, stream))
 
     raw = schema.get("connections", [])
     if not isinstance(raw, list):
@@ -194,10 +220,9 @@ def extract_node_schema(diagram: dict, node_uuid: str) -> dict:
         described = f"{link[0]}:{link[1]} -> {link[2]}:{link[3]}"
         if from_here and to_here:
             connections.append(_connection(*link))
-        elif from_here and (link[0], link[1]) not in produced:
-            raise SchemaError(f"Connection {described} leaves this node without a stream.")
-        elif to_here and link not in consumed:
-            raise SchemaError(f"Connection {described} enters this node without a stream.")
+        elif from_here or to_here:
+            raise SchemaError(f"Connection {described} crosses nodes: network communication needs explicit "
+                              "NetSink / NetSource elements.")
     part = {"name": f"{name}@{node_uuid}", "elements": elements, "connections": connections}
     if "causal_schedule" in diagram:
         validate_schedule(diagram)
@@ -251,9 +276,9 @@ def validate_schedule(diagram: dict) -> None:
             if previous is not None:
                 add_edge(previous, key)
             previous = key
-    for stream in parse_streams(diagram):
-        for node in sorted({c.node_uuid for c in stream.consumers}):
-            add_edge((stream.producer.node_uuid, stream_element_id(stream, "out")), (node, stream_element_id(stream, "in")))
+    for pair in explicit_boundaries(diagram):
+        for consumer in pair.consumers:
+            add_edge(pair.producer, consumer)
     ready = [i for i, d in enumerate(degree) if d == 0]
     visited = 0
     while ready:
@@ -268,22 +293,21 @@ def validate_schedule(diagram: dict) -> None:
 
 
 def producer_endpoints(diagram: dict, node_uuid: str) -> list:
-    """The data peers this node connects to: the producer node of every stream it consumes from
-    another node, at its data_endpoint (or its endpoint)."""
+    """The data peers this node connects to: the producer node of every explicit boundary pair it
+    consumes from, at its data_endpoint (or its endpoint)."""
     from .transport import DataPeer
 
     endpoints = {node.node_uuid: DataPeer(node.data_endpoint or node.endpoint, node.node_uuid,
                                           node.data_security == "trusted_plaintext")
                  for node in parse_runtime_nodes(diagram)}
     result = []
-    for stream in parse_streams(diagram):
-        consumes = any(c.node_uuid == node_uuid for c in stream.consumers)
-        if not consumes or stream.producer.node_uuid == node_uuid:
+    for pair in explicit_boundaries(diagram):
+        if not any(node == node_uuid for node, _ in pair.consumers):
             continue
-        peer = endpoints.get(stream.producer.node_uuid)
+        peer = endpoints.get(pair.producer[0])
         if peer is None or not peer.url:
-            raise SchemaError(f"Stream {wire.stream_id_text(stream.stream_id)}: producer node "
-                              f"{stream.producer.node_uuid} has no endpoint in 'runtime_nodes'.")
+            raise SchemaError(f"Stream {pair.stream_id}: producer node {pair.producer[0]} (sink '{pair.producer[1]}') "
+                              "has no endpoint in 'runtime_nodes'.")
         if peer not in result:
             result.append(peer)
     return result

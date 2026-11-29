@@ -8,12 +8,13 @@ planner (`s7ctl check --write`) and writes the planned diagrams, streams and
 causal_schedule included, to tests/fixtures/schedule/. s7py's tests check that
 it accepts and executes exactly these plans.
 
-  chain     A: count = Accumulator(1) -> stream -> B: out = Gain(2)(count)
-  feedback  A: sum = one + fb -> stream -> B: half = Gain(0.5)(sum),
-            fb = Delay(half) -> stream -> A (causal memory on B)
+  chain     A: count = Accumulator(1) -> count_out ... count_in -> B: out = Gain(2)
+  feedback  A: sum = one + fb_in -> sum_out ... sum_in -> B: half = Gain(0.5),
+            fb = Delay(half) -> fb_out ... fb_in -> A (causal memory on B)
+  explicit  A: count -> send ... receive -> out on B
+  (every network boundary is an explicit NetSink / NetSource pair)
 
-Stream ids are random in every plan, so --check compares the schedules with
-the stream ids replaced by their position.
+Stream ids are the elements' fixed stream_id parameters.
 
   python3 tools/gen_schedule_fixtures.py --s7ctl ../s7l2/build/s7ctl/s7ctl
   python3 tools/gen_schedule_fixtures.py --s7ctl ../s7l2/build/s7ctl/s7ctl --check
@@ -30,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "tests" / "fixtures" / "schedule"
 NODE_A = "11111111-2222-3333-4444-555555555555"   # C++ (s7runtime)
 NODE_B = "33333333-4444-5555-6666-777777777777"   # Python (s7py)
+EXPLICIT_STREAM = "6a5b4c3d-2e1f-4a0b-9c8d-7e6f5a4b3c2d"
 
 
 def element(element_id, element_type, node, **params):
@@ -47,18 +49,36 @@ def diagram(name, elements, connections):
             "schema": {"name": name, "elements": elements, "connections": connections}}
 
 
+SUM_STREAM = "2b1c0d9e-8f7a-4b6c-9d5e-4f3a2b1c0d9e"
+FB_STREAM = "3c2d1e0f-9a8b-4c7d-8e6f-5a4b3c2d1e0f"
+# Network boundaries are explicit (S7_Architecture_Overview.md): every diagram places its
+# NetSink / NetSource; nothing wires across nodes.
 DIAGRAMS = {
     "chain": diagram("chain", [
         element("one", "Constant", NODE_A, value=1.0),
         element("count", "Accumulator", NODE_A),
+        element("count_out", "NetSink", NODE_A, type="F64", stream_id=SUM_STREAM),
+        element("count_in", "NetSource", NODE_B, type="F64", stream_id=SUM_STREAM),
         element("out", "Gain", NODE_B, factor=2.0),
-    ], [link("one", "count"), link("count", "out")]),
+    ], [link("one", "count"), link("count", "count_out"), link("count_in", "out")]),
     "feedback": diagram("feedback", [
         element("one", "Constant", NODE_A, value=1.0),
         element("sum", "Adder", NODE_A),
+        element("sum_out", "NetSink", NODE_A, type="F64", stream_id=SUM_STREAM),
+        element("fb_in", "NetSource", NODE_A, type="F64", stream_id=FB_STREAM),
+        element("sum_in", "NetSource", NODE_B, type="F64", stream_id=SUM_STREAM),
         element("half", "Gain", NODE_B, factor=0.5),
         element("fb", "Delay", NODE_B, initial_value=0.0),
-    ], [link("one", "sum"), link("fb", "sum", 1), link("sum", "half"), link("half", "fb")]),
+        element("fb_out", "NetSink", NODE_B, type="F64", stream_id=FB_STREAM),
+    ], [link("one", "sum"), link("fb_in", "sum", 1), link("sum", "sum_out"), link("sum_in", "half"), link("half", "fb"),
+        link("fb", "fb_out")]),
+    "explicit": diagram("explicit", [
+        element("one", "Constant", NODE_A, value=1.0),
+        element("count", "Accumulator", NODE_A),
+        element("send", "NetSink", NODE_A, type="F64", stream_id=EXPLICIT_STREAM),
+        element("receive", "NetSource", NODE_B, type="F64", stream_id=EXPLICIT_STREAM),
+        element("out", "Gain", NODE_B, factor=2.0),
+    ], [link("one", "count"), link("count", "send"), link("receive", "out")]),
 }
 
 
@@ -73,11 +93,8 @@ def plan(s7ctl, source):
 
 
 def normalized(planned):
-    """The schedule with each stream id replaced by its position in 'streams'."""
-    text = json.dumps(planned["causal_schedule"], sort_keys=True)
-    for n, stream in enumerate(planned["streams"]):
-        text = text.replace(stream["stream_id"], f"stream{n}")
-    return re.sub(r"\s+", "", text)
+    """The schedule, whitespace removed."""
+    return re.sub(r"\s+", "", json.dumps(planned["causal_schedule"], sort_keys=True))
 
 
 def main():
@@ -96,6 +113,7 @@ def main():
                 stale.append(name)
             continue
         OUT.mkdir(parents=True, exist_ok=True)
+        planned.pop("streams", None)  # older s7ctl builds still write an empty list
         path.write_text(json.dumps(planned, indent=1, sort_keys=True) + "\n")
         print(f"wrote {path.relative_to(ROOT)}")
     if stale:

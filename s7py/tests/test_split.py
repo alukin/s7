@@ -93,20 +93,27 @@ class PeerPolicyTest(unittest.TestCase):
         endpoint(None).check_peers([DataPeer("wss://127.0.0.1:9103", OTHER, False)])
 
 
+STREAM = "5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a"
+
+
 def network_part(order=True):
-    elements = [{"id": "__stream_5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a_in", "type": "NetSource"},
-                {"id": "g", "type": "Gain"}]
+    elements = [{"id": "receive", "type": "NetSource"}, {"id": "g", "type": "Gain"}]
     part = {"elements": elements, "connections": []}
     if order:
         part["causal_order"] = [e["id"] for e in elements]
     return part
 
 
-def diagram(security=None, endpoint_url=None):
+def diagram(security=None, endpoint_url=None, paired=False):
     node = {"node_uuid": NODE, "endpoint": "wss://127.0.0.1:9002"}
     if security:
         node["data_endpoint"], node["data_security"] = endpoint_url, security
-    return {"runtime_nodes": [node], "schema": {"elements": [], "connections": []}}
+    nodes, elements = [node], []
+    if paired:  # an explicit boundary pair: OTHER sends, NODE receives
+        nodes.append({"node_uuid": OTHER, "endpoint": "wss://127.0.0.1:9003"})
+        elements = [{"id": "send", "type": "NetSink", "node": OTHER, "params": {"type": "F64", "stream_id": STREAM}},
+                    {"id": "receive", "type": "NetSource", "node": NODE, "params": {"type": "F64", "stream_id": STREAM}}]
+    return {"runtime_nodes": nodes, "schema": {"elements": elements, "connections": []}}
 
 
 class StagePolicyTest(unittest.TestCase):
@@ -126,9 +133,12 @@ class StagePolicyTest(unittest.TestCase):
         # A graph without streams does not touch the data plane.
         self.check("trusted_plaintext", diagram(), {"elements": [{"id": "c", "type": "Constant"}], "connections": []})
 
-    def test_generated_streams_need_a_causal_schedule(self):
+    def test_paired_boundaries_need_a_causal_schedule(self):
         with self.assertRaisesRegex(SchemaError, "requires a validated causal schedule"):
-            self.check(None, diagram(), network_part(order=False))
+            self.check(None, diagram(paired=True), network_part(order=False))
+        self.check(None, diagram(paired=True), network_part())
+        # An unpaired boundary is an external stream: no schedule spans it.
+        self.check(None, diagram(), network_part(order=False))
 
 
 if __name__ == "__main__":

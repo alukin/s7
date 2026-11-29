@@ -21,12 +21,14 @@ NET_PARAMETERS = GENERIC + (
     Param("send_log_max_packets", "int", None, "Unacknowledged packets kept for replay at most", 1, _INT64_MAX),
     Param("max_block_ms", "int", None, "Longest wait for room in the send log, ms", 0, _INT64_MAX),
     Param("max_wait_ms", "int", None, "Longest wait for the next value, ms", 0, _INT64_MAX),
-    Param("producer_node", "string", None, "UUID of the producer node"),
-    Param("consumer_nodes", "object", None, "UUIDs of the consumer nodes"),
+    Param("producer_node", "string", None, "UUID of the producer node; set by deployment (the Nil UUID until deployed)"),
+    Param("consumer_nodes", "object", None, "UUIDs of the consumer nodes; set by deployment (empty until deployed)"),
     Param("max_latency_ms", "int", None, "End-to-end latency budget, ms", -_INT64_MAX - 1, _INT64_MAX),
     Param("sample_rate", "object", None, "Stream sample rate [numerator, denominator]"),
     Param("timestamps", "object", None, "Timestamp roles carried with the values"))
 NET_PARAMS = tuple(p.name for p in NET_PARAMETERS)
+# The RFC 9562 Nil UUID: a boundary's producer_node / consumer_nodes before deployment sets them.
+UNDEPLOYED_NODE = "00000000-0000-0000-0000-000000000000"
 
 
 def _net_config(params: dict, type_name: str):
@@ -57,7 +59,8 @@ def _net_config(params: dict, type_name: str):
     for name in ("producer_node",):
         if name in params and not isinstance(params[name], str):
             raise SchemaError(f"parameter '{name}' must be a string")
-    config.producer_node = params.get("producer_node", "")
+    # The Nil UUID (UNDEPLOYED_NODE) is "not deployed yet", never a node (s7net kUndeployedNode).
+    config.producer_node = "" if params.get("producer_node", "") == UNDEPLOYED_NODE else params.get("producer_node", "")
     if "max_latency_ms" in params:
         config.max_latency_ms = _integer(params, "max_latency_ms", 0, -_INT64_MAX - 1, _INT64_MAX)
     for name in ("sample_rate", "timestamps", "consumer_nodes"):
@@ -82,7 +85,7 @@ def _net_config(params: dict, type_name: str):
     if "consumer_nodes" in params:
         if not all(isinstance(node, str) for node in params["consumer_nodes"]):
             raise SchemaError(f"{type_name} parameter 'consumer_nodes' must list node UUIDs.")
-        config.consumer_nodes = list(params["consumer_nodes"])
+        config.consumer_nodes = [node for node in params["consumer_nodes"] if node != UNDEPLOYED_NODE]
     return config
 
 

@@ -1,0 +1,95 @@
+{
+ "causal_schedule": {
+  "nodes": {
+   "11111111-2222-3333-4444-555555555555": [
+    "one",
+    "count",
+    "send"
+   ],
+   "33333333-4444-5555-6666-777777777777": [
+    "receive",
+    "out"
+   ]
+  },
+  "version": 1
+ },
+ "document_kind": "s7.diagram",
+ "dt": 0.001,
+ "runtime_nodes": [
+  {
+   "endpoint": "wss://127.0.0.1:9201",
+   "name": "cpp",
+   "node_uuid": "11111111-2222-3333-4444-555555555555"
+  },
+  {
+   "endpoint": "wss://127.0.0.1:9202",
+   "name": "python",
+   "node_uuid": "33333333-4444-5555-6666-777777777777"
+  }
+ ],
+ "schema": {
+  "connections": [
+   {
+    "from_element": "one",
+    "from_port": 0,
+    "to_element": "count",
+    "to_port": 0
+   },
+   {
+    "from_element": "count",
+    "from_port": 0,
+    "to_element": "send",
+    "to_port": 0
+   },
+   {
+    "from_element": "receive",
+    "from_port": 0,
+    "to_element": "out",
+    "to_port": 0
+   }
+  ],
+  "elements": [
+   {
+    "id": "one",
+    "node": "11111111-2222-3333-4444-555555555555",
+    "params": {
+     "value": 1.0
+    },
+    "type": "Constant"
+   },
+   {
+    "id": "count",
+    "node": "11111111-2222-3333-4444-555555555555",
+    "params": {},
+    "type": "Accumulator"
+   },
+   {
+    "id": "send",
+    "node": "11111111-2222-3333-4444-555555555555",
+    "params": {
+     "stream_id": "6a5b4c3d-2e1f-4a0b-9c8d-7e6f5a4b3c2d",
+     "type": "F64"
+    },
+    "type": "NetSink"
+   },
+   {
+    "id": "receive",
+    "node": "33333333-4444-5555-6666-777777777777",
+    "params": {
+     "stream_id": "6a5b4c3d-2e1f-4a0b-9c8d-7e6f5a4b3c2d",
+     "type": "F64"
+    },
+    "type": "NetSource"
+   },
+   {
+    "id": "out",
+    "node": "33333333-4444-5555-6666-777777777777",
+    "params": {
+     "factor": 2.0
+    },
+    "type": "Gain"
+   }
+  ],
+  "name": "explicit"
+ }
+}

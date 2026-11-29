@@ -3,13 +3,13 @@
   "nodes": {
    "11111111-2222-3333-4444-555555555555": [
     "one",
-    "__stream_96ec5dd4-ee93-427d-a2f5-00447fda6fc8_in",
+    "fb_in",
     "sum",
-    "__stream_da0f7e97-e9e7-4f28-b7bb-99780bfcbea2_out"
+    "sum_out"
    ],
    "33333333-4444-5555-6666-777777777777": [
-    "__stream_96ec5dd4-ee93-427d-a2f5-00447fda6fc8_out",
-    "__stream_da0f7e97-e9e7-4f28-b7bb-99780bfcbea2_in",
+    "fb_out",
+    "sum_in",
     "half"
    ]
   },
@@ -38,13 +38,19 @@
     "to_port": 0
    },
    {
-    "from_element": "fb",
+    "from_element": "fb_in",
     "from_port": 0,
     "to_element": "sum",
     "to_port": 1
    },
    {
     "from_element": "sum",
+    "from_port": 0,
+    "to_element": "sum_out",
+    "to_port": 0
+   },
+   {
+    "from_element": "sum_in",
     "from_port": 0,
     "to_element": "half",
     "to_port": 0
@@ -53,6 +59,12 @@
     "from_element": "half",
     "from_port": 0,
     "to_element": "fb",
+    "to_port": 0
+   },
+   {
+    "from_element": "fb",
+    "from_port": 0,
+    "to_element": "fb_out",
     "to_port": 0
    }
   ],
@@ -72,6 +84,33 @@
     "type": "Adder"
    },
    {
+    "id": "sum_out",
+    "node": "11111111-2222-3333-4444-555555555555",
+    "params": {
+     "stream_id": "2b1c0d9e-8f7a-4b6c-9d5e-4f3a2b1c0d9e",
+     "type": "F64"
+    },
+    "type": "NetSink"
+   },
+   {
+    "id": "fb_in",
+    "node": "11111111-2222-3333-4444-555555555555",
+    "params": {
+     "stream_id": "3c2d1e0f-9a8b-4c7d-8e6f-5a4b3c2d1e0f",
+     "type": "F64"
+    },
+    "type": "NetSource"
+   },
+   {
+    "id": "sum_in",
+    "node": "33333333-4444-5555-6666-777777777777",
+    "params": {
+     "stream_id": "2b1c0d9e-8f7a-4b6c-9d5e-4f3a2b1c0d9e",
+     "type": "F64"
+    },
+    "type": "NetSource"
+   },
+   {
     "id": "half",
     "node": "33333333-4444-5555-6666-777777777777",
     "params": {
@@ -86,76 +125,17 @@
      "initial_value": 0.0
     },
     "type": "Delay"
+   },
+   {
+    "id": "fb_out",
+    "node": "33333333-4444-5555-6666-777777777777",
+    "params": {
+     "stream_id": "3c2d1e0f-9a8b-4c7d-8e6f-5a4b3c2d1e0f",
+     "type": "F64"
+    },
+    "type": "NetSink"
    }
   ],
   "name": "feedback"
- },
- "streams": [
-  {
-   "consumers": [
-    {
-     "element": "sum",
-     "node_uuid": "11111111-2222-3333-4444-555555555555",
-     "port": 1
-    }
-   ],
-   "data_type": "F64",
-   "max_batch_latency_ms": 10,
-   "max_elements_per_packet": 1024,
-   "max_wait_ms": 2000,
-   "producer": {
-    "element": "fb",
-    "node_uuid": "33333333-4444-5555-6666-777777777777",
-    "port": 0
-   },
-   "sample_rate": {
-    "denominator": 1,
-    "numerator": 1000
-   },
-   "send_log": {
-    "max_block_ms": 2000,
-    "max_packets": 4096
-   },
-   "stream_id": "96ec5dd4-ee93-427d-a2f5-00447fda6fc8",
-   "timestamps": [
-    {
-     "clock_domain": "model",
-     "role": "MODEL_TIME"
-    }
-   ]
-  },
-  {
-   "consumers": [
-    {
-     "element": "half",
-     "node_uuid": "33333333-4444-5555-6666-777777777777",
-     "port": 0
-    }
-   ],
-   "data_type": "F64",
-   "max_batch_latency_ms": 10,
-   "max_elements_per_packet": 1024,
-   "max_wait_ms": 2000,
-   "producer": {
-    "element": "sum",
-    "node_uuid": "11111111-2222-3333-4444-555555555555",
-    "port": 0
-   },
-   "sample_rate": {
-    "denominator": 1,
-    "numerator": 1000
-   },
-   "send_log": {
-    "max_block_ms": 2000,
-    "max_packets": 4096
-   },
-   "stream_id": "da0f7e97-e9e7-4f28-b7bb-99780bfcbea2",
-   "timestamps": [
-    {
-     "clock_domain": "model",
-     "role": "MODEL_TIME"
-    }
-   ]
-  }
- ]
+ }
 }

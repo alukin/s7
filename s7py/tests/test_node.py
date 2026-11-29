@@ -640,34 +640,25 @@ class DiagramTest(unittest.TestCase):
         self.assertEqual(len(part["connections"]), 1)
         self.assertEqual(diagrams.placed_nodes(self.diagram([])), [NODE, OTHER])
 
-    def test_connection_between_nodes_needs_a_stream(self):
-        with self.assertRaisesRegex(SchemaError, "leaves this node without a stream"):
+    def test_connection_between_nodes_is_refused(self):
+        # Network boundaries are explicit (S7_Architecture_Overview.md): nothing is inserted.
+        with self.assertRaisesRegex(SchemaError, "crosses nodes"):
             diagrams.extract_node_schema(self.diagram([("a", "b", 0), ("b", "c", 0)]), NODE)
+        with self.assertRaisesRegex(SchemaError, "'streams' list"):
+            diagrams.extract_node_schema(self.diagram([("a", "b", 0)], [{"stream_id": "x"}]), NODE)
 
-    def test_stream_ends(self):
-        # A stream replaces the connection between nodes with a NetSink and a NetSource
-        # (diagram_deployment.cpp extract_node_schema).
-        stream = {"stream_id": "5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a", "data_type": "F64",
-                  "producer": {"node_uuid": NODE, "element": "b", "port": 0},
-                  "consumers": [{"node_uuid": OTHER, "element": "c", "port": 0}],
-                  "sample_rate": {"numerator": 1000, "denominator": 1},
-                  "timestamps": [{"role": "MODEL_TIME", "clock_domain": "model"}], "max_latency_ms": 20}
-        diagram = self.diagram([("a", "b", 0), ("b", "c", 0)], [stream])
-        sink_id = "__stream_5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a_out"
-        source_id = "__stream_5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a_in"
-        producer = diagrams.extract_node_schema(diagram, NODE)
-        sink = producer["elements"][-1]
-        self.assertEqual((sink["id"], sink["type"]), (sink_id, "NetSink"))
-        self.assertEqual(sink["params"], {"stream_id": stream["stream_id"], "type": "F64", "max_elements_per_packet": 1024,
-                                          "max_batch_latency_ms": 10, "send_log_max_packets": 4096, "max_block_ms": 2000,
-                                          "consumer_nodes": [OTHER], "timestamps": ["MODEL_TIME"], "sample_rate": [1000, 1]})
-        self.assertIn({"from_element": "b", "from_port": 0, "to_element": sink_id, "to_port": 0}, producer["connections"])
+    def test_explicit_boundary_peers(self):
+        stream = "5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a"
+        diagram = {"schema": schema([{"id": "a", "type": "Constant", "node": NODE},
+                                     {"id": "send", "type": "NetSink", "node": NODE,
+                                      "params": {"type": "F64", "stream_id": stream}},
+                                     {"id": "receive", "type": "NetSource", "node": OTHER,
+                                      "params": {"type": "F64", "stream_id": stream}},
+                                     {"id": "c", "type": "Gain", "node": OTHER}],
+                                    [("a", "send", 0), ("receive", "c", 0)])}
         consumer = diagrams.extract_node_schema(diagram, OTHER)
-        source = consumer["elements"][-1]
-        self.assertEqual(source["params"], {"stream_id": stream["stream_id"], "type": "F64", "max_wait_ms": 2000,
-                                            "producer_node": NODE, "timestamps": ["MODEL_TIME"], "sample_rate": [1000, 1],
-                                            "max_latency_ms": 20})
-        self.assertEqual(consumer["connections"], [{"from_element": source_id, "from_port": 0, "to_element": "c", "to_port": 0}])
+        self.assertEqual([e["id"] for e in consumer["elements"]], ["receive", "c"])
+        self.assertEqual(consumer["elements"][0]["params"]["producer_node"], NODE)
         diagram["runtime_nodes"] = [{"node_uuid": NODE, "endpoint": "wss://127.0.0.1:9101/control"},
                                     {"node_uuid": OTHER, "endpoint": "wss://127.0.0.1:9102/control",
                                      "data_endpoint": "ws://127.0.0.1:9202/data", "data_security": "trusted_plaintext"}]

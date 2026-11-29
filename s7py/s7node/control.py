@@ -478,8 +478,11 @@ class ControlPlane:
                 self.data.check_peers(data_peers)
             except ValueError as ex:
                 raise SchemaError(str(ex)) from None
-        generated = any(e.get("id", "").startswith("__stream_") and e.get("type") in ("NetSource", "NetSink") for e in elements)
-        if generated and "causal_order" not in node_schema:
+        # A node in an explicit boundary pair runs the pair's static schedule (ADR-027).
+        me = self.descriptor.node_uuid
+        paired = any(pair.producer[0] == me or any(node == me for node, _ in pair.consumers)
+                     for pair in diagrams.explicit_boundaries(diagram))
+        if paired and "causal_order" not in node_schema:
             raise SchemaError("A deployed network graph requires a validated causal schedule; deploy it with the "
                               "current Studio or s7ctl.")
 

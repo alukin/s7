@@ -18,7 +18,7 @@ consumer. After --seconds the drops stop, the stream catches up for 3 s, and the
 GET_STREAM_STATUS of every end (s7ctl streams; the Java node writes the same form to a file) and
 the last watched values, and prints them as JSON.
 
-s7ctl check assigns the streams and the causal schedule; s7ctl deploy prepares and commits every
+s7ctl check pairs the explicit boundaries and plans the causal schedule; s7ctl deploy prepares and commits every
 node. With a Java node, which has no control plane, deploy_nodes.py prepares and commits the others
 and the Java node starts on the same activation time from the deployed diagram.
 
@@ -86,6 +86,10 @@ def node_config(cert: Path, key: Path, port: int) -> dict:
     }
 
 
+COUNT_STREAM = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+ERRORS_STREAM = "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e"
+
+
 def lab_diagram(ports: dict, data_endpoint: str, dt: float) -> dict:
     elements = [
         {"id": "one", "type": "Constant", "params": {"value": 1}, "node": NODE_A},
@@ -98,10 +102,17 @@ def lab_diagram(ports: dict, data_endpoint: str, dt: float) -> dict:
         {"id": "errors", "type": "Accumulator", "params": {}, "node": NODE_B},
         {"id": "echo", "type": "Gain", "params": {"factor": 1}, "node": NODE_C},
     ]
+    # The network boundaries are explicit: count A -> B, errors B -> C.
+    for name, producer, consumer, stream_id in (("count", NODE_A, NODE_B, COUNT_STREAM),
+                                                ("errors", NODE_B, NODE_C, ERRORS_STREAM)):
+        params = {"type": "F64", "stream_id": stream_id}
+        elements += [{"id": f"{name}_send", "type": "NetSink", "params": dict(params), "node": producer},
+                     {"id": f"{name}_receive", "type": "NetSource", "params": dict(params), "node": consumer}]
     # No stream goes back to A: with streams both ways each node's step would wait for the
     # other's (s7l2/docs/OPEN_PROBLEMS.md, X1-X3).
-    wires = [("one", "count", 0), ("count", "out", 0), ("out", "previous", 0), ("out", "diff", 0), ("previous", "diff", 1),
-             ("diff", "bad", 0), ("unit", "bad", 1), ("bad", "errors", 0), ("errors", "echo", 0)]
+    wires = [("one", "count", 0), ("count", "count_send", 0), ("count_receive", "out", 0), ("out", "previous", 0),
+             ("out", "diff", 0), ("previous", "diff", 1), ("diff", "bad", 0), ("unit", "bad", 1), ("bad", "errors", 0),
+             ("errors", "errors_send", 0), ("errors_receive", "echo", 0)]
     return {
         "document_kind": "s7.diagram",
         "runtime_nodes": [
@@ -206,7 +217,7 @@ def main():
     data_endpoint = f"wss://127.0.0.1:{ports['proxy'] if args.drop else ports['a']}/data"
     (work / "diagram.json").write_text(json.dumps(lab_diagram(ports, data_endpoint, args.dt)))
     deployed = work / "deployed.json"
-    lab.ctl("check", str(work / "diagram.json"), "--write", str(deployed))  # assigns the streams
+    lab.ctl("check", str(work / "diagram.json"), "--write", str(deployed))  # checks the boundaries, plans the schedule
 
     kinds = {"a": args.producer, "b": args.consumer, "c": "py"}
     watches = {"a": ["count"], "b": ["out", "errors"], "c": ["echo"]}
