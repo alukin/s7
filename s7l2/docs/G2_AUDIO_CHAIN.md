@@ -480,5 +480,5 @@ wrong.
 
 1. Run `two-host` against the VM for the release candidate and add the
    report to the release evidence.
-2. Local audio loop design (microphone → second local node → speakers), a
-   0.3.0 track item.
+2. Local audio loop (microphone → second node → speakers), a 0.3.0-track
+   item: design for review in [LOCAL_AUDIO_LOOP_DESIGN.md](LOCAL_AUDIO_LOOP_DESIGN.md).
