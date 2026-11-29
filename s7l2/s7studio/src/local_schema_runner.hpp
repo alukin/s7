@@ -27,12 +27,19 @@
 #include <s7/transport.hpp>
 #include <s7/hardware_live_run.hpp>
 #include <s7/observe.hpp>
+#include <s7/runtime_service.hpp>
+
+#include <QTemporaryDir>
 
 #include <chrono>
 #include <optional>
 
 namespace s7studio {
 
+// Runs diagrams in Studio's embedded node (ADR-030): the headless node's
+// code, controlled by direct C++ calls. This class deploys the run's schema to
+// the node, runs it on a worker thread and feeds Studio's observation (the
+// recording and the viewers) from the node's observation hook.
 class LocalSchemaRunner : public QObject, public ISchemaRunner
 {
     Q_OBJECT
@@ -49,6 +56,20 @@ public:
     void setHardwareFactory(s7::hardware::CreateLiveRun factory) { hardwareFactory_ = factory; }
     void setRecordingOverflow(RecordingOverflow overflow) override { recordingOverflow_ = overflow; }
     void setKeepSdrActive(bool keep) { keepSdrActive_ = keep; }
+    // The embedded node's identity (a node certificate, panel nodeTls()):
+    // takes effect when the node is idle; a change creates a new node.
+    void setNodeIdentity(const s7::transport::TlsConfig& tls);
+    // The embedded node's UUID: its certificate's, or a new one per node.
+    [[nodiscard]] std::string embeddedNodeUuid();
+    // The embedded node's NODE_INFO (what Deploy needs of a node it does not ask).
+    [[nodiscard]] boost::json::object embeddedNodeInfo();
+    // For the next run only: the run's schema is this node's part of a
+    // distributed diagram, receiving from these producers (ADR-030).
+    struct NodeDeployment {
+        std::vector<s7::transport::DataPeer> dataPeers;
+        bool pairedBoundaries{};
+    };
+    void setNextDeployment(NodeDeployment deployment) { nextDeployment_ = std::move(deployment); }
 
     // Commands and snapshot access belong to the QObject owner thread.
     [[nodiscard]] RunState state() const override { return state_.load(); }
@@ -96,6 +117,7 @@ private:
     void prepareRuntime(const RunConfiguration& configuration);
     void executeRunLoop(std::shared_ptr<const RunConfiguration> configuration);
     void executeHardwareRun(const RunConfiguration& configuration);
+    s7::RuntimeService& node();
     void finalizeRun(std::uint64_t id, bool success, const std::string& error);
     void publishState(RunState state, std::uint64_t id);
     void postRunEvent(std::uint64_t id, std::function<void()> event);
@@ -103,14 +125,17 @@ private:
     void waitForCompletion();
     void emitFinalSamples();
 
-    std::shared_ptr<s7::Schema> schema_;
-    std::unique_ptr<s7::NodeRuntime> runtime_;
+    // The embedded node and its state directory (removed after the node).
+    QTemporaryDir nodeState_;
+    std::unique_ptr<s7::RuntimeService> node_;
+    bool deployed_{};                        // the node has this run's graph
+    s7::transport::TlsConfig nodeIdentity_{};
+    NodeDeployment nextDeployment_{};
+    std::vector<std::string> elementIds_;    // top-level elements, for the final samples
     s7::hardware::CreateLiveRun hardwareFactory_{};
     bool keepSdrActive_ = false;
-    std::unique_ptr<s7::hardware::LiveRun> hardwareRun_;
     std::stop_source hardwareStop_;
     bool hardwarePaced_{};
-    s7::transport::RuntimeNetEndpointPtr netEndpoint_;
     std::thread worker_;
     std::vector<RunProbe> probes_;
     long totalTicks_ = 0;

@@ -63,6 +63,14 @@ struct DeployOptions {
     // Unset: 250 ms plus four times the nodes' summed request round trips
     // (at most 10 s). Zero: each node activates as its commit arrives.
     std::optional<std::chrono::milliseconds> activation_delay;
+    // Studio's embedded node (ADR-030): it takes part in pairing and planning
+    // but is not sent the deployment (Run runs its part); its NODE_INFO
+    // (data_protocol) stands in for the reply it is not asked for.
+    struct LocalNode {
+        std::string node_uuid;
+        boost::json::object node_info;
+    };
+    std::optional<LocalNode> local_node;
 };
 
 struct NodeOutcome {

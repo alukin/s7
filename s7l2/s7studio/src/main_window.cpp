@@ -109,6 +109,7 @@
 #include <boost/system/error_code.hpp>
 #include <cmath>
 #include <string>
+#include <set>
 #include <vector>
 
 namespace s7studio {
@@ -1288,6 +1289,9 @@ void MainWindow::showElementProperties(const QString& elementId)
     nodeCombo->addItem(QStringLiteral("(not placed)"), QString());
     if (headlessNodesPanel_) for (const auto& known : headlessNodesPanel_->knownNodes())
         nodeCombo->addItem(QStringLiteral("%1  %2  (%3)").arg(known.nodeName, known.endpoint, known.nodeUuid.left(8)), known.nodeUuid);
+    // This Studio's embedded node (ADR-030), when it has its node certificate (a stable identity).
+    if (const auto uuid = embeddedNodeUuidIfIdentified(); !uuid.isEmpty())
+        nodeCombo->addItem(QStringLiteral("this Studio (embedded node, %1)").arg(uuid.left(8)), uuid);
     if (!currentPlacement.isEmpty() && nodeCombo->findData(currentPlacement) < 0) nodeCombo->addItem(currentPlacement, currentPlacement);
     nodeCombo->setCurrentIndex(std::max(0, nodeCombo->findData(currentPlacement)));
     nodeCombo->setAccessibleName(QStringLiteral("Deployment node"));
@@ -2415,6 +2419,29 @@ void MainWindow::launchRunWithCurrentConfiguration(bool keepSdrActive)
         toolWindows_->show(runDock_);
         return;
     }
+    // A diagram placed on nodes runs its part placed on this Studio's embedded
+    // node (ADR-030), once the producers of its NetSources are checked.
+    if (diagramIsPlaced()) {
+        QString problem;
+        auto part = embeddedRunPart(problem);
+        if (!part) {
+            const auto message = QStringLiteral("Cannot start run: %1").arg(problem);
+            appendLog(message);
+            runPanel_->append(message);
+            toolWindows_->show(runDock_);
+            return;
+        }
+        checkProducersThenRun(std::move(*part), keepSdrActive);
+        return;
+    }
+    runner_->setNextDeployment({});
+    startLocalRun(std::nullopt, keepSdrActive);
+}
+
+void MainWindow::startLocalRun(std::optional<EmbeddedRunPart> part, const bool keepSdrActive)
+{
+    if (runner_->isRunning()) return;
+    const double dtSeconds = 1.0 / std::max(document_.frequencyHz(), 1e-12);
     const auto previousRun = runner_->activeConfiguration();
     onRecordingAdvanced(); // present final samples before retiring their generation
     resetLocalRun();
@@ -2430,7 +2457,25 @@ void MainWindow::launchRunWithCurrentConfiguration(bool keepSdrActive)
         updateSchemaDiscretizationParams(document_.schema(), document_.frequencyHz(), dtSeconds);
     }
 
-    const auto probes = currentRunProbes();
+    auto probes = currentRunProbes();
+    boost::json::value runSchema = document_.schema();
+    if (part) {
+        // Only the embedded node's elements run here; observers of elements
+        // on other nodes see nothing (remote observers are not available).
+        std::set<std::string> local;
+        for (const auto& element : part->schema.at("elements").as_array())
+            local.insert(std::string(element.as_object().at("id").as_string()));
+        std::erase_if(probes, [&](const RunProbe& probe) {
+            if (local.contains(probe.element)) return false;
+            runPanel_->append(QStringLiteral("Observer %1 watches %2, which runs on another node: not observed here.")
+                                  .arg(QString::fromStdString(probe.name), QString::fromStdString(probe.element)));
+            return true;
+        });
+        runSchema = part->schema;
+        updateSchemaDiscretizationParams(runSchema, document_.frequencyHz(), dtSeconds);
+        for (const auto& note : part->notes) runPanel_->append(note);
+        runner_->setNextDeployment(part->deployment);
+    }
     preparedObservers_ = observerDescriptors();
     for (const auto& probe : probes) {
         const auto observerId = viewers::ViewerManager::observerIdOf(QString::fromStdString(probe.name));
@@ -2444,7 +2489,7 @@ void MainWindow::launchRunWithCurrentConfiguration(bool keepSdrActive)
     observersPanel_->setRunState(RunState::Preparing, 0, dtSeconds);
     runner_->setRecordingOverflow(document_.recordingMayDrop() ? RecordingOverflow::Drop : RecordingOverflow::Lossless);
     runner_->setKeepSdrActive(keepSdrActive);
-    controller_->run(document_.schema(), dtSeconds, ui::RunExecutionConfig{document_.runtimeSeconds()}, probes);
+    controller_->run(runSchema, dtSeconds, ui::RunExecutionConfig{document_.runtimeSeconds()}, probes);
     viewers_->presentLive(runner_->liveSources());
     refreshActions();
 }
@@ -3224,6 +3269,7 @@ void MainWindow::refreshPlacementLabels()
             names[known.nodeUuid] = known.nodeName;
         }
     }
+    if (const auto uuid = embeddedNodeUuidIfIdentified(); !uuid.isEmpty()) names[uuid] = QStringLiteral("this Studio");
     diagram::updatePlacementLabels(*diagramEditor_->scene(), names);
 }
 

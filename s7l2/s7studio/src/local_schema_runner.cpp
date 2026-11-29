@@ -69,14 +69,55 @@ void LocalSchemaRunner::releaseRuntime()
     for (const auto& source : std::as_const(arraySources_)) source.mailbox->close();
     arraySources_.clear();
     arrayRoutes_.clear();
-    compiledProbes_.reset(); // addresses storage owned by the runtime
-    hardwareRun_.reset();
+    compiledProbes_.reset(); // addresses storage owned by the node's graph
     hardwarePaced_ = false;
-    runtime_.reset();
-    schema_.reset();
-    if (netEndpoint_ && s7::RuntimeNetContext::endpoint() == netEndpoint_)
-        s7::RuntimeNetContext::set_endpoint(nullptr);
-    netEndpoint_.reset();
+    elementIds_.clear();
+    if (node_) {
+        if (deployed_) node_->release_graph();
+        if (s7::RuntimeNetContext::endpoint() == node_->network_endpoint()) s7::RuntimeNetContext::set_endpoint(nullptr);
+    }
+    deployed_ = false;
+}
+
+s7::RuntimeService& LocalSchemaRunner::node()
+{
+    if (!node_) {
+        if (!nodeState_.isValid()) throw std::runtime_error("Cannot create the embedded node's state directory.");
+        // Studio's embedded node (ADR-030): a node without the control-protocol
+        // server and without a /data listener. With a node certificate it
+        // connects to the producers of its NetSources over mTLS.
+        auto definition = s7::JsonSchemaLoader::load_from_json(boost::json::parse(R"({"name":"s7studio-embedded","elements":[]})"));
+        if (nodeIdentity_.enabled) {
+            definition.client.enabled = true; // outbound /data connections only: no client URL is connected
+            definition.client.tls = nodeIdentity_;
+        }
+        node_ = std::make_unique<s7::RuntimeService>(std::move(definition), std::filesystem::path(nodeState_.path().toStdString()));
+        node_->set_serves_data(false);
+    }
+    return *node_;
+}
+
+void LocalSchemaRunner::setNodeIdentity(const s7::transport::TlsConfig& tls)
+{
+    const auto same = tls.enabled == nodeIdentity_.enabled && tls.cert_file == nodeIdentity_.cert_file &&
+                      tls.key_file == nodeIdentity_.key_file && tls.ca_file == nodeIdentity_.ca_file;
+    if (same || isRunning()) return;
+    waitForCompletion();
+    releaseRuntime();
+    node_.reset(); // the next run creates the node with this identity
+    nodeIdentity_ = tls;
+}
+
+std::string LocalSchemaRunner::embeddedNodeUuid()
+{
+    return node().runtime_instance_uuid();
+}
+
+boost::json::object LocalSchemaRunner::embeddedNodeInfo()
+{
+    return boost::json::parse(node().handle_control_request_json(
+                                  {}, R"({"type":"GET_NODE_INFO","request_id":"embedded","protocol_version":1})"))
+        .as_object();
 }
 
 void LocalSchemaRunner::run(const boost::json::value& schemaJson, double dt, long ticks, std::vector<RunProbe> probes)
@@ -150,25 +191,27 @@ void LocalSchemaRunner::run(const boost::json::value& schemaJson, double dt, lon
 
 void LocalSchemaRunner::prepareRuntime(const RunConfiguration& configuration)
 {
-    netEndpoint_ = std::make_shared<s7::transport::InMemoryRuntimeNetEndpoint>();
-    s7::RuntimeNetContext::set_endpoint(netEndpoint_);
+    auto& embedded = node();
+    s7::RuntimeNetContext::set_endpoint(embedded.network_endpoint());
     auto prepared = prepareRunProvenance(configuration);
-    schema_ = std::make_shared<s7::Schema>(runtime::buildSchema(prepared.effectiveSchema));
     const auto rate = s7::Rate::from_seconds(configuration.dt);
-    schema_->set_rate(rate);
-    runtime::validateSchema(*schema_);
-    auto graph = s7::Compiler::compile(*schema_);
-    if (hardwareFactory_) hardwareRun_.reset(hardwareFactory_(graph, rate));
-    hardwarePaced_ = static_cast<bool>(hardwareRun_);
-    if (!hardwarePaced_) {
-        if (std::ranges::any_of(graph.elements, [](const auto& entry) {
-            const auto type = entry.second->type_name();
-            return type == "AudioSource" || type == "AudioBlockSource" || type == "AudioSink" || type == "SdrSource" ||
-                   type == "SdrSink" || type == "SdrBlockSource";
-        })) throw std::runtime_error("Studio hardware execution requires the matching S7 hardware plugins.");
-        runtime_ = std::make_unique<s7::NodeRuntime>(std::move(graph));
-        runtime_->set_model_time_rate(rate);
+    // The run's schema is deployed to the embedded node: the node builds,
+    // checks and compiles it, and hands a graph with hardware to the
+    // hardware plugin's device run (ADR-030).
+    s7::NodePart part;
+    part.schema = prepared.effectiveSchema.as_object();
+    if (!part.schema.contains("name")) part.schema["name"] = "s7studio_demo";
+    part.model_time_rate = rate;
+    part.data_peers = std::move(nextDeployment_.dataPeers);
+    part.paired_boundaries = std::exchange(nextDeployment_.pairedBoundaries, false);
+    nextDeployment_ = {};
+    for (const auto& element : part.schema.at("elements").as_array()) {
+        if (const auto* id = element.as_object().if_contains("id"); id && id->is_string()) elementIds_.emplace_back(id->as_string());
     }
+    embedded.set_live_run_factory(hardwareFactory_);
+    embedded.deploy(part);
+    deployed_ = true;
+    hardwarePaced_ = embedded.device_paced();
     // Hardware runs never wait for observation; nor do runs without a
     // recording, since live views always keep only the newest data (D1).
     activeOverflow_ = hardwarePaced_ || !recording_ ? RecordingOverflow::Drop : configuration.recordingOverflow;
@@ -178,7 +221,9 @@ void LocalSchemaRunner::prepareRuntime(const RunConfiguration& configuration)
     std::vector<QVector<observation::LiveChannel>> liveChannels;
     std::map<std::pair<std::string, int>, std::size_t> distinctReads;
     std::map<const s7::ArrayDescriptor*, std::size_t> distinctArrays;
-    const auto& running = hardwarePaced_ ? hardwareRun_->runtime() : *runtime_;
+    const s7::NodeRuntime* graph = nullptr;
+    embedded.with_graph([&](const s7::NodeRuntime& active) { graph = &active; }); // stays until release_graph
+    const auto& running = *graph;
     std::vector<s7::ProbePoint> distinct;
     std::size_t liveCount = 0;
     std::set<std::string> names;
@@ -252,9 +297,13 @@ void LocalSchemaRunner::executeRunLoop(std::shared_ptr<const RunConfiguration> c
         if (hardwarePaced_) {
             executeHardwareRun(*configuration);
         } else {
+            // The embedded node steps the graph as fast as possible on this
+            // thread; observation runs after every committed step (ADR-030).
             constexpr auto progressInterval = std::chrono::milliseconds(50);
             auto nextProgress = std::chrono::steady_clock::now();
-            for (long step = 0; configuration->ticks < 0 || step < configuration->ticks; ++step) {
+            s7::NodeRunOptions options;
+            if (configuration->ticks >= 0) options.max_steps = static_cast<std::uint64_t>(configuration->ticks);
+            options.proceed = [this, id] {
                 if (pauseRequested_.load() && ring_) {
                     // A paused run shows its latest samples as soon as it
                     // reports Paused: deliver them before pausing.
@@ -271,17 +320,19 @@ void LocalSchemaRunner::executeRunLoop(std::shared_ptr<const RunConfiguration> c
                         controlChanged_.wait(lock, [this] { return !pauseRequested_.load() || stopRequested_.load(); });
                     }
                 }
-                if (stopRequested_.load()) break;
-                runtime_->step();
-                completedTicks_.store(step + 1);
-                captureArrays(*runtime_);
+                return !stopRequested_.load();
+            };
+            options.committed = [&](const s7::NodeRuntime& graph, const std::uint64_t steps) {
+                completedTicks_.store(static_cast<long>(std::min<std::uint64_t>(steps, std::numeric_limits<long>::max())));
+                captureArrays(graph);
                 captureFrame();
                 if (const auto now = std::chrono::steady_clock::now(); now >= nextProgress) {
-                    const long completed = step + 1;
+                    const long completed = completedTicks_.load();
                     postRunEvent(id, [this, completed] { emit ticksProgress(completed, totalTicks_); });
                     nextProgress = now + progressInterval;
                 }
-            }
+            };
+            if (configuration->ticks != 0) static_cast<void>(node().run(options, hardwareStop_.get_token()));
             const long completed = completedTicks_.load();
             postRunEvent(id, [this, completed] { emit ticksProgress(completed, totalTicks_); });
             if (!stopRequested_.load()) emitFinalSamples();
@@ -316,42 +367,56 @@ void LocalSchemaRunner::executeRunLoop(std::shared_ptr<const RunConfiguration> c
 
 void LocalSchemaRunner::executeHardwareRun(const RunConfiguration& configuration)
 {
-    // The worker owns stream preparation, transfer and teardown. Stop uses
-    // only a token so it can race safely with any of those operations.
-    auto run = std::move(hardwareRun_);
+    // The node's device run owns stream preparation, transfer and teardown on
+    // this thread; Stop uses only a token so it can race safely with any of them.
     const auto stop = hardwareStop_.get_token();
-    if (!configuration.ticks || stop.stop_requested()) return;
-    const auto description = QString::fromStdString(run->prepare(configuration.keepSdrActive));
     const auto id = configuration.id;
-    postRunEvent(id, [this, description] {
-        emit logMessage(QStringLiteral("[runtime] device-paced run using %1").arg(description));
-    });
-    auto& runtime = run->runtime();
     const auto trackTicks = [this](std::uint64_t frames) {
         completedTicks_.store(static_cast<long>(std::min<std::uint64_t>(frames, std::numeric_limits<long>::max())));
     };
     auto nextProgress = std::chrono::steady_clock::now();
-    const auto frames = configuration.ticks < 0 ? std::numeric_limits<std::uint64_t>::max()
-                                               : static_cast<std::uint64_t>(configuration.ticks);
-    try {
-        run->execute(frames, stop, [&](std::uint64_t completed) {
-            captureArrays(runtime);
-            captureFrame();
-            if (completed != 1 && completed % 1024 != 0) return;
-            trackTicks(completed);
-            const auto now = std::chrono::steady_clock::now();
-            if (now < nextProgress) return;
-            const auto ticks = completedTicks_.load();
-            postRunEvent(id, [this, ticks] { emit ticksProgress(ticks, totalTicks_); });
-            nextProgress = now + std::chrono::milliseconds(50);
-        });
-    } catch (...) {
-        trackTicks(runtime.step_count());
-        throw;
+    s7::NodeRunOptions options;
+    if (configuration.ticks >= 0) options.max_steps = static_cast<std::uint64_t>(configuration.ticks);
+    options.keep_sdr_active = configuration.keepSdrActive;
+    options.log = [this, id](const std::string& line) {
+        const auto message = QStringLiteral("[runtime] %1").arg(QString::fromStdString(line));
+        postRunEvent(id, [this, message] { emit logMessage(message); });
+    };
+    options.committed = [&](const s7::NodeRuntime& graph, const std::uint64_t completed) {
+        captureArrays(graph);
+        captureFrame();
+        if (completed != 1 && completed % 1024 != 0) return;
+        trackTicks(completed);
+        const auto now = std::chrono::steady_clock::now();
+        if (now < nextProgress) return;
+        const auto ticks = completedTicks_.load();
+        postRunEvent(id, [this, ticks] { emit ticksProgress(ticks, totalTicks_); });
+        nextProgress = now + std::chrono::milliseconds(50);
+    };
+    // The device run is prepared, executed and destroyed on this thread.
+    struct Release {
+        LocalSchemaRunner& runner;
+        ~Release()
+        {
+            runner.compiledProbes_.reset();
+            runner.node().release_graph();
+            runner.deployed_ = false;
+        }
+    };
+    std::uint64_t completed = 0;
+    {
+        Release release{*this};
+        if (!configuration.ticks || stop.stop_requested()) return;
+        try {
+            completed = node().run(options, stop).steps;
+        } catch (...) {
+            node().with_graph([&](const s7::NodeRuntime& graph) { trackTicks(graph.step_count()); });
+            throw;
+        }
     }
-    trackTicks(runtime.step_count());
-    const auto completed = completedTicks_.load();
-    postRunEvent(id, [this, completed] { emit ticksProgress(completed, totalTicks_); });
+    trackTicks(completed);
+    const auto ticks = completedTicks_.load();
+    postRunEvent(id, [this, ticks] { emit ticksProgress(ticks, totalTicks_); });
 }
 
 void LocalSchemaRunner::captureArrays(const s7::NodeRuntime& runtime)
@@ -586,8 +651,10 @@ void LocalSchemaRunner::reset()
 
 void LocalSchemaRunner::emitFinalSamples()
 {
-    if (!schema_ || !runtime_) return;
-    for (const auto& line : runtime::collectSamples(*schema_, *runtime_)) {
+    if (!node_ || !deployed_) return;
+    std::vector<std::string> lines;
+    node_->with_graph([&](const s7::NodeRuntime& graph) { lines = runtime::collectSamples(elementIds_, graph); });
+    for (const auto& line : lines) {
         const auto message = QString::fromStdString(line);
         postRunEvent(configuration_->id, [this, message] { emit logMessage(message); });
     }

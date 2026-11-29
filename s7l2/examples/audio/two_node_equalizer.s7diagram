@@ -1643,7 +1643,7 @@
           2
         ],
         "params": {
-          "text": "G2 TWO-NODE AUDIO EQUALIZER (48 kHz)\nNode A (source): log sweep 20 Hz-20 kHz for 10 s, then tones at 100, 400, 1600, 6000 and 12000 Hz.\nExplicit network boundary: programme_send (node A) -> programme_receive (node B), 100 ms packets.\nNode B (equalizer): bundled AudioEqualizer, gains +6/0/-9/+3/-6 dB; records input and output.\nDeploy: tools/run_g2_audio_demo.py (two nodes) or Studio Deploy. Run in Studio = the same graph locally\n(the boundary pair becomes a direct connection); it writes record_in.s7b and record_out.s7b into Studio's working directory. examples/audio/two_node_equalizer.md",
+          "text": "G2 TWO-NODE AUDIO EQUALIZER (48 kHz)\nNode A (source): log sweep 20 Hz-20 kHz for 10 s, then tones at 100, 400, 1600, 6000 and 12000 Hz.\nExplicit network boundary: programme_send (node A) -> programme_receive (node B), 100 ms packets.\nNode B (equalizer): bundled AudioEqualizer, gains +6/0/-9/+3/-6 dB; records input and output.\nDeploy: tools/run_g2_audio_demo.py (two nodes) or Studio Deploy. Run in Studio runs only elements placed on\nthis Studio's embedded node (none here). Node B writes record_in.s7b and record_out.s7b. examples/audio/two_node_equalizer.md",
           "width": 1740,
           "height": 200,
           "font_size": 14

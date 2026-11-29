@@ -120,7 +120,7 @@ add_library(s7studio_local_runner STATIC src/local_schema_runner.cpp src/local_s
     src/observation/probe_block_ring.hpp)
 target_include_directories(s7studio_local_runner PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${PROJECT_SOURCE_DIR}/s7hardware/include ${PROJECT_SOURCE_DIR}/s7transport/include)
-target_link_libraries(s7studio_local_runner PUBLIC s7studio_run_provenance s7observe Threads::Threads)
+target_link_libraries(s7studio_local_runner PUBLIC s7studio_run_provenance s7observe s7node Threads::Threads)
 set_target_properties(s7studio_local_runner PROPERTIES AUTOMOC ON)
 s7_enable_project_warnings(s7studio_local_runner)
 
@@ -566,7 +566,8 @@ if(S7_BUILD_GUI_REGRESSION_TESTS)
     target_link_libraries(s7studio_gui_workflows_test PRIVATE s7studio_app Qt6::Test)
     target_compile_definitions(s7studio_gui_workflows_test PRIVATE
         S7_GUI_EXAMPLES_DIR="${PROJECT_SOURCE_DIR}/examples"
-        S7_GUI_EDUCATION_DIR="${PROJECT_SOURCE_DIR}/education/labs")
+        S7_GUI_EDUCATION_DIR="${PROJECT_SOURCE_DIR}/education/labs"
+        S7_TEST_CERT_DIR="${PROJECT_SOURCE_DIR}/s7runtime/examples/certs")
     set_target_properties(s7studio_gui_workflows_test PROPERTIES AUTOMOC ON)
     s7_add_test_executable(s7studio_gui_quick_test tests/gui/quick_test.cpp)
     target_link_libraries(s7studio_gui_quick_test PRIVATE s7studio_viewers Qt6::Test Qt6::QuickTest)

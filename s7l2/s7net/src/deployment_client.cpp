@@ -242,13 +242,21 @@ auto deploy_diagram(json::object diagram, const OutputTypeLookup& output_types, 
         known.emplace(node.node_uuid, std::move(node));
     }
     std::vector<RuntimeNode> targets;
+    std::unordered_map<std::string, DataProtocol> protocols;
     for (const auto& uuid : placed_nodes(diagram)) {
+        if (options.local_node && uuid == options.local_node->node_uuid) {
+            if (const auto protocol = data_protocol_of(options.local_node->node_info)) protocols[uuid] = *protocol;
+            continue; // Studio's embedded node runs its part with Run
+        }
         const auto& node = known.at(uuid); // check_network_boundaries checked placement
         if (node.endpoint.empty()) {
             result.errors.push_back("Node " + uuid + " has no endpoint in 'runtime_nodes'.");
         }
         targets.push_back(node);
         result.nodes.push_back(NodeOutcome{node.node_uuid, node.endpoint, "error", {}});
+    }
+    if (targets.empty()) {
+        result.errors.push_back("No element is placed on a remote node: nothing to deploy (Run runs the parts placed on this Studio).");
     }
     if (!result.errors.empty()) {
         return result;
@@ -259,7 +267,6 @@ auto deploy_diagram(json::object diagram, const OutputTypeLookup& output_types, 
     std::vector<std::uint64_t> active(targets.size());
     std::vector<ControlLimits> limits(targets.size());
     std::chrono::nanoseconds round_trips{}; // summed over the nodes
-    std::unordered_map<std::string, DataProtocol> protocols;
     for (std::size_t i = 0; i < targets.size(); ++i) {
         try {
             const auto hello = request(targets[i], request_object("HELLO", "hello-" + std::to_string(i)));

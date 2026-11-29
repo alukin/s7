@@ -230,6 +230,12 @@ public:
     // the first failing step's error. Call deploy, run and release_graph on
     // the same thread when the graph has hardware.
     auto run(const NodeRunOptions& options, std::stop_token stop) -> NodeRunResult;
+    // A node that serves no data (Studio's embedded node, ADR-030: no /data
+    // listener): its NetSinks discard their input, since no consumer can
+    // connect. Its NetSources still connect to their producers.
+    void set_serves_data(bool serves);
+    // Whether the active graph is paced by its device (a hardware plugin's live run).
+    [[nodiscard]] bool device_paced() const;
     // Destroys the active graph (and graphs a device run left behind) on the calling thread.
     void release_graph();
     // Calls `use` with the active graph (e.g. to resolve observation probes).

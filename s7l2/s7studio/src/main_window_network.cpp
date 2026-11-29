@@ -16,6 +16,8 @@
 #include <QMessageBox>
 #include <QStatusBar>
 
+#include <s7/wire_format.hpp>
+
 #include <algorithm>
 #include <memory>
 #include <utility>
@@ -53,6 +55,182 @@ auto MainWindow::startNetworkTask(ui::NetworkTaskRunner::Work work, std::functio
     }
 }
 
+auto MainWindow::knownNodeAddresses() const -> QMap<QString, diagram::NodeAddress>
+{
+    QMap<QString, diagram::NodeAddress> known;
+    if (headlessNodesPanel_) {
+        for (const auto& node : headlessNodesPanel_->knownNodes()) {
+            if (node.verified)
+                known[node.nodeUuid] = diagram::NodeAddress{node.nodeName, node.endpoint, node.dataEndpoint, node.dataSecurity};
+        }
+    }
+    return known;
+}
+
+QString MainWindow::embeddedNodeUuidIfIdentified()
+{
+    if (!headlessNodesPanel_ || !runner_) return {};
+    const auto identity = headlessNodesPanel_->nodeTls();
+    if (!identity.enabled) return {};
+    try {
+        runner_->setNodeIdentity(identity);
+        return QString::fromStdString(runner_->embeddedNodeUuid());
+    } catch (const std::exception& ex) {
+        appendLog(QStringLiteral("[studio] this Studio's embedded node: %1").arg(QString::fromUtf8(ex.what())));
+        return {};
+    }
+}
+
+bool MainWindow::diagramIsPlaced() const
+{
+    if (!diagramEditor_ || !diagramEditor_->scene()) return false;
+    const auto nodes = diagramEditor_->scene()->elementNodes();
+    return std::ranges::any_of(nodes, [](const auto& node) { return !node->element().placement.empty(); });
+}
+
+auto MainWindow::embeddedRunPart(QString& problem) -> std::optional<EmbeddedRunPart>
+{
+    if (!headlessNodesPanel_) {
+        problem = QStringLiteral("the Headless Nodes tool window is not available.");
+        return std::nullopt;
+    }
+    const auto identity = headlessNodesPanel_->nodeTls();
+    EmbeddedRunPart part;
+    try {
+        runner_->setNodeIdentity(identity);
+        const auto embedded = runner_->embeddedNodeUuid();
+        auto known = knownNodeAddresses();
+        known[QString::fromStdString(embedded)] = diagram::NodeAddress{QStringLiteral("this Studio"), {}};
+        auto deployment = diagram::deploymentDiagram(diagram::DiagramDocument::fromJson(currentDocument()), known);
+        const auto placed = s7::deployment::placed_nodes(deployment);
+        if (std::ranges::find(placed, embedded) == placed.end()) {
+            problem = QStringLiteral("no element is placed on this Studio's embedded node. Deploy runs the diagram on its nodes; "
+                                     "choose “this Studio” as an element's deployment node to run that part here.");
+            return std::nullopt;
+        }
+        auto errors = s7::deployment::check_network_boundaries(deployment);
+        if (errors.empty()) errors = s7::deployment::plan_causal_schedule(deployment);
+        if (!errors.empty()) {
+            problem = QString::fromStdString(errors.front());
+            return std::nullopt;
+        }
+        for (const auto& pair : s7::deployment::explicit_boundaries(deployment)) {
+            if (pair.producer.node_uuid == embedded) {
+                problem = QStringLiteral("NetSink '%1' on this Studio has consumers on other nodes, but Studio's embedded node "
+                                         "serves no streams; place the producing side on a headless node.")
+                              .arg(QString::fromStdString(pair.producer.element));
+                return std::nullopt;
+            }
+            if (std::ranges::any_of(pair.consumers, [&](const auto& end) { return end.node_uuid == embedded; }))
+                part.received.push_back(pair);
+        }
+        if (!part.received.empty() && !identity.enabled) {
+            problem = QStringLiteral("this Studio's NetSources need its node certificate: set the node cert and key files in the "
+                                     "Headless Nodes tool window.");
+            return std::nullopt;
+        }
+        part.schema = s7::deployment::extract_node_schema(deployment, embedded);
+        // A NetSource here receives from a NetSink in this diagram, which Run checks is
+        // deployed; one whose producer is outside the diagram cannot be checked.
+        for (const auto& value : part.schema.at("elements").as_array()) {
+            const auto& element = value.as_object();
+            const auto type = std::string_view(element.at("type").as_string());
+            if (type != "NetSource" && type != "NetFrameSource" && type != "NetArraySource") continue;
+            const auto id = std::string_view(element.at("id").as_string());
+            const bool paired = std::ranges::any_of(part.received, [&](const auto& pair) {
+                return std::ranges::any_of(pair.consumers, [&](const auto& end) { return end.node_uuid == embedded && end.element == id; });
+            });
+            if (!paired) {
+                problem = QStringLiteral("%1 '%2' on this Studio has no sink with its stream_id in this diagram; Run receives "
+                                         "only from a producer placed in the diagram and already deployed.")
+                              .arg(QString::fromUtf8(type.data(), qsizetype(type.size())),
+                                   QString::fromUtf8(id.data(), qsizetype(id.size())));
+                return std::nullopt;
+            }
+        }
+        part.deployment.dataPeers = s7::deployment::producer_endpoints(deployment, embedded);
+        part.deployment.pairedBoundaries = !part.received.empty();
+        part.notes << QStringLiteral("Running the %1 element(s) placed on this Studio; the other nodes run their parts once deployed.")
+                          .arg(part.schema.at("elements").as_array().size());
+        part.diagram = std::move(deployment);
+    } catch (const std::exception& ex) {
+        problem = QString::fromUtf8(ex.what());
+        return std::nullopt;
+    }
+    return part;
+}
+
+void MainWindow::checkProducersThenRun(EmbeddedRunPart part, const bool keepSdrActive)
+{
+    if (part.received.empty()) {
+        startLocalRun(std::move(part), keepSdrActive);
+        return;
+    }
+    const auto tls = headlessNodesPanel_->clientTls();
+    if (!tls.enabled) {
+        runPanel_->append(QStringLiteral("Cannot start run: checking the producers needs the Studio certificate (Headless Nodes)."));
+        toolWindows_->show(runDock_);
+        return;
+    }
+    // Each NetSource here receives from a node that must already run the
+    // pair's NetSink in its deployed diagram.
+    struct Check {
+        s7::deployment::RuntimeNode node;
+        std::string sink;
+        std::string stream;
+    };
+    std::vector<Check> checks;
+    const auto nodes = s7::deployment::parse_runtime_nodes(part.diagram);
+    for (const auto& pair : part.received) {
+        const auto node = std::ranges::find(nodes, pair.producer.node_uuid, &s7::deployment::RuntimeNode::node_uuid);
+        checks.push_back({node != nodes.end() ? *node : s7::deployment::RuntimeNode{pair.producer.node_uuid, {}, {}},
+                          pair.producer.element, s7::wire::to_string(pair.stream_id)});
+    }
+    auto problems = std::make_shared<QStringList>();
+    auto shared = std::make_shared<EmbeddedRunPart>(std::move(part));
+    runPanel_->append(QStringLiteral("Checking the producers of this Studio's NetSources..."));
+    toolWindows_->show(runDock_);
+    startNetworkTask(
+        [checks, service = networkService_, tls, problems](const std::atomic_bool& cancelled) {
+            for (const auto& check : checks) {
+                const auto where = QStringLiteral("NetSink '%1' on node %2").arg(QString::fromStdString(check.sink),
+                                                                                QString::fromStdString(check.node.node_uuid).left(8));
+                if (check.node.endpoint.empty()) {
+                    problems->append(where + QStringLiteral(": the node is not known (Headless Nodes)."));
+                    continue;
+                }
+                try {
+                    const auto deployed = service->fetchDeployedDiagram(check.node, tls, cancelled);
+                    bool runs = false;
+                    if (deployed.found && deployed.diagram.is_object()) {
+                        const auto& schema = s7::deployment::diagram_schema(deployed.diagram.as_object());
+                        for (const auto& value : schema.at("elements").as_array()) {
+                            const auto& element = value.as_object();
+                            const auto* params = element.if_contains("params");
+                            const auto* id = params && params->is_object() ? params->as_object().if_contains("stream_id") : nullptr;
+                            const auto* placement = element.if_contains("node");
+                            runs = runs || (element.at("id").as_string() == check.sink && id && id->is_string() &&
+                                            s7::wire::to_string(s7::wire::parse_stream_id(std::string(id->as_string()))) == check.stream &&
+                                            placement && placement->is_string() && placement->as_string() == check.node.node_uuid);
+                        }
+                    }
+                    if (!runs) problems->append(where + QStringLiteral(" is not deployed: deploy the diagram first."));
+                } catch (const std::exception& ex) {
+                    if (cancelled.load()) throw;
+                    problems->append(where + QStringLiteral(": ") + QString::fromUtf8(ex.what()));
+                }
+            }
+        },
+        [this, problems, shared, keepSdrActive] {
+            if (!problems->isEmpty()) {
+                for (const auto& problem : *problems) runPanel_->append(QStringLiteral("Cannot start run: ") + problem);
+                toolWindows_->show(runDock_);
+                return;
+            }
+            startLocalRun(std::move(*shared), keepSdrActive);
+        });
+}
+
 void MainWindow::deployToNodes()
 {
     if (schemaTabs_ && !schemaTabs_->commitAll()) {
@@ -69,10 +247,19 @@ void MainWindow::deployToNodes()
         toolWindows_->show(problemsDock_);
         return;
     }
-    QMap<QString, diagram::NodeAddress> known;
-    for (const auto& node : headlessNodesPanel_->knownNodes()) {
-        if (node.verified)
-            known[node.nodeUuid] = diagram::NodeAddress{node.nodeName, node.endpoint, node.dataEndpoint, node.dataSecurity};
+    auto known = knownNodeAddresses();
+    // Studio's embedded node takes part when elements are placed on it: it is
+    // paired and planned, and runs its part with Run (ADR-030).
+    s7::deployment::DeployOptions options;
+    if (const auto identity = headlessNodesPanel_->nodeTls(); identity.enabled && !runner_->isRunning()) {
+        try {
+            runner_->setNodeIdentity(identity);
+            const auto embedded = runner_->embeddedNodeUuid();
+            known[QString::fromStdString(embedded)] = diagram::NodeAddress{QStringLiteral("this Studio"), {}};
+            options.local_node = s7::deployment::DeployOptions::LocalNode{embedded, runner_->embeddedNodeInfo()};
+        } catch (const std::exception& ex) {
+            appendLog(QStringLiteral("[deploy] this Studio's embedded node is not available: %1").arg(QString::fromUtf8(ex.what())));
+        }
     }
     boost::json::object deployment;
     s7::deployment::OutputTypeLookup types;
@@ -101,9 +288,9 @@ void MainWindow::deployToNodes()
     toolWindows_->show(deployDock_);
     auto result = std::make_shared<s7::deployment::DeployResult>();
     startNetworkTask(
-        [result, service = networkService_, deployment, types, tls](const std::atomic_bool& cancelled) {
+        [result, service = networkService_, deployment, types, tls, options](const std::atomic_bool& cancelled) {
             try {
-                *result = service->deploy(deployment, types, tls, cancelled);
+                *result = service->deploy(deployment, types, tls, cancelled, options);
             } catch (const std::exception& ex) {
                 if (cancelled.load()) throw;
                 result->errors.push_back(ex.what());

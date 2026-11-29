@@ -76,6 +76,17 @@ void HeadlessNodesPanel::setupUi()
     tlsForm->addRow(QStringLiteral("CA file"), caFileEdit_);
     tlsForm->addRow(QStringLiteral("Cert file"), certFileEdit_);
     tlsForm->addRow(QStringLiteral("Key file"), keyFileEdit_);
+    nodeCertFileEdit_ = new QLineEdit(seedGroup);
+    nodeKeyFileEdit_ = new QLineEdit(seedGroup);
+    nodeCertFileEdit_->setPlaceholderText(QStringLiteral("This Studio's node certificate (optional)"));
+    nodeKeyFileEdit_->setPlaceholderText(QStringLiteral("This Studio's node key"));
+    const auto nodeTip = QStringLiteral("The identity of this Studio's embedded node: a node certificate "
+                                        "(SAN spiffe://s7/node/<uuid>) from the same CA. With it, elements can be placed on "
+                                        "this Studio and its NetSources receive streams from deployed nodes.");
+    nodeCertFileEdit_->setToolTip(nodeTip);
+    nodeKeyFileEdit_->setToolTip(nodeTip);
+    tlsForm->addRow(QStringLiteral("Node cert file"), nodeCertFileEdit_);
+    tlsForm->addRow(QStringLiteral("Node key file"), nodeKeyFileEdit_);
     seedLayout->addLayout(tlsForm);
 
     auto* controlsRow = new QHBoxLayout();
@@ -155,6 +166,23 @@ void HeadlessNodesPanel::setClientCertificate(const QString& caFile, const QStri
     caFileEdit_->setText(caFile);
     certFileEdit_->setText(certFile);
     keyFileEdit_->setText(keyFile);
+}
+
+void HeadlessNodesPanel::setNodeCertificate(const QString& certFile, const QString& keyFile)
+{
+    nodeCertFileEdit_->setText(certFile);
+    nodeKeyFileEdit_->setText(keyFile);
+}
+
+auto HeadlessNodesPanel::nodeTls() const -> s7::transport::TlsConfig
+{
+    const auto cert = nodeCertFileEdit_ ? nodeCertFileEdit_->text().trimmed() : QString();
+    s7::transport::TlsConfig tls;
+    tls.enabled = !cert.isEmpty();
+    tls.ca_file = (caFileEdit_ ? caFileEdit_->text().trimmed() : QString()).toStdString();
+    tls.cert_file = cert.toStdString();
+    tls.key_file = (nodeKeyFileEdit_ ? nodeKeyFileEdit_->text().trimmed() : QString()).toStdString();
+    return tls;
 }
 
 void HeadlessNodesPanel::removeSelectedSeed()

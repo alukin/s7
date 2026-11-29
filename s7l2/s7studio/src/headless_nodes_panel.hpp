@@ -47,6 +47,12 @@ public:
     // What the panel's fields set: the client certificate for wss:// nodes,
     // and an endpoint to discover nodes from (no refresh).
     void setClientCertificate(const QString& caFile, const QString& certFile, const QString& keyFile);
+    // This Studio's embedded node (ADR-030): a node certificate (SAN
+    // spiffe://s7/node/<uuid>) and key, with the panel's CA. It gives the
+    // embedded node its identity, so elements can be placed on it and its
+    // NetSources receive streams from deployed nodes. Enabled if set.
+    [[nodiscard]] auto nodeTls() const -> s7::transport::TlsConfig;
+    void setNodeCertificate(const QString& certFile, const QString& keyFile);
     void addSeed(const QString& endpoint);
 
 signals:
@@ -78,6 +84,8 @@ private:
     QLineEdit* caFileEdit_ = nullptr;
     QLineEdit* certFileEdit_ = nullptr;
     QLineEdit* keyFileEdit_ = nullptr;
+    QLineEdit* nodeCertFileEdit_ = nullptr;
+    QLineEdit* nodeKeyFileEdit_ = nullptr;
     QListWidget* seedList_ = nullptr;
     QListWidget* trustedList_ = nullptr;
     QListWidget* untrustedList_ = nullptr;

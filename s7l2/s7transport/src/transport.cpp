@@ -436,6 +436,7 @@ public:
         std::unique_lock lock(mutex);
         auto& entry = require(handle, StreamRole::Producer);
         if (!entry.frame) throw std::invalid_argument("Not a frame producer");
+        if (discard_production.load()) return {count, frames::Status::Ok}; // no consumer can ever connect
         auto& f = *entry.frame;
         const auto stride = f.config.descriptor.channels.size() * signal_type_info(entry.config.type).storage_bytes;
         if ((count && !values) || count > SIZE_MAX / stride)
@@ -521,6 +522,7 @@ public:
         std::unique_lock lock(mutex);
         auto& entry = require(handle, StreamRole::Producer);
         if (entry.frame) throw std::invalid_argument("Use publish_frames for frame streams");
+        if (discard_production.load()) return {count, FaultCode::None}; // no consumer can ever connect
         auto& producer = *entry.producer;
         const auto element_bytes = signal_type_info(entry.config.type).storage_bytes;
         const auto* bytes = static_cast<const std::uint8_t*>(elements);
@@ -679,6 +681,9 @@ public:
         changed.notify_all();
         return found;
     }
+
+    // A node serving no data: producers discard what they publish (ADR-030).
+    std::atomic<bool> discard_production{false};
 
     void set_clock_usable(const bool usable)
     {
@@ -878,6 +883,11 @@ auto InMemoryRuntimeNetEndpoint::stream_statuses() const -> std::vector<StreamSt
 void InMemoryRuntimeNetEndpoint::set_clock_usable(const bool usable)
 {
     impl_->table.set_clock_usable(usable);
+}
+
+void InMemoryRuntimeNetEndpoint::set_discard_production(const bool discard)
+{
+    impl_->table.discard_production = discard;
 }
 
 void InMemoryRuntimeNetEndpoint::note_on_all_streams(const stream::FaultCode code, const std::string& detail)
@@ -2160,6 +2170,11 @@ auto BeastRuntimeNetEndpoint::stream_statuses() const -> std::vector<StreamStatu
 void BeastRuntimeNetEndpoint::set_clock_usable(const bool usable)
 {
     impl_->table.set_clock_usable(usable);
+}
+
+void BeastRuntimeNetEndpoint::set_discard_production(const bool discard)
+{
+    impl_->table.discard_production = discard;
 }
 
 void BeastRuntimeNetEndpoint::note_on_all_streams(const stream::FaultCode code, const std::string& detail)

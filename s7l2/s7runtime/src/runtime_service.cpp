@@ -208,7 +208,8 @@ RuntimeSchemaDefinition parse_schema_definition(const boost::json::value& json_v
         definition.elements.push_back(std::move(element));
     }
 
-    for (const auto& connection_value : expect_array(root, "connections")) {
+    static const boost::json::array no_connections; // "connections" may be omitted, as in every S7 schema
+    for (const auto& connection_value : root.contains("connections") ? expect_array(root, "connections") : no_connections) {
         const auto& connection_obj = expect_object(connection_value, "connection");
 
         JsonConnectionDefinition connection;
@@ -1299,6 +1300,17 @@ void RuntimeService::destroy_retired_live()
         retired.swap(retired_live_);
     }
     retired.clear(); // on this thread, which ran them
+}
+
+void RuntimeService::set_serves_data(const bool serves)
+{
+    network_endpoint_->set_discard_production(!serves);
+}
+
+bool RuntimeService::device_paced() const
+{
+    std::lock_guard<std::mutex> lock(graph_mutex_);
+    return static_cast<bool>(graph_.live);
 }
 
 void RuntimeService::release_graph()

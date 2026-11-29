@@ -38,9 +38,10 @@ boundary pair was accepted but could not work. Sections 1–4 record that state.
     second wire from the same output), `s7ctl insert-boundaries`
     (`insert_network_boundaries`) and `tools/update_diagrams.py --s7ctl` for
     saved files; a saved stream keeps its id and settings.
-  - Studio's local Run replaces each complete pair by direct connections
-    (`local_equivalent`), the values a lossless deployment delivers in the
-    same step.
+  - Studio's Run uses its embedded node, built from the headless node's code
+    (ADR-030): it runs the part placed on "this Studio"; a `NetSink` there
+    discards, a `NetSource` there receives from its deployed producer. A
+    boundary is never turned into a wire.
   - Migrated: the G2 example (`programme_send` / `programme_receive`) and its
     generator and tools, the C++, Studio, s7py and s7java tests and
     fixtures, the two-node and mixed scripts, the transport lab, and the

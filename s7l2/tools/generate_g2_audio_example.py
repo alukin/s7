@@ -12,9 +12,8 @@ The programme crosses to node B through an explicit network boundary
 AudioEqualizer on the stream and records the stream as received and the
 equalizer output (compact binary).
 The endpoints are placeholders: tools/run_g2_audio_demo.py and Studio's
-Deploy fill in the real nodes. Studio's local Run executes the same graph
-in one process, the boundary pair replaced by a direct connection (the
-equivalent local chain).
+Deploy fill in the real nodes. Studio's Run runs only elements placed on
+its embedded node (ADR-030); none are placed there, so the example is deployed.
 
   python3 tools/generate_g2_audio_example.py           # write the diagram
   python3 tools/generate_g2_audio_example.py --check   # fail if it is stale
@@ -110,9 +109,8 @@ def document():
             "Node A (source): log sweep 20 Hz-20 kHz for 10 s, then tones at 100, 400, 1600, 6000 and 12000 Hz.\n"
             "Explicit network boundary: programme_send (node A) -> programme_receive (node B), 100 ms packets.\n"
             "Node B (equalizer): bundled AudioEqualizer, gains +6/0/-9/+3/-6 dB; records input and output.\n"
-            "Deploy: tools/run_g2_audio_demo.py (two nodes) or Studio Deploy. Run in Studio = the same graph locally\n"
-            "(the boundary pair becomes a direct connection); "
-            "it writes record_in.s7b and record_out.s7b into Studio's working directory. examples/audio/two_node_equalizer.md")
+            "Deploy: tools/run_g2_audio_demo.py (two nodes) or Studio Deploy. Run in Studio runs only elements placed on\n"
+            "this Studio's embedded node (none here). Node B writes record_in.s7b and record_out.s7b. examples/audio/two_node_equalizer.md")
     doc = {
         "id": "two_node_equalizer", "dt": 1 / RATE, "document_kind": "s7.diagram",
         "description": "G2: deterministic audio programme on node A, AudioEqualizer and recordings on node B.",

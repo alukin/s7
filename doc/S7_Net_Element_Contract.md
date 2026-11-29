@@ -36,7 +36,7 @@ Both elements are generic over the stream type `T` (all signal types). The type 
 | `sample_rate` | (none) | `[numerator, denominator]` elements per second: a uniformly sampled stream, whose element times are derived |
 | `timestamps` | (none) | Timestamp roles of the stream (`MODEL_TIME`, `SOURCE_TIME`, `PROCESSING_TIME`) |
 
-A deployed diagram sets `producer_node` and `consumer_nodes` from the pairing of its explicitly placed boundaries (below), so each stream travels only between its configured nodes. A value in the diagram is ignored and overwritten (maintainer, 2026-11-29). Deployment generates no stream ends: a connection between elements on different nodes, and a `streams` list saved by an earlier version, are refused (2026-11-29). A boundary's timing is its own `sample_rate` / `timestamps`; `s7ctl insert-boundaries` and Studio's "Insert Network Boundary" set `sample_rate` = 1 / `dt` with `MODEL_TIME` for a diagram with a `dt`, otherwise `PROCESSING_TIME`. Studio's local Run, one process without a network, replaces each complete pair by direct connections (`local_equivalent`): the values a lossless deployment delivers in the same step.
+A deployed diagram sets `producer_node` and `consumer_nodes` from the pairing of its explicitly placed boundaries (below), so each stream travels only between its configured nodes. A value in the diagram is ignored and overwritten (maintainer, 2026-11-29). Deployment generates no stream ends: a connection between elements on different nodes, and a `streams` list saved by an earlier version, are refused (2026-11-29). A boundary's timing is its own `sample_rate` / `timestamps`; `s7ctl insert-boundaries` and Studio's "Insert Network Boundary" set `sample_rate` = 1 / `dt` with `MODEL_TIME` for a diagram with a `dt`, otherwise `PROCESSING_TIME`. Studio's local Run deploys the diagram's part placed on Studio's embedded node (ADR-030): a `NetSink` there discards its input (the embedded node serves no data), and a `NetSource` there receives from its producer's deployed `NetSink` after Studio has checked that the producer runs it. A boundary is never turned into a wire.
 
 **Explicit boundaries in a deployed diagram** (`S7_Architecture_Overview.md`, "Explicit Network Boundaries"; implemented 2026-11-29). The diagram places a sink on one node and a source with the same `stream_id` on each consumer node:
 - **Pairing:** deployment pairs them (`s7net` `explicit_boundaries`, s7py `explicit_boundaries`). A pair has one sink and at most one source per node, all on different nodes than the sink. Kind, pinned `type`, `shape` and packet settings must agree, or the diagram is refused, naming the elements.
@@ -83,7 +83,7 @@ public:
 
 Elements are host storage of the stream type (`signal_storage_t<T>`). Implementations:
 
-- `InMemoryRuntimeNetEndpoint`: producer and consumer in one process (tests, Studio's local runtime);
+- `InMemoryRuntimeNetEndpoint`: producer and consumer in one process (tests; a node without a node certificate, such as Studio's embedded node before one is set);
 - `BeastRuntimeNetEndpoint`: WebSocket / TLS (mTLS) connections, one `/data` and one `/control` connection per peer pair, all I/O on one Asio thread.
 
 ---

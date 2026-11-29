@@ -150,7 +150,7 @@ communication is never inserted implicitly by deployment tools"). Audit:
 - Placing a boundary is an explicit user action: Studio's Insert Network
   Boundary on a wire, `s7ctl insert-boundaries`, and
   `tools/update_diagrams.py --s7ctl` for saved files.
-- Studio's local Run executes each complete pair as a direct connection.
+- Studio's Run uses its embedded node (ADR-030): a diagram placed on nodes runs its part placed on "this Studio"; a `NetSink` there discards, a `NetSource` there receives from its deployed producer (`s7runtime_embedded_node_smoke`).
 - Migrated: the G2 example and its tools, `test_two_node_deployment.sh`,
   `test_mixed_streams.py`, the s7py schedule fixtures and transport lab, and
   the C++, Studio and Java tests.

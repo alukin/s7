@@ -28,7 +28,8 @@ public:
     explicit DefaultStudioNetworkService(StudioControlRequest request) : request_(std::move(request)) {}
 
     auto deploy(boost::json::object diagram, const s7::deployment::OutputTypeLookup& types,
-                const s7::transport::TlsConfig& tls, const std::atomic_bool& cancelled) -> s7::deployment::DeployResult override
+                const s7::transport::TlsConfig& tls, const std::atomic_bool& cancelled,
+                const s7::deployment::DeployOptions& options) -> s7::deployment::DeployResult override
     {
         bool committing = false;
         const std::atomic_bool finishTransaction = false;
@@ -40,7 +41,7 @@ public:
             // Abort a prepared transaction even during shutdown. Once commit
             // begins, finish the sequence instead of cancelling halfway.
             return request_(node, message, tls, committing || aborting ? finishTransaction : cancelled);
-        });
+        }, options);
         if (cancelled.load()) throw std::runtime_error("Deployment cancelled");
         return result;
     }

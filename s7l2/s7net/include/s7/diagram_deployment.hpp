@@ -170,15 +170,6 @@ struct BoundaryPair {
 // for an inconsistent pairing, naming the elements.
 [[nodiscard]] auto explicit_boundaries(const boost::json::object& diagram) -> std::vector<BoundaryPair>;
 
-// Studio's local Run of a distributed diagram: one process, no network. Each
-// complete boundary pair in `schema` (one sink and its sources with the same
-// stream_id, of one kind) is replaced by direct connections, from what feeds
-// the sink's input port k to what each source's output port k feeds: the
-// values a lossless deployment delivers in the same step, since the causal
-// schedule sends before it receives. Placement is ignored; a boundary element
-// without a partner stays (an external stream). Deployment never uses this.
-[[nodiscard]] auto local_equivalent(const boost::json::object& schema) -> boost::json::object;
-
 // The nodes producing the streams this node consumes through its explicit
 // boundaries (endpoint and expected identity): the data peers it connects to.
 [[nodiscard]] auto producer_endpoints(const boost::json::object& diagram, std::string_view node_uuid)

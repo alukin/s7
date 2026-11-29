@@ -23,6 +23,7 @@
 #include "library_element.hpp"
 #include "instrument_controls.hpp"
 #include "tool_panels.hpp"
+#include "headless_nodes_panel.hpp"
 #include "observers_panel.hpp"
 #include "tool_windows.hpp"
 #include "viewers/viewer_registry.hpp"
@@ -5246,6 +5247,91 @@ private slots:
         const auto newPath = temporary_.filePath("new-diagram.s7diagram");
         QVERIFY(fileAction("action.save", newPath));
         QVERIFY(QFile::exists(newPath));
+    }
+private:
+    // ADR-030: Run of a diagram placed on nodes runs only the part placed on
+    // "this Studio", its embedded node. A NetSink there discards its input; a
+    // NetSource there runs only once its producer node runs the deployed NetSink.
+    QString placedDiagram(const QString& name, const QString& elements, const QString& connections, const QString& probes) {
+        const auto text = QString(R"({"document_kind":"s7.diagram","dt":0.01,
+            "runtime_nodes":[{"node_uuid":"11111111-2222-3333-4444-555555555555","name":"far","endpoint":"%5"},
+                             {"node_uuid":"33333333-4444-5555-6666-777777777777","name":"this Studio"}],
+            "schema":{"name":"%1","dt":0.01,"elements":[%2],"connections":[%3]},"probes":[%4]})")
+                              .arg(name, elements, connections, probes, QStringLiteral("wss://127.0.0.1:1")); // moc reads a "//" inside a raw string as a comment
+        const auto path = temporary_.filePath(name + ".s7diagram");
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly) || file.write(text.toUtf8()) < 0) return {};
+        return path;
+    }
+    struct ThisStudio {
+        s7studio::LocalSchemaRunner* runner = nullptr;
+        QPlainTextEdit* log = nullptr;
+        QString far = "\"node\":\"11111111-2222-3333-4444-555555555555\"", here = "\"node\":\"33333333-4444-5555-6666-777777777777\"";
+        QString farPart = QString(R"({"id":"far_one","type":"Constant","params":{"value":5},"node":"11111111-2222-3333-4444-555555555555"},
+                                     {"id":"far_gain","type":"Gain","params":{"factor":1},"node":"11111111-2222-3333-4444-555555555555"})");
+        QString farWire = R"({"from_element":"far_one","from_port":0,"to_element":"far_gain","to_port":0})";
+    };
+    // The embedded node gets its identity from a node certificate (Headless Nodes).
+    bool thisStudio(ThisStudio& studio) {
+        auto* nodes = window_->findChild<s7studio::ui::HeadlessNodesPanel*>();
+        auto* panel = window_->findChild<s7studio::ui::RunPanel*>();
+        studio.runner = window_->findChild<s7studio::LocalSchemaRunner*>();
+        if (!nodes || !panel || !studio.runner) return false;
+        studio.log = panel->findChild<QPlainTextEdit*>();
+        const QString certs(S7_TEST_CERT_DIR);
+        nodes->setClientCertificate(certs + "/s7_root_ca.cert.pem", certs + "/s7_studio.cert.pem", certs + "/s7_studio.key.pem");
+        nodes->setNodeCertificate(certs + "/s7_runtime_node_b.cert.pem", certs + "/s7_runtime_node_b.key.pem");
+        return studio.log != nullptr;
+    }
+private slots:
+    // A NetSink on this Studio has no consumer: its input is discarded and the run completes.
+    void runPlacedOnThisStudioDiscards() {
+        ThisStudio studio; QVERIFY(thisStudio(studio));
+        const auto path = placedDiagram("embedded_discard",
+            studio.farPart + QString(R"(,{"id":"one","type":"Constant","params":{"value":1},%1},
+                {"id":"send","type":"NetSink","params":{"type":"F64","stream_id":"5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a"},%1})").arg(studio.here),
+            studio.farWire + R"(,{"from_element":"one","from_port":0,"to_element":"send","to_port":0})",
+            R"({"name":"one","element":"one","port":0},{"name":"far","element":"far_gain","port":0})");
+        QVERIFY(!path.isEmpty()); QVERIFY(fileAction("action.open", path));
+        QSignalSpy completed(studio.runner, &s7studio::LocalSchemaRunner::runCompleted);
+        QVERIFY(configure("action.run", 0.5, 100));
+        QTRY_VERIFY_WITH_TIMEOUT(!completed.empty(), 10000);
+        QVERIFY2(completed.last()[0].toBool(), qPrintable(completed.last()[1].toString()));
+        QCOMPARE(studio.runner->completedTicks(), 50L);
+        const auto log = studio.log->toPlainText();
+        QVERIFY2(log.contains("Running the 2 element(s) placed on this Studio"), qPrintable(log));
+        QVERIFY(log.contains("watches far_gain, which runs on another node: not observed here."));
+    }
+    // A NetSource on this Studio whose producer node does not run the deployed NetSink: Run is refused, with the reason.
+    void runPlacedOnThisStudioChecksProducers() {
+        ThisStudio studio; QVERIFY(thisStudio(studio));
+        QSignalSpy completed(studio.runner, &s7studio::LocalSchemaRunner::runCompleted);
+        const auto path = placedDiagram("embedded_receive",
+            studio.farPart + QString(R"(,{"id":"send","type":"NetSink","params":{"type":"F64","stream_id":"4c3b2a19-0f8e-4d7c-9b6a-5e4d3c2b1a09"},%1})").arg(studio.far)
+                + QString(R"(,{"id":"receive","type":"NetSource","params":{"type":"F64","stream_id":"4c3b2a19-0f8e-4d7c-9b6a-5e4d3c2b1a09"},%1},
+                {"id":"out","type":"Gain","params":{"factor":1},%1})").arg(studio.here),
+            studio.farWire + R"(,{"from_element":"far_gain","from_port":0,"to_element":"send","to_port":0},
+                {"from_element":"receive","from_port":0,"to_element":"out","to_port":0})",
+            R"({"name":"out","element":"out","port":0})");
+        QVERIFY(!path.isEmpty()); QVERIFY(fileAction("action.open", path));
+        QVERIFY(configure("action.run", 0.5, 100));
+        QTRY_VERIFY2_WITH_TIMEOUT(studio.log->toPlainText().contains("Cannot start run: NetSink 'send' on node 11111111"),
+                                  qPrintable(studio.log->toPlainText()), 15000);
+        QVERIFY(!studio.runner->isRunning()); QVERIFY(completed.empty());
+    }
+    // A NetSource on this Studio whose sink is outside the diagram cannot be checked: refused.
+    void runPlacedOnThisStudioRefusesExternalSources() {
+        ThisStudio studio; QVERIFY(thisStudio(studio));
+        QSignalSpy completed(studio.runner, &s7studio::LocalSchemaRunner::runCompleted);
+        const auto path = placedDiagram("embedded_external",
+            studio.farPart + QString(R"(,{"id":"receive","type":"NetSource","params":{"type":"F64","stream_id":"6a5b4c3d-2e1f-4a0b-9c8d-7e6f5a4b3c2d"},%1},
+                {"id":"out","type":"Gain","params":{"factor":1},%1})").arg(studio.here),
+            studio.farWire + R"(,{"from_element":"receive","from_port":0,"to_element":"out","to_port":0})", "");
+        QVERIFY(!path.isEmpty()); QVERIFY(fileAction("action.open", path));
+        QVERIFY(configure("action.run", 0.5, 100));
+        QTRY_VERIFY2(studio.log->toPlainText().contains("NetSource 'receive' on this Studio has no sink with its stream_id"),
+                     qPrintable(studio.log->toPlainText()));
+        QVERIFY(!studio.runner->isRunning()); QVERIFY(completed.empty());
     }
     void unsavedCloseChoices_data() {
         QTest::addColumn<int>("choice");

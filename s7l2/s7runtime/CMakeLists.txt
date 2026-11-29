@@ -58,6 +58,13 @@ target_compile_definitions(s7runtime_deployment_smoke PRIVATE
 add_test(NAME s7runtime_deployment_smoke COMMAND s7runtime_deployment_smoke)
 add_test(NAME s7runtime_array_schema_smoke COMMAND s7runtime_deployment_smoke --array-schema)
 
+# Studio's embedded node receiving a deployed producer's stream (ADR-030).
+s7_add_test_executable(s7runtime_embedded_node_smoke tests/embedded_node_smoke.cpp)
+target_link_libraries(s7runtime_embedded_node_smoke PRIVATE s7node)
+target_compile_definitions(s7runtime_embedded_node_smoke PRIVATE S7_TEST_CERT_DIR="${PROJECT_SOURCE_DIR}/s7runtime/examples/certs")
+add_test(NAME s7runtime_embedded_node_smoke COMMAND s7runtime_embedded_node_smoke)
+set_tests_properties(s7runtime_embedded_node_smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
+
 # The control protocol conformance script, run against the control plane.
 s7_add_test_executable(s7runtime_control_fixtures_smoke tests/control_fixtures_smoke.cpp)
 target_link_libraries(s7runtime_control_fixtures_smoke PRIVATE s7node)

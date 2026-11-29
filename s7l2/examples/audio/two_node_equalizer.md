@@ -69,10 +69,10 @@ changed coefficient or value fails the second and third checks.
 
 - Opening the diagram shows both nodes' elements; the `node` property of each
   element is its placement.
-- **Run** executes the same graph locally in one process, the boundary pair
-  replaced by a direct connection. The Scope shows the
-  programme and the equalized signal. The recordings are written into Studio's
-  working directory.
+- **Run** runs only the elements placed on Studio's embedded node (ADR-030).
+  None are here: both parts are placed on headless nodes, so use **Deploy**.
+  To listen in Studio, place a `NetSource` with the stream's id on "this
+  Studio" (node certificate set in the Headless Nodes tool window).
 - **Deploy** sends it to the two nodes in the Nodes panel.
 - Studio does not observe a deployed graph live. Inspect the recordings
   instead: open `record_out.s7b` with a `RecordedSource` into a Scope or the

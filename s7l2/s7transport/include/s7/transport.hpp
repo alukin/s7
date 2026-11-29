@@ -227,6 +227,11 @@ public:
     // only while it is (default: stamped).
     virtual void set_clock_usable(bool usable) = 0;
 
+    // A node that serves no data (Studio's embedded node, ADR-030): what its
+    // producers publish has no consumer and is discarded, never logged or
+    // waited for.
+    virtual void set_discard_production(bool discard) = 0;
+
     // Connection-level failures (e.g. malformed messages); returns and clears them.
     virtual auto take_transport_errors() -> std::vector<std::string> { return {}; }
     [[nodiscard]] virtual auto stats() const -> TransportStats { return {}; }
@@ -256,6 +261,7 @@ public:
     auto recover_stream(const wire::StreamId& stream_id) -> bool override;
     void note_on_all_streams(stream::FaultCode code, const std::string& detail) override;
     void set_clock_usable(bool usable) override;
+    void set_discard_production(bool discard) override;
 
 private:
     struct Impl;
@@ -329,6 +335,7 @@ public:
     auto recover_stream(const wire::StreamId& stream_id) -> bool override;
     void note_on_all_streams(stream::FaultCode code, const std::string& detail) override;
     void set_clock_usable(bool usable) override;
+    void set_discard_production(bool discard) override;
     auto take_transport_errors() -> std::vector<std::string> override;
     [[nodiscard]] auto stats() const -> TransportStats override;
 

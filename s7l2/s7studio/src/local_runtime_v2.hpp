@@ -40,13 +40,15 @@ inline s7::Schema buildSchema(const boost::json::value& schemaJson)
     return s7::SchemaLibraryLoader::build_schema(schemaJson, registry);
 }
 
-inline std::vector<std::string> collectSamples(const s7::Schema& schema, const s7::NodeRuntime& runtime)
+// The final value of each listed element's first output.
+inline std::vector<std::string> collectSamples(const std::vector<std::string>& elementIds, const s7::NodeRuntime& runtime)
 {
     s7::ObservationService observation(runtime);
     std::vector<std::string> lines;
-    lines.reserve(schema.elements().size());
+    lines.reserve(elementIds.size());
 
-    for (const auto& element : schema.elements()) {
+    for (const auto& id : elementIds) {
+        const struct { const std::string& id; } element{id};
         // Sinks (recordings, network and device outputs) have no output to
         // sample: asking for port 0 throws, which used to fail every finished
         // run of a diagram with a RecordingSink.
@@ -69,6 +71,13 @@ inline std::vector<std::string> collectSamples(const s7::Schema& schema, const s
     }
 
     return lines;
+}
+
+inline std::vector<std::string> collectSamples(const s7::Schema& schema, const s7::NodeRuntime& runtime)
+{
+    std::vector<std::string> ids;
+    for (const auto& element : schema.elements()) ids.push_back(element.id);
+    return collectSamples(ids, runtime);
 }
 
 inline void validateSchema(const s7::Schema& schema)

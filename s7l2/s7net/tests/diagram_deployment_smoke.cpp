@@ -302,18 +302,6 @@ void test_insert_boundaries()
     const auto again = deployment::insert_network_boundaries(wired, types);
     expect(again.errors.empty() && again.inserted.empty(), "nothing left to insert");
 
-    // Studio's local Run: the pairs become the direct connections again.
-    const auto local = deployment::local_equivalent(deployment::diagram_schema(wired));
-    expect(local.at("elements").as_array().size() == 5, "boundary elements removed for a local run");
-    std::set<std::string> wires;
-    for (const auto& c : local.at("connections").as_array())
-        wires.insert(std::string(c.at("from_element").as_string()) + ">" + std::string(c.at("to_element").as_string()));
-    expect(wires == std::set<std::string>{"x>local", "x>g", "x>g2", "x>h"}, "the original wiring, for a local run");
-    auto external = make_diagram();
-    element_params(external, "x_out")["stream_id"] = "99999999-0000-4000-8000-000000000009";
-    const auto unpaired = deployment::local_equivalent(deployment::diagram_schema(external));
-    expect(unpaired.at("elements").as_array().size() == 8, "a sink without sources stays, and so do sources without a sink");
-
     // A 'streams' list from an earlier version is consumed; its id and settings are kept.
     auto old = make_diagram();
     auto& connections = old.at("schema").as_object().at("connections").as_array();

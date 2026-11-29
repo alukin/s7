@@ -193,9 +193,11 @@ def wait_port(host, port, process=None, timeout=15.0):
 
 
 def local_equivalent(schema):
-    """The schema for a run in one process without a network: each complete
-    boundary pair (one sink and its sources with the same stream_id) becomes
-    direct connections, as s7net's local_equivalent does for Studio's Run."""
+    """The test oracle's one-process equivalent of a deployed schema: each
+    complete boundary pair (one sink and its sources with the same stream_id)
+    becomes direct connections, the values a lossless deployment delivers in
+    the same step. Only the G2 check uses it; Studio and the nodes never turn a
+    boundary into a wire (ADR-030)."""
     sinks = ("NetSink", "NetArraySink", "NetFrameSink")
     sources = ("NetSource", "NetArraySource", "NetFrameSource")
     by_stream = {}

@@ -90,6 +90,7 @@ public:
     bool recover_stream(const wire::StreamId& id) override { return backend_->recover_stream(id); }
     void note_on_all_streams(stream::FaultCode c,const std::string& s) override { backend_->note_on_all_streams(c,s); }
     void set_clock_usable(bool b) override { backend_->set_clock_usable(b); }
+    void set_discard_production(bool d) override { backend_->set_discard_production(d); }
     std::vector<std::string> take_transport_errors() override { return backend_->take_transport_errors(); }
     transport::TransportStats stats() const override { return backend_->stats(); }
 };

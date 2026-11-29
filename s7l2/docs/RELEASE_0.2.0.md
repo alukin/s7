@@ -37,7 +37,8 @@ This file states the release contract, not a claim that any gate has passed.
 
 ## Supported initial profile and invariants
 
-- **Local execution:** the C++ reference runtime and Studio's embedded runtime;
+- **Local execution:** the C++ reference runtime, also as Studio's embedded node
+  ([ADR-030](../../doc/S7_Architectural_Decisions.md#adr-030));
   sequential, compiled, indexed dispatch with explicit causal-memory
   publication. Nested schemas behave like their inlined contents
   ([ADR-024](../../doc/S7_Architectural_Decisions.md#adr-024)).
