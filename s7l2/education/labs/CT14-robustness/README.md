@@ -27,9 +27,10 @@ The `test` loop is identical but adds `controller_scale` (controller gain error
 g_c) before the hold and `motor_gain_ratio` (plant gain error g_p = K_true/K)
 after it, and has its own clock `test_clock`.
 
-## Independent stability bounds
+## Predict: independent stability bounds
 
-With held voltage, the loop at the clock instants is x[k+1] = (A_hc − g B_hc K) x[k],
+Before running, use the bounds below to predict, for each change in the next
+section, whether the test loop settles or grows, and how fast. With held voltage, the loop at the clock instants is x[k+1] = (A_hc − g B_hc K) x[k],
 g = g_c·g_p: **only the product matters**. Its characteristic polynomial
 z² − t z + d has t and d linear in g, so Jury's conditions |d| < 1,
 1 ∓ t + d > 0 give the gain bound in closed form. The interval bound is the
