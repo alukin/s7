@@ -51,6 +51,9 @@
 #include "viewers/time_frequency_window.hpp"
 #include "viewers/surface_plot.hpp"
 #include <s7/builtin_element_registry.hpp>
+#include <sstream>
+#include <filesystem>
+#include <s7/runtime_service.hpp>
 #include <QtTest>
 #include <QAction>
 #include <QDialogButtonBox>
@@ -5252,12 +5255,13 @@ private:
     // ADR-030: Run of a diagram placed on nodes runs only the part placed on
     // "this Studio", its embedded node. A NetSink there discards its input; a
     // NetSource there runs only once its producer node runs the deployed NetSink.
-    QString placedDiagram(const QString& name, const QString& elements, const QString& connections, const QString& probes) {
+    QString placedDiagram(const QString& name, const QString& elements, const QString& connections, const QString& probes,
+                          const QString& farEndpoint = QStringLiteral("wss://127.0.0.1:1")) {
         const auto text = QString(R"({"document_kind":"s7.diagram","dt":0.01,
             "runtime_nodes":[{"node_uuid":"11111111-2222-3333-4444-555555555555","name":"far","endpoint":"%5"},
                              {"node_uuid":"33333333-4444-5555-6666-777777777777","name":"this Studio"}],
             "schema":{"name":"%1","dt":0.01,"elements":[%2],"connections":[%3]},"probes":[%4]})")
-                              .arg(name, elements, connections, probes, QStringLiteral("wss://127.0.0.1:1")); // moc reads a "//" inside a raw string as a comment
+                              .arg(name, elements, connections, probes, farEndpoint); // moc reads a "//" inside a raw string as a comment
         const auto path = temporary_.filePath(name + ".s7diagram");
         QFile file(path);
         if (!file.open(QIODevice::WriteOnly) || file.write(text.toUtf8()) < 0) return {};
@@ -5318,6 +5322,59 @@ private slots:
         QTRY_VERIFY2_WITH_TIMEOUT(studio.log->toPlainText().contains("Cannot start run: NetSink 'send' on node 11111111"),
                                   qPrintable(studio.log->toPlainText()), 15000);
         QVERIFY(!studio.runner->isRunning()); QVERIFY(completed.empty());
+    }
+    // Deploy, then Run: a headless producer node (in this process: each node
+    // binds its own endpoint) runs the deployed NetSink; Run checks it and this
+    // Studio's NetSource receives its stream over mTLS.
+    void runPlacedOnThisStudioReceivesDeployedStream() {
+        ThisStudio studio; QVERIFY(thisStudio(studio));
+        const auto cert = [](const char* name) { return (std::filesystem::path(S7_TEST_CERT_DIR) / name).string(); };
+        auto definition = s7::JsonSchemaLoader::load_from_json(boost::json::parse(R"({"name":"producer","elements":[]})"));
+        definition.server.enabled = true;
+        definition.server.port = 0;
+        definition.server.tls = {.enabled = true, .cert_file = cert("s7_runtime_node.cert.pem"), .key_file = cert("s7_runtime_node.key.pem"),
+                                 .ca_file = cert("s7_root_ca.cert.pem"), .require_client_cert = true};
+        definition.control = {.studio_key_purpose_oid = "2.25.4266950079767543379770189370854073200",
+                              .studio_certificate_sha256 = s7::transport::inspect_certificate_file(cert("s7_studio.cert.pem")).fingerprint_sha256};
+        definition.clock.assume_synchronized = true;
+        s7::RuntimeService producer{definition, temporary_.filePath("producer").toStdString()};
+        producer.initialize_graph();
+        const auto port = producer.start_websocket_server();
+        std::atomic<bool> stop{false};
+        std::thread serving([&] {
+            std::ostringstream out, err;
+            static_cast<void>(producer.serve(stop, std::chrono::steady_clock::now() + std::chrono::seconds(60), out, err));
+        });
+        struct Stop { std::atomic<bool>& stop; std::thread& thread; ~Stop() { stop = true; thread.join(); } } stopping{stop, serving};
+
+        const auto path = placedDiagram("embedded_deployed",
+            QString(R"({"id":"one","type":"Constant","params":{"value":1},%1},{"id":"count","type":"Accumulator","params":{},%1},
+                {"id":"send","type":"NetSink","params":{"type":"F64","stream_id":"7c6b5a49-3f2e-4d1c-8b0a-9f8e7d6c5b4a"},%1})").arg(studio.far)
+                + QString(R"(,{"id":"receive","type":"NetSource","params":{"type":"F64","stream_id":"7c6b5a49-3f2e-4d1c-8b0a-9f8e7d6c5b4a"},%1},
+                {"id":"out","type":"Gain","params":{"factor":1},%1})").arg(studio.here),
+            R"({"from_element":"one","from_port":0,"to_element":"count","to_port":0},
+                {"from_element":"count","from_port":0,"to_element":"send","to_port":0},
+                {"from_element":"receive","from_port":0,"to_element":"out","to_port":0})",
+            R"({"name":"out","element":"out","port":0})", QStringLiteral("wss://127.0.0.1:%1").arg(port));
+        QVERIFY(!path.isEmpty()); QVERIFY(fileAction("action.open", path));
+        auto* log = window_->findChild<s7studio::ui::LogPanel*>()->findChild<QPlainTextEdit*>(); QVERIFY(log);
+        QVERIFY(action("action.deploy")->isEnabled()); action("action.deploy")->trigger();
+        QTRY_VERIFY2_WITH_TIMEOUT(log->toPlainText().contains("[deploy] 11111111") || log->toPlainText().contains("[deploy] error"),
+                                  qPrintable(log->toPlainText()), 20000);
+        QVERIFY2(log->toPlainText().contains(": committed") && !log->toPlainText().contains("[deploy] error"), qPrintable(log->toPlainText()));
+        QVERIFY2(!log->toPlainText().contains("[deploy] 33333333"), "the embedded node is paired, not deployed to");
+
+        QSignalSpy completed(studio.runner, &s7studio::LocalSchemaRunner::runCompleted);
+        QVERIFY(configure("action.run", 0.5, 100));
+        QTRY_VERIFY2_WITH_TIMEOUT(!completed.empty(), qPrintable(studio.log->toPlainText()), 20000);
+        QVERIFY2(completed.last()[0].toBool(), qPrintable(completed.last()[1].toString() + '\n' + studio.log->toPlainText()));
+        QCOMPARE(studio.runner->completedTicks(), 50L);
+        // The counter from its first value, nothing lost or repeated: 49 or 50 after 50 steps.
+        const auto text = studio.log->toPlainText();
+        const auto match = QRegularExpression(QStringLiteral(R"(out\[0\]=(\d+))")).match(text);
+        QVERIFY2(match.hasMatch(), qPrintable(text));
+        const auto last = match.captured(1).toInt();
+        QVERIFY2(last == 49 || last == 50, qPrintable(text));
     }
     // A NetSource on this Studio whose sink is outside the diagram cannot be checked: refused.
     void runPlacedOnThisStudioRefusesExternalSources() {

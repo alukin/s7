@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 // Studio's embedded node (ADR-030), as a node like any other: a headless
-// producer node (a separate process, since Net elements share one endpoint
-// per process) is deployed with a diagram whose receiving part is placed on
-// the embedded node; the embedded node, controlled by direct C++ calls, runs
+// producer node (a separate process, as in a real deployment) is deployed
+// with a diagram whose receiving part is placed on the embedded node; the
+// embedded node, controlled by direct C++ calls, runs
 // that part and receives the producer's stream over mTLS. A NetSink on the
 // embedded node, which serves no data, discards its input.
 #include <atomic>
