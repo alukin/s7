@@ -318,6 +318,30 @@ reported.
   computation, about 4 % of a core.
 - **Before the release:** rerun host → VM on a quiet system.
 
+### Requalification after explicit boundaries and the embedded node (2026-11-30)
+
+Archived report: [G2_AUDIO_RESULTS_2026-11-30.json](G2_AUDIO_RESULTS_2026-11-30.json).
+
+- **What changed since 2026-11-29:** deployment takes explicit network
+  boundaries only (generated streams removed), Studio runs on its embedded
+  node built from the headless node's code (ADR-030), and each node binds
+  its own network endpoint to its graph. The VM's build was refreshed from
+  revision `fd342b0`.
+
+| Run | Samples checked | Input / output error | Distributed vs local | Tone gain error (dB) | Sweep deviation (dB) |
+| --- | ---: | ---: | --- | ---: | ---: |
+| host → VM, shared mTLS, 16 s | 801 089 | 4.0e-11 / 1.8e-15 | max 8.3e-16 (different build) | 7.4e-13 | 0.045 |
+
+The run passed every correctness check, and no stream fault was reported.
+The local run (`ctest -R s7_g2_audio_equalizer_local`) passed on the same
+revision.
+
+- **Timing is not requalified:** the VM had just booted and its clock was
+  still converging, so packet latency came out at about −66 ms and the
+  latency and lag figures of this run are invalid.
+- **Not repeated:** the 120 s run over node B's separate mTLS data listener;
+  the VM was needed by another session.
+
 ### Equivalence across builds
 
 - **What happened:** the first cross-host runs with equalizer 2.0.0 matched
@@ -390,9 +414,11 @@ with the old parser.
   development host. The maintainer decided on 2026-11-29 that the host and
   the VM are sufficient for G2; repeat `two-host` against the VM on the
   release candidate and archive the reports.
-- **Studio observation:** Studio observes local runs only. A deployed graph is inspected
-  through its recordings (`RecordedSource` into a Scope or Live Spectrum, or
-  the WAV files). Live remote observation is not a 0.2.0 requirement.
+- **Studio observation:** Studio observes what runs on its embedded node
+  (ADR-030). A deployed graph is inspected through its recordings
+  (`RecordedSource` into a Scope or Live Spectrum, or the WAV files), or by
+  placing a NetSource on “this Studio” to receive one of its streams. Remote
+  observers are not a 0.2.0 requirement.
 - **Timing claims:** timing and resource figures are measurements of these
   runs, not guarantees. The development host is several times faster than
   typical student machines (see section 1 for the CPU-quota emulation).
