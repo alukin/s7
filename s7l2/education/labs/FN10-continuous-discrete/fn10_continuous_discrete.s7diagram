@@ -1,0 +1,431 @@
+{
+  "id": "fn10_continuous_discrete",
+  "dt": 0.01,
+  "description": "Original S7 lesson FN10; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 3,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 400,
+    "height_mm": 320
+  },
+  "schema": {
+    "name": "FN10 \u2014 Same circuit, two discrete models",
+    "dt": 0.01,
+    "elements": [
+      {
+        "id": "source",
+        "type": "AnalogOscillator",
+        "params": {
+          "amplitude": 1,
+          "frequency_hz": 2
+        }
+      },
+      {
+        "id": "zoh_in",
+        "type": "Gain",
+        "params": {
+          "factor": 0.09516258196404037
+        }
+      },
+      {
+        "id": "zoh_sum",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "zoh_memory",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "zoh_pole",
+        "type": "Gain",
+        "params": {
+          "factor": 0.9048374180359596
+        }
+      },
+      {
+        "id": "euler_error",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            10,
+            -10
+          ]
+        }
+      },
+      {
+        "id": "euler_state",
+        "type": "EulerIntegrator",
+        "params": {
+          "initial_value": 0
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "source",
+        "from_port": 0,
+        "to_element": "zoh_in",
+        "to_port": 0
+      },
+      {
+        "from_element": "zoh_in",
+        "from_port": 0,
+        "to_element": "zoh_sum",
+        "to_port": 0
+      },
+      {
+        "from_element": "zoh_sum",
+        "from_port": 0,
+        "to_element": "zoh_memory",
+        "to_port": 0
+      },
+      {
+        "from_element": "zoh_memory",
+        "from_port": 0,
+        "to_element": "zoh_pole",
+        "to_port": 0
+      },
+      {
+        "from_element": "zoh_pole",
+        "from_port": 0,
+        "to_element": "zoh_sum",
+        "to_port": 1
+      },
+      {
+        "from_element": "source",
+        "from_port": 0,
+        "to_element": "euler_error",
+        "to_port": 0
+      },
+      {
+        "from_element": "euler_state",
+        "from_port": 0,
+        "to_element": "euler_error",
+        "to_port": 1
+      },
+      {
+        "from_element": "euler_error",
+        "from_port": 0,
+        "to_element": "euler_state",
+        "to_port": 0
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "source",
+        "position": [
+          3,
+          28
+        ],
+        "title": "Input: 1 V sine at 2 Hz"
+      },
+      {
+        "id": "zoh_in",
+        "position": [
+          20,
+          22
+        ],
+        "title": "Input weight 1 \u2212 e^(\u2212h/\u03c4) = 0.0951626"
+      },
+      {
+        "id": "zoh_sum",
+        "position": [
+          36,
+          22
+        ],
+        "title": "Zero-order-hold RC model"
+      },
+      {
+        "id": "zoh_memory",
+        "position": [
+          52,
+          22
+        ],
+        "title": "Previous output: 0 V"
+      },
+      {
+        "id": "zoh_pole",
+        "position": [
+          44,
+          30
+        ],
+        "title": "Pole e^(\u2212h/\u03c4) = 0.904837"
+      },
+      {
+        "id": "euler_error",
+        "position": [
+          20,
+          40
+        ],
+        "title": "(u \u2212 v)/\u03c4 with \u03c4 = 0.1 s (V/s)"
+      },
+      {
+        "id": "euler_state",
+        "position": [
+          36,
+          40
+        ],
+        "title": "Forward-Euler capacitor v: 0 V"
+      },
+      {
+        "id": "scope",
+        "position": [
+          64,
+          32
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Compare the named signals",
+        "params": {
+          "channel_count": 3,
+          "channel_names": [
+            "input",
+            "zoh",
+            "euler"
+          ],
+          "channel_units": [
+            "V",
+            "V",
+            "V"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "source",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "zoh_in",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "zoh_in",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "zoh_sum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "zoh_sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "zoh_memory",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "zoh_memory",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "zoh_pole",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "zoh_pole",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "zoh_sum",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "source",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "euler_error",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "euler_state",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "euler_error",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "euler_error",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "euler_state",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "source",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "zoh_memory",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "euler_state",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**FN10 \u2014 Same circuit, two discrete models**  \n**Does a discrete model reproduce the circuit, or only approximate it?** Run **3 s at 100 Hz**, then open the Scopes.  \nCircuit at 2 Hz: gain 0.623, phase \u221251.5\u00b0. Poles at h = 0.01 s: circuit and ZOH model e^(\u2212h/\u03c4) = 0.9048, Euler 1 \u2212 h/\u03c4 = 0.9.  \nSet Run frequency 20 Hz and update zoh_pole and zoh_in for h = 0.05 s (guide table). The ZOH model keeps the circuit pole; which model is closer to the circuit?  \n[Open FN10 student lab](qrc:/s7studio/help/education/labs/FN10-continuous-discrete/README.md) \u00b7 [MIT teaching materials](https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/resources/mit6_003f11_lec07/) \u00b7 [S7 integrator rules](qrc:/s7studio/help/docs/INTEGRATORS.md)",
+          "text_format": "markdown",
+          "width": 1411,
+          "height": 355,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

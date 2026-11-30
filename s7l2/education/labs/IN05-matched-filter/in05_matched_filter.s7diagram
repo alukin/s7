@@ -1,0 +1,593 @@
+{
+  "id": "in05_matched_filter",
+  "dt": 0.015625,
+  "description": "Original S7 lesson IN05; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 32,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 430,
+    "height_mm": 250
+  },
+  "schema": {
+    "name": "IN05 \u2014 Find the pulse in the noise",
+    "dt": 0.015625,
+    "requires": [
+      {
+        "plugin": "s7noise",
+        "version": "1.0.0",
+        "elements": [
+          "WhiteNoiseGenerator"
+        ]
+      }
+    ],
+    "elements": [
+      {
+        "id": "trigger",
+        "type": "PulseGenerator",
+        "params": {
+          "low": 0,
+          "high": 1,
+          "duty": 0.03125,
+          "frequency_hz": 2,
+          "phase": 0
+        }
+      },
+      {
+        "id": "pulse",
+        "type": "FirFilter",
+        "params": {
+          "taps": [
+            1,
+            1,
+            1,
+            -1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "noise",
+        "type": "WhiteNoiseGenerator",
+        "params": {
+          "amplitude": 1,
+          "seed": 5
+        }
+      },
+      {
+        "id": "received",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "matched",
+        "type": "FirFilter",
+        "params": {
+          "taps": [
+            1,
+            -1,
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "mismatched",
+        "type": "FirFilter",
+        "params": {
+          "taps": [
+            1,
+            1,
+            1,
+            -1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "threshold",
+        "type": "Constant",
+        "params": {
+          "value": 2.5
+        }
+      },
+      {
+        "id": "decision",
+        "type": "Comparator",
+        "params": {
+          "operation": "gt"
+        }
+      },
+      {
+        "id": "mismatched_decision",
+        "type": "Comparator",
+        "params": {
+          "operation": "gt"
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "trigger",
+        "from_port": 0,
+        "to_element": "pulse",
+        "to_port": 0
+      },
+      {
+        "from_element": "pulse",
+        "from_port": 0,
+        "to_element": "received",
+        "to_port": 0
+      },
+      {
+        "from_element": "noise",
+        "from_port": 0,
+        "to_element": "received",
+        "to_port": 1
+      },
+      {
+        "from_element": "received",
+        "from_port": 0,
+        "to_element": "matched",
+        "to_port": 0
+      },
+      {
+        "from_element": "received",
+        "from_port": 0,
+        "to_element": "mismatched",
+        "to_port": 0
+      },
+      {
+        "from_element": "matched",
+        "from_port": 0,
+        "to_element": "decision",
+        "to_port": 0
+      },
+      {
+        "from_element": "threshold",
+        "from_port": 0,
+        "to_element": "decision",
+        "to_port": 1
+      },
+      {
+        "from_element": "mismatched",
+        "from_port": 0,
+        "to_element": "mismatched_decision",
+        "to_port": 0
+      },
+      {
+        "from_element": "threshold",
+        "from_port": 0,
+        "to_element": "mismatched_decision",
+        "to_port": 1
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "trigger",
+        "position": [
+          3,
+          17
+        ],
+        "title": "One 1 every 32 samples (2 Hz)"
+      },
+      {
+        "id": "pulse",
+        "position": [
+          17,
+          17
+        ],
+        "title": "Known pulse: Barker-5 chips \u00b11 V"
+      },
+      {
+        "id": "noise",
+        "position": [
+          3,
+          31
+        ],
+        "title": "Noise: \u03c3 = 1 V, seed 5"
+      },
+      {
+        "id": "received",
+        "position": [
+          31,
+          24
+        ],
+        "title": "Received = pulse + noise"
+      },
+      {
+        "id": "matched",
+        "position": [
+          45,
+          17
+        ],
+        "title": "Matched filter: time-reversed pulse"
+      },
+      {
+        "id": "mismatched",
+        "position": [
+          45,
+          31
+        ],
+        "title": "Mistake: pulse not reversed"
+      },
+      {
+        "id": "threshold",
+        "position": [
+          31,
+          38
+        ],
+        "title": "Threshold \u03b3 = 2.5 V"
+      },
+      {
+        "id": "decision",
+        "position": [
+          59,
+          17
+        ],
+        "title": "Decide H1 if matched > \u03b3"
+      },
+      {
+        "id": "mismatched_decision",
+        "position": [
+          59,
+          31
+        ],
+        "title": "Decide H1 if mismatched > \u03b3"
+      },
+      {
+        "id": "scope",
+        "position": [
+          72,
+          21
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Detection",
+        "params": {
+          "channel_count": 7,
+          "channel_names": [
+            "noise",
+            "pulse",
+            "received",
+            "matched",
+            "decision",
+            "mismatched",
+            "mismatched decision"
+          ],
+          "channel_units": [
+            "V",
+            "V",
+            "V",
+            "V",
+            "",
+            "V",
+            ""
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "trigger",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "pulse",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "pulse",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "received",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "noise",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "received",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "received",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "matched",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "received",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mismatched",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "matched",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "decision",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "threshold",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "decision",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "mismatched",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mismatched_decision",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "threshold",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mismatched_decision",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "noise",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "pulse",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "received",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "matched",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "decision",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            4
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "mismatched",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            5
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "mismatched_decision",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            6
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**IN05 \u2014 Find the pulse in the noise**  \n**Is the pulse there? Decide at the end of each possible pulse.** Run **32 s at 64 Hz**, then open the Scope.  \nMatched output at n = 32k+4: mean 5 V, std \u221a5 V. With \u03b3 = 2.5 V: P_FA = Q(1.118) = 0.132, P_D = 0.868. The unreversed filter peaks at only 1 V there: P_D = 0.251.  \nF4 on threshold: \u03b3 2.5 \u2192 5.2 V. Predict P_FA = 0.010 and P_D = 0.464 \u2014 one more point on the ROC.  \n[Open IN05 student lab](qrc:/s7studio/help/education/labs/IN05-matched-filter/README.md) \u00b7 [MIT 6.011 lecture slides](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec24/) \u00b7 [S7 viewer guide](qrc:/s7studio/help/docs/CONVOLUTION.md)",
+          "text_format": "markdown",
+          "width": 1525,
+          "height": 278,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

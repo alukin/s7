@@ -1,0 +1,761 @@
+{
+  "id": "sp12_wavelet_stft",
+  "dt": 0.00390625,
+  "description": "Original S7 lesson SP12; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 4,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 561,
+    "height_mm": 323
+  },
+  "schema": {
+    "name": "SP12 \u2014 Short events: wavelet or window?",
+    "dt": 0.00390625,
+    "elements": [
+      {
+        "id": "tone",
+        "type": "AnalogOscillator",
+        "params": {
+          "amplitude": 0.1,
+          "frequency_hz": 8,
+          "phase": 0
+        }
+      },
+      {
+        "id": "gate",
+        "type": "StepGenerator",
+        "params": {
+          "initial_value": 1,
+          "final_value": 0,
+          "start_time": 1.5
+        }
+      },
+      {
+        "id": "burst",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "click",
+        "type": "ImpulseGenerator",
+        "params": {
+          "area": 0.015625,
+          "start_time": 2.5
+        }
+      },
+      {
+        "id": "input",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "wavelet8",
+        "type": "WaveletCoefficient",
+        "params": {
+          "frequency_hz": 8,
+          "cycles": 6
+        }
+      },
+      {
+        "id": "wavelet8_magnitude",
+        "type": "ComplexToMagnitudePhase",
+        "params": {}
+      },
+      {
+        "id": "wavelet32",
+        "type": "WaveletCoefficient",
+        "params": {
+          "frequency_hz": 32,
+          "cycles": 6
+        }
+      },
+      {
+        "id": "wavelet32_magnitude",
+        "type": "ComplexToMagnitudePhase",
+        "params": {}
+      },
+      {
+        "id": "fourier8",
+        "type": "FourierCoefficient",
+        "params": {
+          "frequency_hz": 8,
+          "window_time": 0.5,
+          "hop_time": 0.00390625
+        }
+      },
+      {
+        "id": "fourier8_magnitude",
+        "type": "ComplexToMagnitudePhase",
+        "params": {}
+      },
+      {
+        "id": "fourier32",
+        "type": "FourierCoefficient",
+        "params": {
+          "frequency_hz": 32,
+          "window_time": 0.5,
+          "hop_time": 0.00390625
+        }
+      },
+      {
+        "id": "fourier32_magnitude",
+        "type": "ComplexToMagnitudePhase",
+        "params": {}
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "tone",
+        "from_port": 0,
+        "to_element": "burst",
+        "to_port": 0
+      },
+      {
+        "from_element": "gate",
+        "from_port": 0,
+        "to_element": "burst",
+        "to_port": 1
+      },
+      {
+        "from_element": "burst",
+        "from_port": 0,
+        "to_element": "input",
+        "to_port": 0
+      },
+      {
+        "from_element": "click",
+        "from_port": 0,
+        "to_element": "input",
+        "to_port": 1
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "wavelet8",
+        "to_port": 0
+      },
+      {
+        "from_element": "wavelet8",
+        "from_port": 0,
+        "to_element": "wavelet8_magnitude",
+        "to_port": 0
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "wavelet32",
+        "to_port": 0
+      },
+      {
+        "from_element": "wavelet32",
+        "from_port": 0,
+        "to_element": "wavelet32_magnitude",
+        "to_port": 0
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "fourier8",
+        "to_port": 0
+      },
+      {
+        "from_element": "fourier8",
+        "from_port": 0,
+        "to_element": "fourier8_magnitude",
+        "to_port": 0
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "fourier32",
+        "to_port": 0
+      },
+      {
+        "from_element": "fourier32",
+        "from_port": 0,
+        "to_element": "fourier32_magnitude",
+        "to_port": 0
+      }
+    ],
+    "requires": [
+      {
+        "plugin": "s7spectral",
+        "version": "1.0.0",
+        "elements": [
+          "FourierCoefficient"
+        ]
+      },
+      {
+        "plugin": "s7wavelet",
+        "version": "1.0.0",
+        "elements": [
+          "WaveletCoefficient"
+        ]
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "tone",
+        "position": [
+          3,
+          19
+        ],
+        "title": "Tone 8 Hz, 0.1 V"
+      },
+      {
+        "id": "gate",
+        "position": [
+          3,
+          28
+        ],
+        "title": "Gate: off at 1.5 s"
+      },
+      {
+        "id": "burst",
+        "position": [
+          19,
+          23
+        ],
+        "title": "Tone until 1.5 s"
+      },
+      {
+        "id": "click",
+        "position": [
+          3,
+          37
+        ],
+        "title": "Click: 4 V at 2.5 s"
+      },
+      {
+        "id": "input",
+        "position": [
+          35,
+          28
+        ],
+        "title": "Input = tone + click"
+      },
+      {
+        "id": "wavelet8",
+        "position": [
+          52,
+          19
+        ],
+        "title": "Morlet 8 Hz, 6 cycles"
+      },
+      {
+        "id": "wavelet8_magnitude",
+        "position": [
+          69,
+          19
+        ],
+        "title": "|wavelet8|"
+      },
+      {
+        "id": "wavelet32",
+        "position": [
+          52,
+          28
+        ],
+        "title": "Morlet 32 Hz: edit cycles"
+      },
+      {
+        "id": "wavelet32_magnitude",
+        "position": [
+          69,
+          28
+        ],
+        "title": "|wavelet32|"
+      },
+      {
+        "id": "fourier8",
+        "position": [
+          52,
+          37
+        ],
+        "title": "Fourier 8 Hz, 0.5 s window"
+      },
+      {
+        "id": "fourier8_magnitude",
+        "position": [
+          69,
+          37
+        ],
+        "title": "|fourier8|"
+      },
+      {
+        "id": "fourier32",
+        "position": [
+          52,
+          46
+        ],
+        "title": "Fourier 32 Hz, 0.5 s window"
+      },
+      {
+        "id": "fourier32_magnitude",
+        "position": [
+          69,
+          46
+        ],
+        "title": "|fourier32|"
+      },
+      {
+        "id": "input_scope",
+        "position": [
+          35,
+          41
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Input (V)",
+        "params": {
+          "channel_count": 1,
+          "channel_names": [
+            "input"
+          ],
+          "channel_units": [
+            "V"
+          ]
+        }
+      },
+      {
+        "id": "wavelet_scope",
+        "position": [
+          86,
+          19
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Wavelet magnitude",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "wavelet 8 Hz",
+            "wavelet 32 Hz"
+          ],
+          "channel_units": [
+            "V",
+            "V"
+          ]
+        }
+      },
+      {
+        "id": "fourier_scope",
+        "position": [
+          86,
+          33
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Fourier magnitude",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "Fourier 8 Hz",
+            "Fourier 32 Hz"
+          ],
+          "channel_units": [
+            "V",
+            "V"
+          ]
+        }
+      },
+      {
+        "id": "support_scope",
+        "position": [
+          86,
+          47
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Full support",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "valid 8 Hz",
+            "valid 32 Hz"
+          ],
+          "channel_units": [
+            "1",
+            "1"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "tone",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "burst",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "gate",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "burst",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "burst",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "input",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "click",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "input",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "wavelet8",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "wavelet8",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "wavelet8_magnitude",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "wavelet32",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "wavelet32",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "wavelet32_magnitude",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "fourier8",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "fourier8",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "fourier8_magnitude",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "fourier32",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "fourier32",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "fourier32_magnitude",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "input_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "wavelet8_magnitude",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "wavelet_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "wavelet32_magnitude",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "wavelet_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "fourier8_magnitude",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "fourier_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "fourier32_magnitude",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "fourier_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "wavelet8",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "support_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "wavelet32",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "support_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**SP12 \u2014 Short events: wavelet or window?**  \n**Which analysis tells when the click happened?** Run **4 s at 256 Hz**, then open the Scopes.  \nFourier window: 128 samples (0.5 s) at both frequencies. Wavelet: 247 samples at 8 Hz, 63 at 32 Hz. Wavelet peaks lag the click by delay_samples (123, 31).  \nF4 on wavelet32: cycles 6 \u2192 12. Predict 125 taps, valid from sample 124. Needs the s7spectral and s7wavelet plugins.  \n[Open SP12 student lab](qrc:/s7studio/help/education/labs/SP12-wavelet-stft/README.md) \u00b7 [MIT 18.327 wavelets](https://ocw.mit.edu/courses/18-327-wavelets-filter-banks-and-applications-spring-2003/) \u00b7 [S7 time\u2013frequency guide](qrc:/s7studio/help/examples/time_frequency/README.md)",
+          "text_format": "markdown",
+          "width": 1300,
+          "height": 316,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,733 @@
+{
+  "id": "ct09_identification",
+  "dt": 0.1,
+  "description": "Original S7 lesson CT09; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 20,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 520,
+    "height_mm": 330
+  },
+  "schema": {
+    "name": "CT09 \u2014 Which parameters can the data reveal?",
+    "dt": 0.1,
+    "elements": [
+      {
+        "id": "prbs",
+        "type": "PRBSGenerator",
+        "params": {
+          "order": 7,
+          "seed": 91,
+          "bit_time": 0.2,
+          "low": -1.0,
+          "high": 1.0
+        }
+      },
+      {
+        "id": "motor_prbs",
+        "type": "StateSpace",
+        "params": {
+          "A": [
+            [
+              0.8187307530779818
+            ]
+          ],
+          "B": [
+            [
+              0.36253849384403636
+            ]
+          ],
+          "C": [
+            [
+              1.0
+            ]
+          ],
+          "initial_state": [
+            0.0
+          ],
+          "input_names": [
+            "voltage"
+          ],
+          "output_names": [
+            "speed"
+          ],
+          "design_rate_hz": 10
+        }
+      },
+      {
+        "id": "step",
+        "type": "StepGenerator",
+        "params": {
+          "initial_value": 0,
+          "final_value": 1,
+          "start_time": 0.5
+        }
+      },
+      {
+        "id": "motor_step",
+        "type": "StateSpace",
+        "params": {
+          "A": [
+            [
+              0.8187307530779818
+            ]
+          ],
+          "B": [
+            [
+              0.36253849384403636
+            ]
+          ],
+          "C": [
+            [
+              1.0
+            ]
+          ],
+          "initial_state": [
+            0.0
+          ],
+          "input_names": [
+            "voltage"
+          ],
+          "output_names": [
+            "speed"
+          ],
+          "design_rate_hz": 10
+        }
+      },
+      {
+        "id": "hold",
+        "type": "Constant",
+        "params": {
+          "value": 1
+        }
+      },
+      {
+        "id": "motor_rest",
+        "type": "StateSpace",
+        "params": {
+          "A": [
+            [
+              0.8187307530779818
+            ]
+          ],
+          "B": [
+            [
+              0.36253849384403636
+            ]
+          ],
+          "C": [
+            [
+              1.0
+            ]
+          ],
+          "initial_state": [
+            2.0
+          ],
+          "input_names": [
+            "voltage"
+          ],
+          "output_names": [
+            "speed"
+          ],
+          "design_rate_hz": 10
+        }
+      },
+      {
+        "id": "a_hat",
+        "type": "Gain",
+        "params": {
+          "factor": 0.8
+        }
+      },
+      {
+        "id": "b_hat",
+        "type": "Gain",
+        "params": {
+          "factor": 0.4
+        }
+      },
+      {
+        "id": "one_step",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "prediction",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "residual",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "prbs",
+        "from_port": 0,
+        "to_element": "motor_prbs",
+        "to_port": 0
+      },
+      {
+        "from_element": "step",
+        "from_port": 0,
+        "to_element": "motor_step",
+        "to_port": 0
+      },
+      {
+        "from_element": "hold",
+        "from_port": 0,
+        "to_element": "motor_rest",
+        "to_port": 0
+      },
+      {
+        "from_element": "motor_prbs",
+        "from_port": 0,
+        "to_element": "a_hat",
+        "to_port": 0
+      },
+      {
+        "from_element": "prbs",
+        "from_port": 0,
+        "to_element": "b_hat",
+        "to_port": 0
+      },
+      {
+        "from_element": "a_hat",
+        "from_port": 0,
+        "to_element": "one_step",
+        "to_port": 0
+      },
+      {
+        "from_element": "b_hat",
+        "from_port": 0,
+        "to_element": "one_step",
+        "to_port": 1
+      },
+      {
+        "from_element": "one_step",
+        "from_port": 0,
+        "to_element": "prediction",
+        "to_port": 0
+      },
+      {
+        "from_element": "motor_prbs",
+        "from_port": 0,
+        "to_element": "residual",
+        "to_port": 0
+      },
+      {
+        "from_element": "prediction",
+        "from_port": 0,
+        "to_element": "residual",
+        "to_port": 1
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "prbs",
+        "position": [
+          4,
+          19
+        ],
+        "title": "PRBS7 voltage, \u00b11 V, 0.2 s bits"
+      },
+      {
+        "id": "motor_prbs",
+        "position": [
+          22,
+          19
+        ],
+        "title": "Motor speed (unknown a, b)"
+      },
+      {
+        "id": "step",
+        "position": [
+          4,
+          27
+        ],
+        "title": "Step 0 \u2192 1 V at 0.5 s"
+      },
+      {
+        "id": "motor_step",
+        "position": [
+          22,
+          27
+        ],
+        "title": "Same motor, step input"
+      },
+      {
+        "id": "hold",
+        "position": [
+          4,
+          35
+        ],
+        "title": "Constant 1 V"
+      },
+      {
+        "id": "motor_rest",
+        "position": [
+          22,
+          35
+        ],
+        "title": "Same motor, already at rest at 2 rad/s"
+      },
+      {
+        "id": "a_hat",
+        "position": [
+          40,
+          19
+        ],
+        "title": "Your \u00e2: Euler guess 1 \u2212 h/\u03c4"
+      },
+      {
+        "id": "b_hat",
+        "position": [
+          40,
+          27
+        ],
+        "title": "Your b\u0302: Euler guess K h/\u03c4"
+      },
+      {
+        "id": "one_step",
+        "position": [
+          54,
+          23
+        ],
+        "title": "\u00e2\u00b7y[n] + b\u0302\u00b7u[n]"
+      },
+      {
+        "id": "prediction",
+        "position": [
+          68,
+          23
+        ],
+        "title": "Prediction of y[n+1]: starts 0"
+      },
+      {
+        "id": "residual",
+        "position": [
+          82,
+          23
+        ],
+        "title": "Residual y \u2212 prediction"
+      },
+      {
+        "id": "data_scope",
+        "position": [
+          40,
+          35
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Recorded data: inputs (V) and speeds (rad/s)",
+        "params": {
+          "channel_count": 5,
+          "channel_names": [
+            "prbs",
+            "prbs_speed",
+            "step",
+            "step_speed",
+            "rest_speed"
+          ],
+          "channel_units": [
+            "V",
+            "rad/s",
+            "V",
+            "rad/s",
+            "rad/s"
+          ]
+        }
+      },
+      {
+        "id": "model_scope",
+        "position": [
+          68,
+          35
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "One-step prediction and residual (rad/s)",
+        "params": {
+          "channel_count": 3,
+          "channel_names": [
+            "speed",
+            "prediction",
+            "residual"
+          ],
+          "channel_units": [
+            "rad/s",
+            "rad/s",
+            "rad/s"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "prbs",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "motor_prbs",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "step",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "motor_step",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "hold",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "motor_rest",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "motor_prbs",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "a_hat",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "prbs",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "b_hat",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "a_hat",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "one_step",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "b_hat",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "one_step",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "one_step",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "prediction",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "motor_prbs",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "residual",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "prediction",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "residual",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "prbs",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "data_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "motor_prbs",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "data_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "step",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "data_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "motor_step",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "data_scope",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "motor_rest",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "data_scope",
+            "in",
+            4
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "motor_prbs",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "model_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "prediction",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "model_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "residual",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "model_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**CT09 \u2014 Which parameters can the data reveal?**  \n**Fit y[n+1] = a\u00b7y[n] + b\u00b7u[n] to three records. Which ones determine both a and b?** Run **20 s at 10 Hz**, then open the Scopes.  \nTrue motor: a = e^(\u2212h/\u03c4) = 0.818731, b = K(1 \u2212 a) = 0.362538. The Euler guess (0.8, 0.4) leaves a residual. The rest record has y = 2u at every sample: only the ratio b/(1 \u2212 a) = 2 rad/s per V is identifiable.  \nSelect a_hat, F4, enter 0.8187307530779818, then b_hat 0.36253849384403636. Rerun: the residual vanishes.  \n[Open CT09 student lab](qrc:/s7studio/help/education/labs/CT09-identification/README.md) \u00b7 [MIT 6.3100 handout](https://introcontrol.mit.edu/_static/fall26/lectures/Linearity_Parameter_Identification.pdf) \u00b7 [PRBS excitation](qrc:/s7studio/help/docs/SIGNAL_SOURCES.md)",
+          "text_format": "markdown",
+          "width": 1865,
+          "height": 278,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

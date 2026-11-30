@@ -56,10 +56,10 @@ Mahajan–Freeman's *Discrete-Time Signals and Systems: An Operator Approach*
 | FN04 | **Impulse ↔ transfer function.** Measure a graph's response and predict its discrete transfer function | [frequency response](../examples/frequency_response/README.md) | R — direct impulse recurrence and complex H(z) | Core |
 | FN05 | **Integration rules.** Compare forward/backward Euler and trapezoid on permitted systems | [integrator notes](../docs/INTEGRATORS.md), [linear diagrams](../examples/linear/README.md) | A — independently solved recurrences and exact response | Core |
 | FN06 | **Pole mappings.** Investigate s-to-z stability under each integration rule | [integrator references](../docs/INTEGRATOR_REFERENCES.md) | A — algebraic pole formulas and boundary cases | Core |
-| FN07 | **Physical system analogy.** Map RLC charge/current to spring displacement/velocity | [linear response](../examples/linear/README.md) | R — matched normalized equations, explicitly distinct units | Later |
-| FN08 | **Conservation and numerical drift.** Harmonic oscillator energy versus method and timestep | [oscillator](../examples/STARTER_EXAMPLES.md), [pendulum](../examples/pendulum/README.md) | R — analytic sinusoid and energy invariant | Later |
-| FN09 | **Feedback and causal memory.** Distinguish valid delayed loops and invalid algebraic cycles | [control](../examples/control/README.md) | A — exact step-by-step recurrence + rejection tests | Later |
-| FN10 | **Continuous versus discrete models.** Vary sample period and compare physical pole/phase with chosen discrete realization | [linear response](../examples/linear/README.md) | A — continuous analytic solution and exact recurrence | Later |
+| FN07 | **Physical system analogy.** Map RLC charge/current to spring displacement/velocity | [linear response](../examples/linear/README.md) | R — matched normalized equations, explicitly distinct units | Later; diagram-ready (2026-11-30): [guide](labs/FN07-physical-analogy/README.md) |
+| FN08 | **Conservation and numerical drift.** Harmonic oscillator energy versus method and timestep | [oscillator](../examples/STARTER_EXAMPLES.md), [pendulum](../examples/pendulum/README.md) | R — analytic sinusoid and energy invariant | Later; diagram-ready (2026-11-30): [guide](labs/FN08-energy-drift/README.md) |
+| FN09 | **Feedback and causal memory.** Distinguish valid delayed loops and invalid algebraic cycles | [control](../examples/control/README.md) | A — exact step-by-step recurrence + rejection tests | Later; diagram-ready (2026-11-30): [guide](labs/FN09-causal-memory/README.md) |
+| FN10 | **Continuous versus discrete models.** Vary sample period and compare physical pole/phase with chosen discrete realization | [linear response](../examples/linear/README.md) | A — continuous analytic solution and exact recurrence | Later; diagram-ready (2026-11-30): [guide](labs/FN10-continuous-discrete/README.md) |
 
 **Pedagogical boundary:** initial values and publication phase are part
 of the mathematical model. A forward-Euler path with an implicit extra
@@ -78,9 +78,9 @@ convolution, frequency response, DFT, time-frequency and applications.
 | ID | Learning experiment | Existing S7 starting point | Mode / first independent check | 0.2.0 |
 | --- | --- | --- | --- | --- |
 | SP01 | **Fourier synthesis.** Construct a truncated square-wave series; inspect harmonics, overshoot and Parseval | [spectrum](../examples/spectrum/README.md) | N — analytical Fourier coefficients and partial sums | Core |
-| SP02 | **Sinusoids, beats and phase.** Separate amplitude/phase shifts from nearby-frequency beating | [signal measurement](../examples/signal_measurement/README.md) | A — trigonometric sum/product identity | Later |
+| SP02 | **Sinusoids, beats and phase.** Separate amplitude/phase shifts from nearby-frequency beating | [signal measurement](../examples/signal_measurement/README.md) | A — trigonometric sum/product identity | Later; diagram-ready (2026-11-30): [guide](labs/SP02-beats-phase/README.md) |
 | SP03 | **Sampling and aliasing.** Display distinct continuous tones yielding the same sampled sequence | [signal sources](../docs/SIGNAL_SOURCES.md), [spectrum](../examples/spectrum/README.md) | N — exact equality of samples at aliased frequencies | Core |
-| SP04 | **Quantization and reconstruction.** Measure resolution/noise and sample-and-hold artifacts without hiding rates | [resampling contracts](../../doc/S7_Sample_Rate_Model.md) | N — exact quantization levels/error bounds; model scope explicit | Later |
+| SP04 | **Quantization and reconstruction.** Measure resolution/noise and sample-and-hold artifacts without hiding rates | [resampling contracts](../../doc/S7_Sample_Rate_Model.md) | N — exact quantization levels/error bounds; model scope explicit | Later; diagram-ready (2026-11-30): [guide](labs/SP04-quantization-hold/README.md) |
 | SP05 | **Convolution from impulses.** Build an LTI response by superposition of shifted responses | [response examples](../examples/frequency_response/README.md) | A — independently summed discrete convolution | Core |
 | SP06 | **Three-tap FIR.** Construct moving average from unit delays, gains and summer; split source/filter over hosts optionally | [convolution](../docs/CONVOLUTION.md), [spectrum](../examples/spectrum/README.md) | N — h=[1/3,1/3,1/3], impulse and exact H(e^jw) | Core |
 | SP07 | **Filter transfer functions.** Compare a first-order low-pass and second-order resonance in time/frequency | [frequency response](../examples/frequency_response/README.md) | R — exact discrete pole/zero formula and continuous limit | Core |
@@ -88,11 +88,11 @@ convolution, frequency response, DFT, time-frequency and applications.
 | SP09 | **Window functions.** Investigate rectangular/Hann leakage, coherent gain and amplitude correction | [spectrum](../examples/spectrum/README.md) | A — independent windowed DFT and normalization | Core |
 | SP10 | **Circular versus linear convolution.** Demonstrate aliasing in cyclic convolution and correct zero-padding | [convolution](../docs/CONVOLUTION.md) | N — direct summation modulo N versus linear convolution | Core |
 | SP11 | **Short-time Fourier transform.** Identify transient bursts and chirp ridges, vary window/hop | [time–frequency](../examples/time_frequency/README.md) | R — independent short-record STFT and time/frequency coordinates | Core |
-| SP12 | **Wavelet versus STFT.** Compare localized events and edge/support behavior | [time–frequency](../examples/time_frequency/README.md) | A — independent finite-support coefficient on selected sample points | Later |
-| SP13 | **Chirp and resonant filtering.** Measure frequency-dependent response to a swept tone | [time–frequency](../examples/time_frequency/README.md) | R — expected resonant frequency, transient/steady-state bounds | Later |
+| SP12 | **Wavelet versus STFT.** Compare localized events and edge/support behavior | [time–frequency](../examples/time_frequency/README.md) | A — independent finite-support coefficient on selected sample points | Later; diagram-ready (2026-11-30): [guide](labs/SP12-wavelet-stft/README.md) (needs s7spectral + s7wavelet) |
+| SP13 | **Chirp and resonant filtering.** Measure frequency-dependent response to a swept tone | [time–frequency](../examples/time_frequency/README.md) | R — expected resonant frequency, transient/steady-state bounds | Later; diagram-ready (2026-11-30): [guide](labs/SP13-chirp-resonance/README.md) |
 | SP14 | **AM modulation and coherent detection.** Predict sidebands and recovered message, including detector settling | [AM/FM](../examples/signal_measurement/README.md) | R — modulation algebra and filter recurrence | Core |
-| SP15 | **Noise, correlation and PSD.** Contrast deterministic sequences with seeded random signals | [correlation](../examples/signal_measurement/README.md) | A — seeded statistics and independent PSD estimates | Later |
-| SP16 | **2D images: filtering and transform.** Low-pass, edges and 2D DFT/DCT on complete frames | [whole-frame research](../docs/VIDEO_IO_FRAME_DESIGN.md) | D — exact small matrix convolution; no dependency on live camera | Later, capability review |
+| SP15 | **Noise, correlation and PSD.** Contrast deterministic sequences with seeded random signals | [correlation](../examples/signal_measurement/README.md) | A — seeded statistics and independent PSD estimates | Later; diagram-ready (2026-11-30): [guide](labs/SP15-noise-correlation/README.md) |
+| SP16 | **2D images: filtering and transform.** Low-pass, edges and 2D DFT/DCT on complete frames | [whole-frame research](../docs/VIDEO_IO_FRAME_DESIGN.md) | D — exact small matrix convolution; no dependency on live camera | Later; diagram-ready (2026-11-30) as a static synthetic 32×32 frame: [guide](labs/SP16-image-filtering/README.md); no camera/live video |
 
 SP06 is the **preferred candidate** for the practical 0.2.0 distributed
 engineering demonstration. Its **local** version must be validated
@@ -126,6 +126,13 @@ frequency-domain tools, state-space, LQR, state estimation and identification.
 | CT13 | **State observer.** Estimate unmeasured states with explicitly modeled sensor noise | [control](../examples/control/README.md) | N — observer error dynamics and independent recurrence | Later |
 | CT14 | **Robustness and mismatch.** Vary plant parameters, controller gain and sample interval | [control](../examples/control/README.md) | A — measured margins and independently chosen stability bounds | Later |
 
+**2026-11-30:** CT09–CT14 have new canonical diagrams and guides under
+`labs/CT09-identification` … `labs/CT14-robustness`, using the new
+`StateSpace` (and, in CT14, `SampleHold`) elements. Gains are computed offline
+(scipy) and verified independently in `s7tests/education_state_space_smoke.cpp`.
+Status `diagram-ready` until the headless and Studio checks are executed and
+recorded in EVIDENCE.md.
+
 Control labs must distinguish the **continuous physical plant** from a
 specified **discrete approximation** and from a *sampled controller*.
 S7's solver choice does not silently change the physical system or supply
@@ -144,14 +151,14 @@ separate capability/readiness reviews; no IN lab is automatically a
 
 | ID | Learning experiment | Existing S7 starting point | Mode / first independent check | 0.2.0 |
 | --- | --- | --- | --- | --- |
-| IN01 | **Random processes and reproducibility.** Ensemble means, variance and seeded trials | [noise source](../examples/STARTER_EXAMPLES.md) | A — theoretical moments and multi-seed confidence intervals | Later |
-| IN02 | **Autocorrelation and delay.** Recover known lag using correlated/delayed signals | [IQ correlation](../examples/signal_measurement/README.md) | R — direct finite-sample correlation with exact lag convention | Later |
-| IN03 | **Power spectral density.** Interpret periodogram window/bandwidth and integrate PSD | [spectrum](../examples/spectrum/README.md), [STFT](../examples/time_frequency/README.md) | A — independently computed PSD and energy normalization | Later |
-| IN04 | **Random inputs through LTI systems.** Relate input/output covariance and PSD | [frequency response](../examples/frequency_response/README.md) | N — known FIR relation and Monte Carlo envelope | Later |
-| IN05 | **Matched filtering/detection.** Find a known pulse in seeded noise, measure ROC | [convolution](../docs/CONVOLUTION.md) | N — independent correlation and threshold false-alarm rates | Later |
-| IN06 | **Wiener filtering.** Estimate a clean signal from observed noisy data | [spectral library](../docs/CONVOLUTION.md) | D — independently solved Wiener–Hopf normal equations | Later, capability review |
-| IN07 | **Kalman filter.** Track scalar or two-state plant with process/measurement noise | [control](../examples/control/README.md) | D — independent Riccati covariance and state-estimate recurrence | Later, capability review |
-| IN08 | **Distributed sensing and TDOA.** Use synthetic synchronized sensor waveforms for time-delay estimates | [IQ correlation](../examples/signal_measurement/README.md) | D — known geometric delays; timing provenance and clock-offset stress | Later, research-only |
+| IN01 | **Random processes and reproducibility.** Ensemble means, variance and seeded trials | [noise source](../examples/STARTER_EXAMPLES.md) | A — theoretical moments and multi-seed confidence intervals | Later; diagram-ready (2026-11-30): [guide](labs/IN01-ensemble-statistics/README.md) |
+| IN02 | **Autocorrelation and delay.** Recover known lag using correlated/delayed signals | [IQ correlation](../examples/signal_measurement/README.md) | R — direct finite-sample correlation with exact lag convention | Later; diagram-ready (2026-11-30): [guide](labs/IN02-correlation-delay/README.md) (needs s7spectral) |
+| IN03 | **Power spectral density.** Interpret periodogram window/bandwidth and integrate PSD | [spectrum](../examples/spectrum/README.md), [STFT](../examples/time_frequency/README.md) | A — independently computed PSD and energy normalization | Later; diagram-ready (2026-11-30): [guide](labs/IN03-power-spectral-density/README.md) |
+| IN04 | **Random inputs through LTI systems.** Relate input/output covariance and PSD | [frequency response](../examples/frequency_response/README.md) | N — known FIR relation and Monte Carlo envelope | Later; diagram-ready (2026-11-30): [guide](labs/IN04-random-lti/README.md) |
+| IN05 | **Matched filtering/detection.** Find a known pulse in seeded noise, measure ROC | [convolution](../docs/CONVOLUTION.md) | N — independent correlation and threshold false-alarm rates | Later; diagram-ready (2026-11-30): [guide](labs/IN05-matched-filter/README.md) |
+| IN06 | **Wiener filtering.** Estimate a clean signal from observed noisy data | [spectral library](../docs/CONVOLUTION.md) | D — independently solved Wiener–Hopf normal equations | Later; diagram-ready (2026-11-30): [guide](labs/IN06-wiener-filter/README.md), 8-tap FIR Wiener from offline normal equations, multi-seed MSE/orthogonality checks |
+| IN07 | **Kalman filter.** Track scalar or two-state plant with process/measurement noise | [control](../examples/control/README.md) | D — independent Riccati covariance and state-estimate recurrence | Later; diagram-ready (2026-11-30): [guide](labs/IN07-kalman-filter/README.md), scalar random walk, exact Riccati/Kalman recurrences, multi-seed error variance incl. mismatched R |
+| IN08 | **Distributed sensing and TDOA.** Use synthetic synchronized sensor waveforms for time-delay estimates | [IQ correlation](../examples/signal_measurement/README.md) | D — known geometric delays; timing provenance and clock-offset stress | Later, research-only; diagram-ready (2026-11-30) as a synthetic single-node experiment: [guide](labs/IN08-time-delay/README.md); explicit delays, clock-offset stress; no distributed timing claim |
 
 The last item extends S7's actual distributed-engineering interests; it
 is **not** attributed as a named MIT 6.3010 exercise.

@@ -1,0 +1,982 @@
+{
+  "id": "sp04_quantization_hold",
+  "dt": 0.000244140625,
+  "description": "Original S7 lesson SP04; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 1,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 572,
+    "height_mm": 376
+  },
+  "schema": {
+    "name": "SP04 \u2014 A converter: hold, then round",
+    "dt": 0.000244140625,
+    "elements": [
+      {
+        "id": "source",
+        "type": "AnalogOscillator",
+        "params": {
+          "amplitude": 0.99,
+          "frequency_hz": 31,
+          "phase": 0.25
+        }
+      },
+      {
+        "id": "clock",
+        "type": "PulseGenerator",
+        "params": {
+          "low": 0,
+          "high": 1,
+          "frequency_hz": 512,
+          "duty": 0.5,
+          "phase": 0
+        }
+      },
+      {
+        "id": "hold",
+        "type": "SampleHold",
+        "params": {
+          "mode": "rising_edge",
+          "threshold": 0.5,
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "adc4",
+        "type": "Quantizer",
+        "params": {
+          "bits": 4,
+          "full_scale": 1,
+          "characteristic": "mid_rise"
+        }
+      },
+      {
+        "id": "adc8",
+        "type": "Quantizer",
+        "params": {
+          "bits": 8,
+          "full_scale": 1,
+          "characteristic": "mid_rise"
+        }
+      },
+      {
+        "id": "error4",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "error8",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "hold_error",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "signal_square",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "signal_energy",
+        "type": "Accumulator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "error4_square",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "error4_energy",
+        "type": "Accumulator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "error8_square",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "error8_energy",
+        "type": "Accumulator",
+        "params": {
+          "initial_value": 0
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "source",
+        "from_port": 0,
+        "to_element": "hold",
+        "to_port": 0
+      },
+      {
+        "from_element": "clock",
+        "from_port": 0,
+        "to_element": "hold",
+        "to_port": 1
+      },
+      {
+        "from_element": "hold",
+        "from_port": 0,
+        "to_element": "adc4",
+        "to_port": 0
+      },
+      {
+        "from_element": "hold",
+        "from_port": 0,
+        "to_element": "adc8",
+        "to_port": 0
+      },
+      {
+        "from_element": "adc4",
+        "from_port": 0,
+        "to_element": "error4",
+        "to_port": 0
+      },
+      {
+        "from_element": "hold",
+        "from_port": 0,
+        "to_element": "error4",
+        "to_port": 1
+      },
+      {
+        "from_element": "adc8",
+        "from_port": 0,
+        "to_element": "error8",
+        "to_port": 0
+      },
+      {
+        "from_element": "hold",
+        "from_port": 0,
+        "to_element": "error8",
+        "to_port": 1
+      },
+      {
+        "from_element": "hold",
+        "from_port": 0,
+        "to_element": "hold_error",
+        "to_port": 0
+      },
+      {
+        "from_element": "source",
+        "from_port": 0,
+        "to_element": "hold_error",
+        "to_port": 1
+      },
+      {
+        "from_element": "hold",
+        "from_port": 0,
+        "to_element": "signal_square",
+        "to_port": 0
+      },
+      {
+        "from_element": "hold",
+        "from_port": 0,
+        "to_element": "signal_square",
+        "to_port": 1
+      },
+      {
+        "from_element": "signal_square",
+        "from_port": 0,
+        "to_element": "signal_energy",
+        "to_port": 0
+      },
+      {
+        "from_element": "error4",
+        "from_port": 0,
+        "to_element": "error4_square",
+        "to_port": 0
+      },
+      {
+        "from_element": "error4",
+        "from_port": 0,
+        "to_element": "error4_square",
+        "to_port": 1
+      },
+      {
+        "from_element": "error4_square",
+        "from_port": 0,
+        "to_element": "error4_energy",
+        "to_port": 0
+      },
+      {
+        "from_element": "error8",
+        "from_port": 0,
+        "to_element": "error8_square",
+        "to_port": 0
+      },
+      {
+        "from_element": "error8",
+        "from_port": 0,
+        "to_element": "error8_square",
+        "to_port": 1
+      },
+      {
+        "from_element": "error8_square",
+        "from_port": 0,
+        "to_element": "error8_energy",
+        "to_port": 0
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "source",
+        "position": [
+          3,
+          21
+        ],
+        "title": "Input: 0.99 V, 31 Hz"
+      },
+      {
+        "id": "clock",
+        "position": [
+          3,
+          30
+        ],
+        "title": "Converter clock 512 Hz"
+      },
+      {
+        "id": "hold",
+        "position": [
+          20,
+          25
+        ],
+        "title": "Sample-and-hold"
+      },
+      {
+        "id": "adc4",
+        "position": [
+          37,
+          21
+        ],
+        "title": "4-bit quantizer, \u00b11 V"
+      },
+      {
+        "id": "adc8",
+        "position": [
+          37,
+          30
+        ],
+        "title": "8-bit quantizer, \u00b11 V"
+      },
+      {
+        "id": "error4",
+        "position": [
+          54,
+          21
+        ],
+        "title": "4-bit error"
+      },
+      {
+        "id": "error8",
+        "position": [
+          54,
+          30
+        ],
+        "title": "8-bit error"
+      },
+      {
+        "id": "hold_error",
+        "position": [
+          37,
+          39
+        ],
+        "title": "Hold error: held \u2212 input"
+      },
+      {
+        "id": "signal_square",
+        "position": [
+          20,
+          48
+        ],
+        "title": "held\u00b2"
+      },
+      {
+        "id": "signal_energy",
+        "position": [
+          37,
+          48
+        ],
+        "title": "Signal energy \u03a3 held\u00b2"
+      },
+      {
+        "id": "error4_square",
+        "position": [
+          54,
+          48
+        ],
+        "title": "error4\u00b2"
+      },
+      {
+        "id": "error4_energy",
+        "position": [
+          54,
+          57
+        ],
+        "title": "Error energy, 4 bits"
+      },
+      {
+        "id": "error8_square",
+        "position": [
+          71,
+          48
+        ],
+        "title": "error8\u00b2"
+      },
+      {
+        "id": "error8_energy",
+        "position": [
+          71,
+          57
+        ],
+        "title": "Error energy, 8 bits"
+      },
+      {
+        "id": "staircase_scope",
+        "position": [
+          88,
+          21
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Converter staircase (V)",
+        "params": {
+          "channel_count": 4,
+          "channel_names": [
+            "input",
+            "held",
+            "4-bit",
+            "8-bit"
+          ],
+          "channel_units": [
+            "V",
+            "V",
+            "V",
+            "V"
+          ]
+        }
+      },
+      {
+        "id": "error_scope",
+        "position": [
+          88,
+          35
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Converter errors (V)",
+        "params": {
+          "channel_count": 3,
+          "channel_names": [
+            "4-bit error",
+            "8-bit error",
+            "hold error"
+          ],
+          "channel_units": [
+            "V",
+            "V",
+            "V"
+          ]
+        }
+      },
+      {
+        "id": "energy_scope",
+        "position": [
+          88,
+          49
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Running energy (V\u00b2)",
+        "params": {
+          "channel_count": 3,
+          "channel_names": [
+            "signal",
+            "4-bit error",
+            "8-bit error"
+          ],
+          "channel_units": [
+            "V\u00b2",
+            "V\u00b2",
+            "V\u00b2"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "source",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "hold",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "clock",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "hold",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "hold",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "adc4",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "hold",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "adc8",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "adc4",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error4",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "hold",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error4",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "adc8",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error8",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "hold",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error8",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "hold",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "hold_error",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "source",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "hold_error",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "hold",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "signal_square",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "hold",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "signal_square",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "signal_square",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "signal_energy",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "error4",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error4_square",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "error4",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error4_square",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "error4_square",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error4_energy",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "error8",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error8_square",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "error8",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error8_square",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "error8_square",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error8_energy",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "source",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "staircase_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "port": [
+            "hold",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "staircase_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "port": [
+            "adc4",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "staircase_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w22",
+        "from": {
+          "port": [
+            "adc8",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "staircase_scope",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w23",
+        "from": {
+          "port": [
+            "error4",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w24",
+        "from": {
+          "port": [
+            "error8",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w25",
+        "from": {
+          "port": [
+            "hold_error",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w26",
+        "from": {
+          "port": [
+            "signal_energy",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "energy_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w27",
+        "from": {
+          "port": [
+            "error4_energy",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "energy_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w28",
+        "from": {
+          "port": [
+            "error8_energy",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "energy_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**SP04 \u2014 A converter: hold, then round**  \n**How large are the hold error and the rounding error of a converter?** Run **1 s at 4096 Hz**, then open the Scopes.  \nClock 512 Hz: a new value every 8 samples. \u0394 = 0.125 V (4 bits), 0.0078 V (8 bits); |error| \u2264 \u0394/2. SQNR = 10\u00b7log10(signal/error energy) \u2248 25.7 and 50.1 dB.  \nF4 on source: amplitude 0.99 \u2192 1.2. The converter clips; the error exceeds \u0394/2 and SQNR falls to 16\u201319 dB.  \n[Open SP04 student lab](qrc:/s7studio/help/education/labs/SP04-quantization-hold/README.md) \u00b7 [MIT sampling and quantization](https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/resources/mit6_003f11_lec22/) \u00b7 [S7 signal sources](qrc:/s7studio/help/docs/SIGNAL_SOURCES.md)",
+          "text_format": "markdown",
+          "width": 1300,
+          "height": 355,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

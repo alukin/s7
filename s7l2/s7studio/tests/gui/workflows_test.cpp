@@ -4,6 +4,13 @@
 #include "main_window.hpp"
 #include "help_dialogs.hpp"
 #include "education_linear_reference.hpp"
+#include "education_physics_reference.hpp"
+#include "education_signals_later_reference.hpp"
+#include "education_stochastic_reference.hpp"
+#include "education_state_space_reference.hpp"
+#include "education_estimation_reference.hpp"
+#include <s7/plugin_loader.hpp>
+#include <iostream>
 #include "education_assets.hpp"
 #include "education_signals_reference.hpp"
 #include "education_lti_reference.hpp"
@@ -2548,12 +2555,12 @@ private slots:
         QVERIFY(fileAction("action.save", saved)); QVERIFY(QFileInfo::exists(saved));
         QVERIFY(original.open(QIODevice::ReadOnly)); QCOMPARE(original.readAll(), bytes);
         original.close();
-        // Every core row in the real navigator must open its working copy.
+        // Every row in the real navigator (24 core and 24 later labs) must open its working copy.
         QDirIterator labs(QString(S7_GUI_EDUCATION_DIR), {"*.s7diagram"}, QDir::Files, QDirIterator::Subdirectories);
         QStringList diagrams;
         while (labs.hasNext()) diagrams << labs.next();
         diagrams.sort();
-        QCOMPARE(diagrams.size(), 24);
+        QCOMPARE(diagrams.size(), 48);
         for (const auto& path : diagrams) {
             const auto name = QFileInfo(path).fileName();
             action("action.help")->trigger();
@@ -3035,6 +3042,694 @@ private slots:
         }
         openViewers(); completed.clear(); QVERIFY(acceptRun(true));
         QTRY_VERIFY_WITH_TIMEOUT(!completed.isEmpty(),10000);
+        QVERIFY2(completed.last()[0].toBool(),qPrintable(completed.last()[1].toString()));
+        checkCapture(true);
+    }
+    // FN07–FN10: the saved graph's recorded samples against the independent
+    // closed forms, Scope units, one F4 edit, save/reopen and rerun.
+    void educationPhysics_data() {
+        QTest::addColumn<int>("index");
+        int index = 0;
+        for (const auto& lab : s7tests::education::physics_labs) QTest::newRow(lab.id.c_str()) << index++;
+    }
+    void educationPhysics() {
+        QFETCH(int, index);
+        const auto& lab = s7tests::education::physics_labs.at(index);
+        const auto id = QString::fromStdString(lab.id), file = QString::fromStdString(lab.file);
+        QVERIFY(fileAction("action.open", QString::fromStdString(s7tests::education_diagram_path(S7_GUI_EDUCATION_DIR, (file+".s7diagram").toStdString()).string())));
+        auto* view = editor()->findChild<QGraphicsView*>(); QVERIFY(view);
+        const auto frames = scene()->textFrames(); QCOMPARE(frames.size(), std::size_t(1));
+        const auto frame = frames.front();
+        QSet<QString> links; QPoint guidePoint(-1, -1);
+        for (int y=8; y<frame->height()-8; y+=3) for (int x=10; x<frame->width()-10; x+=3) {
+            const auto url=frame->linkAt(QPointF(x,y));
+            if (!url.isEmpty()) links.insert(url.toString());
+            if (url.path().contains("/labs/") && guidePoint.x()<0) guidePoint=view->mapFromScene(frame->mapToScene(QPointF(x+2,y+2)));
+        }
+        QCOMPARE(links.size(), qsizetype(3));
+        QVERIFY(links.contains("qrc:/s7studio/help/education/labs/"+QString::fromStdString(lab.slug)+"/README.md"));
+        QVERIFY(view->viewport()->rect().contains(guidePoint));
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, {}, guidePoint);
+        auto* help=window_->findChild<QDialog*>("dialog.help"); QVERIFY(help && help->isVisible());
+        auto* browser=help->findChild<QTextBrowser*>("help.browser"); QVERIFY(browser);
+        QVERIFY(browser->source().path().contains(QString::fromStdString(lab.slug)));
+        QVERIFY(browser->toPlainText().contains("Predict", Qt::CaseInsensitive));
+        capture(help,id+"-student-guide",true); help->close();
+        window_->raise(); window_->activateWindow(); QVERIFY(QTest::qWaitForWindowActive(window_.get()));
+        capture(window_.get(),id+"-diagram",true);
+
+        const QMap<QString, QStringList> scopeIds{{"FN07", {"circuit_scope", "spring_scope"}}, {"FN08", {"energy_scope"}},
+                                                  {"FN09", {"scope"}}, {"FN10", {"scope"}}};
+        QList<QPointer<s7studio::ui::ScopeViewWindow>> scopes;
+        auto openViewers = [&] {
+            scopes.clear();
+            auto* manager=window_->findChild<s7studio::viewers::ViewerManager*>(); QVERIFY(manager);
+            for (const auto& name : scopeIds.value(id)) {
+                auto* scope=dynamic_cast<s7studio::ui::ScopeViewWindow*>(manager->openObserver("Scope",name));
+                QVERIFY(scope); scopes.push_back(scope);
+            }
+        };
+        openViewers();
+        auto* runner=window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
+        QSignalSpy completed(runner,&s7studio::LocalSchemaRunner::runCompleted);
+        auto acceptRun = [&] {
+            return dialogAction("action.run",[&](QDialog* dialog) {
+                auto* duration=dialog->findChild<QDoubleSpinBox*>("run.duration");
+                auto* rate=dialog->findChild<QDoubleSpinBox*>("run.frequency");
+                auto* buttons=dialog->findChild<QDialogButtonBox*>();
+                if (!duration || !rate || !buttons || duration->value()!=lab.seconds || std::abs(rate->value()-1/lab.h)>1e-6) return false;
+                QTest::mouseClick(buttons->button(QDialogButtonBox::Ok),Qt::LeftButton);
+                return true;
+            });
+        };
+        auto checkCapture = [&](bool edited) {
+            const auto count=int(std::floor(lab.seconds/lab.h+1e-10));
+            const auto config=runner->activeConfiguration(); QVERIFY(config);
+            const auto source=runner->recordedSource(); QVERIFY(source);
+            QVERIFY(source->status().finished && !source->status().incomplete());
+            const auto channels=source->channels();
+            const auto page=source->read(0,20000); QVERIFY(page.error.isEmpty());
+            QMap<s7studio::observation::ChannelId,int> counts;
+            for (const auto& sample : page.samples) {
+                QCOMPARE(sample.step,qint64(++counts[sample.channel]));
+                QVERIFY(std::abs(sample.timeSeconds-sample.step*lab.h)<1e-12);
+                QString name; for (const auto& c : channels) if (c.id==sample.channel) name=c.name;
+                const s7studio::RunProbe* probe=nullptr;
+                for (const auto& p : config->probes) if (QString::fromStdString(p.name)==name) probe=&p;
+                QVERIFY(probe);
+                const auto reference=s7tests::education::physics_reference(lab.id,probe->element,std::size_t(probe->port),
+                                                                          int(sample.step)-1,lab.h,edited);
+                QVERIFY2(std::abs(sample.value-reference)<1e-9*std::max(1.,std::abs(reference)),
+                         qPrintable(QString("%1 %2 step %3: %4 vs %5").arg(id,name).arg(sample.step).arg(sample.value).arg(reference)));
+            }
+            QCOMPARE(counts.size(),channels.size()); for (const auto n : counts) QCOMPARE(n,count);
+            for (auto scope : scopes) {
+                QVERIFY(scope);
+                QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+                while (scope->refreshSource()) {}
+                QVERIFY(!scope->recording().series().isEmpty());
+                for (const auto& series : scope->recording().series()) {
+                    QCOMPARE(series.receivedSamples,std::uint64_t(count));
+                    QVERIFY(!series.channelUnit.isEmpty());
+                }
+                capture(scope,id+(edited ? "-edited-" : "-baseline-")+scope->probeName().replace('/','-'),true);
+                scope->hide();
+            }
+        };
+        QVERIFY(acceptRun()); QTRY_VERIFY_WITH_TIMEOUT(!completed.isEmpty(),20000);
+        QVERIFY2(completed.last()[0].toBool(),qPrintable(completed.last()[1].toString()));
+        checkCapture(false);
+        window_->raise(); window_->activateWindow(); QVERIFY(QTest::qWaitForWindowActive(window_.get()));
+        const auto edit=s7tests::education::physics_edit(lab.id);
+        auto node=scene()->elementNode(edit.element); QVERIFY(node);
+        scene()->clearSelection(); node->setSelected(true); view->setFocus();
+        QVERIFY(modalWorkflow([view]{QTest::keyClick(view->viewport(),Qt::Key_F4);},[&](QDialog* dialog) {
+            auto* field=dialog->findChild<QLineEdit*>("control."+QString::fromStdString(edit.parameter));
+            if (!field) field=dialog->findChild<QLineEdit*>("parameter."+QString::fromStdString(edit.parameter));
+            auto* buttons=dialog->findChild<QDialogButtonBox*>(); if (!field || !buttons) return false;
+            field->setText(QString::number(edit.value,'g',16));
+            QTest::mouseClick(buttons->button(QDialogButtonBox::Ok),Qt::LeftButton); return true;
+        }));
+        const auto copy=temporary_.filePath(file+"-edited.s7diagram");
+        QVERIFY(fileAction("action.saveAs",copy)); QVERIFY(fileAction("action.open",copy));
+        node=scene()->elementNode(edit.element); QVERIFY(node);
+        QCOMPARE(node->element().params.at(edit.parameter).to_number<double>(),edit.value);
+        openViewers(); completed.clear(); QVERIFY(acceptRun());
+        QTRY_VERIFY_WITH_TIMEOUT(!completed.isEmpty(),20000);
+        QVERIFY2(completed.last()[0].toBool(),qPrintable(completed.last()[1].toString()));
+        checkCapture(true);
+    }
+    // SP02, SP04, SP13 and (with its plugins) SP12: guide link, run, every
+    // journal sample against the independent references, Scope units, the
+    // lesson's F4 edit(s), save/reopen and rerun.
+    void educationSignalsLater_data() {
+        QTest::addColumn<int>("index");
+        int index = 0;
+        for (const auto& lab : s7tests::education::signals_later_labs) QTest::newRow(lab.id.c_str()) << index++;
+    }
+    void educationSignalsLater() {
+        QFETCH(int, index);
+        const auto& lab = s7tests::education::signals_later_labs.at(index);
+        const auto id = QString::fromStdString(lab.id), file = QString::fromStdString(lab.file);
+        if (lab.plugins) {
+            // Studio finds plugins in S7_PLUGIN_PATH when the diagram's "requires" are missing.
+            const auto spectral = qEnvironmentVariable("S7_EDUCATION_SPECTRAL_PLUGIN"), wavelet = qEnvironmentVariable("S7_EDUCATION_WAVELET_PLUGIN");
+            if (spectral.isEmpty() || wavelet.isEmpty() || !QFileInfo::exists(spectral) || !QFileInfo::exists(wavelet))
+                QSKIP("Optional analysis plugins are not built (s7spectral_sdk_smoke); SP12 was not tested");
+            const auto directory = temporary_.filePath("sp12-plugins");
+            QVERIFY(QDir().mkpath(directory));
+            for (const auto& plugin : {spectral, wavelet}) {
+                const auto target = QDir(directory).filePath(QFileInfo(plugin).fileName());
+                QVERIFY(QFileInfo::exists(target) || QFile::copy(plugin, target));
+            }
+            qputenv("S7_PLUGIN_PATH", directory.toLocal8Bit());
+        }
+        QVERIFY(fileAction("action.open", QString::fromStdString(s7tests::education_diagram_path(S7_GUI_EDUCATION_DIR, (file+".s7diagram").toStdString()).string())));
+        if (lab.plugins) {
+            QVERIFY2(s7::ElementRegistry::instance().find("WaveletCoefficient") && s7::ElementRegistry::instance().find("FourierCoefficient"),
+                     "Opening SP12 loads its required plugins from S7_PLUGIN_PATH");
+        }
+        auto* view = editor()->findChild<QGraphicsView*>(); QVERIFY(view);
+        const auto frames = scene()->textFrames(); QCOMPARE(frames.size(), std::size_t(1));
+        const auto frame = frames.front();
+        QSet<QString> links; QPoint guidePoint(-1, -1);
+        for (int y=8; y<frame->height()-8; y+=3) for (int x=10; x<frame->width()-10; x+=3) {
+            const auto url=frame->linkAt(QPointF(x,y));
+            if (!url.isEmpty()) links.insert(url.toString());
+            if (url.path().contains("/labs/") && guidePoint.x()<0) guidePoint=view->mapFromScene(frame->mapToScene(QPointF(x+2,y+2)));
+        }
+        QCOMPARE(links.size(), qsizetype(3));
+        QVERIFY(links.contains("qrc:/s7studio/help/education/labs/"+QString::fromStdString(lab.slug)+"/README.md"));
+        QVERIFY(view->viewport()->rect().contains(guidePoint));
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, {}, guidePoint);
+        auto* help=window_->findChild<QDialog*>("dialog.help"); QVERIFY(help && help->isVisible());
+        auto* browser=help->findChild<QTextBrowser*>("help.browser"); QVERIFY(browser);
+        QVERIFY(browser->source().path().contains(QString::fromStdString(lab.slug)));
+        QVERIFY(browser->toPlainText().contains("Predict", Qt::CaseInsensitive));
+        capture(help,id+"-student-guide",true); help->close();
+        window_->raise(); window_->activateWindow(); QVERIFY(QTest::qWaitForWindowActive(window_.get()));
+        capture(window_.get(),id+"-diagram",true);
+
+        QList<QPointer<s7studio::ui::ScopeViewWindow>> scopes;
+        auto openViewers = [&] {
+            scopes.clear();
+            auto* manager=window_->findChild<s7studio::viewers::ViewerManager*>(); QVERIFY(manager);
+            for (const auto& name : lab.scopes) {
+                auto* scope=dynamic_cast<s7studio::ui::ScopeViewWindow*>(manager->openObserver("Scope",QString::fromStdString(name)));
+                QVERIFY(scope); scopes.push_back(scope);
+            }
+        };
+        openViewers();
+        auto* runner=window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
+        QSignalSpy completed(runner,&s7studio::LocalSchemaRunner::runCompleted);
+        auto acceptRun = [&] {
+            return dialogAction("action.run",[&](QDialog* dialog) {
+                auto* duration=dialog->findChild<QDoubleSpinBox*>("run.duration");
+                auto* rate=dialog->findChild<QDoubleSpinBox*>("run.frequency");
+                auto* buttons=dialog->findChild<QDialogButtonBox*>();
+                if (!duration || !rate || !buttons || duration->value()!=lab.seconds || std::abs(rate->value()-lab.rate)>1e-6) return false;
+                QTest::mouseClick(buttons->button(QDialogButtonBox::Ok),Qt::LeftButton);
+                return true;
+            });
+        };
+        auto checkCapture = [&](bool edited) {
+            const auto count=std::size_t(std::llround(lab.seconds*lab.rate));
+            const auto reference=s7tests::education::later_traces(lab.id,count,edited);
+            const auto tolerance=s7tests::education::later_tolerance(lab.id);
+            const auto config=runner->activeConfiguration(); QVERIFY(config);
+            const auto source=runner->recordedSource(); QVERIFY(source);
+            QVERIFY(source->status().finished && !source->status().incomplete());
+            const auto channels=source->channels();
+            QMap<s7studio::observation::ChannelId,int> counts;
+            for (std::uint64_t cursor=0;;) {
+                const auto page=source->read(cursor,20000); QVERIFY(page.error.isEmpty());
+                if (page.samples.isEmpty()) break;
+                cursor=page.next;
+                for (const auto& sample : page.samples) {
+                    QCOMPARE(sample.step,qint64(++counts[sample.channel]));
+                    QVERIFY(std::abs(sample.timeSeconds-sample.step/lab.rate)<1e-9);
+                    QString name; for (const auto& c : channels) if (c.id==sample.channel) name=c.name;
+                    const s7studio::RunProbe* probe=nullptr;
+                    for (const auto& p : config->probes) if (QString::fromStdString(p.name)==name) probe=&p;
+                    QVERIFY(probe);
+                    const auto key=s7tests::education::later_key(probe->element,std::size_t(probe->port));
+                    QVERIFY2(reference.contains(key),qPrintable(QString::fromStdString(key)));
+                    const auto expected=reference.at(key).at(std::size_t(sample.step)-1);
+                    QVERIFY2(std::abs(sample.value-expected)<=tolerance*std::max(1.,std::abs(expected)),
+                             qPrintable(QString("%1 %2 step %3: %4 vs %5").arg(id,name).arg(sample.step).arg(sample.value).arg(expected)));
+                }
+            }
+            QCOMPARE(counts.size(),channels.size()); for (const auto n : counts) QCOMPARE(n,int(count));
+            for (auto scope : scopes) {
+                QVERIFY(scope);
+                QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+                while (scope->refreshSource()) {}
+                QVERIFY(!scope->recording().series().isEmpty());
+                for (const auto& series : scope->recording().series()) {
+                    QCOMPARE(series.receivedSamples,std::uint64_t(count));
+                    QVERIFY(!series.channelUnit.isEmpty());
+                }
+                capture(scope,id+(edited ? "-edited-" : "-baseline-")+scope->probeName().replace('/','-'),true);
+                scope->hide();
+            }
+        };
+        QVERIFY(acceptRun()); QTRY_VERIFY_WITH_TIMEOUT(!completed.isEmpty(),30000);
+        QVERIFY2(completed.last()[0].toBool(),qPrintable(completed.last()[1].toString()));
+        checkCapture(false);
+        window_->raise(); window_->activateWindow(); QVERIFY(QTest::qWaitForWindowActive(window_.get()));
+        for (const auto& edit : lab.edits) {
+            auto node=scene()->elementNode(edit.element); QVERIFY(node);
+            scene()->clearSelection(); node->setSelected(true); view->setFocus();
+            QVERIFY(modalWorkflow([view]{QTest::keyClick(view->viewport(),Qt::Key_F4);},[&](QDialog* dialog) {
+                auto* field=dialog->findChild<QLineEdit*>("control."+QString::fromStdString(edit.parameter));
+                if (!field) field=dialog->findChild<QLineEdit*>("parameter."+QString::fromStdString(edit.parameter));
+                auto* buttons=dialog->findChild<QDialogButtonBox*>(); if (!field || !buttons) return false;
+                field->setText(QString::number(edit.value,'g',17));
+                QTest::mouseClick(buttons->button(QDialogButtonBox::Ok),Qt::LeftButton); return true;
+            }));
+        }
+        const auto copy=temporary_.filePath(file+"-edited.s7diagram");
+        QVERIFY(fileAction("action.saveAs",copy)); QVERIFY(fileAction("action.open",copy));
+        for (const auto& edit : lab.edits) {
+            auto node=scene()->elementNode(edit.element); QVERIFY(node);
+            QCOMPARE(node->element().params.at(edit.parameter).to_number<double>(),edit.value);
+        }
+        openViewers(); completed.clear(); QVERIFY(acceptRun());
+        QTRY_VERIFY_WITH_TIMEOUT(!completed.isEmpty(),30000);
+        QVERIFY2(completed.last()[0].toBool(),qPrintable(completed.last()[1].toString()));
+        checkCapture(true);
+        if (lab.plugins) qunsetenv("S7_PLUGIN_PATH");
+    }
+    // SP15, IN01–IN05: guide link, run, the exact relations between the
+    // recorded noise channels, one F4 edit, save/reopen and rerun.
+    void educationStochastic_data() {
+        QTest::addColumn<int>("index");
+        int index = 0;
+        for (const auto& lab : s7tests::education::stochastic::stochastic_labs) QTest::newRow(lab.id.c_str()) << index++;
+    }
+    void educationStochastic() {
+        namespace st = s7tests::education::stochastic;
+        QFETCH(int, index);
+        const auto& lab = st::stochastic_labs.at(index);
+        // IN02 needs the out-of-tree s7spectral plugin, found through S7_PLUGIN_PATH.
+        if (lab.spectral) {
+            const auto plugin = qEnvironmentVariable("S7_GUI_SPECTRAL_PLUGIN");
+            if (plugin.isEmpty() || !QFileInfo::exists(plugin)) QSKIP("IN02 needs the s7spectral plugin (S7_GUI_SPECTRAL_PLUGIN)");
+        }
+        const auto id = QString::fromStdString(lab.id), file = QString::fromStdString(lab.file);
+        QVERIFY(fileAction("action.open", QString::fromStdString(s7tests::education_diagram_path(S7_GUI_EDUCATION_DIR, (file+".s7diagram").toStdString()).string())));
+        auto* view = editor()->findChild<QGraphicsView*>(); QVERIFY(view);
+        const auto frames = scene()->textFrames(); QCOMPARE(frames.size(), std::size_t(1));
+        const auto frame = frames.front();
+        QSet<QString> links; QPoint guidePoint(-1, -1);
+        for (int y=8; y<frame->height()-8; y+=3) for (int x=10; x<frame->width()-10; x+=3) {
+            const auto url=frame->linkAt(QPointF(x,y));
+            if (!url.isEmpty()) links.insert(url.toString());
+            if (url.path().contains("/labs/") && guidePoint.x()<0) guidePoint=view->mapFromScene(frame->mapToScene(QPointF(x+2,y+2)));
+        }
+        QCOMPARE(links.size(), qsizetype(3));
+        QVERIFY(links.contains("qrc:/s7studio/help/education/labs/"+QString::fromStdString(lab.slug)+"/README.md"));
+        QVERIFY(view->viewport()->rect().contains(guidePoint));
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, {}, guidePoint);
+        auto* help=window_->findChild<QDialog*>("dialog.help"); QVERIFY(help && help->isVisible());
+        auto* browser=help->findChild<QTextBrowser*>("help.browser"); QVERIFY(browser);
+        QVERIFY(browser->source().path().contains(QString::fromStdString(lab.slug)));
+        QVERIFY(browser->toPlainText().contains("Predict", Qt::CaseInsensitive));
+        capture(help,id+"-student-guide",true); help->close();
+        window_->raise(); window_->activateWindow(); QVERIFY(QTest::qWaitForWindowActive(window_.get()));
+        capture(window_.get(),id+"-diagram",true);
+
+        const QStringList scopeIds = id == "SP15" ? QStringList{"signals", "statistics"} : QStringList{"scope"};
+        QList<QPointer<s7studio::ui::ScopeViewWindow>> scopes;
+        auto openViewers = [&] {
+            scopes.clear();
+            auto* manager=window_->findChild<s7studio::viewers::ViewerManager*>(); QVERIFY(manager);
+            for (const auto& name : scopeIds) {
+                auto* scope=dynamic_cast<s7studio::ui::ScopeViewWindow*>(manager->openObserver("Scope",name));
+                QVERIFY(scope); scopes.push_back(scope);
+            }
+        };
+        openViewers();
+        auto* runner=window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
+        QSignalSpy completed(runner,&s7studio::LocalSchemaRunner::runCompleted);
+        auto acceptRun = [&] {
+            return dialogAction("action.run",[&](QDialog* dialog) {
+                auto* duration=dialog->findChild<QDoubleSpinBox*>("run.duration");
+                auto* rate=dialog->findChild<QDoubleSpinBox*>("run.frequency");
+                auto* buttons=dialog->findChild<QDialogButtonBox*>();
+                if (!duration || !rate || !buttons || duration->value()!=lab.seconds || std::abs(rate->value()-1/lab.h)>1e-6) return false;
+                QTest::mouseClick(buttons->button(QDialogButtonBox::Ok),Qt::LeftButton);
+                return true;
+            });
+        };
+        // The recorded channels, keyed element:port as in the reference. Noise values
+        // are not portable, so the check is the graph's exact relations between them.
+        st::Series baseline;
+        auto checkCapture = [&](bool edited) {
+            const auto count=int(std::lround(lab.seconds/lab.h));
+            const auto config=runner->activeConfiguration(); QVERIFY(config);
+            const auto source=runner->recordedSource(); QVERIFY(source);
+            QVERIFY(source->status().finished && !source->status().incomplete());
+            const auto channels=source->channels();
+            const auto page=source->read(0,20000); QVERIFY(page.error.isEmpty());
+            st::Series series;
+            QMap<s7studio::observation::ChannelId,int> counts;
+            for (const auto& sample : page.samples) {
+                QCOMPARE(sample.step,qint64(++counts[sample.channel]));
+                QVERIFY(std::abs(sample.timeSeconds-sample.step*lab.h)<1e-12);
+                QString name; for (const auto& c : channels) if (c.id==sample.channel) name=c.name;
+                const s7studio::RunProbe* probe=nullptr;
+                for (const auto& p : config->probes) if (QString::fromStdString(p.name)==name) probe=&p;
+                QVERIFY(probe);
+                series[st::probe_key(probe->element,std::size_t(probe->port))].push_back(sample.value);
+            }
+            QCOMPARE(counts.size(),channels.size()); for (const auto n : counts) QCOMPARE(n,count);
+            QCOMPARE(series.size(),lab.probes.size());
+            const auto violation=st::stochastic_relations(lab.id,series,{.edited=edited});
+            QVERIFY2(violation.worst<=1e-11,qPrintable(id+" "+QString::fromStdString(violation.where)));
+            // The edit changes what it should: a new realization or a new parameter.
+            const auto edit=st::stochastic_edit(lab.id);
+            if (!edited) baseline=series;
+            else if (edit.parameter=="seed") {
+                QVERIFY(series.at(st::probe_key(edit.element,0))!=baseline.at(st::probe_key(edit.element,0)));
+                if (id=="SP15") QCOMPARE(series.at("prbs:0"),baseline.at("prbs:0"));
+            }
+            for (auto scope : scopes) {
+                QVERIFY(scope);
+                QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+                while (scope->refreshSource()) {}
+                QVERIFY(!scope->recording().series().isEmpty());
+                for (const auto& s : scope->recording().series()) QCOMPARE(s.receivedSamples,std::uint64_t(count));
+                capture(scope,id+(edited ? "-edited-" : "-baseline-")+scope->probeName().replace('/','-'),true);
+                scope->hide();
+            }
+        };
+        QVERIFY(acceptRun()); QTRY_VERIFY_WITH_TIMEOUT(!completed.isEmpty(),30000);
+        QVERIFY2(completed.last()[0].toBool(),qPrintable(completed.last()[1].toString()));
+        checkCapture(false);
+        window_->raise(); window_->activateWindow(); QVERIFY(QTest::qWaitForWindowActive(window_.get()));
+        const auto edit=st::stochastic_edit(lab.id);
+        auto node=scene()->elementNode(edit.element); QVERIFY(node);
+        scene()->clearSelection(); node->setSelected(true); view->setFocus();
+        QVERIFY(modalWorkflow([view]{QTest::keyClick(view->viewport(),Qt::Key_F4);},[&](QDialog* dialog) {
+            auto* field=dialog->findChild<QLineEdit*>("control."+QString::fromStdString(edit.parameter));
+            if (!field) field=dialog->findChild<QLineEdit*>("parameter."+QString::fromStdString(edit.parameter));
+            auto* buttons=dialog->findChild<QDialogButtonBox*>(); if (!field || !buttons) return false;
+            field->setText(QString::number(edit.value,'g',16));
+            QTest::mouseClick(buttons->button(QDialogButtonBox::Ok),Qt::LeftButton); return true;
+        }));
+        const auto copy=temporary_.filePath(file+"-edited.s7diagram");
+        QVERIFY(fileAction("action.saveAs",copy)); QVERIFY(fileAction("action.open",copy));
+        node=scene()->elementNode(edit.element); QVERIFY(node);
+        QCOMPARE(node->element().params.at(edit.parameter).to_number<double>(),edit.value);
+        openViewers(); completed.clear(); QVERIFY(acceptRun());
+        QTRY_VERIFY_WITH_TIMEOUT(!completed.isEmpty(),30000);
+        QVERIFY2(completed.last()[0].toBool(),qPrintable(completed.last()[1].toString()));
+        checkCapture(true);
+    }
+    // CT09–CT14: the saved graph's recorded samples against the independent
+    // state-space records, Scope units, one F4 edit, save/reopen and rerun.
+    void educationStateSpace_data() {
+        QTest::addColumn<int>("index");
+        int index = 0;
+        for (const auto& lab : s7tests::education::state_space_labs) QTest::newRow(lab.id.c_str()) << index++;
+    }
+    void educationStateSpace() {
+        QFETCH(int, index);
+        const auto& lab = s7tests::education::state_space_labs.at(index);
+        const auto id = QString::fromStdString(lab.id), file = QString::fromStdString(lab.file);
+        QVERIFY(fileAction("action.open", QString::fromStdString(s7tests::education_diagram_path(S7_GUI_EDUCATION_DIR, (file+".s7diagram").toStdString()).string())));
+        auto* view = editor()->findChild<QGraphicsView*>(); QVERIFY(view);
+        const auto frames = scene()->textFrames(); QCOMPARE(frames.size(), std::size_t(1));
+        const auto frame = frames.front();
+        QSet<QString> links; QPoint guidePoint(-1, -1);
+        for (int y=8; y<frame->height()-8; y+=3) for (int x=10; x<frame->width()-10; x+=3) {
+            const auto url=frame->linkAt(QPointF(x,y));
+            if (!url.isEmpty()) links.insert(url.toString());
+            if (url.path().contains("/labs/") && guidePoint.x()<0) guidePoint=view->mapFromScene(frame->mapToScene(QPointF(x+2,y+2)));
+        }
+        QCOMPARE(links.size(), qsizetype(3));
+        QVERIFY(links.contains("qrc:/s7studio/help/education/labs/"+QString::fromStdString(lab.slug)+"/README.md"));
+        QVERIFY(view->viewport()->rect().contains(guidePoint));
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, {}, guidePoint);
+        auto* help=window_->findChild<QDialog*>("dialog.help"); QVERIFY(help && help->isVisible());
+        auto* browser=help->findChild<QTextBrowser*>("help.browser"); QVERIFY(browser);
+        QVERIFY(browser->source().path().contains(QString::fromStdString(lab.slug)));
+        QVERIFY(browser->toPlainText().contains("Predict", Qt::CaseInsensitive));
+        capture(help,id+"-student-guide",true); help->close();
+        window_->raise(); window_->activateWindow(); QVERIFY(QTest::qWaitForWindowActive(window_.get()));
+        capture(window_.get(),id+"-diagram",true);
+
+        QList<QPointer<s7studio::ui::ScopeViewWindow>> scopes;
+        auto openViewers = [&] {
+            scopes.clear();
+            auto* manager=window_->findChild<s7studio::viewers::ViewerManager*>(); QVERIFY(manager);
+            for (const auto& scopeName : lab.scopes) {
+                const auto name = QString::fromStdString(scopeName);
+                auto* scope=dynamic_cast<s7studio::ui::ScopeViewWindow*>(manager->openObserver("Scope",name));
+                QVERIFY(scope); scopes.push_back(scope);
+            }
+        };
+        openViewers();
+        auto* runner=window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
+        QSignalSpy completed(runner,&s7studio::LocalSchemaRunner::runCompleted);
+        auto acceptRun = [&] {
+            return dialogAction("action.run",[&](QDialog* dialog) {
+                auto* duration=dialog->findChild<QDoubleSpinBox*>("run.duration");
+                auto* rate=dialog->findChild<QDoubleSpinBox*>("run.frequency");
+                auto* buttons=dialog->findChild<QDialogButtonBox*>();
+                if (!duration || !rate || !buttons || duration->value()!=lab.seconds || std::abs(rate->value()-1/lab.h)>1e-6) return false;
+                QTest::mouseClick(buttons->button(QDialogButtonBox::Ok),Qt::LeftButton);
+                return true;
+            });
+        };
+        auto checkCapture = [&](bool edited) {
+            const auto count=s7tests::education::state_space_steps(lab);
+            const auto config=runner->activeConfiguration(); QVERIFY(config);
+            const auto source=runner->recordedSource(); QVERIFY(source);
+            QVERIFY(source->status().finished && !source->status().incomplete());
+            const auto channels=source->channels();
+            const auto page=source->read(0,20000); QVERIFY(page.error.isEmpty());
+            QMap<s7studio::observation::ChannelId,int> counts;
+            for (const auto& sample : page.samples) {
+                QCOMPARE(sample.step,qint64(++counts[sample.channel]));
+                QVERIFY(std::abs(sample.timeSeconds-sample.step*lab.h)<1e-12);
+                QString name; for (const auto& c : channels) if (c.id==sample.channel) name=c.name;
+                const s7studio::RunProbe* probe=nullptr;
+                for (const auto& p : config->probes) if (QString::fromStdString(p.name)==name) probe=&p;
+                QVERIFY(probe);
+                const auto reference=s7tests::education::state_space_reference(lab.id,probe->element,std::size_t(probe->port),
+                                                                              int(sample.step)-1,edited);
+                QVERIFY2(std::abs(sample.value-reference)<1e-9*std::max(1.,std::abs(reference)),
+                         qPrintable(QString("%1 %2 step %3: %4 vs %5").arg(id,name).arg(sample.step).arg(sample.value).arg(reference)));
+            }
+            QCOMPARE(counts.size(),channels.size()); for (const auto n : counts) QCOMPARE(n,count);
+            for (auto scope : scopes) {
+                QVERIFY(scope);
+                QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+                while (scope->refreshSource()) {}
+                QVERIFY(!scope->recording().series().isEmpty());
+                for (const auto& series : scope->recording().series()) {
+                    QCOMPARE(series.receivedSamples,std::uint64_t(count));
+                    QVERIFY(!series.channelUnit.isEmpty());
+                }
+                capture(scope,id+(edited ? "-edited-" : "-baseline-")+scope->probeName().replace('/','-'),true);
+                scope->hide();
+            }
+        };
+        QVERIFY(acceptRun()); QTRY_VERIFY_WITH_TIMEOUT(!completed.isEmpty(),20000);
+        QVERIFY2(completed.last()[0].toBool(),qPrintable(completed.last()[1].toString()));
+        checkCapture(false);
+        window_->raise(); window_->activateWindow(); QVERIFY(QTest::qWaitForWindowActive(window_.get()));
+        const auto edit=s7tests::education::state_space_edit(lab.id);
+        auto node=scene()->elementNode(edit.element); QVERIFY(node);
+        scene()->clearSelection(); node->setSelected(true); view->setFocus();
+        QVERIFY(modalWorkflow([view]{QTest::keyClick(view->viewport(),Qt::Key_F4);},[&](QDialog* dialog) {
+            auto* field=dialog->findChild<QLineEdit*>("control."+QString::fromStdString(edit.parameter));
+            if (!field) field=dialog->findChild<QLineEdit*>("parameter."+QString::fromStdString(edit.parameter));
+            auto* buttons=dialog->findChild<QDialogButtonBox*>(); if (!field || !buttons) return false;
+            field->setText(QString::number(edit.value,'g',16));
+            QTest::mouseClick(buttons->button(QDialogButtonBox::Ok),Qt::LeftButton); return true;
+        }));
+        const auto copy=temporary_.filePath(file+"-edited.s7diagram");
+        QVERIFY(fileAction("action.saveAs",copy)); QVERIFY(fileAction("action.open",copy));
+        node=scene()->elementNode(edit.element); QVERIFY(node);
+        QCOMPARE(node->element().params.at(edit.parameter).to_number<double>(),edit.value);
+        openViewers(); completed.clear(); QVERIFY(acceptRun());
+        QTRY_VERIFY_WITH_TIMEOUT(!completed.isEmpty(),20000);
+        QVERIFY2(completed.last()[0].toBool(),qPrintable(completed.last()[1].toString()));
+        checkCapture(true);
+    }
+    // IN06–IN08 and SP16: the saved graph's recorded samples (or last frames)
+    // against the exact relations of education_estimation_reference.hpp, one
+    // F4 edit, save/reopen and rerun. Noise values are not portable, so only
+    // relations between recorded channels and loose sample statistics are
+    // checked. IN08/SP16 need s7spectral (S7_EDUCATION_SPECTRAL_PLUGIN).
+    void educationEstimation_data() {
+        QTest::addColumn<int>("index");
+        int index = 0;
+        for (const auto& lab : s7tests::education::estimation_labs) QTest::newRow(lab.id.c_str()) << index++;
+    }
+    void educationEstimation() {
+        using namespace s7tests::education;
+        QFETCH(int, index);
+        const auto& lab = estimation_labs.at(index);
+        if (lab.spectral && !s7::ElementRegistry::instance().find("Conv2D")) {
+            const auto plugin = qEnvironmentVariable("S7_EDUCATION_SPECTRAL_PLUGIN");
+            if (plugin.isEmpty() || !QFileInfo::exists(plugin)) QSKIP("The s7spectral plugin is not built; IN08 and SP16 need it");
+            static s7::PluginLoader spectral({}, std::cout); // keeps the library loaded
+            QVERIFY(spectral.load_plugin(plugin.toStdString(), s7::ElementRegistry::instance()));
+        }
+        const auto id = QString::fromStdString(lab.id), file = QString::fromStdString(lab.file);
+        QVERIFY(fileAction("action.open", QString::fromStdString(s7tests::education_diagram_path(S7_GUI_EDUCATION_DIR, (file+".s7diagram").toStdString()).string())));
+        auto* view = editor()->findChild<QGraphicsView*>(); QVERIFY(view);
+        const auto frames = scene()->textFrames(); QCOMPARE(frames.size(), std::size_t(1));
+        const auto frame = frames.front();
+        QSet<QString> links; QPoint guidePoint(-1, -1);
+        for (int y=8; y<frame->height()-8; y+=3) for (int x=10; x<frame->width()-10; x+=3) {
+            const auto url=frame->linkAt(QPointF(x,y));
+            if (!url.isEmpty()) links.insert(url.toString());
+            if (url.path().contains("/labs/") && guidePoint.x()<0) guidePoint=view->mapFromScene(frame->mapToScene(QPointF(x+2,y+2)));
+        }
+        QCOMPARE(links.size(), qsizetype(3));
+        QVERIFY(links.contains("qrc:/s7studio/help/education/labs/"+QString::fromStdString(lab.slug)+"/README.md"));
+        QVERIFY(view->viewport()->rect().contains(guidePoint));
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, {}, guidePoint);
+        auto* help=window_->findChild<QDialog*>("dialog.help"); QVERIFY(help && help->isVisible());
+        auto* browser=help->findChild<QTextBrowser*>("help.browser"); QVERIFY(browser);
+        QVERIFY(browser->source().path().contains(QString::fromStdString(lab.slug)));
+        QVERIFY(browser->toPlainText().contains("Predict", Qt::CaseInsensitive));
+        capture(help,id+"-student-guide",true); help->close();
+        window_->raise(); window_->activateWindow(); QVERIFY(QTest::qWaitForWindowActive(window_.get()));
+        capture(window_.get(),id+"-diagram",true);
+
+        const QMap<QString, QStringList> scopeIds{{"IN06", {"signal_scope", "mse_scope"}}, {"IN07", {"track_scope", "variance_scope"}},
+                                                  {"IN08", {"microphone_scope", "delay_scope"}}, {"SP16", {}}};
+        const QStringList videoIds = lab.id == "SP16" ? QStringList{"pattern_view", "blur_view", "edges_view", "spectrum_view"} : QStringList{};
+        QList<QPointer<s7studio::ui::ScopeViewWindow>> scopes;
+        QList<s7studio::viewers::ObservationViewer*> videos;
+        auto openViewers = [&] {
+            scopes.clear(); videos.clear();
+            auto* manager=window_->findChild<s7studio::viewers::ViewerManager*>(); QVERIFY(manager);
+            for (const auto& name : scopeIds.value(id)) {
+                auto* scope=dynamic_cast<s7studio::ui::ScopeViewWindow*>(manager->openObserver("Scope",name));
+                QVERIFY(scope); scopes.push_back(scope);
+            }
+            for (const auto& name : videoIds) { auto* video=manager->openObserver("VideoPlayer",name); QVERIFY(video); videos.push_back(video); }
+        };
+        openViewers();
+        auto* runner=window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
+        QSignalSpy completed(runner,&s7studio::LocalSchemaRunner::runCompleted);
+        auto acceptRun = [&] {
+            return dialogAction("action.run",[&](QDialog* dialog) {
+                auto* duration=dialog->findChild<QDoubleSpinBox*>("run.duration");
+                auto* rate=dialog->findChild<QDoubleSpinBox*>("run.frequency");
+                auto* buttons=dialog->findChild<QDialogButtonBox*>();
+                if (!duration || !rate || !buttons || std::abs(duration->value()-lab.seconds)>1e-9 || std::abs(rate->value()-1/lab.h)>1e-6) return false;
+                QTest::mouseClick(buttons->button(QDialogButtonBox::Ok),Qt::LeftButton);
+                return true;
+            });
+        };
+        const auto count=int(std::floor(lab.seconds/lab.h+1e-9));
+        auto checkCapture = [&](bool edited) {
+            const auto edit=estimation_edit(lab.id);
+            if (lab.id == "SP16") {
+                const auto sources=runner->arraySources();
+                auto pixels = [&](const QString& viewer) {
+                    auto sample=sources.value(viewer+"/frame").mailbox->latest();
+                    std::vector<double> out;
+                    if (!sample || sample->domain_step != std::uint64_t(count)) return out;
+                    for (const auto v : sample->value.lease.values<s7::SignalType::U8>()) out.push_back(v);
+                    return out;
+                };
+                const auto f=test_pattern(std::size_t(count), 32, 32);
+                auto blur=convolve_same(f, {{1./16,2./16,1./16},{2./16,4./16,2./16},{1./16,2./16,1./16}}, Border::Fill, edited ? edit.value : 0);
+                auto edges=convolve_same(f, {{0,-1,0},{-1,4,-1},{0,-1,0}}, Border::Symmetric);
+                std::vector<double> input, low, high, magnitude;
+                for (std::size_t r=0;r<32;++r) for (std::size_t c=0;c<32;++c) {
+                    input.push_back(f[r][c]); low.push_back(to_u8(blur[r][c])); high.push_back(to_u8(edges[r][c]));
+                }
+                for (const auto& row : dft2_magnitude_shifted(f)) magnitude.insert(magnitude.end(), row.begin(), row.end());
+                const double largest=*std::max_element(magnitude.begin(), magnitude.end());
+                QVERIFY(pixels("pattern_view")==input);
+                QVERIFY(pixels("blur_view")==low);
+                QVERIFY(pixels("edges_view")==high);
+                const auto display=pixels("spectrum_view"); QCOMPARE(display.size(), magnitude.size());
+                for (std::size_t i=0;i<display.size();++i) QVERIFY(std::abs(display[i]-to_u8(log_display(magnitude[i],largest)))<=1);
+                QCOMPARE(low[0], edited ? 70. : 18.);
+                for (auto* video : videos) { video->widget()->resize(500, 500); capture(video->widget(), id+(edited ? "-edited-" : "-baseline-")+videoIds.value(videos.indexOf(video)), true); }
+                return;
+            }
+            const auto config=runner->activeConfiguration(); QVERIFY(config);
+            const auto source=runner->recordedSource(); QVERIFY(source);
+            QVERIFY(source->status().finished && !source->status().incomplete());
+            const auto channels=source->channels();
+            const auto page=source->read(0,200000); QVERIFY(page.error.isEmpty());
+            QMap<QString, std::vector<double>> series; // "element:port"
+            QMap<s7studio::observation::ChannelId,int> counts;
+            for (const auto& sample : page.samples) {
+                QCOMPARE(sample.step,qint64(++counts[sample.channel]));
+                QVERIFY(std::abs(sample.timeSeconds-sample.step*lab.h)<1e-9);
+                QString name; for (const auto& c : channels) if (c.id==sample.channel) name=c.name;
+                const s7studio::RunProbe* probe=nullptr;
+                for (const auto& p : config->probes) if (QString::fromStdString(p.name)==name) probe=&p;
+                QVERIFY(probe);
+                series[QString::fromStdString(probe->element)+":"+QString::number(probe->port)].push_back(sample.value);
+            }
+            QCOMPARE(counts.size(),channels.size()); for (const auto n : counts) QCOMPARE(n,count);
+            const auto near=[](double a, double b){ return std::abs(a-b)<=1e-9*std::max(1.,std::abs(b)); };
+            auto difference=[&](const QString& a, const QString& b) {
+                std::vector<double> d; for (std::size_t n=0;n<series[a].size();++n) d.push_back(series[a][n]-series[b][n]); return d;
+            };
+            auto sd=[](const std::vector<double>& v) { double m=0,s=0; for (double x:v) m+=x; m/=v.size(); for (double x:v) s+=(x-m)*(x-m); return std::sqrt(s/(v.size()-1)); };
+            if (lab.id == "IN06") {
+                const auto wiener=scene()->elementNode("wiener"); QVERIFY(wiener);
+                std::vector<double> taps; for (const auto& t : wiener->element().params.at("taps").as_array()) taps.push_back(t.to_number<double>());
+                const auto& x=series["observed:0"]; const auto& y=series["wiener:0"];
+                for (std::size_t n=0;n<x.size();++n) QVERIFY2(near(y[n],fir_output(taps,x,n)),qPrintable(QString("IN06 FIR n=%1").arg(n)));
+                const auto raw=squared_meter(difference("observed:0","signal:0"),.002), est=squared_meter(difference("signal:0","wiener:0"),.002);
+                for (std::size_t n=0;n<x.size();++n) QVERIFY(near(series["raw_meter:0"][n],raw[n]) && near(series["wiener_meter:0"][n],est[n]));
+                const double noise=sd(difference("observed:0","signal:0")), sigma=edited ? edit.value : 1;
+                QVERIFY2(noise>.85*sigma && noise<1.15*sigma,qPrintable(QString("IN06 sensor noise sd %1").arg(noise)));
+            } else if (lab.id == "IN07") {
+                constexpr double q=.015625, r=.25;
+                const auto& z=series["measurement:0"]; const auto est=kalman_estimates(z,q,r,q); const auto var=riccati_variances(z.size(),q,r,q);
+                const auto meter=squared_meter(difference("position:0","kalman:0"),.02);
+                for (std::size_t n=0;n<z.size();++n) {
+                    QVERIFY2(near(series["kalman:0"][n],est[n]),qPrintable(QString("IN07 estimate n=%1").arg(n)));
+                    QVERIFY2(near(series["kalman:1"][n],var[n]),qPrintable(QString("IN07 variance is the model's, edited or not, n=%1").arg(n)));
+                    QVERIFY(near(series["error_meter:0"][n],meter[n]));
+                }
+                const double noise=sd(difference("measurement:0","position:0")), sigma=edited ? edit.value : .5;
+                QVERIFY2(noise>.85*sigma && noise<1.15*sigma,qPrintable(QString("IN07 sensor noise sd %1").arg(noise)));
+            } else {
+                const auto& a=series["mic_a:0"]; const auto& b=series["mic_b:0"]; const auto& lag=series["peak:0"];
+                int updates=0, correct=0;
+                for (std::size_t n=0;n<a.size();++n) {
+                    const long update=last_update(n,256,32);
+                    QCOMPARE(series["xcorr:1"][n], update<0 ? 0. : 1.);
+                    QVERIFY(near(series["path_difference:0"][n],.042875*lag[n]));
+                    if (update<0) { QCOMPARE(lag[n],-16.); continue; }
+                    const auto rr=xcorr_coeff(b,a,std::size_t(update),256,16);
+                    const auto best=std::size_t(std::max_element(rr.begin(),rr.end())-rr.begin()), chosen=std::size_t(lag[n]+16);
+                    QVERIFY2(chosen<rr.size() && (chosen==best || std::abs(rr[chosen]-rr[best])<=1e-12),qPrintable(QString("IN08 peak n=%1").arg(n)));
+                    QVERIFY(near(series["peak:1"][n],rr[chosen]));
+                    if (std::size_t(update)==n) { ++updates; correct+=lag[n]==7; }
+                }
+                QCOMPARE(updates,55);
+                if (edited) QVERIFY2(correct<55,"IN08 at −18 dB some windows miss the 7-sample lag");
+                else QCOMPARE(correct,55);
+            }
+            for (auto scope : scopes) {
+                QVERIFY(scope);
+                QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+                while (scope->refreshSource()) {}
+                QVERIFY(!scope->recording().series().isEmpty());
+                for (const auto& s : scope->recording().series()) { QCOMPARE(s.receivedSamples,std::uint64_t(count)); QVERIFY(!s.channelUnit.isEmpty()); }
+                capture(scope,id+(edited ? "-edited-" : "-baseline-")+scope->probeName().replace('/','-'),true);
+                scope->hide();
+            }
+        };
+        QVERIFY(acceptRun()); QTRY_VERIFY_WITH_TIMEOUT(!completed.isEmpty(),60000);
+        QVERIFY2(completed.last()[0].toBool(),qPrintable(completed.last()[1].toString()));
+        checkCapture(false);
+        window_->raise(); window_->activateWindow(); QVERIFY(QTest::qWaitForWindowActive(window_.get()));
+        const auto edit=estimation_edit(lab.id);
+        auto node=scene()->elementNode(edit.element); QVERIFY(node);
+        scene()->clearSelection(); node->setSelected(true); view->setFocus();
+        QVERIFY(modalWorkflow([view]{QTest::keyClick(view->viewport(),Qt::Key_F4);},[&](QDialog* dialog) {
+            auto* field=dialog->findChild<QLineEdit*>("control."+QString::fromStdString(edit.parameter));
+            if (!field) field=dialog->findChild<QLineEdit*>("parameter."+QString::fromStdString(edit.parameter));
+            auto* buttons=dialog->findChild<QDialogButtonBox*>(); if (!field || !buttons) return false;
+            field->setText(QString::number(edit.value,'g',16));
+            QTest::mouseClick(buttons->button(QDialogButtonBox::Ok),Qt::LeftButton); return true;
+        }));
+        const auto copy=temporary_.filePath(file+"-edited.s7diagram");
+        QVERIFY(fileAction("action.saveAs",copy)); QVERIFY(fileAction("action.open",copy));
+        node=scene()->elementNode(edit.element); QVERIFY(node);
+        QCOMPARE(node->element().params.at(edit.parameter).to_number<double>(),edit.value);
+        openViewers(); completed.clear(); QVERIFY(acceptRun());
+        QTRY_VERIFY_WITH_TIMEOUT(!completed.isEmpty(),60000);
         QVERIFY2(completed.last()[0].toBool(),qPrintable(completed.last()[1].toString()));
         checkCapture(true);
     }
@@ -4548,7 +5243,7 @@ private slots:
             QSKIP("Distributed example: deployed and checked by the s7_g2_audio_equalizer_local test");
         const double seconds = documentedSeconds(diagram);
         QVERIFY2(seconds > 0, "every bundled example needs studio_run.runtime_seconds (tools/example_runs.py for generated ones)");
-        for(const auto& element:json["schema"].toObject()["elements"].toArray()){const auto type=element.toObject()["type"].toString();if((type=="FourierCoefficient"||type=="WaveletCoefficient")&&!s7::ElementRegistry::instance().find(type.toStdString()))QSKIP("Optional analysis plugin is not loaded; build/load it to run this graph example");}
+        for(const auto& element:json["schema"].toObject()["elements"].toArray()){const auto type=element.toObject()["type"].toString();if((type=="FourierCoefficient"||type=="WaveletCoefficient"||type=="CrossCorrelation"||type=="ArgMax"||type=="Conv2D"||type=="FFT2D")&&!s7::ElementRegistry::instance().find(type.toStdString()))QSKIP("Optional analysis plugin is not loaded; build/load it to run this graph example");}
         const double dt = json.value("dt").toDouble(); QVERIFY(dt > 0);
         QVERIFY(fileAction("action.open", path));
         const bool analysisGallery = diagram.startsWith("surfaces/") || diagram.startsWith("complex_functions/") ||

@@ -1,0 +1,1031 @@
+{
+  "id": "in04_random_lti",
+  "dt": 0.015625,
+  "description": "Original S7 lesson IN04; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 16,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 420,
+    "height_mm": 350
+  },
+  "schema": {
+    "name": "IN04 \u2014 Identify a filter with noise",
+    "dt": 0.015625,
+    "requires": [
+      {
+        "plugin": "s7noise",
+        "version": "1.0.0",
+        "elements": [
+          "WhiteNoiseGenerator"
+        ]
+      }
+    ],
+    "elements": [
+      {
+        "id": "noise",
+        "type": "WhiteNoiseGenerator",
+        "params": {
+          "amplitude": 1,
+          "seed": 4
+        }
+      },
+      {
+        "id": "system",
+        "type": "FirFilter",
+        "params": {
+          "taps": [
+            1,
+            0.5,
+            -0.25
+          ]
+        }
+      },
+      {
+        "id": "one",
+        "type": "Constant",
+        "params": {
+          "value": 1
+        }
+      },
+      {
+        "id": "count",
+        "type": "Accumulator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "output_power_product",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "output_power_sum",
+        "type": "Accumulator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "output_power",
+        "type": "Divider",
+        "params": {}
+      },
+      {
+        "id": "w1",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "w2",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "h0_product",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "h0_sum",
+        "type": "Accumulator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "h0",
+        "type": "Divider",
+        "params": {}
+      },
+      {
+        "id": "h1_product",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "h1_sum",
+        "type": "Accumulator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "h1",
+        "type": "Divider",
+        "params": {}
+      },
+      {
+        "id": "h2_product",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "h2_sum",
+        "type": "Accumulator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "h2",
+        "type": "Divider",
+        "params": {}
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "noise",
+        "from_port": 0,
+        "to_element": "system",
+        "to_port": 0
+      },
+      {
+        "from_element": "one",
+        "from_port": 0,
+        "to_element": "count",
+        "to_port": 0
+      },
+      {
+        "from_element": "system",
+        "from_port": 0,
+        "to_element": "output_power_product",
+        "to_port": 0
+      },
+      {
+        "from_element": "system",
+        "from_port": 0,
+        "to_element": "output_power_product",
+        "to_port": 1
+      },
+      {
+        "from_element": "output_power_product",
+        "from_port": 0,
+        "to_element": "output_power_sum",
+        "to_port": 0
+      },
+      {
+        "from_element": "output_power_sum",
+        "from_port": 0,
+        "to_element": "output_power",
+        "to_port": 0
+      },
+      {
+        "from_element": "count",
+        "from_port": 0,
+        "to_element": "output_power",
+        "to_port": 1
+      },
+      {
+        "from_element": "noise",
+        "from_port": 0,
+        "to_element": "w1",
+        "to_port": 0
+      },
+      {
+        "from_element": "w1",
+        "from_port": 0,
+        "to_element": "w2",
+        "to_port": 0
+      },
+      {
+        "from_element": "system",
+        "from_port": 0,
+        "to_element": "h0_product",
+        "to_port": 0
+      },
+      {
+        "from_element": "noise",
+        "from_port": 0,
+        "to_element": "h0_product",
+        "to_port": 1
+      },
+      {
+        "from_element": "h0_product",
+        "from_port": 0,
+        "to_element": "h0_sum",
+        "to_port": 0
+      },
+      {
+        "from_element": "h0_sum",
+        "from_port": 0,
+        "to_element": "h0",
+        "to_port": 0
+      },
+      {
+        "from_element": "count",
+        "from_port": 0,
+        "to_element": "h0",
+        "to_port": 1
+      },
+      {
+        "from_element": "system",
+        "from_port": 0,
+        "to_element": "h1_product",
+        "to_port": 0
+      },
+      {
+        "from_element": "w1",
+        "from_port": 0,
+        "to_element": "h1_product",
+        "to_port": 1
+      },
+      {
+        "from_element": "h1_product",
+        "from_port": 0,
+        "to_element": "h1_sum",
+        "to_port": 0
+      },
+      {
+        "from_element": "h1_sum",
+        "from_port": 0,
+        "to_element": "h1",
+        "to_port": 0
+      },
+      {
+        "from_element": "count",
+        "from_port": 0,
+        "to_element": "h1",
+        "to_port": 1
+      },
+      {
+        "from_element": "system",
+        "from_port": 0,
+        "to_element": "h2_product",
+        "to_port": 0
+      },
+      {
+        "from_element": "w2",
+        "from_port": 0,
+        "to_element": "h2_product",
+        "to_port": 1
+      },
+      {
+        "from_element": "h2_product",
+        "from_port": 0,
+        "to_element": "h2_sum",
+        "to_port": 0
+      },
+      {
+        "from_element": "h2_sum",
+        "from_port": 0,
+        "to_element": "h2",
+        "to_port": 0
+      },
+      {
+        "from_element": "count",
+        "from_port": 0,
+        "to_element": "h2",
+        "to_port": 1
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "noise",
+        "position": [
+          3,
+          17
+        ],
+        "title": "White input w: \u03c3 = 1 V, seed 4"
+      },
+      {
+        "id": "system",
+        "position": [
+          18,
+          17
+        ],
+        "title": "System h = [1, 0.5, \u22120.25]"
+      },
+      {
+        "id": "one",
+        "position": [
+          3,
+          57
+        ],
+        "title": "One per step"
+      },
+      {
+        "id": "count",
+        "position": [
+          16,
+          57
+        ],
+        "title": "Count n + 1"
+      },
+      {
+        "id": "output_power_product",
+        "position": [
+          32,
+          17
+        ],
+        "title": "Product"
+      },
+      {
+        "id": "output_power_sum",
+        "position": [
+          45,
+          17
+        ],
+        "title": "Running sum"
+      },
+      {
+        "id": "output_power",
+        "position": [
+          58,
+          17
+        ],
+        "title": "Output mean square (V\u00b2)"
+      },
+      {
+        "id": "w1",
+        "position": [
+          3,
+          33
+        ],
+        "title": "w[n\u22121]"
+      },
+      {
+        "id": "w2",
+        "position": [
+          3,
+          45
+        ],
+        "title": "w[n\u22122]"
+      },
+      {
+        "id": "h0_product",
+        "position": [
+          32,
+          25
+        ],
+        "title": "Product"
+      },
+      {
+        "id": "h0_sum",
+        "position": [
+          45,
+          25
+        ],
+        "title": "Running sum"
+      },
+      {
+        "id": "h0",
+        "position": [
+          58,
+          25
+        ],
+        "title": "\u0125[0] = mean y[n]\u00b7w[n\u22120] (V\u00b2)"
+      },
+      {
+        "id": "h1_product",
+        "position": [
+          32,
+          33
+        ],
+        "title": "Product"
+      },
+      {
+        "id": "h1_sum",
+        "position": [
+          45,
+          33
+        ],
+        "title": "Running sum"
+      },
+      {
+        "id": "h1",
+        "position": [
+          58,
+          33
+        ],
+        "title": "\u0125[1] = mean y[n]\u00b7w[n\u22121] (V\u00b2)"
+      },
+      {
+        "id": "h2_product",
+        "position": [
+          32,
+          45
+        ],
+        "title": "Product"
+      },
+      {
+        "id": "h2_sum",
+        "position": [
+          45,
+          45
+        ],
+        "title": "Running sum"
+      },
+      {
+        "id": "h2",
+        "position": [
+          58,
+          45
+        ],
+        "title": "\u0125[2] = mean y[n]\u00b7w[n\u22122] (V\u00b2)"
+      },
+      {
+        "id": "scope",
+        "position": [
+          70,
+          25
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Identify h from noise",
+        "params": {
+          "channel_count": 6,
+          "channel_names": [
+            "input",
+            "output",
+            "output power",
+            "h0",
+            "h1",
+            "h2"
+          ],
+          "channel_units": [
+            "V",
+            "V",
+            "V\u00b2",
+            "V\u00b2",
+            "V\u00b2",
+            "V\u00b2"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "noise",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "system",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "one",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "count",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "system",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "output_power_product",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "system",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "output_power_product",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "output_power_product",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "output_power_sum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "output_power_sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "output_power",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "count",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "output_power",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "noise",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "w1",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "w1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "w2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "system",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "h0_product",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "noise",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "h0_product",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "h0_product",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "h0_sum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "h0_sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "h0",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "count",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "h0",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "system",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "h1_product",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "w1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "h1_product",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "h1_product",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "h1_sum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "h1_sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "h1",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "count",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "h1",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "system",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "h2_product",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "port": [
+            "w2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "h2_product",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "port": [
+            "h2_product",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "h2_sum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w22",
+        "from": {
+          "port": [
+            "h2_sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "h2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w23",
+        "from": {
+          "port": [
+            "count",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "h2",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w24",
+        "from": {
+          "port": [
+            "noise",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w25",
+        "from": {
+          "port": [
+            "system",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w26",
+        "from": {
+          "port": [
+            "output_power",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w27",
+        "from": {
+          "port": [
+            "h0",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w28",
+        "from": {
+          "port": [
+            "h1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            4
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w29",
+        "from": {
+          "port": [
+            "h2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            5
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**IN04 \u2014 Identify a filter with noise**  \n**Can noise in and noise out reveal the filter?** Run **16 s at 64 Hz**, then open the Scope.  \nOutput power \u2192 \u03c3\u00b2\u03a3h\u00b2 = 1.3125 V\u00b2. Cross-correlations \u2192 \u03c3\u00b2h[k]: 1, 0.5, \u22120.25 V\u00b2, each \u00b10.1 (95 %) after 16 s. Output PSD = |H|\u00b2 \u00d7 input PSD: 25 times larger at DC than at Nyquist.  \nF4 on noise: amplitude 1 \u2192 2. Predict output power and \u0125. Why must you divide by \u03c3\u00b2?  \n[Open IN04 student lab](qrc:/s7studio/help/education/labs/IN04-random-lti/README.md) \u00b7 [MIT 6.011 lecture slides](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec17/) \u00b7 [S7 viewer guide](qrc:/s7studio/help/docs/STUDIO_SPECTRUM.md)",
+          "text_format": "markdown",
+          "width": 1487,
+          "height": 278,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

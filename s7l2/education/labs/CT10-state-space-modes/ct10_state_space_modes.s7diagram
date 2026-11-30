@@ -1,0 +1,939 @@
+{
+  "id": "ct10_state_space_modes",
+  "dt": 0.1,
+  "description": "Original S7 lesson CT10; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 40,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 540,
+    "height_mm": 330
+  },
+  "schema": {
+    "name": "CT10 \u2014 Two temperatures, two modes",
+    "dt": 0.1,
+    "elements": [
+      {
+        "id": "heater",
+        "type": "Constant",
+        "params": {
+          "value": 0.5
+        }
+      },
+      {
+        "id": "next_T1",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            0.9003170398596776,
+            0.08973279388949047,
+            0.09484982030887709
+          ]
+        }
+      },
+      {
+        "id": "T1",
+        "type": "Delay",
+        "params": {
+          "initial_value": 2.0
+        }
+      },
+      {
+        "id": "next_T2",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            0.08973279388949047,
+            0.9003170398596776,
+            0.004651842199442376
+          ]
+        }
+      },
+      {
+        "id": "T2",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0.0
+        }
+      },
+      {
+        "id": "block",
+        "type": "StateSpace",
+        "params": {
+          "A": [
+            [
+              0.9003170398596776,
+              0.08973279388949047
+            ],
+            [
+              0.08973279388949047,
+              0.9003170398596776
+            ]
+          ],
+          "B": [
+            [
+              0.09484982030887709
+            ],
+            [
+              0.004651842199442376
+            ]
+          ],
+          "C": [
+            [
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0
+            ]
+          ],
+          "initial_state": [
+            2.0,
+            0.0
+          ],
+          "input_names": [
+            "heater"
+          ],
+          "output_names": [
+            "T1",
+            "T2"
+          ],
+          "design_rate_hz": 10
+        }
+      },
+      {
+        "id": "next_common",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            0.9900498337491681,
+            0.04975083125415972
+          ]
+        }
+      },
+      {
+        "id": "common",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0.9999999999999998
+        }
+      },
+      {
+        "id": "next_difference",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            0.8105842459701871,
+            0.04509898905471737
+          ]
+        }
+      },
+      {
+        "id": "difference",
+        "type": "Delay",
+        "params": {
+          "initial_value": 1.0000000000000002
+        }
+      },
+      {
+        "id": "modal_T2",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "residual",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "T1",
+        "from_port": 0,
+        "to_element": "next_T1",
+        "to_port": 0
+      },
+      {
+        "from_element": "T2",
+        "from_port": 0,
+        "to_element": "next_T1",
+        "to_port": 1
+      },
+      {
+        "from_element": "heater",
+        "from_port": 0,
+        "to_element": "next_T1",
+        "to_port": 2
+      },
+      {
+        "from_element": "next_T1",
+        "from_port": 0,
+        "to_element": "T1",
+        "to_port": 0
+      },
+      {
+        "from_element": "T1",
+        "from_port": 0,
+        "to_element": "next_T2",
+        "to_port": 0
+      },
+      {
+        "from_element": "T2",
+        "from_port": 0,
+        "to_element": "next_T2",
+        "to_port": 1
+      },
+      {
+        "from_element": "heater",
+        "from_port": 0,
+        "to_element": "next_T2",
+        "to_port": 2
+      },
+      {
+        "from_element": "next_T2",
+        "from_port": 0,
+        "to_element": "T2",
+        "to_port": 0
+      },
+      {
+        "from_element": "heater",
+        "from_port": 0,
+        "to_element": "block",
+        "to_port": 0
+      },
+      {
+        "from_element": "common",
+        "from_port": 0,
+        "to_element": "next_common",
+        "to_port": 0
+      },
+      {
+        "from_element": "heater",
+        "from_port": 0,
+        "to_element": "next_common",
+        "to_port": 1
+      },
+      {
+        "from_element": "next_common",
+        "from_port": 0,
+        "to_element": "common",
+        "to_port": 0
+      },
+      {
+        "from_element": "difference",
+        "from_port": 0,
+        "to_element": "next_difference",
+        "to_port": 0
+      },
+      {
+        "from_element": "heater",
+        "from_port": 0,
+        "to_element": "next_difference",
+        "to_port": 1
+      },
+      {
+        "from_element": "next_difference",
+        "from_port": 0,
+        "to_element": "difference",
+        "to_port": 0
+      },
+      {
+        "from_element": "common",
+        "from_port": 0,
+        "to_element": "modal_T2",
+        "to_port": 0
+      },
+      {
+        "from_element": "difference",
+        "from_port": 0,
+        "to_element": "modal_T2",
+        "to_port": 1
+      },
+      {
+        "from_element": "T2",
+        "from_port": 0,
+        "to_element": "residual",
+        "to_port": 0
+      },
+      {
+        "from_element": "modal_T2",
+        "from_port": 0,
+        "to_element": "residual",
+        "to_port": 1
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "heater",
+        "position": [
+          4,
+          25
+        ],
+        "title": "Heater power 0.5 W into mass 1"
+      },
+      {
+        "id": "next_T1",
+        "position": [
+          22,
+          19
+        ],
+        "title": "T1 next = row 1 of [A | B]"
+      },
+      {
+        "id": "T1",
+        "position": [
+          38,
+          19
+        ],
+        "title": "T1: starts 2 K"
+      },
+      {
+        "id": "next_T2",
+        "position": [
+          22,
+          29
+        ],
+        "title": "T2 next = row 2 of [A | B]"
+      },
+      {
+        "id": "T2",
+        "position": [
+          38,
+          29
+        ],
+        "title": "T2: starts 0 K"
+      },
+      {
+        "id": "block",
+        "position": [
+          22,
+          39
+        ],
+        "title": "StateSpace block: same A, B; C = I"
+      },
+      {
+        "id": "next_common",
+        "position": [
+          56,
+          19
+        ],
+        "title": "Common mode: \u03bb\u2081 = 0.99005"
+      },
+      {
+        "id": "common",
+        "position": [
+          72,
+          19
+        ],
+        "title": "q\u2081: starts 1 K"
+      },
+      {
+        "id": "next_difference",
+        "position": [
+          56,
+          29
+        ],
+        "title": "Difference mode: \u03bb\u2082 = 0.810584"
+      },
+      {
+        "id": "difference",
+        "position": [
+          72,
+          29
+        ],
+        "title": "q\u2082: starts 1 K"
+      },
+      {
+        "id": "modal_T2",
+        "position": [
+          86,
+          24
+        ],
+        "title": "T2 = q\u2081 \u2212 q\u2082 (eigenvectors)"
+      },
+      {
+        "id": "residual",
+        "position": [
+          86,
+          33
+        ],
+        "title": "T2 minus modal T2"
+      },
+      {
+        "id": "temperature_scope",
+        "position": [
+          40,
+          41
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Temperatures above ambient (K)",
+        "params": {
+          "channel_count": 4,
+          "channel_names": [
+            "T1",
+            "T2",
+            "block_T1",
+            "block_T2"
+          ],
+          "channel_units": [
+            "K",
+            "K",
+            "K",
+            "K"
+          ]
+        }
+      },
+      {
+        "id": "mode_scope",
+        "position": [
+          70,
+          41
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Modes and their superposition (K)",
+        "params": {
+          "channel_count": 4,
+          "channel_names": [
+            "common",
+            "difference",
+            "modal_T2",
+            "residual"
+          ],
+          "channel_units": [
+            "K",
+            "K",
+            "K",
+            "K"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "T1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "next_T1",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "T2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "next_T1",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "heater",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "next_T1",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "next_T1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "T1",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "T1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "next_T2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "T2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "next_T2",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "heater",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "next_T2",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "next_T2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "T2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "heater",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "block",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "common",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "next_common",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "heater",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "next_common",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "next_common",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "common",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "difference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "next_difference",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "heater",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "next_difference",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "next_difference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "difference",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "common",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "modal_T2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "difference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "modal_T2",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "T2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "residual",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "modal_T2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "residual",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "T1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "temperature_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "port": [
+            "T2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "temperature_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "port": [
+            "block",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "temperature_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w22",
+        "from": {
+          "port": [
+            "block",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "temperature_scope",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w23",
+        "from": {
+          "port": [
+            "common",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mode_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w24",
+        "from": {
+          "port": [
+            "difference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mode_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w25",
+        "from": {
+          "port": [
+            "modal_T2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mode_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w26",
+        "from": {
+          "port": [
+            "residual",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mode_scope",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**CT10 \u2014 Two temperatures, two modes**  \n**Two coupled masses: can the response be split into two independent exponentials?** Run **40 s at 10 Hz**, then open the Scopes.  \n\u03bb\u2081 = e^(\u22120.1h) = 0.99005 (both masses together), \u03bb\u2082 = e^(\u22122.1h) = 0.810584 (their difference). T2 = q\u2081 \u2212 q\u2082, so the residual is 0 K. q\u2081: 1 \u2192 2.5 K, q\u2082: 1 \u2192 0.119 K; T1 \u2192 2.619 K, T2 \u2192 2.381 K.  \nSet heater 0 and both T1/T2 and block start values to 1 K, common to 1, difference to 0: only \u03bb\u2081 remains.  \n[Open CT10 student lab](qrc:/s7studio/help/education/labs/CT10-state-space-modes/README.md) \u00b7 [MIT 6.3100 handout](https://introcontrol.mit.edu/_static/fall26/lectures/Second_Order_Systems_Matrix_Powers_and_Evalues.pdf) \u00b7 [Feedback Systems ch. 6](http://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-linsys_24Jul2020.pdf)",
+          "text_format": "markdown",
+          "width": 1940,
+          "height": 278,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

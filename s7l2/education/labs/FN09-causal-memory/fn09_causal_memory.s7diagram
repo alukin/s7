@@ -1,0 +1,449 @@
+{
+  "id": "fn09_causal_memory",
+  "dt": 1,
+  "description": "Original S7 lesson FN09; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 12,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 380,
+    "height_mm": 300
+  },
+  "schema": {
+    "name": "FN09 \u2014 Where must the memory go?",
+    "dt": 1,
+    "elements": [
+      {
+        "id": "input",
+        "type": "Constant",
+        "params": {
+          "value": 1
+        }
+      },
+      {
+        "id": "sum_a",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "memory_a",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "gain_a",
+        "type": "Gain",
+        "params": {
+          "factor": 0.5
+        }
+      },
+      {
+        "id": "delayed_input",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "sum_b",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "memory_b",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "gain_b",
+        "type": "Gain",
+        "params": {
+          "factor": 0.5
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "sum_a",
+        "to_port": 0
+      },
+      {
+        "from_element": "sum_a",
+        "from_port": 0,
+        "to_element": "memory_a",
+        "to_port": 0
+      },
+      {
+        "from_element": "memory_a",
+        "from_port": 0,
+        "to_element": "gain_a",
+        "to_port": 0
+      },
+      {
+        "from_element": "gain_a",
+        "from_port": 0,
+        "to_element": "sum_a",
+        "to_port": 1
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "delayed_input",
+        "to_port": 0
+      },
+      {
+        "from_element": "delayed_input",
+        "from_port": 0,
+        "to_element": "sum_b",
+        "to_port": 0
+      },
+      {
+        "from_element": "sum_b",
+        "from_port": 0,
+        "to_element": "memory_b",
+        "to_port": 0
+      },
+      {
+        "from_element": "memory_b",
+        "from_port": 0,
+        "to_element": "gain_b",
+        "to_port": 0
+      },
+      {
+        "from_element": "gain_b",
+        "from_port": 0,
+        "to_element": "sum_b",
+        "to_port": 1
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "input",
+        "position": [
+          3,
+          22
+        ],
+        "title": "Input u = 1 V"
+      },
+      {
+        "id": "sum_a",
+        "position": [
+          20,
+          18
+        ],
+        "title": "y = u + a\u00b7(previous y)"
+      },
+      {
+        "id": "memory_a",
+        "position": [
+          36,
+          18
+        ],
+        "title": "Previous y: starts at 0 V"
+      },
+      {
+        "id": "gain_a",
+        "position": [
+          28,
+          26
+        ],
+        "title": "a = 0.5"
+      },
+      {
+        "id": "delayed_input",
+        "position": [
+          12,
+          36
+        ],
+        "title": "Previous u: starts at 0 V"
+      },
+      {
+        "id": "sum_b",
+        "position": [
+          28,
+          36
+        ],
+        "title": "w = previous u + a\u00b7(previous w)"
+      },
+      {
+        "id": "memory_b",
+        "position": [
+          44,
+          36
+        ],
+        "title": "Previous w: starts at 0 V"
+      },
+      {
+        "id": "gain_b",
+        "position": [
+          36,
+          44
+        ],
+        "title": "a = 0.5"
+      },
+      {
+        "id": "scope",
+        "position": [
+          58,
+          26
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Compare the named signals",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "feedback_delay",
+            "input_delay"
+          ],
+          "channel_units": [
+            "V",
+            "V"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sum_a",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "sum_a",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "memory_a",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "memory_a",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gain_a",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "gain_a",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sum_a",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "delayed_input",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "delayed_input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sum_b",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "sum_b",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "memory_b",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "memory_b",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gain_b",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "gain_b",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sum_b",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "sum_a",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "sum_b",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**FN09 \u2014 Where must the memory go?**  \n**A loop needs memory. Does it matter where it sits?** Run **12 s at 1 Hz**, then open the Scopes.  \ny: 1, 1.5, 1.75, 1.875 V. w: 0, 1, 1.5, 1.75 V \u2014 the same sequence one sample later.  \nDelete memory_a and wire sum_a straight into gain_a. Run: Studio refuses the loop. Why is y = u + 0.5 y not a step rule?  \n[Open FN09 student lab](qrc:/s7studio/help/education/labs/FN09-causal-memory/README.md) \u00b7 [MIT teaching materials](https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/resources/mit6_003f11_lec02/) \u00b7 [S7 integrator rules](qrc:/s7studio/help/docs/INTEGRATORS.md)",
+          "text_format": "markdown",
+          "width": 1336,
+          "height": 278,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

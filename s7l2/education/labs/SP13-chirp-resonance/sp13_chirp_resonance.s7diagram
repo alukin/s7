@@ -1,0 +1,491 @@
+{
+  "id": "sp13_chirp_resonance",
+  "dt": 0.00390625,
+  "description": "Original S7 lesson SP13; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 12,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 550,
+    "height_mm": 270
+  },
+  "schema": {
+    "name": "SP13 \u2014 Sweeping through a resonance",
+    "dt": 0.00390625,
+    "elements": [
+      {
+        "id": "chirp_cos",
+        "type": "ChirpGenerator",
+        "params": {
+          "start_hz": 8,
+          "end_hz": 56,
+          "sweep_time": 12,
+          "amplitude": 1,
+          "phase": 1.5707963267948966
+        }
+      },
+      {
+        "id": "resonator_cos",
+        "type": "Biquad",
+        "params": {
+          "kind": "bandpass",
+          "frequency_hz": 32,
+          "q": 8
+        }
+      },
+      {
+        "id": "square_cos",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "chirp_sin",
+        "type": "ChirpGenerator",
+        "params": {
+          "start_hz": 8,
+          "end_hz": 56,
+          "sweep_time": 12,
+          "amplitude": 1,
+          "phase": 0
+        }
+      },
+      {
+        "id": "resonator_sin",
+        "type": "Biquad",
+        "params": {
+          "kind": "bandpass",
+          "frequency_hz": 32,
+          "q": 8
+        }
+      },
+      {
+        "id": "square_sin",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "power",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "envelope",
+        "type": "MathFunction",
+        "params": {
+          "function": "sqrt"
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "chirp_cos",
+        "from_port": 0,
+        "to_element": "resonator_cos",
+        "to_port": 0
+      },
+      {
+        "from_element": "resonator_cos",
+        "from_port": 0,
+        "to_element": "square_cos",
+        "to_port": 0
+      },
+      {
+        "from_element": "resonator_cos",
+        "from_port": 0,
+        "to_element": "square_cos",
+        "to_port": 1
+      },
+      {
+        "from_element": "chirp_sin",
+        "from_port": 0,
+        "to_element": "resonator_sin",
+        "to_port": 0
+      },
+      {
+        "from_element": "resonator_sin",
+        "from_port": 0,
+        "to_element": "square_sin",
+        "to_port": 0
+      },
+      {
+        "from_element": "resonator_sin",
+        "from_port": 0,
+        "to_element": "square_sin",
+        "to_port": 1
+      },
+      {
+        "from_element": "square_cos",
+        "from_port": 0,
+        "to_element": "power",
+        "to_port": 0
+      },
+      {
+        "from_element": "square_sin",
+        "from_port": 0,
+        "to_element": "power",
+        "to_port": 1
+      },
+      {
+        "from_element": "power",
+        "from_port": 0,
+        "to_element": "envelope",
+        "to_port": 0
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "chirp_cos",
+        "position": [
+          3,
+          21
+        ],
+        "title": "Sweep 8 \u2192 56 Hz, cosine"
+      },
+      {
+        "id": "resonator_cos",
+        "position": [
+          20,
+          21
+        ],
+        "title": "Band-pass 32 Hz, Q 8"
+      },
+      {
+        "id": "square_cos",
+        "position": [
+          37,
+          21
+        ],
+        "title": "Square"
+      },
+      {
+        "id": "chirp_sin",
+        "position": [
+          3,
+          35
+        ],
+        "title": "Sweep 8 \u2192 56 Hz, sine"
+      },
+      {
+        "id": "resonator_sin",
+        "position": [
+          20,
+          35
+        ],
+        "title": "Band-pass 32 Hz, Q 8"
+      },
+      {
+        "id": "square_sin",
+        "position": [
+          37,
+          35
+        ],
+        "title": "Square"
+      },
+      {
+        "id": "power",
+        "position": [
+          52,
+          28
+        ],
+        "title": "Sum of squares"
+      },
+      {
+        "id": "envelope",
+        "position": [
+          67,
+          28
+        ],
+        "title": "Envelope \u221a(cos\u00b2 + sin\u00b2)"
+      },
+      {
+        "id": "response_scope",
+        "position": [
+          84,
+          21
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Sweep and response (V)",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "sweep",
+            "response"
+          ],
+          "channel_units": [
+            "V",
+            "V"
+          ]
+        }
+      },
+      {
+        "id": "envelope_scope",
+        "position": [
+          84,
+          37
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Envelope versus time",
+        "params": {
+          "channel_count": 1,
+          "channel_names": [
+            "envelope"
+          ],
+          "channel_units": [
+            "V"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "chirp_cos",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "resonator_cos",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "resonator_cos",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "square_cos",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "resonator_cos",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "square_cos",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "chirp_sin",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "resonator_sin",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "resonator_sin",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "square_sin",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "resonator_sin",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "square_sin",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "square_cos",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "power",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "square_sin",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "power",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "power",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "envelope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "chirp_cos",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "response_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "resonator_cos",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "response_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "envelope",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "envelope_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**SP13 \u2014 Sweeping through a resonance**  \n**Does a slow sweep trace |H(f)|, and when does the resonance answer?** Run **12 s at 256 Hz**, then open the Scopes.  \n8 \u2192 56 Hz in 12 s crosses 32 Hz at 6 s. Far from 32 Hz the envelope equals |H(f)| (0.118 at 20 Hz); the peak, 0.99, arrives 2\u03c4 \u2248 0.16 s late.  \nF4 on chirp_cos and chirp_sin: sweep_time 12 \u2192 0.75 s. Peak 0.77, then ringing: too fast to measure |H|.  \n[Open SP13 student lab](qrc:/s7studio/help/education/labs/SP13-chirp-resonance/README.md) \u00b7 [MIT frequency response](https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/resources/mit6_003f11_lec11/) \u00b7 [S7 frequency sweeps](qrc:/s7studio/help/docs/SIGNAL_SOURCES.md)",
+          "text_format": "markdown",
+          "width": 1300,
+          "height": 355,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

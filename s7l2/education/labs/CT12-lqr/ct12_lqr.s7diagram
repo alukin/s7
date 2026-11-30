@@ -1,0 +1,1269 @@
+{
+  "id": "ct12_lqr",
+  "dt": 0.1,
+  "description": "Original S7 lesson CT12; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 10,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 560,
+    "height_mm": 330
+  },
+  "schema": {
+    "name": "CT12 \u2014 What does a quadratic cost choose?",
+    "dt": 0.1,
+    "elements": [
+      {
+        "id": "gentle_motor",
+        "type": "StateSpace",
+        "params": {
+          "A": [
+            [
+              1.0,
+              0.09063462346100908
+            ],
+            [
+              0.0,
+              0.8187307530779818
+            ]
+          ],
+          "B": [
+            [
+              0.01873075307798186
+            ],
+            [
+              0.3625384938440363
+            ]
+          ],
+          "C": [
+            [
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0
+            ]
+          ],
+          "initial_state": [
+            1.0,
+            0.0
+          ],
+          "input_names": [
+            "voltage"
+          ],
+          "output_names": [
+            "angle",
+            "speed"
+          ],
+          "design_rate_hz": 10
+        }
+      },
+      {
+        "id": "gentle_k1",
+        "type": "Gain",
+        "params": {
+          "factor": 0.9294990749583296
+        }
+      },
+      {
+        "id": "gentle_k2",
+        "type": "Gain",
+        "params": {
+          "factor": 0.35213046770227946
+        }
+      },
+      {
+        "id": "gentle_command",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            -1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "gentle_angle_sq",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "gentle_effort_sq",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "gentle_angle_sum",
+        "type": "Accumulator",
+        "params": {}
+      },
+      {
+        "id": "gentle_effort_sum",
+        "type": "Accumulator",
+        "params": {}
+      },
+      {
+        "id": "gentle_cost",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1.0
+          ]
+        }
+      },
+      {
+        "id": "aggressive_motor",
+        "type": "StateSpace",
+        "params": {
+          "A": [
+            [
+              1.0,
+              0.09063462346100908
+            ],
+            [
+              0.0,
+              0.8187307530779818
+            ]
+          ],
+          "B": [
+            [
+              0.01873075307798186
+            ],
+            [
+              0.3625384938440363
+            ]
+          ],
+          "C": [
+            [
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0
+            ]
+          ],
+          "initial_state": [
+            1.0,
+            0.0
+          ],
+          "input_names": [
+            "voltage"
+          ],
+          "output_names": [
+            "angle",
+            "speed"
+          ],
+          "design_rate_hz": 10
+        }
+      },
+      {
+        "id": "aggressive_k1",
+        "type": "Gain",
+        "params": {
+          "factor": 7.013734067135877
+        }
+      },
+      {
+        "id": "aggressive_k2",
+        "type": "Gain",
+        "params": {
+          "factor": 1.4864055982479534
+        }
+      },
+      {
+        "id": "aggressive_command",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            -1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "aggressive_angle_sq",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "aggressive_effort_sq",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "aggressive_angle_sum",
+        "type": "Accumulator",
+        "params": {}
+      },
+      {
+        "id": "aggressive_effort_sum",
+        "type": "Accumulator",
+        "params": {}
+      },
+      {
+        "id": "aggressive_cost",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            0.01
+          ]
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "gentle_motor",
+        "from_port": 0,
+        "to_element": "gentle_k1",
+        "to_port": 0
+      },
+      {
+        "from_element": "gentle_motor",
+        "from_port": 1,
+        "to_element": "gentle_k2",
+        "to_port": 0
+      },
+      {
+        "from_element": "gentle_k1",
+        "from_port": 0,
+        "to_element": "gentle_command",
+        "to_port": 0
+      },
+      {
+        "from_element": "gentle_k2",
+        "from_port": 0,
+        "to_element": "gentle_command",
+        "to_port": 1
+      },
+      {
+        "from_element": "gentle_command",
+        "from_port": 0,
+        "to_element": "gentle_motor",
+        "to_port": 0
+      },
+      {
+        "from_element": "gentle_motor",
+        "from_port": 0,
+        "to_element": "gentle_angle_sq",
+        "to_port": 0
+      },
+      {
+        "from_element": "gentle_motor",
+        "from_port": 0,
+        "to_element": "gentle_angle_sq",
+        "to_port": 1
+      },
+      {
+        "from_element": "gentle_command",
+        "from_port": 0,
+        "to_element": "gentle_effort_sq",
+        "to_port": 0
+      },
+      {
+        "from_element": "gentle_command",
+        "from_port": 0,
+        "to_element": "gentle_effort_sq",
+        "to_port": 1
+      },
+      {
+        "from_element": "gentle_angle_sq",
+        "from_port": 0,
+        "to_element": "gentle_angle_sum",
+        "to_port": 0
+      },
+      {
+        "from_element": "gentle_effort_sq",
+        "from_port": 0,
+        "to_element": "gentle_effort_sum",
+        "to_port": 0
+      },
+      {
+        "from_element": "gentle_angle_sum",
+        "from_port": 0,
+        "to_element": "gentle_cost",
+        "to_port": 0
+      },
+      {
+        "from_element": "gentle_effort_sum",
+        "from_port": 0,
+        "to_element": "gentle_cost",
+        "to_port": 1
+      },
+      {
+        "from_element": "aggressive_motor",
+        "from_port": 0,
+        "to_element": "aggressive_k1",
+        "to_port": 0
+      },
+      {
+        "from_element": "aggressive_motor",
+        "from_port": 1,
+        "to_element": "aggressive_k2",
+        "to_port": 0
+      },
+      {
+        "from_element": "aggressive_k1",
+        "from_port": 0,
+        "to_element": "aggressive_command",
+        "to_port": 0
+      },
+      {
+        "from_element": "aggressive_k2",
+        "from_port": 0,
+        "to_element": "aggressive_command",
+        "to_port": 1
+      },
+      {
+        "from_element": "aggressive_command",
+        "from_port": 0,
+        "to_element": "aggressive_motor",
+        "to_port": 0
+      },
+      {
+        "from_element": "aggressive_motor",
+        "from_port": 0,
+        "to_element": "aggressive_angle_sq",
+        "to_port": 0
+      },
+      {
+        "from_element": "aggressive_motor",
+        "from_port": 0,
+        "to_element": "aggressive_angle_sq",
+        "to_port": 1
+      },
+      {
+        "from_element": "aggressive_command",
+        "from_port": 0,
+        "to_element": "aggressive_effort_sq",
+        "to_port": 0
+      },
+      {
+        "from_element": "aggressive_command",
+        "from_port": 0,
+        "to_element": "aggressive_effort_sq",
+        "to_port": 1
+      },
+      {
+        "from_element": "aggressive_angle_sq",
+        "from_port": 0,
+        "to_element": "aggressive_angle_sum",
+        "to_port": 0
+      },
+      {
+        "from_element": "aggressive_effort_sq",
+        "from_port": 0,
+        "to_element": "aggressive_effort_sum",
+        "to_port": 0
+      },
+      {
+        "from_element": "aggressive_angle_sum",
+        "from_port": 0,
+        "to_element": "aggressive_cost",
+        "to_port": 0
+      },
+      {
+        "from_element": "aggressive_effort_sum",
+        "from_port": 0,
+        "to_element": "aggressive_cost",
+        "to_port": 1
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "gentle_motor",
+        "position": [
+          4,
+          20
+        ],
+        "title": "Gentle loop motor: \u03b8(0) = 1 rad"
+      },
+      {
+        "id": "gentle_k1",
+        "position": [
+          20,
+          17
+        ],
+        "title": "k\u2081 = 0.929499 (R = 1)"
+      },
+      {
+        "id": "gentle_k2",
+        "position": [
+          20,
+          24
+        ],
+        "title": "k\u2082 = 0.35213"
+      },
+      {
+        "id": "gentle_command",
+        "position": [
+          34,
+          20
+        ],
+        "title": "u = \u2212k\u2081\u03b8 \u2212 k\u2082\u03c9"
+      },
+      {
+        "id": "gentle_angle_sq",
+        "position": [
+          48,
+          17
+        ],
+        "title": "\u03b8\u00b2"
+      },
+      {
+        "id": "gentle_effort_sq",
+        "position": [
+          48,
+          24
+        ],
+        "title": "u\u00b2"
+      },
+      {
+        "id": "gentle_angle_sum",
+        "position": [
+          62,
+          17
+        ],
+        "title": "\u03a3\u03b8\u00b2 (rad\u00b2)"
+      },
+      {
+        "id": "gentle_effort_sum",
+        "position": [
+          62,
+          24
+        ],
+        "title": "\u03a3u\u00b2 (V\u00b2)"
+      },
+      {
+        "id": "gentle_cost",
+        "position": [
+          76,
+          20
+        ],
+        "title": "J = \u03a3\u03b8\u00b2 + 1\u00b7\u03a3u\u00b2"
+      },
+      {
+        "id": "aggressive_motor",
+        "position": [
+          4,
+          34
+        ],
+        "title": "Aggressive loop motor: \u03b8(0) = 1 rad"
+      },
+      {
+        "id": "aggressive_k1",
+        "position": [
+          20,
+          31
+        ],
+        "title": "k\u2081 = 7.01373 (R = 0.01)"
+      },
+      {
+        "id": "aggressive_k2",
+        "position": [
+          20,
+          38
+        ],
+        "title": "k\u2082 = 1.48641"
+      },
+      {
+        "id": "aggressive_command",
+        "position": [
+          34,
+          34
+        ],
+        "title": "u = \u2212k\u2081\u03b8 \u2212 k\u2082\u03c9"
+      },
+      {
+        "id": "aggressive_angle_sq",
+        "position": [
+          48,
+          31
+        ],
+        "title": "\u03b8\u00b2"
+      },
+      {
+        "id": "aggressive_effort_sq",
+        "position": [
+          48,
+          38
+        ],
+        "title": "u\u00b2"
+      },
+      {
+        "id": "aggressive_angle_sum",
+        "position": [
+          62,
+          31
+        ],
+        "title": "\u03a3\u03b8\u00b2 (rad\u00b2)"
+      },
+      {
+        "id": "aggressive_effort_sum",
+        "position": [
+          62,
+          38
+        ],
+        "title": "\u03a3u\u00b2 (V\u00b2)"
+      },
+      {
+        "id": "aggressive_cost",
+        "position": [
+          76,
+          34
+        ],
+        "title": "J = \u03a3\u03b8\u00b2 + 0.01\u00b7\u03a3u\u00b2"
+      },
+      {
+        "id": "angle_scope",
+        "position": [
+          92,
+          17
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Angles (rad)",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "gentle_angle",
+            "aggressive_angle"
+          ],
+          "channel_units": [
+            "rad",
+            "rad"
+          ]
+        }
+      },
+      {
+        "id": "command_scope",
+        "position": [
+          92,
+          26
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Voltages (V)",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "gentle_command",
+            "aggressive_command"
+          ],
+          "channel_units": [
+            "V",
+            "V"
+          ]
+        }
+      },
+      {
+        "id": "cost_scope",
+        "position": [
+          92,
+          35
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Running costs",
+        "params": {
+          "channel_count": 6,
+          "channel_names": [
+            "gentle_cost",
+            "aggressive_cost",
+            "gentle_angle_sum",
+            "gentle_effort_sum",
+            "aggressive_angle_sum",
+            "aggressive_effort_sum"
+          ],
+          "channel_units": [
+            "rad\u00b2",
+            "rad\u00b2",
+            "rad\u00b2",
+            "V\u00b2",
+            "rad\u00b2",
+            "V\u00b2"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "gentle_motor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gentle_k1",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "gentle_motor",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "gentle_k2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "gentle_k1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gentle_command",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "gentle_k2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gentle_command",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "gentle_command",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gentle_motor",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "gentle_motor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gentle_angle_sq",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "gentle_motor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gentle_angle_sq",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "gentle_command",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gentle_effort_sq",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "gentle_command",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gentle_effort_sq",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "gentle_angle_sq",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gentle_angle_sum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "gentle_effort_sq",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gentle_effort_sum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "gentle_angle_sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gentle_cost",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "gentle_effort_sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gentle_cost",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "aggressive_motor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "aggressive_k1",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "aggressive_motor",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "aggressive_k2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "aggressive_k1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "aggressive_command",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "aggressive_k2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "aggressive_command",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "aggressive_command",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "aggressive_motor",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "aggressive_motor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "aggressive_angle_sq",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "aggressive_motor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "aggressive_angle_sq",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "port": [
+            "aggressive_command",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "aggressive_effort_sq",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "port": [
+            "aggressive_command",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "aggressive_effort_sq",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w22",
+        "from": {
+          "port": [
+            "aggressive_angle_sq",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "aggressive_angle_sum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w23",
+        "from": {
+          "port": [
+            "aggressive_effort_sq",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "aggressive_effort_sum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w24",
+        "from": {
+          "port": [
+            "aggressive_angle_sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "aggressive_cost",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w25",
+        "from": {
+          "port": [
+            "aggressive_effort_sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "aggressive_cost",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w26",
+        "from": {
+          "port": [
+            "gentle_motor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "angle_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w27",
+        "from": {
+          "port": [
+            "aggressive_motor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "angle_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w28",
+        "from": {
+          "port": [
+            "gentle_command",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "command_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w29",
+        "from": {
+          "port": [
+            "aggressive_command",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "command_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w30",
+        "from": {
+          "port": [
+            "gentle_cost",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "cost_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w31",
+        "from": {
+          "port": [
+            "aggressive_cost",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "cost_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w32",
+        "from": {
+          "port": [
+            "gentle_angle_sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "cost_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w33",
+        "from": {
+          "port": [
+            "gentle_effort_sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "cost_scope",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w34",
+        "from": {
+          "port": [
+            "aggressive_angle_sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "cost_scope",
+            "in",
+            4
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w35",
+        "from": {
+          "port": [
+            "aggressive_effort_sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "cost_scope",
+            "in",
+            5
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**CT12 \u2014 What does a quadratic cost choose?**  \n**J = \u03a3(\u03b8\u00b2 + R u\u00b2). What does making the voltage cheaper (smaller R) buy, and what does it cost?** Run **10 s at 10 Hz**, then open the Scopes.  \nRiccati: J* = P\u2081\u2081 = 9.1676 (R = 1) and 2.8322 (R = 0.01). First voltage \u2212k\u2081: \u22120.929 V versus \u22127.014 V. Each loop is cheapest under its own R.  \nSelect gentle_k1, F4, change it to 2 and rerun. Does gentle_cost end above or below 9.168?  \n[Open CT12 student lab](qrc:/s7studio/help/education/labs/CT12-lqr/README.md) \u00b7 [MIT 6.3100 handout](https://introcontrol.mit.edu/_static/fall26/lectures/Weighted_Optimizaton_and_LQR.pdf) \u00b7 [Feedback Systems ch. 7](http://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-statefbk_24Jul2020.pdf)",
+          "text_format": "markdown",
+          "width": 2016,
+          "height": 240,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

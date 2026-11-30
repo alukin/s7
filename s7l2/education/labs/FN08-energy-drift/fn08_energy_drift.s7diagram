@@ -1,0 +1,1004 @@
+{
+  "id": "fn08_energy_drift",
+  "dt": 0.1,
+  "description": "Original S7 lesson FN08; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 20,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 420,
+    "height_mm": 370
+  },
+  "schema": {
+    "name": "FN08 \u2014 Which rule keeps the energy?",
+    "dt": 0.1,
+    "elements": [
+      {
+        "id": "euler_x",
+        "type": "EulerIntegrator",
+        "params": {
+          "initial_value": 1
+        }
+      },
+      {
+        "id": "euler_v",
+        "type": "EulerIntegrator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "euler_minus",
+        "type": "Gain",
+        "params": {
+          "factor": -1
+        }
+      },
+      {
+        "id": "symplectic",
+        "type": "SymplecticIntegrator",
+        "params": {
+          "initial_position": 1,
+          "initial_velocity": 0
+        }
+      },
+      {
+        "id": "symplectic_minus",
+        "type": "Gain",
+        "params": {
+          "factor": -1
+        }
+      },
+      {
+        "id": "trapezoid_x",
+        "type": "TrapezoidIntegrator",
+        "params": {
+          "initial_value": 1
+        }
+      },
+      {
+        "id": "trapezoid_v",
+        "type": "TrapezoidIntegrator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "trapezoid_minus",
+        "type": "Gain",
+        "params": {
+          "factor": -1
+        }
+      },
+      {
+        "id": "euler_x2",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "euler_v2",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "euler_energy",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            0.5,
+            0.5
+          ]
+        }
+      },
+      {
+        "id": "symplectic_x2",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "symplectic_v2",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "symplectic_energy",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            0.5,
+            0.5
+          ]
+        }
+      },
+      {
+        "id": "trapezoid_x2",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "trapezoid_v2",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "trapezoid_energy",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            0.5,
+            0.5
+          ]
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "euler_v",
+        "from_port": 0,
+        "to_element": "euler_x",
+        "to_port": 0
+      },
+      {
+        "from_element": "euler_x",
+        "from_port": 0,
+        "to_element": "euler_minus",
+        "to_port": 0
+      },
+      {
+        "from_element": "euler_minus",
+        "from_port": 0,
+        "to_element": "euler_v",
+        "to_port": 0
+      },
+      {
+        "from_element": "symplectic",
+        "from_port": 0,
+        "to_element": "symplectic_minus",
+        "to_port": 0
+      },
+      {
+        "from_element": "symplectic_minus",
+        "from_port": 0,
+        "to_element": "symplectic",
+        "to_port": 0
+      },
+      {
+        "from_element": "trapezoid_v",
+        "from_port": 0,
+        "to_element": "trapezoid_x",
+        "to_port": 0
+      },
+      {
+        "from_element": "trapezoid_x",
+        "from_port": 0,
+        "to_element": "trapezoid_minus",
+        "to_port": 0
+      },
+      {
+        "from_element": "trapezoid_minus",
+        "from_port": 0,
+        "to_element": "trapezoid_v",
+        "to_port": 0
+      },
+      {
+        "from_element": "euler_x",
+        "from_port": 0,
+        "to_element": "euler_x2",
+        "to_port": 0
+      },
+      {
+        "from_element": "euler_x",
+        "from_port": 0,
+        "to_element": "euler_x2",
+        "to_port": 1
+      },
+      {
+        "from_element": "euler_v",
+        "from_port": 0,
+        "to_element": "euler_v2",
+        "to_port": 0
+      },
+      {
+        "from_element": "euler_v",
+        "from_port": 0,
+        "to_element": "euler_v2",
+        "to_port": 1
+      },
+      {
+        "from_element": "euler_x2",
+        "from_port": 0,
+        "to_element": "euler_energy",
+        "to_port": 0
+      },
+      {
+        "from_element": "euler_v2",
+        "from_port": 0,
+        "to_element": "euler_energy",
+        "to_port": 1
+      },
+      {
+        "from_element": "symplectic",
+        "from_port": 0,
+        "to_element": "symplectic_x2",
+        "to_port": 0
+      },
+      {
+        "from_element": "symplectic",
+        "from_port": 0,
+        "to_element": "symplectic_x2",
+        "to_port": 1
+      },
+      {
+        "from_element": "symplectic",
+        "from_port": 1,
+        "to_element": "symplectic_v2",
+        "to_port": 0
+      },
+      {
+        "from_element": "symplectic",
+        "from_port": 1,
+        "to_element": "symplectic_v2",
+        "to_port": 1
+      },
+      {
+        "from_element": "symplectic_x2",
+        "from_port": 0,
+        "to_element": "symplectic_energy",
+        "to_port": 0
+      },
+      {
+        "from_element": "symplectic_v2",
+        "from_port": 0,
+        "to_element": "symplectic_energy",
+        "to_port": 1
+      },
+      {
+        "from_element": "trapezoid_x",
+        "from_port": 0,
+        "to_element": "trapezoid_x2",
+        "to_port": 0
+      },
+      {
+        "from_element": "trapezoid_x",
+        "from_port": 0,
+        "to_element": "trapezoid_x2",
+        "to_port": 1
+      },
+      {
+        "from_element": "trapezoid_v",
+        "from_port": 0,
+        "to_element": "trapezoid_v2",
+        "to_port": 0
+      },
+      {
+        "from_element": "trapezoid_v",
+        "from_port": 0,
+        "to_element": "trapezoid_v2",
+        "to_port": 1
+      },
+      {
+        "from_element": "trapezoid_x2",
+        "from_port": 0,
+        "to_element": "trapezoid_energy",
+        "to_port": 0
+      },
+      {
+        "from_element": "trapezoid_v2",
+        "from_port": 0,
+        "to_element": "trapezoid_energy",
+        "to_port": 1
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "euler_x",
+        "position": [
+          6,
+          18
+        ],
+        "title": "Euler x: starts at 1"
+      },
+      {
+        "id": "euler_v",
+        "position": [
+          22,
+          18
+        ],
+        "title": "Euler v: starts at 0"
+      },
+      {
+        "id": "euler_minus",
+        "position": [
+          14,
+          26
+        ],
+        "title": "Acceleration = \u2212x"
+      },
+      {
+        "id": "symplectic",
+        "position": [
+          14,
+          36
+        ],
+        "title": "Symplectic Euler: v first, then x"
+      },
+      {
+        "id": "symplectic_minus",
+        "position": [
+          14,
+          45
+        ],
+        "title": "Acceleration = \u2212x"
+      },
+      {
+        "id": "trapezoid_x",
+        "position": [
+          6,
+          54
+        ],
+        "title": "Trapezoid x: starts at 1"
+      },
+      {
+        "id": "trapezoid_v",
+        "position": [
+          22,
+          54
+        ],
+        "title": "Trapezoid v: starts at 0"
+      },
+      {
+        "id": "trapezoid_minus",
+        "position": [
+          14,
+          62
+        ],
+        "title": "Acceleration = \u2212x"
+      },
+      {
+        "id": "euler_x2",
+        "position": [
+          40,
+          18
+        ],
+        "title": "x\u00b2"
+      },
+      {
+        "id": "euler_v2",
+        "position": [
+          40,
+          25
+        ],
+        "title": "v\u00b2"
+      },
+      {
+        "id": "euler_energy",
+        "position": [
+          55,
+          21
+        ],
+        "title": "Euler energy (J)"
+      },
+      {
+        "id": "symplectic_x2",
+        "position": [
+          40,
+          36
+        ],
+        "title": "x\u00b2"
+      },
+      {
+        "id": "symplectic_v2",
+        "position": [
+          40,
+          43
+        ],
+        "title": "v\u00b2"
+      },
+      {
+        "id": "symplectic_energy",
+        "position": [
+          55,
+          39
+        ],
+        "title": "Symplectic energy (J)"
+      },
+      {
+        "id": "trapezoid_x2",
+        "position": [
+          40,
+          54
+        ],
+        "title": "x\u00b2"
+      },
+      {
+        "id": "trapezoid_v2",
+        "position": [
+          40,
+          61
+        ],
+        "title": "v\u00b2"
+      },
+      {
+        "id": "trapezoid_energy",
+        "position": [
+          55,
+          57
+        ],
+        "title": "Trapezoid energy (J)"
+      },
+      {
+        "id": "energy_scope",
+        "position": [
+          64,
+          36
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Energy of each rule (J)",
+        "params": {
+          "channel_count": 3,
+          "channel_names": [
+            "euler",
+            "symplectic",
+            "trapezoid"
+          ],
+          "channel_units": [
+            "J",
+            "J",
+            "J"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "euler_v",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "euler_x",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "euler_x",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "euler_minus",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "euler_minus",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "euler_v",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "symplectic",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "symplectic_minus",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "symplectic_minus",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "symplectic",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "trapezoid_v",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "trapezoid_x",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "trapezoid_x",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "trapezoid_minus",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "trapezoid_minus",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "trapezoid_v",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "euler_x",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "euler_x2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "euler_x",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "euler_x2",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "euler_v",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "euler_v2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "euler_v",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "euler_v2",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "euler_x2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "euler_energy",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "euler_v2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "euler_energy",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "symplectic",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "symplectic_x2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "symplectic",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "symplectic_x2",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "symplectic",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "symplectic_v2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "symplectic",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "symplectic_v2",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "symplectic_x2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "symplectic_energy",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "symplectic_v2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "symplectic_energy",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "port": [
+            "trapezoid_x",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "trapezoid_x2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "port": [
+            "trapezoid_x",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "trapezoid_x2",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w22",
+        "from": {
+          "port": [
+            "trapezoid_v",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "trapezoid_v2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w23",
+        "from": {
+          "port": [
+            "trapezoid_v",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "trapezoid_v2",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w24",
+        "from": {
+          "port": [
+            "trapezoid_x2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "trapezoid_energy",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w25",
+        "from": {
+          "port": [
+            "trapezoid_v2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "trapezoid_energy",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w26",
+        "from": {
+          "port": [
+            "euler_energy",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "energy_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w27",
+        "from": {
+          "port": [
+            "symplectic_energy",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "energy_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w28",
+        "from": {
+          "port": [
+            "trapezoid_energy",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "energy_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**FN08 \u2014 Which rule keeps the energy?**  \n**A frictionless spring keeps its energy. Do the numerical rules?** Run **20 s at 10 Hz**, then open the Scopes.  \nExact energy 0.5 J. Euler grows by (1+h\u00b2) per step: 0.5\u00b71.01\u00b9\u2079\u2079 \u2248 3.62 J at the last sample. Trapezoid stays 0.5 J; symplectic oscillates near it.  \nSet Run frequency 5 Hz (h = 0.2 s), 20 s. Predict Euler: 0.5\u00b71.04\u2079\u2079 \u2248 24 J at the last sample. Does the symplectic band widen?  \n[Open FN08 student lab](qrc:/s7studio/help/education/labs/FN08-energy-drift/README.md) \u00b7 [MIT teaching materials](https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/resources/mit6_003f11_lec07/) \u00b7 [S7 integrator rules](qrc:/s7studio/help/docs/INTEGRATORS.md)",
+          "text_format": "markdown",
+          "width": 1487,
+          "height": 316,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

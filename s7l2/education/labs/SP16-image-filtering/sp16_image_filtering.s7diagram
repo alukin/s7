@@ -1,0 +1,358 @@
+{
+  "id": "sp16_image_filtering",
+  "dt": 0.25,
+  "description": "Original S7 lesson SP16; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 8,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 420,
+    "height_mm": 297
+  },
+  "schema": {
+    "name": "SP16 \u2014 What does a filter do to a picture?",
+    "dt": 0.25,
+    "elements": [
+      {
+        "id": "pattern",
+        "type": "TestPatternFrame",
+        "params": {
+          "width": 32,
+          "height": 32,
+          "format": "gray8",
+          "source_id": 16
+        }
+      },
+      {
+        "id": "blur",
+        "type": "Conv2D",
+        "params": {
+          "rows": 32,
+          "cols": 32,
+          "kernel": [
+            [
+              0.0625,
+              0.125,
+              0.0625
+            ],
+            [
+              0.125,
+              0.25,
+              0.125
+            ],
+            [
+              0.0625,
+              0.125,
+              0.0625
+            ]
+          ],
+          "mode": "same",
+          "boundary": "fill",
+          "fill_value": 0,
+          "input_type": "U8",
+          "output_type": "U8"
+        }
+      },
+      {
+        "id": "edges",
+        "type": "Conv2D",
+        "params": {
+          "rows": 32,
+          "cols": 32,
+          "kernel": [
+            [
+              0,
+              -1,
+              0
+            ],
+            [
+              -1,
+              4,
+              -1
+            ],
+            [
+              0,
+              -1,
+              0
+            ]
+          ],
+          "mode": "same",
+          "boundary": "symm",
+          "fill_value": 0,
+          "input_type": "U8",
+          "output_type": "U8"
+        }
+      },
+      {
+        "id": "spectrum",
+        "type": "FFT2D",
+        "params": {
+          "rows": 32,
+          "cols": 32,
+          "input_type": "U8",
+          "norm": "backward",
+          "shift": true,
+          "output": "log_magnitude_u8"
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "pattern",
+        "from_port": 0,
+        "to_element": "blur",
+        "to_port": 0
+      },
+      {
+        "from_element": "pattern",
+        "from_port": 0,
+        "to_element": "edges",
+        "to_port": 0
+      },
+      {
+        "from_element": "pattern",
+        "from_port": 0,
+        "to_element": "spectrum",
+        "to_port": 0
+      }
+    ],
+    "requires": [
+      {
+        "plugin": "s7spectral",
+        "version": "1.0.0",
+        "elements": [
+          "Conv2D",
+          "FFT2D"
+        ]
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "pattern",
+        "position": [
+          3,
+          29
+        ],
+        "title": "32\u00d732 checkerboard, moving bar"
+      },
+      {
+        "id": "blur",
+        "position": [
+          20,
+          21
+        ],
+        "title": "Low-pass [1 2 1]\u1d40[1 2 1]/16, zero fill"
+      },
+      {
+        "id": "edges",
+        "position": [
+          20,
+          30
+        ],
+        "title": "Edges: \u2212Laplacian, mirrored border"
+      },
+      {
+        "id": "spectrum",
+        "position": [
+          20,
+          39
+        ],
+        "title": "2D DFT, centred, log magnitude"
+      },
+      {
+        "id": "pattern_view",
+        "position": [
+          36,
+          29
+        ],
+        "observer": true,
+        "type": "VideoPlayer",
+        "title": "Input frame"
+      },
+      {
+        "id": "blur_view",
+        "position": [
+          50,
+          21
+        ],
+        "observer": true,
+        "type": "VideoPlayer",
+        "title": "Low-pass"
+      },
+      {
+        "id": "edges_view",
+        "position": [
+          50,
+          30
+        ],
+        "observer": true,
+        "type": "VideoPlayer",
+        "title": "Edges"
+      },
+      {
+        "id": "spectrum_view",
+        "position": [
+          50,
+          39
+        ],
+        "observer": true,
+        "type": "VideoPlayer",
+        "title": "log |X[k, l]|"
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "pattern",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "blur",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "pattern",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "edges",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "pattern",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "spectrum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "pattern",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "pattern_view",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "blur",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "blur_view",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "edges",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "edges_view",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "spectrum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "spectrum_view",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**SP16 \u2014 What does a filter do to a picture?**  \n**What does a filter do to a picture, and where does the picture live in frequency?** Run **8 s at 4 Hz**, then open the viewers.  \nBlur: interior 98 or 142; last frame top-left 32 \u2192 18 (zero fill). Spectrum: 96 lit bins on three horizontal lines (k = 0, \u00b18) with four bright peaks at (\u00b18, \u00b18); they never move.  \nSet blur fill_value 0 \u2192 120. Predict: the dark border ring disappears (top-left 70.5 \u2192 70, half to even); the interior is unchanged.  \n[Open SP16 student lab](qrc:/s7studio/help/education/labs/SP16-image-filtering/README.md) \u00b7 [MIT 6.3000 2D Fourier transforms](https://sigproc.mit.edu/_static/fall26/lectures/2D_Fourier_Transforms_1-handout.pdf) \u00b7 [MIT 6.3000 filtering images](https://sigproc.mit.edu/_static/fall26/recitations/Filtering_Images-handout.pdf)",
+          "text_format": "markdown",
+          "width": 1487,
+          "height": 355,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

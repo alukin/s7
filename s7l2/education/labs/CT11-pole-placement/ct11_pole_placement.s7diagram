@@ -1,0 +1,923 @@
+{
+  "id": "ct11_pole_placement",
+  "dt": 0.1,
+  "description": "Original S7 lesson CT11; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 6,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 560,
+    "height_mm": 330
+  },
+  "schema": {
+    "name": "CT11 \u2014 Where can feedback put the poles?",
+    "dt": 0.1,
+    "elements": [
+      {
+        "id": "reference",
+        "type": "StepGenerator",
+        "params": {
+          "initial_value": 0,
+          "final_value": 1,
+          "start_time": 0.5
+        }
+      },
+      {
+        "id": "error",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "k1",
+        "type": "Gain",
+        "params": {
+          "factor": 5.917100444683134
+        }
+      },
+      {
+        "id": "k2",
+        "type": "Gain",
+        "params": {
+          "factor": 1.3049309740643285
+        }
+      },
+      {
+        "id": "command",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "motor",
+        "type": "StateSpace",
+        "params": {
+          "A": [
+            [
+              1.0,
+              0.09063462346100908
+            ],
+            [
+              0.0,
+              0.8187307530779818
+            ]
+          ],
+          "B": [
+            [
+              0.01873075307798186
+            ],
+            [
+              0.3625384938440363
+            ]
+          ],
+          "C": [
+            [
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0
+            ]
+          ],
+          "initial_state": [
+            0.0,
+            0.0
+          ],
+          "input_names": [
+            "voltage"
+          ],
+          "output_names": [
+            "angle",
+            "speed"
+          ],
+          "design_rate_hz": 10
+        }
+      },
+      {
+        "id": "tanks",
+        "type": "StateSpace",
+        "params": {
+          "A": [
+            [
+              0.9048374180359595,
+              0.0
+            ],
+            [
+              0.0,
+              0.9048374180359595
+            ]
+          ],
+          "B": [
+            [
+              0.09516258196404043
+            ],
+            [
+              0.09516258196404043
+            ]
+          ],
+          "C": [
+            [
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0
+            ]
+          ],
+          "initial_state": [
+            1.0,
+            0.0
+          ],
+          "input_names": [
+            "pump"
+          ],
+          "output_names": [
+            "level_1",
+            "level_2"
+          ],
+          "design_rate_hz": 10
+        }
+      },
+      {
+        "id": "tank_k1",
+        "type": "Gain",
+        "params": {
+          "factor": 1.6016663889550098
+        }
+      },
+      {
+        "id": "tank_k2",
+        "type": "Gain",
+        "params": {
+          "factor": 1.6016663889550098
+        }
+      },
+      {
+        "id": "pump",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            -1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "tank_difference",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "tank_common",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            0.5,
+            0.5
+          ]
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "reference",
+        "from_port": 0,
+        "to_element": "error",
+        "to_port": 0
+      },
+      {
+        "from_element": "motor",
+        "from_port": 0,
+        "to_element": "error",
+        "to_port": 1
+      },
+      {
+        "from_element": "error",
+        "from_port": 0,
+        "to_element": "k1",
+        "to_port": 0
+      },
+      {
+        "from_element": "motor",
+        "from_port": 1,
+        "to_element": "k2",
+        "to_port": 0
+      },
+      {
+        "from_element": "k1",
+        "from_port": 0,
+        "to_element": "command",
+        "to_port": 0
+      },
+      {
+        "from_element": "k2",
+        "from_port": 0,
+        "to_element": "command",
+        "to_port": 1
+      },
+      {
+        "from_element": "command",
+        "from_port": 0,
+        "to_element": "motor",
+        "to_port": 0
+      },
+      {
+        "from_element": "tanks",
+        "from_port": 0,
+        "to_element": "tank_k1",
+        "to_port": 0
+      },
+      {
+        "from_element": "tanks",
+        "from_port": 1,
+        "to_element": "tank_k2",
+        "to_port": 0
+      },
+      {
+        "from_element": "tank_k1",
+        "from_port": 0,
+        "to_element": "pump",
+        "to_port": 0
+      },
+      {
+        "from_element": "tank_k2",
+        "from_port": 0,
+        "to_element": "pump",
+        "to_port": 1
+      },
+      {
+        "from_element": "pump",
+        "from_port": 0,
+        "to_element": "tanks",
+        "to_port": 0
+      },
+      {
+        "from_element": "tanks",
+        "from_port": 0,
+        "to_element": "tank_difference",
+        "to_port": 0
+      },
+      {
+        "from_element": "tanks",
+        "from_port": 1,
+        "to_element": "tank_difference",
+        "to_port": 1
+      },
+      {
+        "from_element": "tanks",
+        "from_port": 0,
+        "to_element": "tank_common",
+        "to_port": 0
+      },
+      {
+        "from_element": "tanks",
+        "from_port": 1,
+        "to_element": "tank_common",
+        "to_port": 1
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "reference",
+        "position": [
+          4,
+          19
+        ],
+        "title": "Reference: 1 rad at 0.5 s"
+      },
+      {
+        "id": "error",
+        "position": [
+          18,
+          19
+        ],
+        "title": "Angle error r \u2212 \u03b8"
+      },
+      {
+        "id": "k1",
+        "position": [
+          32,
+          19
+        ],
+        "title": "k\u2081 = 5.9171 V/rad"
+      },
+      {
+        "id": "k2",
+        "position": [
+          32,
+          29
+        ],
+        "title": "k\u2082 = 1.30493 V\u00b7s/rad"
+      },
+      {
+        "id": "command",
+        "position": [
+          46,
+          23
+        ],
+        "title": "Voltage u = k\u2081(r \u2212 \u03b8) \u2212 k\u2082\u03c9"
+      },
+      {
+        "id": "motor",
+        "position": [
+          60,
+          23
+        ],
+        "title": "Motor, exact ZOH at h = 0.1 s"
+      },
+      {
+        "id": "tanks",
+        "position": [
+          60,
+          39
+        ],
+        "title": "Twin tanks, one pump: uncontrollable"
+      },
+      {
+        "id": "tank_k1",
+        "position": [
+          32,
+          37
+        ],
+        "title": "Tank gain on level 1: 1.60167"
+      },
+      {
+        "id": "tank_k2",
+        "position": [
+          32,
+          45
+        ],
+        "title": "Tank gain on level 2: 1.60167"
+      },
+      {
+        "id": "pump",
+        "position": [
+          46,
+          41
+        ],
+        "title": "Pump = \u2212(k\u2081\u2113\u2081 + k\u2082\u2113\u2082)"
+      },
+      {
+        "id": "tank_difference",
+        "position": [
+          76,
+          37
+        ],
+        "title": "\u2113\u2081 \u2212 \u2113\u2082"
+      },
+      {
+        "id": "tank_common",
+        "position": [
+          76,
+          45
+        ],
+        "title": "(\u2113\u2081 + \u2113\u2082)/2"
+      },
+      {
+        "id": "motor_scope",
+        "position": [
+          76,
+          23
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Motor: placed poles",
+        "params": {
+          "channel_count": 4,
+          "channel_names": [
+            "reference",
+            "angle",
+            "speed",
+            "command"
+          ],
+          "channel_units": [
+            "rad",
+            "rad",
+            "rad/s",
+            "V"
+          ]
+        }
+      },
+      {
+        "id": "tank_scope",
+        "position": [
+          90,
+          41
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Tanks: the difference ignores the pump",
+        "params": {
+          "channel_count": 5,
+          "channel_names": [
+            "level_1",
+            "level_2",
+            "difference",
+            "common",
+            "pump"
+          ],
+          "channel_units": [
+            "m",
+            "m",
+            "m",
+            "m",
+            "m"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "reference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "motor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "error",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "k1",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "motor",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "k2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "k1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "command",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "k2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "command",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "command",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "motor",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "tanks",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tank_k1",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "tanks",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "tank_k2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "tank_k1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "pump",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "tank_k2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "pump",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "pump",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tanks",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "tanks",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tank_difference",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "tanks",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "tank_difference",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "tanks",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tank_common",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "tanks",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "tank_common",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "reference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "motor_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "motor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "motor_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "motor",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "motor_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "command",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "motor_scope",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "port": [
+            "tanks",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tank_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "port": [
+            "tanks",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "tank_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w22",
+        "from": {
+          "port": [
+            "tank_difference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tank_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w23",
+        "from": {
+          "port": [
+            "tank_common",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tank_scope",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w24",
+        "from": {
+          "port": [
+            "pump",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tank_scope",
+            "in",
+            4
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**CT11 \u2014 Where can feedback put the poles?**  \n**Feedback u = \u2212Kx moves the poles of A \u2212 BK. Which poles can it move?** Run **6 s at 10 Hz**, then open the Scopes.  \nMotor: rank [B AB] = 2; K = (5.9171, 1.30493) puts both poles at 0.6174 \u00b1 0.2610j = e^((\u22124\u00b14j)h). Tanks: rank 1; \u2113\u2081 \u2212 \u2113\u2082 decays as 0.904837\u207f whatever the gains; only (\u2113\u2081+\u2113\u2082)/2 moves, to 0.6\u207f.  \nSelect tank_k1, F4, change it to 5 and rerun. Which tank curve changes, and which does not?  \n[Open CT11 student lab](qrc:/s7studio/help/education/labs/CT11-pole-placement/README.md) \u00b7 [MIT 6.3100 handout](https://introcontrol.mit.edu/_static/fall26/lectures/Metric_Based_Design_and_State_Space.pdf) \u00b7 [Feedback Systems ch. 7](http://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-statefbk_24Jul2020.pdf)",
+          "text_format": "markdown",
+          "width": 2016,
+          "height": 278,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

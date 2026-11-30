@@ -1,0 +1,600 @@
+{
+  "id": "fn07_physical_analogy",
+  "dt": 0.01,
+  "description": "Original S7 lesson FN07; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 10,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 430,
+    "height_mm": 330
+  },
+  "schema": {
+    "name": "FN07 \u2014 A circuit and a spring obey one equation",
+    "dt": 0.01,
+    "elements": [
+      {
+        "id": "circuit_drive",
+        "type": "Constant",
+        "params": {
+          "value": 1
+        }
+      },
+      {
+        "id": "circuit_rate_of_change",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -0.5,
+            -4
+          ]
+        }
+      },
+      {
+        "id": "circuit_rate",
+        "type": "EulerIntegrator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "circuit_state",
+        "type": "EulerIntegrator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "spring_drive",
+        "type": "Constant",
+        "params": {
+          "value": 1
+        }
+      },
+      {
+        "id": "spring_rate_of_change",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -0.5,
+            -4
+          ]
+        }
+      },
+      {
+        "id": "spring_rate",
+        "type": "EulerIntegrator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "spring_state",
+        "type": "EulerIntegrator",
+        "params": {
+          "initial_value": 0
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "circuit_drive",
+        "from_port": 0,
+        "to_element": "circuit_rate_of_change",
+        "to_port": 0
+      },
+      {
+        "from_element": "circuit_rate",
+        "from_port": 0,
+        "to_element": "circuit_rate_of_change",
+        "to_port": 1
+      },
+      {
+        "from_element": "circuit_state",
+        "from_port": 0,
+        "to_element": "circuit_rate_of_change",
+        "to_port": 2
+      },
+      {
+        "from_element": "circuit_rate_of_change",
+        "from_port": 0,
+        "to_element": "circuit_rate",
+        "to_port": 0
+      },
+      {
+        "from_element": "circuit_rate",
+        "from_port": 0,
+        "to_element": "circuit_state",
+        "to_port": 0
+      },
+      {
+        "from_element": "spring_drive",
+        "from_port": 0,
+        "to_element": "spring_rate_of_change",
+        "to_port": 0
+      },
+      {
+        "from_element": "spring_rate",
+        "from_port": 0,
+        "to_element": "spring_rate_of_change",
+        "to_port": 1
+      },
+      {
+        "from_element": "spring_state",
+        "from_port": 0,
+        "to_element": "spring_rate_of_change",
+        "to_port": 2
+      },
+      {
+        "from_element": "spring_rate_of_change",
+        "from_port": 0,
+        "to_element": "spring_rate",
+        "to_port": 0
+      },
+      {
+        "from_element": "spring_rate",
+        "from_port": 0,
+        "to_element": "spring_state",
+        "to_port": 0
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "circuit_drive",
+        "position": [
+          3,
+          20
+        ],
+        "title": "Source: 1 V"
+      },
+      {
+        "id": "circuit_rate_of_change",
+        "position": [
+          20,
+          20
+        ],
+        "title": "di/dt (A/s) = 1\u00b7drive \u2212 0.5\u00b7circuit_rate \u2212 4\u00b7circuit_state"
+      },
+      {
+        "id": "circuit_rate",
+        "position": [
+          37,
+          20
+        ],
+        "title": "Current i (A): starts at 0"
+      },
+      {
+        "id": "circuit_state",
+        "position": [
+          54,
+          20
+        ],
+        "title": "Charge q (C): starts at 0"
+      },
+      {
+        "id": "spring_drive",
+        "position": [
+          3,
+          36
+        ],
+        "title": "Force: 1 N"
+      },
+      {
+        "id": "spring_rate_of_change",
+        "position": [
+          20,
+          36
+        ],
+        "title": "dv/dt (m/s\u00b2) = 1\u00b7drive \u2212 0.5\u00b7spring_rate \u2212 4\u00b7spring_state"
+      },
+      {
+        "id": "spring_rate",
+        "position": [
+          37,
+          36
+        ],
+        "title": "Velocity v (m/s): starts at 0"
+      },
+      {
+        "id": "spring_state",
+        "position": [
+          54,
+          36
+        ],
+        "title": "Displacement x (m): starts at 0"
+      },
+      {
+        "id": "circuit_scope",
+        "position": [
+          72,
+          18
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Circuit: q (C), i (A)",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "charge",
+            "current"
+          ],
+          "channel_units": [
+            "C",
+            "A"
+          ]
+        }
+      },
+      {
+        "id": "spring_scope",
+        "position": [
+          72,
+          34
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Spring: x (m), v (m/s)",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "displacement",
+            "velocity"
+          ],
+          "channel_units": [
+            "m",
+            "m/s"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "circuit_drive",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "circuit_rate_of_change",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "circuit_rate",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "circuit_rate_of_change",
+            "in",
+            1
+          ]
+        },
+        "bends": [
+          [
+            48,
+            22
+          ],
+          [
+            48,
+            29
+          ],
+          [
+            18,
+            29
+          ],
+          [
+            18,
+            24
+          ]
+        ]
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "circuit_state",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "circuit_rate_of_change",
+            "in",
+            2
+          ]
+        },
+        "bends": [
+          [
+            65,
+            22
+          ],
+          [
+            65,
+            31
+          ],
+          [
+            16,
+            31
+          ],
+          [
+            16,
+            26
+          ]
+        ]
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "circuit_rate_of_change",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "circuit_rate",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "circuit_rate",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "circuit_state",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "spring_drive",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "spring_rate_of_change",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "spring_rate",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "spring_rate_of_change",
+            "in",
+            1
+          ]
+        },
+        "bends": [
+          [
+            48,
+            38
+          ],
+          [
+            48,
+            45
+          ],
+          [
+            18,
+            45
+          ],
+          [
+            18,
+            40
+          ]
+        ]
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "spring_state",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "spring_rate_of_change",
+            "in",
+            2
+          ]
+        },
+        "bends": [
+          [
+            65,
+            38
+          ],
+          [
+            65,
+            47
+          ],
+          [
+            16,
+            47
+          ],
+          [
+            16,
+            42
+          ]
+        ]
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "spring_rate_of_change",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "spring_rate",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "spring_rate",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "spring_state",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "circuit_state",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "circuit_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "circuit_rate",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "circuit_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "spring_state",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "spring_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "spring_rate",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "spring_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**FN07 \u2014 A circuit and a spring obey one equation**  \n**Why do a circuit and a spring draw the same curve?** Run **10 s at 100 Hz**, then open the Scopes.  \nBoth settle at 0.25 (C or m) with \u03b6 = 0.125 and \u03c9\u2080 = 2 rad/s. The two Scopes show identical numbers in different units.  \nChange circuit_rate_of_change weights to [1, \u22122, \u22124] (R = 2 \u03a9). Which spring weight must change to match it again?  \n[Open FN07 student lab](qrc:/s7studio/help/education/labs/FN07-physical-analogy/README.md) \u00b7 [MIT teaching materials](https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/resources/mit6_003f11_lec04/) \u00b7 [S7 integrator rules](qrc:/s7studio/help/docs/INTEGRATORS.md)",
+          "text_format": "markdown",
+          "width": 1525,
+          "height": 316,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

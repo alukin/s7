@@ -29,6 +29,62 @@ target_compile_definitions(s7tests_education_linear PRIVATE
     S7_LINEAR_LABS_DIR="${PROJECT_SOURCE_DIR}/education/labs")
 add_test(NAME s7tests_education_linear COMMAND s7tests_education_linear)
 set_tests_properties(s7tests_education_linear PROPERTIES TIMEOUT 30)
+s7_add_test_executable(s7tests_education_physics education_physics_smoke.cpp)
+target_link_libraries(s7tests_education_physics PRIVATE s7core s7observe)
+target_compile_definitions(s7tests_education_physics PRIVATE
+    S7_PHYSICS_LABS_DIR="${PROJECT_SOURCE_DIR}/education/labs")
+add_test(NAME s7tests_education_physics COMMAND s7tests_education_physics)
+set_tests_properties(s7tests_education_physics PROPERTIES TIMEOUT 60)
+
+s7_add_test_executable(s7tests_education_signals_later education_signals_later_smoke.cpp)
+target_link_libraries(s7tests_education_signals_later PRIVATE s7core s7observe s7plugins)
+target_compile_definitions(s7tests_education_signals_later PRIVATE
+    S7_SIGNALS_LATER_LABS_DIR="${PROJECT_SOURCE_DIR}/education/labs")
+add_test(NAME s7tests_education_signals_later COMMAND s7tests_education_signals_later)
+set_tests_properties(s7tests_education_signals_later PROPERTIES TIMEOUT 60)
+add_test(NAME s7tests_education_wavelet_stft COMMAND s7tests_education_signals_later SP12)
+set_tests_properties(s7tests_education_wavelet_stft PROPERTIES TIMEOUT 60 SKIP_RETURN_CODE 77
+    FIXTURES_REQUIRED s7spectral_plugin
+    ENVIRONMENT "S7_EDUCATION_SPECTRAL_PLUGIN=${PROJECT_BINARY_DIR}/s7runtime/plugin_sdk_test/build/libs7spectral${CMAKE_SHARED_MODULE_SUFFIX};S7_EDUCATION_WAVELET_PLUGIN=${PROJECT_BINARY_DIR}/s7runtime/plugin_sdk_test/wavelet/libs7wavelet${CMAKE_SHARED_MODULE_SUFFIX}")
+
+s7_add_test_executable(s7tests_education_stochastic education_stochastic_smoke.cpp)
+target_link_libraries(s7tests_education_stochastic PRIVATE s7core s7observe s7plugins)
+add_dependencies(s7tests_education_stochastic s7noise)
+target_compile_definitions(s7tests_education_stochastic PRIVATE
+    S7_STOCHASTIC_LABS_DIR="${PROJECT_SOURCE_DIR}/education/labs"
+    S7_NOISE_PLUGIN="$<TARGET_FILE:s7noise>")
+add_test(NAME s7tests_education_stochastic COMMAND s7tests_education_stochastic)
+set_tests_properties(s7tests_education_stochastic PROPERTIES TIMEOUT 120)
+add_test(NAME s7tests_education_stochastic_xcorr COMMAND s7tests_education_stochastic
+    "${PROJECT_BINARY_DIR}/s7runtime/plugin_sdk_test/build/libs7spectral${CMAKE_SHARED_MODULE_SUFFIX}")
+set_tests_properties(s7tests_education_stochastic_xcorr PROPERTIES TIMEOUT 60
+    SKIP_RETURN_CODE 77 FIXTURES_REQUIRED s7spectral_plugin)
+
+s7_add_test_executable(s7tests_education_state_space education_state_space_smoke.cpp)
+target_link_libraries(s7tests_education_state_space PRIVATE s7core s7observe)
+target_compile_definitions(s7tests_education_state_space PRIVATE
+    S7_STATE_SPACE_LABS_DIR="${PROJECT_SOURCE_DIR}/education/labs"
+    S7_STATE_SPACE_DESIGN_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/education_state_space_design.json")
+add_test(NAME s7tests_education_state_space COMMAND s7tests_education_state_space)
+set_tests_properties(s7tests_education_state_space PROPERTIES TIMEOUT 60)
+
+# IN06–IN08, SP16. s7noise is loaded as a plugin; IN08/SP16 also need the
+# out-of-tree s7spectral plugin that s7spectral_sdk_smoke builds (exit 77 without it).
+if(TARGET s7noise)
+    s7_add_test_executable(s7tests_education_estimation education_estimation_smoke.cpp)
+    target_link_libraries(s7tests_education_estimation PRIVATE s7core s7observe s7plugins)
+    add_dependencies(s7tests_education_estimation s7noise)
+    target_compile_definitions(s7tests_education_estimation PRIVATE
+        S7_ESTIMATION_LABS_DIR="${PROJECT_SOURCE_DIR}/education/labs"
+        S7_ESTIMATION_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/education_estimation_reference.json"
+        S7_ESTIMATION_NOISE_PLUGIN="$<TARGET_FILE:s7noise>")
+    add_test(NAME s7tests_education_estimation COMMAND s7tests_education_estimation core)
+    set_tests_properties(s7tests_education_estimation PROPERTIES TIMEOUT 120)
+    add_test(NAME s7tests_education_estimation_spectral COMMAND s7tests_education_estimation spectral)
+    set_tests_properties(s7tests_education_estimation_spectral PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77
+        FIXTURES_REQUIRED s7spectral_plugin
+        ENVIRONMENT "S7_EDUCATION_SPECTRAL_PLUGIN=${PROJECT_BINARY_DIR}/s7runtime/plugin_sdk_test/build/libs7spectral${CMAKE_SHARED_MODULE_SUFFIX}")
+endif()
 
 s7_add_test_executable(s7tests_education_signals education_signals_smoke.cpp)
 target_link_libraries(s7tests_education_signals PRIVATE s7core s7observe)

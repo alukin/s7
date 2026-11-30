@@ -18,6 +18,8 @@ class TeachingAssetsTest(unittest.TestCase):
             report = copy(source, stage)
             self.assertEqual(report['core_guides'], 24)
             self.assertEqual(report['core_diagrams'], 24)
+            self.assertEqual(report['later_guides'], 24)
+            self.assertEqual(report['later_diagrams'], 24)
             self.assertGreater(report['offline_links_checked'], 100)
             self.assertGreater(report['development_links_excluded'], 0)
             for directory in ('education',):
@@ -38,6 +40,13 @@ class TeachingAssetsTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, '24 named core guides'):
                 check(moved)
             guide.write_text(text)
+            unlisted = moved / 'education/labs/XX01-unlisted'
+            unlisted.mkdir()
+            (unlisted / 'README.md').write_text('# Unlisted\n')
+            with self.assertRaisesRegex(ValueError, 'unlisted lab'):
+                check(moved)
+            (unlisted / 'README.md').unlink()
+            unlisted.rmdir()
             diagram = moved / 'education/labs/SP14-coherent-am/sp14_coherent_am.s7diagram'
             diagram.unlink()
             with self.assertRaisesRegex(ValueError, '24 named core diagrams'):

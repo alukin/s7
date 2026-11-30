@@ -276,3 +276,122 @@ and carrier-phase alignment. SP14 uses original synthetic frequencies,
 schedules, numerical references and a declared two-state forward-Euler filter,
 not the notes' ideal continuous low-pass or a copied assignment/solution.
 No handout, figure, audio or external dataset is bundled.
+
+## FN07–FN10 — original physical and discretization experiments, 2026-11-30
+
+Topic alignment with [MIT 6.003, Fall 2011](https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/):
+
+- FN07: [lecture 4, Continuous-time systems](https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/resources/mit6_003f11_lec04/).
+- FN08 and FN10: [lecture 7, Discrete approximation of continuous-time systems](https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/resources/mit6_003f11_lec07/).
+- FN09: [lecture 2, Discrete-time systems](https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/resources/mit6_003f11_lec02/)
+  and [lecture 3, Feedback, poles and fundamental modes](https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/resources/mit6_003f11_lec03/).
+
+Topic links only; no exact slide/problem equivalence is asserted. The RLC/spring
+analogy, energy-drift comparison, delay-placement loops and RC discretizations
+are original S7 work with closed-form references in
+`s7tests/education_physics_reference.hpp`. No MIT PDF, figure or solution is
+copied or bundled.
+
+## SP02/SP04/SP12/SP13 — original signal experiments, 2026-11-30
+
+- SP02: MIT 8.03SC Fall 2016 [lecture 5](https://ocw.mit.edu/courses/8-03sc-physics-iii-vibrations-and-waves-fall-2016/resources/mit8_03scf16_lec5/)
+  (beats; PDF pp. 2–3); sum-to-product identity [DLMF 4.21.6](https://dlmf.nist.gov/4.21#E6).
+- SP04: MIT 6.003 Fall 2011 [lecture 22, Sampling and quantization](https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/resources/mit6_003f11_lec22/);
+  K. Lundberg, [*Analog-to-digital converter testing*](https://www.mit.edu/~klund/A2Dtesting.pdf)
+  (SQNR 6.02N + 1.76 dB, p. 6); S. Spors, [Digital signal processing lecture notes](https://github.com/spatialaudio/digital-signal-processing-lecture)
+  (quantization).
+- SP12: [MIT 18.327, Spring 2003](https://ocw.mit.edu/courses/18-327-wavelets-filter-banks-and-applications-spring-2003/)
+  (course page; topic link only); [Morlet wavelet](https://en.wikipedia.org/wiki/Morlet_wavelet);
+  6.3000 [Short-Time Fourier Transform](https://sigproc.mit.edu/_static/fall25/lectures/Short-Time_Fourier_Transform.pdf) handout.
+- SP13: [W3C Audio EQ Cookbook](https://www.w3.org/TR/audio-eq-cookbook/) (band-pass biquad);
+  MIT 6.003 Fall 2011 [lecture 11, Continuous-time frequency response and Bode plots](https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/resources/mit6_003f11_lec11/).
+
+Frequencies, bit depths, wavelet parameters and sweep schedules are original
+choices; references are recomputed in `s7tests/education_signals_later_reference.hpp`.
+No MIT figure, problem or solution is copied or bundled.
+
+## SP15 and IN01–IN05 — original stochastic experiments, 2026-11-30
+
+- MIT 6.011 Spring 2018 lecture slides
+  [lec15](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec15/),
+  [lec16](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec16/),
+  [lec17](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec17/),
+  [lec18](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec18/),
+  [lec23](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec23/),
+  [lec24](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec24/).
+- Oppenheim & Verghese, 6.011 Spring 2010 chapter notes
+  [ch. 9](https://ocw.mit.edu/courses/6-011-introduction-to-communication-control-and-signal-processing-spring-2010/resources/mit6_011s10_chap09/),
+  [ch. 10](https://ocw.mit.edu/courses/6-011-introduction-to-communication-control-and-signal-processing-spring-2010/resources/mit6_011s10_chap10/),
+  [ch. 13](https://ocw.mit.edu/courses/6-011-introduction-to-communication-control-and-signal-processing-spring-2010/resources/mit6_011s10_chap13/),
+  [ch. 14](https://ocw.mit.edu/courses/6-011-introduction-to-communication-control-and-signal-processing-spring-2010/resources/mit6_011s10_chap14/).
+- Conventions and statistics: [MATLAB xcorr](https://www.mathworks.com/help/signal/ref/xcorr.html),
+  [scipy.signal.welch](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.welch.html),
+  [scipy.signal.periodogram](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.periodogram.html),
+  NIST/SEMATECH e-Handbook [7.2.4.1](https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm)
+  and [1.3.5.8](https://www.itl.nist.gov/div898/handbook/eda/section3/eda358.htm),
+  [PRBS](https://en.wikipedia.org/wiki/Pseudorandom_binary_sequence) (ITU-T O.150 polynomial),
+  [Barker code](https://en.wikipedia.org/wiki/Barker_code), [Q-function](https://en.wikipedia.org/wiki/Q-function).
+
+Seeds, rates, pulse shapes and thresholds are original S7 choices; the exact
+relations and statistical bounds are in `s7tests/education_stochastic_reference.hpp`.
+No MIT figure, problem or solution is copied or bundled.
+
+## IN06–IN08 and SP16 — checked 2026-11-30
+
+- IN06: MIT 6.011 Spring 2018 [lecture 20, Wiener filtering](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec20/),
+  [lecture 21, illustrations](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec21/),
+  [lecture 15, normal equations](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec15/).
+  The [6.011 readings page](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/pages/readings/)
+  assigns Oppenheim & Verghese, *Signals, Systems and Inference* (Pearson, 2015;
+  softcover 2017, ISBN 9781292156200), sections 12.1–12.4, for Wiener filtering
+  (book itself not inspected). Cross-check: `scipy.linalg.solve_toeplitz`.
+- IN07: Welch & Bishop, *An Introduction to the Kalman Filter*, UNC TR 95-041,
+  updated April 5, 2004, [PDF](https://techreports.cs.unc.edu/papers/95-041.pdf)
+  (Tables 1-1, 1-2; section 3 inspected). 6.011 [lecture 9, observers](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec9/),
+  [lecture 14, LMMSE](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec14/);
+  6.011's slides/readings do not name the Kalman filter (topical alignment).
+  Cross-check: filterpy 2.0.0 `KalmanFilter` (Joseph-form update).
+- IN08: lag convention [MATLAB xcorr](https://www.mathworks.com/help/signal/ref/xcorr.html),
+  [scipy.signal.correlation_lags](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.correlation_lags.html);
+  context 6.011 [lecture 16](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec16/),
+  [lecture 24](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec24/).
+  Not attributed to an MIT exercise.
+- SP16: 6.3000 Fall 2026 [2D Fourier transforms 1](https://sigproc.mit.edu/_static/fall26/lectures/2D_Fourier_Transforms_1-handout.pdf),
+  [2D convolution](https://sigproc.mit.edu/_static/fall26/recitations/2D_Convolution-handout.pdf),
+  [filtering images](https://sigproc.mit.edu/_static/fall26/recitations/Filtering_Images-handout.pdf);
+  `scipy.signal.convolve2d`, `numpy.fft.fft2`. Gonzalez & Woods cited as a topic
+  reference only (no edition/page checked).
+All four are original S7 experiments; no MIT problem, figure or solution is reproduced.
+
+## CT09–CT14 — original state-space experiments, 2026-11-30
+
+- MIT 6.3100 Fall 2026 [calendar](https://introcontrol.mit.edu/fall26/) (preliminary) and handouts
+  [Linearity, Parameter Identification](https://introcontrol.mit.edu/_static/fall26/lectures/Linearity_Parameter_Identification.pdf)
+  (inspected: slides 14–18 estimate λ, γ of y[n] = λy[n−1] + γu[n−1] from step data; no least squares),
+  [Second Order Systems, Matrix Powers and Evalues](https://introcontrol.mit.edu/_static/fall26/lectures/Second_Order_Systems_Matrix_Powers_and_Evalues.pdf),
+  [Metric Based Design and State Space](https://introcontrol.mit.edu/_static/fall26/lectures/Metric_Based_Design_and_State_Space.pdf),
+  [Weighted Optimizaton and LQR](https://introcontrol.mit.edu/_static/fall26/lectures/Weighted_Optimizaton_and_LQR.pdf),
+  [LQR and Transfer Functions](https://introcontrol.mit.edu/_static/fall26/lectures/LQR_and_Transfer_Functions.pdf),
+  [Using LQR](https://introcontrol.mit.edu/_static/fall26/lectures/Using_LQR.pdf),
+  [State Estimation Example](https://introcontrol.mit.edu/_static/fall26/lectures/State_Estimation_Example.pdf),
+  [State Estimation with Luenberger Observers](https://introcontrol.mit.edu/_static/fall26/lectures/State_Estimation_with_Luenberger_Observers.pdf),
+  [LQR Optimization of State Observers](https://introcontrol.mit.edu/_static/fall26/lectures/LQR_Optimization_of_State_Observers.pdf);
+  week 13 "Robustness to Modeling Error and Output Feedback Optimization" had no handout. Titles/links
+  checked 2026-11-30; only the identification handout's content was inspected. Topic alignment only.
+- K. J. Åström, R. M. Murray, *Feedback Systems*, 2nd ed. (PDFs dated 24 Jul 2020, free online with
+  Princeton University Press's permission; [book wiki](https://fbswiki.org/wiki/index.php/Feedback_Systems:_An_Introduction_for_Scientists_and_Engineers)):
+  [ch. 6 Linear Systems](http://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-linsys_24Jul2020.pdf);
+  [ch. 7 State Feedback](http://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-statefbk_24Jul2020.pdf)
+  (inspected: reachability matrix (7.3), Theorem 7.1, Ackermann's formula (7.21), §7.5 LQR incl. discrete Example 7.10);
+  [ch. 8 Output Feedback](http://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-outputfbk_24Jul2020.pdf)
+  (inspected: observability matrix (8.4), Theorem 8.1, observer (8.8), duality (8.9), noise trade-off end of §8.2);
+  [ch. 13 Robust Performance](http://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-robperf_24Jul2020.pdf) (section titles only).
+- [MIT 16.30 Fall 2010 lecture notes](https://ocw.mit.edu/courses/16-30-feedback-control-systems-fall-2010/pages/lecture-notes/):
+  lectures 10–12 (controllability, full-state feedback, pole placement), 14 (estimators), 18 (LQR), 20 (digital control); titles only.
+- [MIT 6.435 Spring 2005 lecture notes](https://ocw.mit.edu/courses/6-435-system-identification-spring-2005/pages/lecture-notes/):
+  lectures 7 (persistence of excitation, pseudo-random sequences) and 9 (least squares); titles only.
+- Library methods: [scipy.signal.cont2discrete](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.cont2discrete.html),
+  [scipy.signal.place_poles](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.place_poles.html),
+  [scipy.linalg.solve_discrete_are](https://docs.scipy.org/doc/scipy/reference/generated/scipy.linalg.solve_discrete_are.html),
+  [numpy.linalg.lstsq](https://numpy.org/doc/stable/reference/generated/numpy.linalg.lstsq.html); numpy 2.5.5, scipy 1.18.1 recorded in the fixture.
+No figure, problem, handout or solution is copied or bundled; plants, numbers and graphs are original S7 work.

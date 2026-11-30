@@ -1,0 +1,1023 @@
+{
+  "id": "ct14_robustness",
+  "dt": 0.01,
+  "description": "Original S7 lesson CT14; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 10,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 640,
+    "height_mm": 330
+  },
+  "schema": {
+    "name": "CT14 \u2014 How wrong may the model be?",
+    "dt": 0.01,
+    "elements": [
+      {
+        "id": "reference",
+        "type": "StepGenerator",
+        "params": {
+          "initial_value": 0,
+          "final_value": 1,
+          "start_time": 0.5
+        }
+      },
+      {
+        "id": "nominal_clock",
+        "type": "PulseGenerator",
+        "params": {
+          "low": 0,
+          "high": 1,
+          "frequency_hz": 10,
+          "duty": 0.5,
+          "phase": 0.005
+        }
+      },
+      {
+        "id": "nominal_error",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "nominal_k1",
+        "type": "Gain",
+        "params": {
+          "factor": 5.917100444683134
+        }
+      },
+      {
+        "id": "nominal_k2",
+        "type": "Gain",
+        "params": {
+          "factor": 1.3049309740643285
+        }
+      },
+      {
+        "id": "nominal_demand",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "nominal_hold",
+        "type": "SampleHold",
+        "params": {
+          "mode": "rising_edge",
+          "threshold": 0.5,
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "nominal_motor",
+        "type": "StateSpace",
+        "params": {
+          "A": [
+            [
+              1.0,
+              0.00990066334662235
+            ],
+            [
+              0.0,
+              0.9801986733067553
+            ]
+          ],
+          "B": [
+            [
+              0.00019867330675530224
+            ],
+            [
+              0.039602653386489405
+            ]
+          ],
+          "C": [
+            [
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0
+            ]
+          ],
+          "initial_state": [
+            0.0,
+            0.0
+          ],
+          "input_names": [
+            "voltage"
+          ],
+          "output_names": [
+            "angle",
+            "speed"
+          ],
+          "design_rate_hz": 100
+        }
+      },
+      {
+        "id": "test_clock",
+        "type": "PulseGenerator",
+        "params": {
+          "low": 0,
+          "high": 1,
+          "frequency_hz": 10,
+          "duty": 0.5,
+          "phase": 0.005
+        }
+      },
+      {
+        "id": "test_error",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "test_k1",
+        "type": "Gain",
+        "params": {
+          "factor": 5.917100444683134
+        }
+      },
+      {
+        "id": "test_k2",
+        "type": "Gain",
+        "params": {
+          "factor": 1.3049309740643285
+        }
+      },
+      {
+        "id": "test_demand",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "test_hold",
+        "type": "SampleHold",
+        "params": {
+          "mode": "rising_edge",
+          "threshold": 0.5,
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "test_motor",
+        "type": "StateSpace",
+        "params": {
+          "A": [
+            [
+              1.0,
+              0.00990066334662235
+            ],
+            [
+              0.0,
+              0.9801986733067553
+            ]
+          ],
+          "B": [
+            [
+              0.00019867330675530224
+            ],
+            [
+              0.039602653386489405
+            ]
+          ],
+          "C": [
+            [
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0
+            ]
+          ],
+          "initial_state": [
+            0.0,
+            0.0
+          ],
+          "input_names": [
+            "voltage"
+          ],
+          "output_names": [
+            "angle",
+            "speed"
+          ],
+          "design_rate_hz": 100
+        }
+      },
+      {
+        "id": "controller_scale",
+        "type": "Gain",
+        "params": {
+          "factor": 1
+        }
+      },
+      {
+        "id": "motor_gain_ratio",
+        "type": "Gain",
+        "params": {
+          "factor": 1
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "reference",
+        "from_port": 0,
+        "to_element": "nominal_error",
+        "to_port": 0
+      },
+      {
+        "from_element": "nominal_motor",
+        "from_port": 0,
+        "to_element": "nominal_error",
+        "to_port": 1
+      },
+      {
+        "from_element": "nominal_error",
+        "from_port": 0,
+        "to_element": "nominal_k1",
+        "to_port": 0
+      },
+      {
+        "from_element": "nominal_motor",
+        "from_port": 1,
+        "to_element": "nominal_k2",
+        "to_port": 0
+      },
+      {
+        "from_element": "nominal_k1",
+        "from_port": 0,
+        "to_element": "nominal_demand",
+        "to_port": 0
+      },
+      {
+        "from_element": "nominal_k2",
+        "from_port": 0,
+        "to_element": "nominal_demand",
+        "to_port": 1
+      },
+      {
+        "from_element": "nominal_demand",
+        "from_port": 0,
+        "to_element": "nominal_hold",
+        "to_port": 0
+      },
+      {
+        "from_element": "nominal_hold",
+        "from_port": 0,
+        "to_element": "nominal_motor",
+        "to_port": 0
+      },
+      {
+        "from_element": "nominal_clock",
+        "from_port": 0,
+        "to_element": "nominal_hold",
+        "to_port": 1
+      },
+      {
+        "from_element": "reference",
+        "from_port": 0,
+        "to_element": "test_error",
+        "to_port": 0
+      },
+      {
+        "from_element": "test_motor",
+        "from_port": 0,
+        "to_element": "test_error",
+        "to_port": 1
+      },
+      {
+        "from_element": "test_error",
+        "from_port": 0,
+        "to_element": "test_k1",
+        "to_port": 0
+      },
+      {
+        "from_element": "test_motor",
+        "from_port": 1,
+        "to_element": "test_k2",
+        "to_port": 0
+      },
+      {
+        "from_element": "test_k1",
+        "from_port": 0,
+        "to_element": "test_demand",
+        "to_port": 0
+      },
+      {
+        "from_element": "test_k2",
+        "from_port": 0,
+        "to_element": "test_demand",
+        "to_port": 1
+      },
+      {
+        "from_element": "test_demand",
+        "from_port": 0,
+        "to_element": "controller_scale",
+        "to_port": 0
+      },
+      {
+        "from_element": "controller_scale",
+        "from_port": 0,
+        "to_element": "test_hold",
+        "to_port": 0
+      },
+      {
+        "from_element": "test_hold",
+        "from_port": 0,
+        "to_element": "motor_gain_ratio",
+        "to_port": 0
+      },
+      {
+        "from_element": "motor_gain_ratio",
+        "from_port": 0,
+        "to_element": "test_motor",
+        "to_port": 0
+      },
+      {
+        "from_element": "test_clock",
+        "from_port": 0,
+        "to_element": "test_hold",
+        "to_port": 1
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "reference",
+        "position": [
+          4,
+          25
+        ],
+        "title": "Reference: 1 rad at 0.5 s"
+      },
+      {
+        "id": "nominal_clock",
+        "position": [
+          62,
+          27
+        ],
+        "title": "Nominal controller clock: 10 Hz"
+      },
+      {
+        "id": "nominal_error",
+        "position": [
+          20,
+          17
+        ],
+        "title": "r \u2212 \u03b8"
+      },
+      {
+        "id": "nominal_k1",
+        "position": [
+          34,
+          17
+        ],
+        "title": "k\u2081 = 5.9171"
+      },
+      {
+        "id": "nominal_k2",
+        "position": [
+          34,
+          24
+        ],
+        "title": "k\u2082 = 1.30493"
+      },
+      {
+        "id": "nominal_demand",
+        "position": [
+          48,
+          20
+        ],
+        "title": "Demand k\u2081(r \u2212 \u03b8) \u2212 k\u2082\u03c9"
+      },
+      {
+        "id": "nominal_hold",
+        "position": [
+          62,
+          20
+        ],
+        "title": "Sampled and held voltage"
+      },
+      {
+        "id": "nominal_motor",
+        "position": [
+          78,
+          20
+        ],
+        "title": "Motor at 100 Hz: the continuous plant"
+      },
+      {
+        "id": "test_clock",
+        "position": [
+          76,
+          45
+        ],
+        "title": "Test controller clock: 10 Hz"
+      },
+      {
+        "id": "test_error",
+        "position": [
+          20,
+          35
+        ],
+        "title": "r \u2212 \u03b8"
+      },
+      {
+        "id": "test_k1",
+        "position": [
+          34,
+          35
+        ],
+        "title": "k\u2081 = 5.9171"
+      },
+      {
+        "id": "test_k2",
+        "position": [
+          34,
+          42
+        ],
+        "title": "k\u2082 = 1.30493"
+      },
+      {
+        "id": "test_demand",
+        "position": [
+          48,
+          38
+        ],
+        "title": "Demand k\u2081(r \u2212 \u03b8) \u2212 k\u2082\u03c9"
+      },
+      {
+        "id": "test_hold",
+        "position": [
+          76,
+          38
+        ],
+        "title": "Sampled and held voltage"
+      },
+      {
+        "id": "test_motor",
+        "position": [
+          104,
+          38
+        ],
+        "title": "Test motor at 100 Hz (same \u03c4, K)"
+      },
+      {
+        "id": "controller_scale",
+        "position": [
+          62,
+          38
+        ],
+        "title": "Controller gain factor g_c"
+      },
+      {
+        "id": "motor_gain_ratio",
+        "position": [
+          90,
+          38
+        ],
+        "title": "Plant gain ratio g_p = K_true/K"
+      },
+      {
+        "id": "angle_scope",
+        "position": [
+          34,
+          51
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Angles (rad)",
+        "params": {
+          "channel_count": 3,
+          "channel_names": [
+            "reference",
+            "nominal_angle",
+            "test_angle"
+          ],
+          "channel_units": [
+            "rad",
+            "rad",
+            "rad"
+          ]
+        }
+      },
+      {
+        "id": "command_scope",
+        "position": [
+          62,
+          51
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Held voltages (V)",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "nominal_voltage",
+            "test_voltage"
+          ],
+          "channel_units": [
+            "V",
+            "V"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "reference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "nominal_error",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "nominal_motor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "nominal_error",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "nominal_error",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "nominal_k1",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "nominal_motor",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "nominal_k2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "nominal_k1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "nominal_demand",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "nominal_k2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "nominal_demand",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "nominal_demand",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "nominal_hold",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "nominal_hold",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "nominal_motor",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "nominal_clock",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "nominal_hold",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "reference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "test_error",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "test_motor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "test_error",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "test_error",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "test_k1",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "test_motor",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "test_k2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "test_k1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "test_demand",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "test_k2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "test_demand",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "test_demand",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "controller_scale",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "controller_scale",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "test_hold",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "test_hold",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "motor_gain_ratio",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "motor_gain_ratio",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "test_motor",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "test_clock",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "test_hold",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "port": [
+            "reference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "angle_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "port": [
+            "nominal_motor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "angle_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w22",
+        "from": {
+          "port": [
+            "test_motor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "angle_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w23",
+        "from": {
+          "port": [
+            "nominal_hold",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "command_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w24",
+        "from": {
+          "port": [
+            "test_hold",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "command_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**CT14 \u2014 How wrong may the model be?**  \n**The CT11 gains assume \u03c4 = 0.5 s, K = 2 rad/s/V and h = 0.1 s. How far can each be wrong?** Run **10 s at 100 Hz**, then open the Scopes.  \nStable for 0 < g_c\u00b7g_p < 3.8156 (11.63 dB) and controller interval below 0.3638 s (10 \u2192 2.7778 Hz stable, 2.7027 Hz grows). Run 10 s at 100 Hz.  \nSelect controller_scale, F4, change 1 to 3.5 and rerun; then try 4. Then test_clock frequency 10 \u2192 2.5 Hz.  \n[Open CT14 student lab](qrc:/s7studio/help/education/labs/CT14-robustness/README.md) \u00b7 [MIT 6.3100 Fall 2026 calendar](https://introcontrol.mit.edu/fall26/) \u00b7 [Feedback Systems ch. 13](http://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-robperf_24Jul2020.pdf)",
+          "text_format": "markdown",
+          "width": 2318,
+          "height": 240,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

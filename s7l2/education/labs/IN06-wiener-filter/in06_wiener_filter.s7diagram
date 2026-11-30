@@ -1,0 +1,714 @@
+{
+  "id": "in06_wiener_filter",
+  "dt": 0.01,
+  "description": "Original S7 lesson IN06; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 40,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 420,
+    "height_mm": 297
+  },
+  "schema": {
+    "name": "IN06 \u2014 How much noise can a filter remove?",
+    "dt": 0.01,
+    "elements": [
+      {
+        "id": "drive",
+        "type": "WhiteNoiseGenerator",
+        "params": {
+          "amplitude": 0.75,
+          "seed": 11
+        }
+      },
+      {
+        "id": "signal",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            0.8
+          ]
+        }
+      },
+      {
+        "id": "signal_memory",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "sensor_noise",
+        "type": "WhiteNoiseGenerator",
+        "params": {
+          "amplitude": 1.0,
+          "seed": 12
+        }
+      },
+      {
+        "id": "observed",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "wiener",
+        "type": "FirFilter",
+        "params": {
+          "taps": [
+            0.4618034170951019,
+            0.19883479901387097,
+            0.0856136389399616,
+            0.0368702506927107,
+            0.01589476999840766,
+            0.006890037959155284,
+            0.0030743657578918477,
+            0.0015740752680406041
+          ]
+        }
+      },
+      {
+        "id": "error",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "wiener_squared",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "wiener_meter",
+        "type": "IirFilter",
+        "params": {
+          "b0": 0.002,
+          "b1": 0,
+          "a1": -0.998
+        }
+      },
+      {
+        "id": "raw_squared",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "raw_meter",
+        "type": "IirFilter",
+        "params": {
+          "b0": 0.002,
+          "b1": 0,
+          "a1": -0.998
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "drive",
+        "from_port": 0,
+        "to_element": "signal",
+        "to_port": 0
+      },
+      {
+        "from_element": "signal",
+        "from_port": 0,
+        "to_element": "signal_memory",
+        "to_port": 0
+      },
+      {
+        "from_element": "signal_memory",
+        "from_port": 0,
+        "to_element": "signal",
+        "to_port": 1
+      },
+      {
+        "from_element": "signal",
+        "from_port": 0,
+        "to_element": "observed",
+        "to_port": 0
+      },
+      {
+        "from_element": "sensor_noise",
+        "from_port": 0,
+        "to_element": "observed",
+        "to_port": 1
+      },
+      {
+        "from_element": "observed",
+        "from_port": 0,
+        "to_element": "wiener",
+        "to_port": 0
+      },
+      {
+        "from_element": "signal",
+        "from_port": 0,
+        "to_element": "error",
+        "to_port": 0
+      },
+      {
+        "from_element": "wiener",
+        "from_port": 0,
+        "to_element": "error",
+        "to_port": 1
+      },
+      {
+        "from_element": "error",
+        "from_port": 0,
+        "to_element": "wiener_squared",
+        "to_port": 0
+      },
+      {
+        "from_element": "error",
+        "from_port": 0,
+        "to_element": "wiener_squared",
+        "to_port": 1
+      },
+      {
+        "from_element": "wiener_squared",
+        "from_port": 0,
+        "to_element": "wiener_meter",
+        "to_port": 0
+      },
+      {
+        "from_element": "sensor_noise",
+        "from_port": 0,
+        "to_element": "raw_squared",
+        "to_port": 0
+      },
+      {
+        "from_element": "sensor_noise",
+        "from_port": 0,
+        "to_element": "raw_squared",
+        "to_port": 1
+      },
+      {
+        "from_element": "raw_squared",
+        "from_port": 0,
+        "to_element": "raw_meter",
+        "to_port": 0
+      }
+    ],
+    "requires": [
+      {
+        "plugin": "s7noise",
+        "version": "1.0.0",
+        "elements": [
+          "WhiteNoiseGenerator"
+        ]
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "drive",
+        "position": [
+          3,
+          21
+        ],
+        "title": "Drive w: N(0, 0.75\u00b2), seed 11"
+      },
+      {
+        "id": "signal",
+        "position": [
+          16,
+          21
+        ],
+        "title": "s[n] = w[n] + 0.8\u00b7s[n\u22121]"
+      },
+      {
+        "id": "signal_memory",
+        "position": [
+          29,
+          29
+        ],
+        "title": "s[n\u22121]: starts at 0"
+      },
+      {
+        "id": "sensor_noise",
+        "position": [
+          3,
+          37
+        ],
+        "title": "Sensor noise v: N(0, 1), seed 12"
+      },
+      {
+        "id": "observed",
+        "position": [
+          29,
+          37
+        ],
+        "title": "Observed x = s + v"
+      },
+      {
+        "id": "wiener",
+        "position": [
+          42,
+          37
+        ],
+        "title": "8-tap Wiener filter (normal equations)"
+      },
+      {
+        "id": "error",
+        "position": [
+          55,
+          37
+        ],
+        "title": "Error s \u2212 \u015d"
+      },
+      {
+        "id": "wiener_squared",
+        "position": [
+          42,
+          46
+        ],
+        "title": "Squared error"
+      },
+      {
+        "id": "wiener_meter",
+        "position": [
+          54,
+          46
+        ],
+        "title": "Wiener MSE, 5 s average"
+      },
+      {
+        "id": "raw_squared",
+        "position": [
+          3,
+          46
+        ],
+        "title": "Squared error"
+      },
+      {
+        "id": "raw_meter",
+        "position": [
+          15,
+          46
+        ],
+        "title": "Raw MSE (x \u2212 s)\u00b2, 5 s average"
+      },
+      {
+        "id": "signal_scope",
+        "position": [
+          68,
+          21
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Signal, observation and estimate (V)",
+        "params": {
+          "channel_count": 3,
+          "channel_names": [
+            "signal",
+            "observed",
+            "estimate"
+          ],
+          "channel_units": [
+            "V",
+            "V",
+            "V"
+          ]
+        }
+      },
+      {
+        "id": "mse_scope",
+        "position": [
+          68,
+          46
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Mean-square error (V\u00b2)",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "raw_mse",
+            "wiener_mse"
+          ],
+          "channel_units": [
+            "V\u00b2",
+            "V\u00b2"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "drive",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "signal",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "signal",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "signal_memory",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "signal_memory",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "signal",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "signal",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "observed",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "sensor_noise",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "observed",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "observed",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "wiener",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "signal",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "wiener",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "error",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "wiener_squared",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "error",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "wiener_squared",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "wiener_squared",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "wiener_meter",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "sensor_noise",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "raw_squared",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "sensor_noise",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "raw_squared",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "raw_squared",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "raw_meter",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "signal",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "signal_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "observed",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "signal_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "wiener",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "signal_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "raw_meter",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mse_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "wiener_meter",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mse_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**IN06 \u2014 How much noise can a filter remove?**  \n**How much noise can a filter remove from a signal it has never seen?** Run **40 s at 100 Hz**, then open the viewers.  \nRaw observation MSE is 1 V\u00b2. The 8-tap Wiener filter predicts 0.4618 V\u00b2 (h[0] = 0.4618); the meters settle near 1 and 0.46 V\u00b2.  \nSet sensor_noise amplitude 1 \u2192 2. Predict: the same taps now give 1.247 V\u00b2; redesigned taps would give 0.878 V\u00b2.  \n[Open IN06 student lab](qrc:/s7studio/help/education/labs/IN06-wiener-filter/README.md) \u00b7 [MIT 6.011 Wiener filtering](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec20/) \u00b7 [MIT 6.011 normal equations](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec15/)",
+          "text_format": "markdown",
+          "width": 1487,
+          "height": 355,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

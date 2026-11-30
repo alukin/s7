@@ -1,0 +1,768 @@
+{
+  "id": "in02_correlation_delay",
+  "dt": 0.015625,
+  "description": "Original S7 lesson IN02; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 8,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 470,
+    "height_mm": 250
+  },
+  "schema": {
+    "name": "IN02 \u2014 How late is the echo?",
+    "dt": 0.015625,
+    "requires": [
+      {
+        "plugin": "s7noise",
+        "version": "1.0.0",
+        "elements": [
+          "WhiteNoiseGenerator"
+        ]
+      },
+      {
+        "plugin": "s7spectral",
+        "version": "1.0.0",
+        "elements": [
+          "CrossCorrelation",
+          "ArgMax"
+        ]
+      }
+    ],
+    "elements": [
+      {
+        "id": "source",
+        "type": "WhiteNoiseGenerator",
+        "params": {
+          "amplitude": 1,
+          "seed": 2
+        }
+      },
+      {
+        "id": "delay1",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "delay2",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "delay3",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "delay4",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "delay5",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "delay6",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "delay7",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "interference",
+        "type": "WhiteNoiseGenerator",
+        "params": {
+          "amplitude": 0.5,
+          "seed": 22
+        }
+      },
+      {
+        "id": "received",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "echo",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            0.5
+          ]
+        }
+      },
+      {
+        "id": "xcorr",
+        "type": "CrossCorrelation",
+        "params": {
+          "window": 256,
+          "max_lag": 16,
+          "hop": 1,
+          "scaling": "biased"
+        }
+      },
+      {
+        "id": "peak",
+        "type": "ArgMax",
+        "params": {
+          "length": 33,
+          "element_type": "F64",
+          "index_offset": -16
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "source",
+        "from_port": 0,
+        "to_element": "delay1",
+        "to_port": 0
+      },
+      {
+        "from_element": "delay1",
+        "from_port": 0,
+        "to_element": "delay2",
+        "to_port": 0
+      },
+      {
+        "from_element": "delay2",
+        "from_port": 0,
+        "to_element": "delay3",
+        "to_port": 0
+      },
+      {
+        "from_element": "delay3",
+        "from_port": 0,
+        "to_element": "delay4",
+        "to_port": 0
+      },
+      {
+        "from_element": "delay4",
+        "from_port": 0,
+        "to_element": "delay5",
+        "to_port": 0
+      },
+      {
+        "from_element": "delay5",
+        "from_port": 0,
+        "to_element": "delay6",
+        "to_port": 0
+      },
+      {
+        "from_element": "delay6",
+        "from_port": 0,
+        "to_element": "delay7",
+        "to_port": 0
+      },
+      {
+        "from_element": "delay7",
+        "from_port": 0,
+        "to_element": "received",
+        "to_port": 0
+      },
+      {
+        "from_element": "interference",
+        "from_port": 0,
+        "to_element": "received",
+        "to_port": 1
+      },
+      {
+        "from_element": "source",
+        "from_port": 0,
+        "to_element": "echo",
+        "to_port": 0
+      },
+      {
+        "from_element": "delay7",
+        "from_port": 0,
+        "to_element": "echo",
+        "to_port": 1
+      },
+      {
+        "from_element": "received",
+        "from_port": 0,
+        "to_element": "xcorr",
+        "to_port": 0
+      },
+      {
+        "from_element": "source",
+        "from_port": 0,
+        "to_element": "xcorr",
+        "to_port": 1
+      },
+      {
+        "from_element": "xcorr",
+        "from_port": 0,
+        "to_element": "peak",
+        "to_port": 0
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "source",
+        "position": [
+          3,
+          17
+        ],
+        "title": "Source s: \u03c3 = 1 V, seed 2"
+      },
+      {
+        "id": "delay1",
+        "position": [
+          3,
+          27
+        ],
+        "title": "Delay 1 of 7"
+      },
+      {
+        "id": "delay2",
+        "position": [
+          13,
+          27
+        ],
+        "title": "Delay 2 of 7"
+      },
+      {
+        "id": "delay3",
+        "position": [
+          23,
+          27
+        ],
+        "title": "Delay 3 of 7"
+      },
+      {
+        "id": "delay4",
+        "position": [
+          33,
+          27
+        ],
+        "title": "Delay 4 of 7"
+      },
+      {
+        "id": "delay5",
+        "position": [
+          43,
+          27
+        ],
+        "title": "Delay 5 of 7"
+      },
+      {
+        "id": "delay6",
+        "position": [
+          53,
+          27
+        ],
+        "title": "Delay 6 of 7"
+      },
+      {
+        "id": "delay7",
+        "position": [
+          63,
+          27
+        ],
+        "title": "Delay 7 of 7"
+      },
+      {
+        "id": "interference",
+        "position": [
+          3,
+          39
+        ],
+        "title": "Interference v: \u03c3 = 0.5 V, seed 22"
+      },
+      {
+        "id": "received",
+        "position": [
+          32,
+          39
+        ],
+        "title": "Received r = s[n\u22127] + v"
+      },
+      {
+        "id": "echo",
+        "position": [
+          32,
+          17
+        ],
+        "title": "Echo e = s + 0.5 s[n\u22127]"
+      },
+      {
+        "id": "xcorr",
+        "position": [
+          46,
+          39
+        ],
+        "title": "R_rs(m), m = \u221216\u202616, last 256 samples"
+      },
+      {
+        "id": "peak",
+        "position": [
+          60,
+          39
+        ],
+        "title": "Lag of the peak"
+      },
+      {
+        "id": "scope",
+        "position": [
+          76,
+          21
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Correlation and delay",
+        "params": {
+          "channel_count": 7,
+          "channel_names": [
+            "source",
+            "interference",
+            "received",
+            "echo",
+            "lag",
+            "peak value",
+            "valid"
+          ],
+          "channel_units": [
+            "V",
+            "V",
+            "V",
+            "V",
+            "samples",
+            "V\u00b2",
+            ""
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "source",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "delay1",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "delay1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "delay2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "delay2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "delay3",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "delay3",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "delay4",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "delay4",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "delay5",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "delay5",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "delay6",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "delay6",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "delay7",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "delay7",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "received",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "interference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "received",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "source",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "echo",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "delay7",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "echo",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "received",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "xcorr",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "source",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "xcorr",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "xcorr",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "peak",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "source",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "interference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "received",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "echo",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "peak",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            4
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "peak",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            5
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "port": [
+            "xcorr",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            6
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**IN02 \u2014 How late is the echo?**  \n**The received signal is the source, late and noisy. How late?** Run **8 s at 64 Hz**, then open the Scope.  \nOnce valid = 1 (t = 4 s), lag = +7 samples (109.4 ms) with peak \u2248 249/256 V\u00b2. Before that the window is filling: lag reads \u221216, peak 0.  \nF4 on interference: amplitude 0.5 \u2192 2 V and rerun. Does the lag survive? Then try the guide\u2019s too-small search range.  \n[Open IN02 student lab](qrc:/s7studio/help/education/labs/IN02-correlation-delay/README.md) \u00b7 [MIT 6.011 lecture slides](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec16/) \u00b7 [S7 viewer guide](qrc:/s7studio/help/docs/STUDIO_PAIR_ANALYSIS.md)",
+          "text_format": "markdown",
+          "width": 1676,
+          "height": 278,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

@@ -290,6 +290,8 @@ qt_add_resources(s7studio_app s7studio_help
         ${PROJECT_SOURCE_DIR}/docs/INTEGRATOR_REFERENCES.md
         ${PROJECT_SOURCE_DIR}/docs/TRAPEZOID_INTEGRATION.md
         ${PROJECT_SOURCE_DIR}/docs/COUPLED_INTEGRATION.md
+        ${PROJECT_SOURCE_DIR}/docs/STATE_SPACE_ELEMENTS.md
+        ${PROJECT_SOURCE_DIR}/docs/SAMPLING_ELEMENTS.md
         ${PROJECT_SOURCE_DIR}/docs/images/euler_delay_realizations.png
         ${PROJECT_SOURCE_DIR}/docs/images/integrator_mappings.png
         ${PROJECT_SOURCE_DIR}/docs/images/integrator_oscillators.png
@@ -624,6 +626,60 @@ if(S7_BUILD_GUI_REGRESSION_TESTS)
             -- $<TARGET_FILE:s7studio_gui_workflows_test> educationLinear)
     set_tests_properties(s7studio_gui_education_linear PROPERTIES
         LABELS "gui;qt-regression" SKIP_RETURN_CODE 77 TIMEOUT 150)
+    add_test(NAME s7studio_gui_education_physics
+        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/run_gui_test.py"
+            --artifacts "${CMAKE_CURRENT_BINARY_DIR}/gui-artifacts/education-physics"
+            --capture $<TARGET_FILE:s7studio_gui_capture> --timeout 120
+            -- $<TARGET_FILE:s7studio_gui_workflows_test> educationPhysics)
+    set_tests_properties(s7studio_gui_education_physics PROPERTIES
+        LABELS "gui;qt-regression" SKIP_RETURN_CODE 77 TIMEOUT 150)
+    add_test(NAME s7studio_gui_education_signals_later
+        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/run_gui_test.py"
+            --artifacts "${CMAKE_CURRENT_BINARY_DIR}/gui-artifacts/education-signals-later"
+            --capture $<TARGET_FILE:s7studio_gui_capture> --timeout 180
+            -- $<TARGET_FILE:s7studio_gui_workflows_test>
+                educationSignalsLater:SP02 educationSignalsLater:SP04 educationSignalsLater:SP13)
+    set_tests_properties(s7studio_gui_education_signals_later PROPERTIES
+        LABELS "gui;qt-regression" SKIP_RETURN_CODE 77 TIMEOUT 210)
+    add_test(NAME s7studio_gui_education_wavelet_stft
+        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/run_gui_test.py"
+            --artifacts "${CMAKE_CURRENT_BINARY_DIR}/gui-artifacts/education-wavelet-stft"
+            --capture $<TARGET_FILE:s7studio_gui_capture> --timeout 120
+            -- $<TARGET_FILE:s7studio_gui_workflows_test> educationSignalsLater:SP12)
+    set_tests_properties(s7studio_gui_education_wavelet_stft PROPERTIES
+        LABELS "gui;qt-regression" SKIP_RETURN_CODE 77 TIMEOUT 150 FIXTURES_REQUIRED s7spectral_plugin
+        ENVIRONMENT "S7_EDUCATION_SPECTRAL_PLUGIN=${PROJECT_BINARY_DIR}/s7runtime/plugin_sdk_test/build/libs7spectral${CMAKE_SHARED_MODULE_SUFFIX};S7_EDUCATION_WAVELET_PLUGIN=${PROJECT_BINARY_DIR}/s7runtime/plugin_sdk_test/wavelet/libs7wavelet${CMAKE_SHARED_MODULE_SUFFIX}")
+    add_test(NAME s7studio_gui_education_stochastic
+        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/run_gui_test.py"
+            --artifacts "${CMAKE_CURRENT_BINARY_DIR}/gui-artifacts/education-stochastic"
+            --capture $<TARGET_FILE:s7studio_gui_capture> --timeout 180
+            -- $<TARGET_FILE:s7studio_gui_workflows_test> educationStochastic)
+    set_tests_properties(s7studio_gui_education_stochastic PROPERTIES
+        LABELS "gui;qt-regression" SKIP_RETURN_CODE 77 TIMEOUT 210)
+    add_test(NAME s7studio_gui_education_stochastic_xcorr
+        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/run_gui_test.py"
+            --artifacts "${CMAKE_CURRENT_BINARY_DIR}/gui-artifacts/education-stochastic-xcorr"
+            --capture $<TARGET_FILE:s7studio_gui_capture> --timeout 120
+            -- $<TARGET_FILE:s7studio_gui_workflows_test> educationStochastic:IN02)
+    set_tests_properties(s7studio_gui_education_stochastic_xcorr PROPERTIES
+        LABELS "gui;qt-regression" SKIP_RETURN_CODE 77 TIMEOUT 150 FIXTURES_REQUIRED s7spectral_plugin
+        ENVIRONMENT "S7_PLUGIN_PATH=${PROJECT_BINARY_DIR}/s7runtime/plugin_sdk_test/build;S7_GUI_SPECTRAL_PLUGIN=${PROJECT_BINARY_DIR}/s7runtime/plugin_sdk_test/build/libs7spectral${CMAKE_SHARED_MODULE_SUFFIX}")
+    add_test(NAME s7studio_gui_education_state_space
+        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/run_gui_test.py"
+            --artifacts "${CMAKE_CURRENT_BINARY_DIR}/gui-artifacts/education-state-space"
+            --capture $<TARGET_FILE:s7studio_gui_capture> --timeout 180
+            -- $<TARGET_FILE:s7studio_gui_workflows_test> educationStateSpace)
+    set_tests_properties(s7studio_gui_education_state_space PROPERTIES
+        LABELS "gui;qt-regression" SKIP_RETURN_CODE 77 TIMEOUT 210)
+    add_test(NAME s7studio_gui_education_estimation
+        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/run_gui_test.py"
+            --artifacts "${CMAKE_CURRENT_BINARY_DIR}/gui-artifacts/education-estimation"
+            --capture $<TARGET_FILE:s7studio_gui_capture> --timeout 240
+            -- $<TARGET_FILE:s7studio_gui_workflows_test> educationEstimation)
+    set_tests_properties(s7studio_gui_education_estimation PROPERTIES
+        LABELS "gui;qt-regression" SKIP_RETURN_CODE 77 TIMEOUT 270
+        FIXTURES_REQUIRED s7spectral_plugin
+        ENVIRONMENT "S7_EDUCATION_SPECTRAL_PLUGIN=${PROJECT_BINARY_DIR}/s7runtime/plugin_sdk_test/build/libs7spectral${CMAKE_SHARED_MODULE_SUFFIX}")
     add_test(NAME s7studio_gui_education_signals
         COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/run_gui_test.py"
             --artifacts "${CMAKE_CURRENT_BINARY_DIR}/gui-artifacts/education-signals"

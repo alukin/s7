@@ -26,6 +26,7 @@ including 18 education labs. CT04/CT05 add two, for **118 diagrams**
 and 20 education labs. CT06/CT07 add two, for **120 diagrams** and
 22 education labs. CT08 adds one, for 121 diagrams and 23 education labs. SP14 adds the last named core
 graph, bringing the source inventory to **122 diagrams / 24 education labs**.
+The 24 later labs (2026-11-30) bring the collection to 48 education labs.
 Development checks are recorded in EVIDENCE.md;
 final release qualification remains open.
 
@@ -82,8 +83,8 @@ no assignment, figure or solution key is copied. FN01–FN03 illustrate
 MIT 6.003 difference equations, block diagrams and modularity; their new
 contracts and source ledger are recorded in their guides. FN04–FN06 and CT01–CT03 add scalar transfer/pole-map and physical-mode
 contracts, with independent formulas and public MIT topic links. The other
-24 non-core curriculum items remain proposed until their individual contracts
-are frozen and their implementation is explicitly promoted.
+24 non-core curriculum items now have diagram-ready graphs (2026-11-30); see
+[Later labs](#later-labs-outside-the-24-lab-core). They are not core-gate items.
 
 ## The 24 core labs
 
@@ -127,6 +128,48 @@ row. SP10 resolves its recording workflow using scalar word builders and explici
 FIRs, then bridges recorded samples to the separate frame APIs in the test.
 Availability of frame convolution alone is not counted as graph support.
 CT08 now checks the compensator, nested plants and actual open-/closed-loop paths.
+
+## Later labs (outside the 24-lab core)
+
+The 24 remaining curriculum IDs have new graphs and guides (2026-11-30).
+They are later-syllabus labs, **not core-gate items**. Their headless and
+Studio checks are written but not yet run; the status changes only when
+their results are recorded in EVIDENCE.md. SP15 and IN01–IN07 need the
+s7noise plugin; IN02, IN08 and SP16 also need the out-of-tree s7spectral
+plugin (CrossCorrelation, ArgMax, Conv2D, FFT2D); SP12 needs s7spectral and
+s7wavelet. Evidence: `s7tests_education_physics`,
+`s7tests_education_signals_later`, `s7tests_education_wavelet_stft`,
+`s7tests_education_stochastic`, `s7tests_education_stochastic_xcorr`,
+`s7tests_education_state_space`, `s7tests_education_estimation`,
+`s7tests_education_estimation_spectral` and the matching
+`s7studio_gui_education_*` tests.
+
+| ID | Engineering references inspected | New educational graph and reference work | Development status |
+| --- | --- | --- | --- |
+| FN07 | Linear examples; `EulerIntegrator` | [New graph](labs/FN07-physical-analogy/fn07_physical_analogy.s7diagram), [guide](labs/FN07-physical-analogy/README.md); closed-form damped response in both unit systems, identical numbers | diagram-ready; checks written, not yet run |
+| FN08 | Integrator docs; `SymplecticIntegrator`, `TrapezoidIntegrator` | [New graph](labs/FN08-energy-drift/fn08_energy_drift.s7diagram), [guide](labs/FN08-energy-drift/README.md); exact Euler growth (1+h²)ⁿ, trapezoid invariant, symplectic band | diagram-ready; checks written, not yet run |
+| FN09 | `Delay`, `Gain`, `Adder`; algebraic-loop validation | [New graph](labs/FN09-causal-memory/fn09_causal_memory.s7diagram), [guide](labs/FN09-causal-memory/README.md); exact recurrences, one-sample shift, rejected loop without memory | diagram-ready; checks written, not yet run |
+| FN10 | Linear examples; `Delay`/`Gain` recurrence, `EulerIntegrator` | [New graph](labs/FN10-continuous-discrete/fn10_continuous_discrete.s7diagram), [guide](labs/FN10-continuous-discrete/README.md); geometric-sum closed forms, continuous RC response, error ratios over three rates | diagram-ready; checks written, not yet run |
+| SP02 | `signal_measurement/` references; `AnalogOscillator`, `Multiply` | [New graph](labs/SP02-beats-phase/sp02_beats_phase.s7diagram), [guide](labs/SP02-beats-phase/README.md); sum-to-product identity, beat envelope and phase edit | diagram-ready; checks written, not yet run |
+| SP04 | Sample-rate model; new `Quantizer`, `SampleHold` | [New graph](labs/SP04-quantization-hold/sp04_quantization_hold.s7diagram), [guide](labs/SP04-quantization-hold/README.md); exact quantization levels, error bounds, SQNR | diagram-ready; checks written, not yet run |
+| SP12 | `time_frequency/` references; s7spectral + s7wavelet plugins | [New graph](labs/SP12-wavelet-stft/sp12_wavelet_stft.s7diagram), [guide](labs/SP12-wavelet-stft/README.md); independent Morlet/Fourier coefficients and support | diagram-ready; checks written, not yet run |
+| SP13 | `time_frequency/` references; `ChirpGenerator`, `Biquad` | [New graph](labs/SP13-chirp-resonance/sp13_chirp_resonance.s7diagram), [guide](labs/SP13-chirp-resonance/README.md); cookbook band-pass response along the chirp, envelope bounds | diagram-ready; checks written, not yet run |
+| SP15 | s7noise; `PRBSGenerator` | [New graph](labs/SP15-noise-correlation/sp15_noise_correlation.s7diagram), [guide](labs/SP15-noise-correlation/README.md); PRBS period/mean, seeded statistics, lag-1 correlation bounds | diagram-ready; checks written, not yet run |
+| SP16 | s7spectral `Conv2D`, `FFT2D`; `TestPatternFrame` | [New graph](labs/SP16-image-filtering/sp16_image_filtering.s7diagram), [guide](labs/SP16-image-filtering/README.md); static synthetic 32×32 frame, direct 2D convolution and DFT; no camera | diagram-ready; checks written, not yet run |
+| IN01 | s7noise; `Accumulator` | [New graph](labs/IN01-ensemble-statistics/in01_ensemble_statistics.s7diagram), [guide](labs/IN01-ensemble-statistics/README.md); theoretical moments, multi-seed confidence intervals | diagram-ready; checks written, not yet run |
+| IN02 | s7noise; s7spectral `CrossCorrelation`, `ArgMax` | [New graph](labs/IN02-correlation-delay/in02_correlation_delay.s7diagram), [guide](labs/IN02-correlation-delay/README.md); direct finite-sample correlation, lag convention | diagram-ready; checks written, not yet run |
+| IN03 | s7noise; spectrum references, Studio spectrum viewer | [New graph](labs/IN03-power-spectral-density/in03_power_spectral_density.s7diagram), [guide](labs/IN03-power-spectral-density/README.md); independent periodogram/Welch PSD and power normalization | diagram-ready; checks written, not yet run |
+| IN04 | s7noise; `FirFilter` | [New graph](labs/IN04-random-lti/in04_random_lti.s7diagram), [guide](labs/IN04-random-lti/README.md); FIR output power/covariance relation, Monte Carlo envelope | diagram-ready; checks written, not yet run |
+| IN05 | s7noise; `FirFilter`, `Comparator` | [New graph](labs/IN05-matched-filter/in05_matched_filter.s7diagram), [guide](labs/IN05-matched-filter/README.md); correlation detector, Q-function false-alarm and detection rates | diagram-ready; checks written, not yet run |
+| IN06 | s7noise; `FirFilter` | [New graph](labs/IN06-wiener-filter/in06_wiener_filter.s7diagram), [guide](labs/IN06-wiener-filter/README.md); 8-tap FIR Wiener from offline normal equations, multi-seed MSE/orthogonality | diagram-ready; checks written, not yet run |
+| IN07 | s7noise; new `KalmanFilter` | [New graph](labs/IN07-kalman-filter/in07_kalman_filter.s7diagram), [guide](labs/IN07-kalman-filter/README.md); exact Riccati/Kalman recurrences, multi-seed error variance incl. mismatched R | diagram-ready; checks written, not yet run |
+| IN08 | s7noise; s7spectral `CrossCorrelation`, `ArgMax` | [New graph](labs/IN08-time-delay/in08_time_delay.s7diagram), [guide](labs/IN08-time-delay/README.md); synthetic single-node delays, clock-offset stress; no distributed timing claim | diagram-ready; checks written, not yet run |
+| CT09 | `PRBSGenerator` (docs/SIGNAL_SOURCES.md); new `StateSpace` | [New identification graph](labs/CT09-identification/ct09_identification.s7diagram), [guide](labs/CT09-identification/README.md); least-squares fit of recorded samples, conditioning, rank-1 record at rest | diagram-ready; checks written, not yet run |
+| CT10 | Linear examples; new `StateSpace` | [New modal graph](labs/CT10-state-space-modes/ct10_state_space_modes.s7diagram), [guide](labs/CT10-state-space-modes/README.md); explicit [A\|B] network = StateSpace = modal superposition; Euler-matrix failure | diagram-ready; checks written, not yet run |
+| CT11 | Control primitives; `StateSpace` | [New pole-placement graph](labs/CT11-pole-placement/ct11_pole_placement.s7diagram), [guide](labs/CT11-pole-placement/README.md); Ackermann vs place_poles, uncontrollable twin tanks | diagram-ready; checks written, not yet run |
+| CT12 | `StateSpace`, `Accumulator` | [New LQR graph](labs/CT12-lqr/ct12_lqr.s7diagram), [guide](labs/CT12-lqr/README.md); Riccati iteration vs solve_discrete_are, measured cost = x0ᵀPx0, cross-weight costs | diagram-ready; checks written, not yet run |
+| CT13 | `StateSpace` observers | [New observer graph](labs/CT13-state-observer/ct13_state_observer.s7diagram), [guide](labs/CT13-state-observer/README.md); dual Ackermann, (A−LC)ⁿ errors, steady ripple response, unobservable angle | diagram-ready; checks written, not yet run |
+| CT14 | `StateSpace`, `SampleHold`, `PulseGenerator` | [New robustness graph](labs/CT14-robustness/ct14_robustness.s7diagram), [guide](labs/CT14-robustness/README.md); Jury gain bound, interval bound, 100 Hz plant = CT11 at clock instants, design-rate refusal | diagram-ready; checks written, not yet run |
 
 ## Delivery order
 

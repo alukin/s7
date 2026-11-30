@@ -1,0 +1,637 @@
+{
+  "id": "in07_kalman_filter",
+  "dt": 0.1,
+  "description": "Original S7 lesson IN07; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 60,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 420,
+    "height_mm": 297
+  },
+  "schema": {
+    "name": "IN07 \u2014 How sure is the Kalman filter?",
+    "dt": 0.1,
+    "elements": [
+      {
+        "id": "process_noise",
+        "type": "WhiteNoiseGenerator",
+        "params": {
+          "amplitude": 0.125,
+          "seed": 21
+        }
+      },
+      {
+        "id": "position",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "position_memory",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "sensor_noise",
+        "type": "WhiteNoiseGenerator",
+        "params": {
+          "amplitude": 0.5,
+          "seed": 22
+        }
+      },
+      {
+        "id": "measurement",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "kalman",
+        "type": "KalmanFilter",
+        "params": {
+          "A": [
+            [
+              1
+            ]
+          ],
+          "H": [
+            [
+              1
+            ]
+          ],
+          "Q": [
+            [
+              0.015625
+            ]
+          ],
+          "R": [
+            [
+              0.25
+            ]
+          ],
+          "initial_state": [
+            0
+          ],
+          "initial_covariance": [
+            [
+              0.015625
+            ]
+          ],
+          "measurement_names": [
+            "z"
+          ],
+          "output_names": [
+            "estimate",
+            "variance"
+          ]
+        }
+      },
+      {
+        "id": "error",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "error_squared",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "error_meter",
+        "type": "IirFilter",
+        "params": {
+          "b0": 0.02,
+          "b1": 0,
+          "a1": -0.98
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "process_noise",
+        "from_port": 0,
+        "to_element": "position",
+        "to_port": 0
+      },
+      {
+        "from_element": "position",
+        "from_port": 0,
+        "to_element": "position_memory",
+        "to_port": 0
+      },
+      {
+        "from_element": "position_memory",
+        "from_port": 0,
+        "to_element": "position",
+        "to_port": 1
+      },
+      {
+        "from_element": "position",
+        "from_port": 0,
+        "to_element": "measurement",
+        "to_port": 0
+      },
+      {
+        "from_element": "sensor_noise",
+        "from_port": 0,
+        "to_element": "measurement",
+        "to_port": 1
+      },
+      {
+        "from_element": "measurement",
+        "from_port": 0,
+        "to_element": "kalman",
+        "to_port": 0
+      },
+      {
+        "from_element": "position",
+        "from_port": 0,
+        "to_element": "error",
+        "to_port": 0
+      },
+      {
+        "from_element": "kalman",
+        "from_port": 0,
+        "to_element": "error",
+        "to_port": 1
+      },
+      {
+        "from_element": "error",
+        "from_port": 0,
+        "to_element": "error_squared",
+        "to_port": 0
+      },
+      {
+        "from_element": "error",
+        "from_port": 0,
+        "to_element": "error_squared",
+        "to_port": 1
+      },
+      {
+        "from_element": "error_squared",
+        "from_port": 0,
+        "to_element": "error_meter",
+        "to_port": 0
+      }
+    ],
+    "requires": [
+      {
+        "plugin": "s7noise",
+        "version": "1.0.0",
+        "elements": [
+          "WhiteNoiseGenerator"
+        ]
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "process_noise",
+        "position": [
+          3,
+          20
+        ],
+        "title": "Process noise w: N(0, 0.125\u00b2), seed 21"
+      },
+      {
+        "id": "position",
+        "position": [
+          16,
+          20
+        ],
+        "title": "x[n] = x[n\u22121] + w[n]"
+      },
+      {
+        "id": "position_memory",
+        "position": [
+          29,
+          28
+        ],
+        "title": "x[n\u22121]: starts at 0"
+      },
+      {
+        "id": "sensor_noise",
+        "position": [
+          3,
+          36
+        ],
+        "title": "Sensor noise v: N(0, 0.5\u00b2), seed 22"
+      },
+      {
+        "id": "measurement",
+        "position": [
+          29,
+          36
+        ],
+        "title": "Measurement z = x + v"
+      },
+      {
+        "id": "kalman",
+        "position": [
+          42,
+          36
+        ],
+        "title": "Kalman filter: Q = 0.015625, R = 0.25"
+      },
+      {
+        "id": "error",
+        "position": [
+          55,
+          36
+        ],
+        "title": "Error x \u2212 x\u0302"
+      },
+      {
+        "id": "error_squared",
+        "position": [
+          42,
+          47
+        ],
+        "title": "Squared error"
+      },
+      {
+        "id": "error_meter",
+        "position": [
+          54,
+          47
+        ],
+        "title": "Squared error, 5 s average"
+      },
+      {
+        "id": "track_scope",
+        "position": [
+          68,
+          20
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Position, measurement and estimate (m)",
+        "params": {
+          "channel_count": 3,
+          "channel_names": [
+            "position",
+            "measurement",
+            "estimate"
+          ],
+          "channel_units": [
+            "m",
+            "m",
+            "m"
+          ]
+        }
+      },
+      {
+        "id": "variance_scope",
+        "position": [
+          68,
+          47
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Filter variance and measured squared error (m\u00b2)",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "variance",
+            "squared_error"
+          ],
+          "channel_units": [
+            "m\u00b2",
+            "m\u00b2"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "process_noise",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "position",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "position",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "position_memory",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "position_memory",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "position",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "position",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "measurement",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "sensor_noise",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "measurement",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "measurement",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "kalman",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "position",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "kalman",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "error",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error_squared",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "error",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error_squared",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "error_squared",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error_meter",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "position",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "track_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "measurement",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "track_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "kalman",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "track_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "kalman",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "variance_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "error_meter",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "variance_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**IN07 \u2014 How sure is the Kalman filter?**  \n**The filter reports its own uncertainty. Should you believe it?** Run **60 s at 10 Hz**, then open the viewers.  \nVariance starts at 0.0147 m\u00b2 and settles at 0.05517 m\u00b2 (gain 0.2207); the averaged squared error wanders around it. Raw measurements have 0.25 m\u00b2.  \nSet sensor_noise amplitude 0.5 \u2192 1 without changing R. Predict: variance unchanged, actual error 0.148 m\u00b2. The filter cannot see its own model error.  \n[Open IN07 student lab](qrc:/s7studio/help/education/labs/IN07-kalman-filter/README.md) \u00b7 [MIT 6.011 observers](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec9/) \u00b7 [Welch & Bishop, TR 95-041](https://techreports.cs.unc.edu/papers/95-041.pdf)",
+          "text_format": "markdown",
+          "width": 1487,
+          "height": 316,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

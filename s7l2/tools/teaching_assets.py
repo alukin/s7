@@ -13,6 +13,12 @@ from urllib.parse import unquote, urlsplit
 CORE_IDS = {*(f'FN{i:02}' for i in range(1, 7)),
             *(f'CT{i:02}' for i in range(1, 9)),
             *(f'SP{i:02}' for i in (1, 3, 5, 6, 7, 8, 9, 10, 11, 14))}
+# Later-syllabus labs (education/CORE_MANIFEST.md): shipped beside the core
+# but not core-gate items, so the check accepts them without requiring them.
+LATER_IDS = {*(f'FN{i:02}' for i in range(7, 11)),
+             *(f'CT{i:02}' for i in range(9, 15)),
+             *(f'SP{i:02}' for i in (2, 4, 12, 13, 15, 16)),
+             *(f'IN{i:02}' for i in range(1, 9))}
 TREES = ('examples', 'education', 'docs')
 
 
@@ -20,12 +26,22 @@ def check(root):
     root = Path(root).resolve()
     guides = sorted((root / 'education/labs').glob('*/README.md'))
     ids = [guide.parent.name.split('-', 1)[0] for guide in guides]
-    if set(ids) != CORE_IDS or len(ids) != len(CORE_IDS):
+    core_ids = [i for i in ids if i in CORE_IDS]
+    if set(core_ids) != CORE_IDS or len(core_ids) != len(CORE_IDS):
         raise ValueError(f'Expected the 24 named core guides; found {ids}')
+    if unknown := [i for i in ids if i not in CORE_IDS | LATER_IDS]:
+        raise ValueError(f'Guide for an unlisted lab: {unknown}')
+    if len(set(ids)) != len(ids):
+        raise ValueError(f'Duplicate lab guides: {ids}')
     diagrams = sorted((root / 'education/labs').glob('*/*.s7diagram'))
     diagram_ids = [path.name.split('_', 1)[0].upper() for path in diagrams]
-    if set(diagram_ids) != CORE_IDS or len(diagram_ids) != len(CORE_IDS):
+    core_diagram_ids = [i for i in diagram_ids if i in CORE_IDS]
+    if set(core_diagram_ids) != CORE_IDS or len(core_diagram_ids) != len(CORE_IDS):
         raise ValueError(f'Expected the 24 named core diagrams; found {diagram_ids}')
+    if unknown := [i for i in diagram_ids if i not in CORE_IDS | LATER_IDS]:
+        raise ValueError(f'Diagram for an unlisted lab: {unknown}')
+    if len(set(diagram_ids)) != len(diagram_ids):
+        raise ValueError(f'Duplicate lab diagrams: {diagram_ids}')
     for diagram in diagrams:
         if not (diagram.parent / 'README.md').is_file():
             raise ValueError(f'Missing guide beside educational diagram: {diagram}')
@@ -56,7 +72,8 @@ def check(root):
             if not target.is_relative_to(root) or not target.is_file():
                 raise ValueError(f'Broken offline teaching link in {page.relative_to(root)}: {href}')
             checked += 1
-    return {'core_guides': len(guides), 'core_diagrams': len(diagrams),
+    return {'core_guides': len(core_ids), 'core_diagrams': len(core_diagram_ids),
+            'later_guides': len(ids) - len(core_ids), 'later_diagrams': len(diagram_ids) - len(core_diagram_ids),
             'offline_links_checked': checked, 'development_links_excluded': development_links}
 
 

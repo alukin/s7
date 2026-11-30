@@ -30,6 +30,10 @@ New diagrams designed specifically for teaching; see the
 | FN04 — From one pulse to a transfer function | [New teaching graph](../education/labs/FN04-impulse-transfer/fn04_impulse_transfer.s7diagram) |
 | FN05 — Three rules for the same decay | [New teaching graph](../education/labs/FN05-integration-rules/fn05_integration_rules.s7diagram) |
 | FN06 — Stable does not mean accurate | [New teaching graph](../education/labs/FN06-pole-maps/fn06_pole_maps.s7diagram) |
+| FN07 — A circuit and a spring obey one equation | [New teaching graph](../education/labs/FN07-physical-analogy/fn07_physical_analogy.s7diagram) |
+| FN08 — Which rule keeps the energy? | [New teaching graph](../education/labs/FN08-energy-drift/fn08_energy_drift.s7diagram) |
+| FN09 — Where must the memory go? | [New teaching graph](../education/labs/FN09-causal-memory/fn09_causal_memory.s7diagram) |
+| FN10 — Same circuit, two discrete models | [New teaching graph](../education/labs/FN10-continuous-discrete/fn10_continuous_discrete.s7diagram) |
 | CT01 — A capacitor takes time to charge | [New teaching graph](../education/labs/CT01-first-order/ct01_first_order.s7diagram) |
 | CT02 — How damping changes a spring | [New teaching graph](../education/labs/CT02-damped-modes/ct02_damped_modes.s7diagram) |
 | CT03 — Can a slow sample rate invent growth? | [New teaching graph](../education/labs/CT03-sample-time/ct03_sample_time.s7diagram) |
@@ -38,6 +42,12 @@ New diagrams designed specifically for teaching; see the
 | CT06 — Closed-loop poles | [New teaching graph](../education/labs/CT06-closed-loop-poles/ct06_closed_loop_poles.s7diagram) |
 | CT07 — Stability margins | [New teaching graph](../education/labs/CT07-stability-margins/ct07_stability_margins.s7diagram) |
 | CT08 — Lead/lag and control effort | [New teaching graph](../education/labs/CT08-lead-lag/ct08_lead_lag.s7diagram) |
+| CT09 — Which parameters can the data reveal? | [New teaching graph](../education/labs/CT09-identification/ct09_identification.s7diagram) |
+| CT10 — Two temperatures, two modes | [New teaching graph](../education/labs/CT10-state-space-modes/ct10_state_space_modes.s7diagram) |
+| CT11 — Where can feedback put the poles? | [New teaching graph](../education/labs/CT11-pole-placement/ct11_pole_placement.s7diagram) |
+| CT12 — What does a quadratic cost choose? | [New teaching graph](../education/labs/CT12-lqr/ct12_lqr.s7diagram) |
+| CT13 — Estimating the speed nobody measures | [New teaching graph](../education/labs/CT13-state-observer/ct13_state_observer.s7diagram) |
+| CT14 — How wrong may the model be? | [New teaching graph](../education/labs/CT14-robustness/ct14_robustness.s7diagram) |
 | SP01 — Build a square wave from smooth tones | [New teaching graph](../education/labs/SP01-fourier-synthesis/sp01_fourier_synthesis.s7diagram) |
 | SP03 — Three tones, one sampled sequence | [New teaching graph](../education/labs/SP03-aliasing/sp03_aliasing.s7diagram) |
 | SP05 — Add shifted impulse responses | [New teaching graph](../education/labs/SP05-convolution/sp05_convolution.s7diagram) |
@@ -48,6 +58,20 @@ New diagrams designed specifically for teaching; see the
 | SP11 — When did that frequency happen? | [New teaching graph](../education/labs/SP11-short-time-fourier/sp11_short_time_fourier.s7diagram) |
 | SP14 — AM and coherent detection | [New teaching graph](../education/labs/SP14-coherent-am/sp14_coherent_am.s7diagram) |
 | SP06 — Three-tap FIR | [Three-tap moving average](../education/labs/SP06-three-tap-fir/sp06_three_tap_fir.s7diagram) |
+| SP02 — Two close tones make a beat | [New teaching graph](../education/labs/SP02-beats-phase/sp02_beats_phase.s7diagram) |
+| SP04 — A converter: hold, then round | [New teaching graph](../education/labs/SP04-quantization-hold/sp04_quantization_hold.s7diagram) |
+| SP12 — Short events: wavelet or window? | [New teaching graph](../education/labs/SP12-wavelet-stft/sp12_wavelet_stft.s7diagram) |
+| SP13 — Sweeping through a resonance | [New teaching graph](../education/labs/SP13-chirp-resonance/sp13_chirp_resonance.s7diagram) |
+| SP15 — Random, or only random-looking? | [New teaching graph](../education/labs/SP15-noise-correlation/sp15_noise_correlation.s7diagram) |
+| SP16 — What does a filter do to a picture? | [New teaching graph](../education/labs/SP16-image-filtering/sp16_image_filtering.s7diagram) |
+| IN01 — One run or many runs? | [New teaching graph](../education/labs/IN01-ensemble-statistics/in01_ensemble_statistics.s7diagram) |
+| IN02 — How late is the echo? | [New teaching graph](../education/labs/IN02-correlation-delay/in02_correlation_delay.s7diagram) |
+| IN03 — Where does the power live? | [New teaching graph](../education/labs/IN03-power-spectral-density/in03_power_spectral_density.s7diagram) |
+| IN04 — Identify a filter with noise | [New teaching graph](../education/labs/IN04-random-lti/in04_random_lti.s7diagram) |
+| IN05 — Find the pulse in the noise | [New teaching graph](../education/labs/IN05-matched-filter/in05_matched_filter.s7diagram) |
+| IN06 — How much noise can a filter remove? | [New teaching graph](../education/labs/IN06-wiener-filter/in06_wiener_filter.s7diagram) |
+| IN07 — How sure is the Kalman filter? | [New teaching graph](../education/labs/IN07-kalman-filter/in07_kalman_filter.s7diagram) |
+| IN08 — Which microphone heard it first? | [New teaching graph](../education/labs/IN08-time-delay/in08_time_delay.s7diagram) |
 
 ## Array viewers
 
@@ -283,7 +307,7 @@ Fourier and wavelet coefficients computed by optional plugins. [Experiment guide
 | [fourier coefficient](analysis_elements/fourier_coefficient.s7diagram) |
 | [wavelet coefficient](analysis_elements/wavelet_coefficient.s7diagram) |
 
-**Total: 123 diagrams: 99 general examples and 24 teaching labs.**
+**Total: 153 diagrams: 105 general examples and 48 teaching labs (24 core, 24 later).**
 
 ## Headless JSON examples
 

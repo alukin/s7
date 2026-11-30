@@ -1,0 +1,679 @@
+{
+  "id": "in08_time_delay",
+  "dt": 0.000125,
+  "description": "Original S7 lesson IN08; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 0.25,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 420,
+    "height_mm": 297
+  },
+  "schema": {
+    "name": "IN08 \u2014 Which microphone heard it first?",
+    "dt": 0.000125,
+    "elements": [
+      {
+        "id": "source",
+        "type": "PRBSGenerator",
+        "params": {
+          "order": 15,
+          "seed": 1,
+          "bit_time": 0.000125,
+          "low": -1,
+          "high": 1
+        }
+      },
+      {
+        "id": "path_a",
+        "type": "FirFilter",
+        "params": {
+          "taps": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      {
+        "id": "noise_a",
+        "type": "WhiteNoiseGenerator",
+        "params": {
+          "amplitude": 1,
+          "seed": 31
+        }
+      },
+      {
+        "id": "mic_a",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "path_b",
+        "type": "FirFilter",
+        "params": {
+          "taps": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      {
+        "id": "noise_b",
+        "type": "WhiteNoiseGenerator",
+        "params": {
+          "amplitude": 1,
+          "seed": 32
+        }
+      },
+      {
+        "id": "mic_b",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "xcorr",
+        "type": "CrossCorrelation",
+        "params": {
+          "window": 256,
+          "max_lag": 16,
+          "hop": 32,
+          "scaling": "coeff"
+        }
+      },
+      {
+        "id": "peak",
+        "type": "ArgMax",
+        "params": {
+          "length": 33,
+          "element_type": "F64",
+          "index_offset": -16
+        }
+      },
+      {
+        "id": "path_difference",
+        "type": "Gain",
+        "params": {
+          "factor": 0.042875
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "source",
+        "from_port": 0,
+        "to_element": "path_a",
+        "to_port": 0
+      },
+      {
+        "from_element": "path_a",
+        "from_port": 0,
+        "to_element": "mic_a",
+        "to_port": 0
+      },
+      {
+        "from_element": "noise_a",
+        "from_port": 0,
+        "to_element": "mic_a",
+        "to_port": 1
+      },
+      {
+        "from_element": "source",
+        "from_port": 0,
+        "to_element": "path_b",
+        "to_port": 0
+      },
+      {
+        "from_element": "path_b",
+        "from_port": 0,
+        "to_element": "mic_b",
+        "to_port": 0
+      },
+      {
+        "from_element": "noise_b",
+        "from_port": 0,
+        "to_element": "mic_b",
+        "to_port": 1
+      },
+      {
+        "from_element": "mic_b",
+        "from_port": 0,
+        "to_element": "xcorr",
+        "to_port": 0
+      },
+      {
+        "from_element": "mic_a",
+        "from_port": 0,
+        "to_element": "xcorr",
+        "to_port": 1
+      },
+      {
+        "from_element": "xcorr",
+        "from_port": 0,
+        "to_element": "peak",
+        "to_port": 0
+      },
+      {
+        "from_element": "peak",
+        "from_port": 0,
+        "to_element": "path_difference",
+        "to_port": 0
+      }
+    ],
+    "requires": [
+      {
+        "plugin": "s7noise",
+        "version": "1.0.0",
+        "elements": [
+          "WhiteNoiseGenerator"
+        ]
+      },
+      {
+        "plugin": "s7spectral",
+        "version": "1.0.0",
+        "elements": [
+          "ArgMax",
+          "CrossCorrelation"
+        ]
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "source",
+        "position": [
+          3,
+          20
+        ],
+        "title": "Source: PRBS15, \u00b11, one bit per sample"
+      },
+      {
+        "id": "path_a",
+        "position": [
+          16,
+          20
+        ],
+        "title": "Path to A: 20 samples = 0.8575 m"
+      },
+      {
+        "id": "noise_a",
+        "position": [
+          16,
+          27
+        ],
+        "title": "Noise at A: N(0, 1), seed 31"
+      },
+      {
+        "id": "mic_a",
+        "position": [
+          29,
+          23
+        ],
+        "title": "Microphone A"
+      },
+      {
+        "id": "path_b",
+        "position": [
+          16,
+          34
+        ],
+        "title": "Path to B: 27 samples = 1.15763 m"
+      },
+      {
+        "id": "noise_b",
+        "position": [
+          16,
+          41
+        ],
+        "title": "Noise at B: N(0, 1), seed 32"
+      },
+      {
+        "id": "mic_b",
+        "position": [
+          29,
+          37
+        ],
+        "title": "Microphone B"
+      },
+      {
+        "id": "xcorr",
+        "position": [
+          42,
+          28
+        ],
+        "title": "xcorr(B, A): 256 samples, lags \u00b116, every 32"
+      },
+      {
+        "id": "peak",
+        "position": [
+          55,
+          28
+        ],
+        "title": "Lag of the peak (samples)"
+      },
+      {
+        "id": "path_difference",
+        "position": [
+          55,
+          38
+        ],
+        "title": "Path difference: 0.042875 m per sample"
+      },
+      {
+        "id": "microphone_scope",
+        "position": [
+          68,
+          20
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Microphones A and B (V)",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "mic_a",
+            "mic_b"
+          ],
+          "channel_units": [
+            "V",
+            "V"
+          ]
+        }
+      },
+      {
+        "id": "delay_scope",
+        "position": [
+          68,
+          30
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Delay estimate",
+        "params": {
+          "channel_count": 4,
+          "channel_names": [
+            "lag",
+            "path_difference",
+            "peak_coefficient",
+            "valid"
+          ],
+          "channel_units": [
+            "samples",
+            "m",
+            "1",
+            "1"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "source",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "path_a",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "path_a",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mic_a",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "noise_a",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mic_a",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "source",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "path_b",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "path_b",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mic_b",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "noise_b",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mic_b",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "mic_b",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "xcorr",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "mic_a",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "xcorr",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "xcorr",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "peak",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "peak",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "path_difference",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "mic_a",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "microphone_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "mic_b",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "microphone_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "peak",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "delay_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "path_difference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "delay_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "peak",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "delay_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "xcorr",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "delay_scope",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**IN08 \u2014 Which microphone heard it first?**  \n**Two microphones hear the same noise. Which one heard it first, and by how much?** Run **0.25 s at 8000 Hz**, then open the viewers.  \nB is 7 samples (0.875 ms, 0.300 m) farther. Lag reads \u221216 until valid = 1 at sample 256, then 7 every time; peak coefficient \u2248 0.5.  \nSet noise_b amplitude 1 \u2192 8 (\u221218 dB). Predict: lag 7 in only about a quarter of the windows.  \n[Open IN08 student lab](qrc:/s7studio/help/education/labs/IN08-time-delay/README.md) \u00b7 [MIT 6.011 WSS processes](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec16/) \u00b7 [MATLAB xcorr lag convention](https://www.mathworks.com/help/signal/ref/xcorr.html)",
+          "text_format": "markdown",
+          "width": 1487,
+          "height": 316,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

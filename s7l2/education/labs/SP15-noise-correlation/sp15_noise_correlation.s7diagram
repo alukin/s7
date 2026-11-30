@@ -1,0 +1,902 @@
+{
+  "id": "sp15_noise_correlation",
+  "dt": 0.015625,
+  "description": "Original S7 lesson SP15; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 8,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 420,
+    "height_mm": 310
+  },
+  "schema": {
+    "name": "SP15 \u2014 Random, or only random-looking?",
+    "dt": 0.015625,
+    "requires": [
+      {
+        "plugin": "s7noise",
+        "version": "1.0.0",
+        "elements": [
+          "WhiteNoiseGenerator"
+        ]
+      }
+    ],
+    "elements": [
+      {
+        "id": "prbs",
+        "type": "PRBSGenerator",
+        "params": {
+          "order": 7,
+          "seed": 1,
+          "bit_time": 0.015625,
+          "low": -1,
+          "high": 1
+        }
+      },
+      {
+        "id": "noise",
+        "type": "WhiteNoiseGenerator",
+        "params": {
+          "amplitude": 1,
+          "seed": 15
+        }
+      },
+      {
+        "id": "one",
+        "type": "Constant",
+        "params": {
+          "value": 1
+        }
+      },
+      {
+        "id": "count",
+        "type": "Accumulator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "prbs_mean_sum",
+        "type": "Accumulator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "prbs_mean",
+        "type": "Divider",
+        "params": {}
+      },
+      {
+        "id": "prbs_previous",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "prbs_lag1_product",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "prbs_lag1_sum",
+        "type": "Accumulator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "prbs_lag1",
+        "type": "Divider",
+        "params": {}
+      },
+      {
+        "id": "noise_mean_sum",
+        "type": "Accumulator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "noise_mean",
+        "type": "Divider",
+        "params": {}
+      },
+      {
+        "id": "noise_previous",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "noise_lag1_product",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "noise_lag1_sum",
+        "type": "Accumulator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "noise_lag1",
+        "type": "Divider",
+        "params": {}
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "one",
+        "from_port": 0,
+        "to_element": "count",
+        "to_port": 0
+      },
+      {
+        "from_element": "prbs",
+        "from_port": 0,
+        "to_element": "prbs_mean_sum",
+        "to_port": 0
+      },
+      {
+        "from_element": "prbs_mean_sum",
+        "from_port": 0,
+        "to_element": "prbs_mean",
+        "to_port": 0
+      },
+      {
+        "from_element": "count",
+        "from_port": 0,
+        "to_element": "prbs_mean",
+        "to_port": 1
+      },
+      {
+        "from_element": "prbs",
+        "from_port": 0,
+        "to_element": "prbs_previous",
+        "to_port": 0
+      },
+      {
+        "from_element": "prbs",
+        "from_port": 0,
+        "to_element": "prbs_lag1_product",
+        "to_port": 0
+      },
+      {
+        "from_element": "prbs_previous",
+        "from_port": 0,
+        "to_element": "prbs_lag1_product",
+        "to_port": 1
+      },
+      {
+        "from_element": "prbs_lag1_product",
+        "from_port": 0,
+        "to_element": "prbs_lag1_sum",
+        "to_port": 0
+      },
+      {
+        "from_element": "prbs_lag1_sum",
+        "from_port": 0,
+        "to_element": "prbs_lag1",
+        "to_port": 0
+      },
+      {
+        "from_element": "count",
+        "from_port": 0,
+        "to_element": "prbs_lag1",
+        "to_port": 1
+      },
+      {
+        "from_element": "noise",
+        "from_port": 0,
+        "to_element": "noise_mean_sum",
+        "to_port": 0
+      },
+      {
+        "from_element": "noise_mean_sum",
+        "from_port": 0,
+        "to_element": "noise_mean",
+        "to_port": 0
+      },
+      {
+        "from_element": "count",
+        "from_port": 0,
+        "to_element": "noise_mean",
+        "to_port": 1
+      },
+      {
+        "from_element": "noise",
+        "from_port": 0,
+        "to_element": "noise_previous",
+        "to_port": 0
+      },
+      {
+        "from_element": "noise",
+        "from_port": 0,
+        "to_element": "noise_lag1_product",
+        "to_port": 0
+      },
+      {
+        "from_element": "noise_previous",
+        "from_port": 0,
+        "to_element": "noise_lag1_product",
+        "to_port": 1
+      },
+      {
+        "from_element": "noise_lag1_product",
+        "from_port": 0,
+        "to_element": "noise_lag1_sum",
+        "to_port": 0
+      },
+      {
+        "from_element": "noise_lag1_sum",
+        "from_port": 0,
+        "to_element": "noise_lag1",
+        "to_port": 0
+      },
+      {
+        "from_element": "count",
+        "from_port": 0,
+        "to_element": "noise_lag1",
+        "to_port": 1
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "prbs",
+        "position": [
+          3,
+          17
+        ],
+        "title": "Deterministic PRBS7: \u00b11 V, period 127"
+      },
+      {
+        "id": "noise",
+        "position": [
+          3,
+          33
+        ],
+        "title": "Seeded Gaussian noise: \u03c3 = 1 V, seed 15"
+      },
+      {
+        "id": "one",
+        "position": [
+          3,
+          49
+        ],
+        "title": "One per step"
+      },
+      {
+        "id": "count",
+        "position": [
+          16,
+          49
+        ],
+        "title": "Count n + 1"
+      },
+      {
+        "id": "prbs_mean_sum",
+        "position": [
+          18,
+          17
+        ],
+        "title": "Running sum"
+      },
+      {
+        "id": "prbs_mean",
+        "position": [
+          31,
+          17
+        ],
+        "title": "prbs running mean (V)"
+      },
+      {
+        "id": "prbs_previous",
+        "position": [
+          18,
+          25
+        ],
+        "title": "Previous sample: starts at 0 V"
+      },
+      {
+        "id": "prbs_lag1_product",
+        "position": [
+          31,
+          25
+        ],
+        "title": "Product"
+      },
+      {
+        "id": "prbs_lag1_sum",
+        "position": [
+          44,
+          25
+        ],
+        "title": "Running sum"
+      },
+      {
+        "id": "prbs_lag1",
+        "position": [
+          57,
+          25
+        ],
+        "title": "prbs lag-1 product mean (V\u00b2)"
+      },
+      {
+        "id": "noise_mean_sum",
+        "position": [
+          18,
+          33
+        ],
+        "title": "Running sum"
+      },
+      {
+        "id": "noise_mean",
+        "position": [
+          31,
+          33
+        ],
+        "title": "noise running mean (V)"
+      },
+      {
+        "id": "noise_previous",
+        "position": [
+          18,
+          41
+        ],
+        "title": "Previous sample: starts at 0 V"
+      },
+      {
+        "id": "noise_lag1_product",
+        "position": [
+          31,
+          41
+        ],
+        "title": "Product"
+      },
+      {
+        "id": "noise_lag1_sum",
+        "position": [
+          44,
+          41
+        ],
+        "title": "Running sum"
+      },
+      {
+        "id": "noise_lag1",
+        "position": [
+          57,
+          41
+        ],
+        "title": "noise lag-1 product mean (V\u00b2)"
+      },
+      {
+        "id": "signals",
+        "position": [
+          70,
+          17
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Signals: PRBS and noise (V)",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "prbs",
+            "noise"
+          ],
+          "channel_units": [
+            "V",
+            "V"
+          ]
+        }
+      },
+      {
+        "id": "statistics",
+        "position": [
+          70,
+          31
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Running statistics",
+        "params": {
+          "channel_count": 4,
+          "channel_names": [
+            "prbs mean",
+            "noise mean",
+            "prbs lag-1",
+            "noise lag-1"
+          ],
+          "channel_units": [
+            "V",
+            "V",
+            "V\u00b2",
+            "V\u00b2"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "one",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "count",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "prbs",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "prbs_mean_sum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "prbs_mean_sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "prbs_mean",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "count",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "prbs_mean",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "prbs",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "prbs_previous",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "prbs",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "prbs_lag1_product",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "prbs_previous",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "prbs_lag1_product",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "prbs_lag1_product",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "prbs_lag1_sum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "prbs_lag1_sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "prbs_lag1",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "count",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "prbs_lag1",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "noise",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "noise_mean_sum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "noise_mean_sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "noise_mean",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "count",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "noise_mean",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "noise",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "noise_previous",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "noise",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "noise_lag1_product",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "noise_previous",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "noise_lag1_product",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "noise_lag1_product",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "noise_lag1_sum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "noise_lag1_sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "noise_lag1",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "count",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "noise_lag1",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "prbs",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "signals",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "port": [
+            "noise",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "signals",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "port": [
+            "prbs_mean",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "statistics",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w22",
+        "from": {
+          "port": [
+            "noise_mean",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "statistics",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w23",
+        "from": {
+          "port": [
+            "prbs_lag1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "statistics",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w24",
+        "from": {
+          "port": [
+            "noise_lag1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "statistics",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**SP15 \u2014 Random, or only random-looking?**  \n**Both signals look random. Which one is?** Run **8 s at 64 Hz**, then open the Scope.  \nAt t = 7.9375 s (four PRBS periods) the PRBS mean is exactly 1/127 = 0.00787 V and its lag-1 mean \u22123/508 V\u00b2; the noise values fall within \u00b10.087 about 0 (95 %) and change with the seed.  \nSelect noise, press F4, change seed 15 \u2192 16 and rerun. Which curves change? Then set seed 0 twice.  \n[Open SP15 student lab](qrc:/s7studio/help/education/labs/SP15-noise-correlation/README.md) \u00b7 [MIT 6.011 lecture slides](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec15/) \u00b7 [S7 viewer guide](qrc:/s7studio/help/docs/STUDIO_SPECTRUM.md)",
+          "text_format": "markdown",
+          "width": 1487,
+          "height": 278,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

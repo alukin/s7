@@ -1,0 +1,1102 @@
+{
+  "id": "ct13_state_observer",
+  "dt": 0.1,
+  "description": "Original S7 lesson CT13; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 10,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 560,
+    "height_mm": 340
+  },
+  "schema": {
+    "name": "CT13 \u2014 Estimating the speed nobody measures",
+    "dt": 0.1,
+    "elements": [
+      {
+        "id": "input",
+        "type": "AnalogOscillator",
+        "params": {
+          "amplitude": 1,
+          "frequency_hz": 0.2
+        }
+      },
+      {
+        "id": "motor",
+        "type": "StateSpace",
+        "params": {
+          "A": [
+            [
+              1.0,
+              0.09063462346100908
+            ],
+            [
+              0.0,
+              0.8187307530779818
+            ]
+          ],
+          "B": [
+            [
+              0.01873075307798186
+            ],
+            [
+              0.3625384938440363
+            ]
+          ],
+          "C": [
+            [
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0
+            ]
+          ],
+          "initial_state": [
+            0.5,
+            0.0
+          ],
+          "input_names": [
+            "voltage"
+          ],
+          "output_names": [
+            "angle",
+            "speed"
+          ],
+          "design_rate_hz": 10
+        }
+      },
+      {
+        "id": "ripple",
+        "type": "AnalogOscillator",
+        "params": {
+          "amplitude": 0.02,
+          "frequency_hz": 2.5
+        }
+      },
+      {
+        "id": "sensor",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "fast_observer",
+        "type": "StateSpace",
+        "params": {
+          "A": [
+            [
+              -0.3187307530779746,
+              0.09063462346100908
+            ],
+            [
+              -3.54119272790623,
+              0.8187307530779818
+            ]
+          ],
+          "B": [
+            [
+              0.01873075307798186,
+              1.3187307530779746
+            ],
+            [
+              0.3625384938440363,
+              3.54119272790623
+            ]
+          ],
+          "C": [
+            [
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0
+            ]
+          ],
+          "initial_state": [
+            0.0,
+            0.0
+          ],
+          "input_names": [
+            "voltage",
+            "measurement"
+          ],
+          "output_names": [
+            "angle_estimate",
+            "speed_estimate"
+          ],
+          "design_rate_hz": 10
+        }
+      },
+      {
+        "id": "fast_angle_error",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "fast_speed_error",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "slow_observer",
+        "type": "StateSpace",
+        "params": {
+          "A": [
+            [
+              0.8312692469220181,
+              0.09063462346100908
+            ],
+            [
+              0.006462172188343987,
+              0.8187307530779818
+            ]
+          ],
+          "B": [
+            [
+              0.01873075307798186,
+              0.1687307530779819
+            ],
+            [
+              0.3625384938440363,
+              -0.006462172188343987
+            ]
+          ],
+          "C": [
+            [
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0
+            ]
+          ],
+          "initial_state": [
+            0.0,
+            0.0
+          ],
+          "input_names": [
+            "voltage",
+            "measurement"
+          ],
+          "output_names": [
+            "angle_estimate",
+            "speed_estimate"
+          ],
+          "design_rate_hz": 10
+        }
+      },
+      {
+        "id": "slow_angle_error",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "slow_speed_error",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "speed_only_observer",
+        "type": "StateSpace",
+        "params": {
+          "A": [
+            [
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.5
+            ]
+          ],
+          "B": [
+            [
+              0.01873075307798186,
+              0.09063462346100908
+            ],
+            [
+              0.3625384938440363,
+              0.3187307530779818
+            ]
+          ],
+          "C": [
+            [
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0
+            ]
+          ],
+          "initial_state": [
+            0.0,
+            0.0
+          ],
+          "input_names": [
+            "voltage",
+            "measurement"
+          ],
+          "output_names": [
+            "angle_estimate",
+            "speed_estimate"
+          ],
+          "design_rate_hz": 10
+        }
+      },
+      {
+        "id": "speed_only_angle_error",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "motor",
+        "to_port": 0
+      },
+      {
+        "from_element": "motor",
+        "from_port": 0,
+        "to_element": "sensor",
+        "to_port": 0
+      },
+      {
+        "from_element": "ripple",
+        "from_port": 0,
+        "to_element": "sensor",
+        "to_port": 1
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "fast_observer",
+        "to_port": 0
+      },
+      {
+        "from_element": "sensor",
+        "from_port": 0,
+        "to_element": "fast_observer",
+        "to_port": 1
+      },
+      {
+        "from_element": "motor",
+        "from_port": 0,
+        "to_element": "fast_angle_error",
+        "to_port": 0
+      },
+      {
+        "from_element": "fast_observer",
+        "from_port": 0,
+        "to_element": "fast_angle_error",
+        "to_port": 1
+      },
+      {
+        "from_element": "motor",
+        "from_port": 1,
+        "to_element": "fast_speed_error",
+        "to_port": 0
+      },
+      {
+        "from_element": "fast_observer",
+        "from_port": 1,
+        "to_element": "fast_speed_error",
+        "to_port": 1
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "slow_observer",
+        "to_port": 0
+      },
+      {
+        "from_element": "sensor",
+        "from_port": 0,
+        "to_element": "slow_observer",
+        "to_port": 1
+      },
+      {
+        "from_element": "motor",
+        "from_port": 0,
+        "to_element": "slow_angle_error",
+        "to_port": 0
+      },
+      {
+        "from_element": "slow_observer",
+        "from_port": 0,
+        "to_element": "slow_angle_error",
+        "to_port": 1
+      },
+      {
+        "from_element": "motor",
+        "from_port": 1,
+        "to_element": "slow_speed_error",
+        "to_port": 0
+      },
+      {
+        "from_element": "slow_observer",
+        "from_port": 1,
+        "to_element": "slow_speed_error",
+        "to_port": 1
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "speed_only_observer",
+        "to_port": 0
+      },
+      {
+        "from_element": "motor",
+        "from_port": 1,
+        "to_element": "speed_only_observer",
+        "to_port": 1
+      },
+      {
+        "from_element": "motor",
+        "from_port": 0,
+        "to_element": "speed_only_angle_error",
+        "to_port": 0
+      },
+      {
+        "from_element": "speed_only_observer",
+        "from_port": 0,
+        "to_element": "speed_only_angle_error",
+        "to_port": 1
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "input",
+        "position": [
+          4,
+          19
+        ],
+        "title": "Voltage: 1 V sine, 0.2 Hz"
+      },
+      {
+        "id": "motor",
+        "position": [
+          18,
+          19
+        ],
+        "title": "Motor: \u03b8(0) = 0.5 rad, unknown to observers"
+      },
+      {
+        "id": "ripple",
+        "position": [
+          4,
+          29
+        ],
+        "title": "Sensor ripple 0.02 rad, 2.5 Hz"
+      },
+      {
+        "id": "sensor",
+        "position": [
+          32,
+          29
+        ],
+        "title": "Measured angle y = \u03b8 + ripple"
+      },
+      {
+        "id": "fast_observer",
+        "position": [
+          46,
+          37
+        ],
+        "title": "Fast observer: poles 0.2, 0.3"
+      },
+      {
+        "id": "fast_angle_error",
+        "position": [
+          64,
+          37
+        ],
+        "title": "Angle error \u03b8 \u2212 \u03b8\u0302"
+      },
+      {
+        "id": "fast_speed_error",
+        "position": [
+          78,
+          37
+        ],
+        "title": "Speed error \u03c9 \u2212 \u03c9\u0302"
+      },
+      {
+        "id": "slow_observer",
+        "position": [
+          46,
+          46
+        ],
+        "title": "Slow observer: poles 0.8, 0.85"
+      },
+      {
+        "id": "slow_angle_error",
+        "position": [
+          64,
+          46
+        ],
+        "title": "Angle error \u03b8 \u2212 \u03b8\u0302"
+      },
+      {
+        "id": "slow_speed_error",
+        "position": [
+          78,
+          46
+        ],
+        "title": "Speed error \u03c9 \u2212 \u03c9\u0302"
+      },
+      {
+        "id": "speed_only_observer",
+        "position": [
+          46,
+          55
+        ],
+        "title": "Speed-only observer: measures \u03c9, poles 0.5 and 1"
+      },
+      {
+        "id": "speed_only_angle_error",
+        "position": [
+          64,
+          55
+        ],
+        "title": "Angle error \u03b8 \u2212 \u03b8\u0302"
+      },
+      {
+        "id": "signal_scope",
+        "position": [
+          64,
+          19
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Angle, measurement and estimates (rad)",
+        "params": {
+          "channel_count": 4,
+          "channel_names": [
+            "angle",
+            "measured",
+            "fast_angle",
+            "slow_angle"
+          ],
+          "channel_units": [
+            "rad",
+            "rad",
+            "rad",
+            "rad"
+          ]
+        }
+      },
+      {
+        "id": "angle_error_scope",
+        "position": [
+          92,
+          37
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Angle estimation errors (rad)",
+        "params": {
+          "channel_count": 3,
+          "channel_names": [
+            "fast",
+            "slow",
+            "speed_only"
+          ],
+          "channel_units": [
+            "rad",
+            "rad",
+            "rad"
+          ]
+        }
+      },
+      {
+        "id": "speed_error_scope",
+        "position": [
+          92,
+          47
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Speed estimation errors (rad/s)",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "fast",
+            "slow"
+          ],
+          "channel_units": [
+            "rad/s",
+            "rad/s"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "motor",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "motor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sensor",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "ripple",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sensor",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "fast_observer",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "sensor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "fast_observer",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "motor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "fast_angle_error",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "fast_observer",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "fast_angle_error",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "motor",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "fast_speed_error",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "fast_observer",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "fast_speed_error",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "slow_observer",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "sensor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "slow_observer",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "motor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "slow_angle_error",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "slow_observer",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "slow_angle_error",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "motor",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "slow_speed_error",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "slow_observer",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "slow_speed_error",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "speed_only_observer",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "motor",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "speed_only_observer",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "motor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "speed_only_angle_error",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "speed_only_observer",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "speed_only_angle_error",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "motor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "signal_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "port": [
+            "sensor",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "signal_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "port": [
+            "fast_observer",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "signal_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w22",
+        "from": {
+          "port": [
+            "slow_observer",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "signal_scope",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w23",
+        "from": {
+          "port": [
+            "fast_angle_error",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "angle_error_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w24",
+        "from": {
+          "port": [
+            "slow_angle_error",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "angle_error_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w25",
+        "from": {
+          "port": [
+            "speed_only_angle_error",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "angle_error_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w26",
+        "from": {
+          "port": [
+            "fast_speed_error",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "speed_error_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w27",
+        "from": {
+          "port": [
+            "slow_speed_error",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "speed_error_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**CT13 \u2014 Estimating the speed nobody measures**  \n**Only the angle is measured. Can an observer recover the speed, and what does a fast observer cost?** Run **10 s at 10 Hz**, then open the Scopes.  \nErrors obey e[n+1] = (A \u2212 LC)e[n] \u2212 L\u00b7ripple. Fast: decays as 0.3\u207f, speed ripple 0.0941 rad/s. Slow: 0.85\u207f, ripple 0.00011 rad/s. Speed-only: the 0.5 rad angle error never decays.  \nSelect ripple, F4, set amplitude 0 and rerun. Which error curves become pure geometric decays?  \n[Open CT13 student lab](qrc:/s7studio/help/education/labs/CT13-state-observer/README.md) \u00b7 [MIT 6.3100 handout](https://introcontrol.mit.edu/_static/fall26/lectures/State_Estimation_with_Luenberger_Observers.pdf) \u00b7 [Feedback Systems ch. 8](http://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-outputfbk_24Jul2020.pdf)",
+          "text_format": "markdown",
+          "width": 2016,
+          "height": 278,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

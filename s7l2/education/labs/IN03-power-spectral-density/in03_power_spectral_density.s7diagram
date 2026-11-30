@@ -1,0 +1,469 @@
+{
+  "id": "in03_power_spectral_density",
+  "dt": 0.015625,
+  "description": "Original S7 lesson IN03; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 16,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 420,
+    "height_mm": 270
+  },
+  "schema": {
+    "name": "IN03 \u2014 Where does the power live?",
+    "dt": 0.015625,
+    "requires": [
+      {
+        "plugin": "s7noise",
+        "version": "1.0.0",
+        "elements": [
+          "WhiteNoiseGenerator"
+        ]
+      }
+    ],
+    "elements": [
+      {
+        "id": "tone",
+        "type": "AnalogOscillator",
+        "params": {
+          "amplitude": 1,
+          "frequency_hz": 8
+        }
+      },
+      {
+        "id": "noise",
+        "type": "WhiteNoiseGenerator",
+        "params": {
+          "amplitude": 1,
+          "seed": 3
+        }
+      },
+      {
+        "id": "signal",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "one",
+        "type": "Constant",
+        "params": {
+          "value": 1
+        }
+      },
+      {
+        "id": "count",
+        "type": "Accumulator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "mean_square_product",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "mean_square_sum",
+        "type": "Accumulator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "mean_square",
+        "type": "Divider",
+        "params": {}
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "tone",
+        "from_port": 0,
+        "to_element": "signal",
+        "to_port": 0
+      },
+      {
+        "from_element": "noise",
+        "from_port": 0,
+        "to_element": "signal",
+        "to_port": 1
+      },
+      {
+        "from_element": "one",
+        "from_port": 0,
+        "to_element": "count",
+        "to_port": 0
+      },
+      {
+        "from_element": "signal",
+        "from_port": 0,
+        "to_element": "mean_square_product",
+        "to_port": 0
+      },
+      {
+        "from_element": "signal",
+        "from_port": 0,
+        "to_element": "mean_square_product",
+        "to_port": 1
+      },
+      {
+        "from_element": "mean_square_product",
+        "from_port": 0,
+        "to_element": "mean_square_sum",
+        "to_port": 0
+      },
+      {
+        "from_element": "mean_square_sum",
+        "from_port": 0,
+        "to_element": "mean_square",
+        "to_port": 0
+      },
+      {
+        "from_element": "count",
+        "from_port": 0,
+        "to_element": "mean_square",
+        "to_port": 1
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "tone",
+        "position": [
+          3,
+          19
+        ],
+        "title": "Tone: 1 V sine at 8 Hz"
+      },
+      {
+        "id": "noise",
+        "position": [
+          3,
+          31
+        ],
+        "title": "Noise: \u03c3 = 1 V, seed 3"
+      },
+      {
+        "id": "signal",
+        "position": [
+          18,
+          25
+        ],
+        "title": "x = tone + noise"
+      },
+      {
+        "id": "one",
+        "position": [
+          3,
+          43
+        ],
+        "title": "One per step"
+      },
+      {
+        "id": "count",
+        "position": [
+          16,
+          43
+        ],
+        "title": "Count n + 1"
+      },
+      {
+        "id": "mean_square_product",
+        "position": [
+          32,
+          25
+        ],
+        "title": "Product"
+      },
+      {
+        "id": "mean_square_sum",
+        "position": [
+          45,
+          25
+        ],
+        "title": "Running sum"
+      },
+      {
+        "id": "mean_square",
+        "position": [
+          58,
+          25
+        ],
+        "title": "Mean square of x (V\u00b2)"
+      },
+      {
+        "id": "scope",
+        "position": [
+          70,
+          23
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Record, then analyze PSD",
+        "params": {
+          "channel_count": 4,
+          "channel_names": [
+            "tone",
+            "noise",
+            "signal",
+            "mean square"
+          ],
+          "channel_units": [
+            "V",
+            "V",
+            "V",
+            "V\u00b2"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "tone",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "signal",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "noise",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "signal",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "one",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "count",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "signal",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mean_square_product",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "signal",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mean_square_product",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "mean_square_product",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mean_square_sum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "mean_square_sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mean_square",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "count",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mean_square",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "tone",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "noise",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "signal",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "mean_square",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**IN03 \u2014 Where does the power live?**  \n**A tone and noise have the same power. Why do their PSDs look so different?** Run **16 s at 64 Hz**, then open the Scope.  \nMean square \u2192 1.5 V\u00b2 (0.5 tone + 1 noise). One-sided Hann PSD: noise floor 2\u03c3\u00b2/Fs = 0.03125 V\u00b2/Hz at any N; tone peak (A\u00b2/2)/ENBW = 1.333 V\u00b2/Hz at N = 256, 5.333 at N = 1024.  \nAnalyze signal with N = 256 and N = 1024. Which part grows? Integrate the PSD: do you get 1.5 V\u00b2?  \n[Open IN03 student lab](qrc:/s7studio/help/education/labs/IN03-power-spectral-density/README.md) \u00b7 [MIT 6.011 lecture slides](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec18/) \u00b7 [S7 viewer guide](qrc:/s7studio/help/docs/STUDIO_SPECTRUM.md)",
+          "text_format": "markdown",
+          "width": 1487,
+          "height": 316,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

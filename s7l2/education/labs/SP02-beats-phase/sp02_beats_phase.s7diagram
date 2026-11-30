@@ -1,0 +1,465 @@
+{
+  "id": "sp02_beats_phase",
+  "dt": 0.0078125,
+  "description": "Original S7 lesson SP02; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 2,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 413,
+    "height_mm": 339
+  },
+  "schema": {
+    "name": "SP02 \u2014 Two close tones make a beat",
+    "dt": 0.0078125,
+    "elements": [
+      {
+        "id": "tone_low",
+        "type": "AnalogOscillator",
+        "params": {
+          "amplitude": 1,
+          "frequency_hz": 10,
+          "phase": 0
+        }
+      },
+      {
+        "id": "tone_high",
+        "type": "AnalogOscillator",
+        "params": {
+          "amplitude": 1,
+          "frequency_hz": 12,
+          "phase": 0
+        }
+      },
+      {
+        "id": "sum",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "carrier",
+        "type": "AnalogOscillator",
+        "params": {
+          "amplitude": 1,
+          "frequency_hz": 11,
+          "phase": 0
+        }
+      },
+      {
+        "id": "envelope",
+        "type": "AnalogOscillator",
+        "params": {
+          "amplitude": 2,
+          "frequency_hz": 1,
+          "phase": 1.5707963267948966
+        }
+      },
+      {
+        "id": "product",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "residual",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "tone_low",
+        "from_port": 0,
+        "to_element": "sum",
+        "to_port": 0
+      },
+      {
+        "from_element": "tone_high",
+        "from_port": 0,
+        "to_element": "sum",
+        "to_port": 1
+      },
+      {
+        "from_element": "carrier",
+        "from_port": 0,
+        "to_element": "product",
+        "to_port": 0
+      },
+      {
+        "from_element": "envelope",
+        "from_port": 0,
+        "to_element": "product",
+        "to_port": 1
+      },
+      {
+        "from_element": "sum",
+        "from_port": 0,
+        "to_element": "residual",
+        "to_port": 0
+      },
+      {
+        "from_element": "product",
+        "from_port": 0,
+        "to_element": "residual",
+        "to_port": 1
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "tone_low",
+        "position": [
+          3,
+          21
+        ],
+        "title": "Tone 10 Hz, 1 V"
+      },
+      {
+        "id": "tone_high",
+        "position": [
+          3,
+          30
+        ],
+        "title": "Tone 12 Hz, 1 V: edit phase"
+      },
+      {
+        "id": "sum",
+        "position": [
+          22,
+          25
+        ],
+        "title": "Sum of the tones"
+      },
+      {
+        "id": "carrier",
+        "position": [
+          3,
+          41
+        ],
+        "title": "Carrier: 11 Hz average"
+      },
+      {
+        "id": "envelope",
+        "position": [
+          3,
+          50
+        ],
+        "title": "Envelope 2\u00b7cos(2\u03c0\u00b71 Hz\u00b7t)"
+      },
+      {
+        "id": "product",
+        "position": [
+          22,
+          45
+        ],
+        "title": "Product form"
+      },
+      {
+        "id": "residual",
+        "position": [
+          40,
+          35
+        ],
+        "title": "Residual: sum \u2212 product"
+      },
+      {
+        "id": "tones_scope",
+        "position": [
+          58,
+          21
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Two tones",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "10 Hz tone",
+            "12 Hz tone"
+          ],
+          "channel_units": [
+            "V",
+            "V"
+          ]
+        }
+      },
+      {
+        "id": "beat_scope",
+        "position": [
+          58,
+          39
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Sum, product and envelope",
+        "params": {
+          "channel_count": 4,
+          "channel_names": [
+            "sum",
+            "product",
+            "envelope",
+            "residual"
+          ],
+          "channel_units": [
+            "V",
+            "V",
+            "V",
+            "V"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "tone_low",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "tone_high",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sum",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "carrier",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "product",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "envelope",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "product",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "residual",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "product",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "residual",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "tone_low",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tones_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "tone_high",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tones_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "beat_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "product",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "beat_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "envelope",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "beat_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "residual",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "beat_scope",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**SP02 \u2014 Two close tones make a beat**  \n**Where does the slow rhythm of two close tones come from?** Run **2 s at 128 Hz**, then open the Scopes.  \nBeat period 1/(12 \u2212 10 Hz) = 0.5 s; nulls at 0.25, 0.75, 1.25, 1.75 s. sum = 2\u00b7sin(2\u03c0\u00b711t)\u00b7cos(2\u03c0t): the residual stays at rounding level.  \nF4 on tone_high: phase 0 \u2192 1.5707963267948966. Nulls move 0.125 s earlier; the residual grows. Then run at 21 Hz: the apparent beat becomes 1 Hz.  \n[Open SP02 student lab](qrc:/s7studio/help/education/labs/SP02-beats-phase/README.md) \u00b7 [MIT 8.03SC beats](https://ocw.mit.edu/courses/8-03sc-physics-iii-vibrations-and-waves-fall-2016/pages/part-i-mechanical-vibrations-and-waves/lecture-5/) \u00b7 [S7 signal sources](qrc:/s7studio/help/docs/SIGNAL_SOURCES.md)",
+          "text_format": "markdown",
+          "width": 1300,
+          "height": 355,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,426 @@
+{
+  "id": "in01_ensemble_statistics",
+  "dt": 0.015625,
+  "description": "Original S7 lesson IN01; see its linked student guide.",
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 4,
+    "clear_scope_traces": true
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 400,
+    "height_mm": 220
+  },
+  "schema": {
+    "name": "IN01 \u2014 One run or many runs?",
+    "dt": 0.015625,
+    "requires": [
+      {
+        "plugin": "s7noise",
+        "version": "1.0.0",
+        "elements": [
+          "WhiteNoiseGenerator"
+        ]
+      }
+    ],
+    "elements": [
+      {
+        "id": "noise",
+        "type": "WhiteNoiseGenerator",
+        "params": {
+          "amplitude": 1,
+          "seed": 101
+        }
+      },
+      {
+        "id": "one",
+        "type": "Constant",
+        "params": {
+          "value": 1
+        }
+      },
+      {
+        "id": "count",
+        "type": "Accumulator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "walk",
+        "type": "Accumulator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "time_average",
+        "type": "Divider",
+        "params": {}
+      },
+      {
+        "id": "root_count",
+        "type": "MathFunction",
+        "params": {
+          "function": "sqrt"
+        }
+      },
+      {
+        "id": "normalized",
+        "type": "Divider",
+        "params": {}
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "one",
+        "from_port": 0,
+        "to_element": "count",
+        "to_port": 0
+      },
+      {
+        "from_element": "noise",
+        "from_port": 0,
+        "to_element": "walk",
+        "to_port": 0
+      },
+      {
+        "from_element": "walk",
+        "from_port": 0,
+        "to_element": "time_average",
+        "to_port": 0
+      },
+      {
+        "from_element": "count",
+        "from_port": 0,
+        "to_element": "time_average",
+        "to_port": 1
+      },
+      {
+        "from_element": "count",
+        "from_port": 0,
+        "to_element": "root_count",
+        "to_port": 0
+      },
+      {
+        "from_element": "walk",
+        "from_port": 0,
+        "to_element": "normalized",
+        "to_port": 0
+      },
+      {
+        "from_element": "root_count",
+        "from_port": 0,
+        "to_element": "normalized",
+        "to_port": 1
+      }
+    ]
+  },
+  "probes": [],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "noise",
+        "position": [
+          3,
+          17
+        ],
+        "title": "Gaussian noise w: \u03c3 = 1 V, seed 101"
+      },
+      {
+        "id": "one",
+        "position": [
+          3,
+          33
+        ],
+        "title": "One per step"
+      },
+      {
+        "id": "count",
+        "position": [
+          16,
+          33
+        ],
+        "title": "Count n + 1"
+      },
+      {
+        "id": "walk",
+        "position": [
+          18,
+          17
+        ],
+        "title": "Random walk S = w[0]+\u2026+w[n]"
+      },
+      {
+        "id": "time_average",
+        "position": [
+          33,
+          17
+        ],
+        "title": "Time average S/(n+1)"
+      },
+      {
+        "id": "root_count",
+        "position": [
+          33,
+          33
+        ],
+        "title": "\u221a(n+1)"
+      },
+      {
+        "id": "normalized",
+        "position": [
+          48,
+          25
+        ],
+        "title": "Normalized walk S/\u221a(n+1)"
+      },
+      {
+        "id": "scope",
+        "position": [
+          64,
+          21
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "One realization (V)",
+        "params": {
+          "channel_count": 4,
+          "channel_names": [
+            "noise",
+            "walk",
+            "time average",
+            "normalized walk"
+          ],
+          "channel_units": [
+            "V",
+            "V",
+            "V",
+            "V"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "one",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "count",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "noise",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "walk",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "walk",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "time_average",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "count",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "time_average",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "count",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "root_count",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "walk",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "normalized",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "root_count",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "normalized",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "noise",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "walk",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "time_average",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "normalized",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          1
+        ],
+        "params": {
+          "text": "**IN01 \u2014 One run or many runs?**  \n**What does one run tell you about the ensemble?** Run **4 s at 64 Hz**, then open the Scope.  \nAt t = 4 s (n = 255): walk has standard deviation 16 V, time average 1/16 V, normalized walk 1 V. One run gives one draw from each; only many seeds reveal the spread.  \nRerun with seeds 101\u2026105 (F4 on noise) and note walk at 4 s. Then seed 0 twice: can you reproduce it?  \n[Open IN01 student lab](qrc:/s7studio/help/education/labs/IN01-ensemble-statistics/README.md) \u00b7 [MIT 6.011 lecture slides](https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec15/) \u00b7 [S7 viewer guide](qrc:/s7studio/help/docs/SCOPE_RESULTS.md)",
+          "text_format": "markdown",
+          "width": 1411,
+          "height": 278,
+          "font_size": 18
+        }
+      }
+    ]
+  }
+}
