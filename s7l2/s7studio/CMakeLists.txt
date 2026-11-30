@@ -582,8 +582,8 @@ if(S7_BUILD_GUI_REGRESSION_TESTS)
             set(gui_target s7studio_gui_workflows_test)
             # Includes the viewer open/close/quit and unchanged-run matrix.
             # The education viewer checks include full and selected-interval analysis.
-            # The whole binary: 210 s alone on the dev host (2026-11-30), over 240 s
-            # inside the full GUI suite; a budget for the suite, not a test's wait.
+            # The whole binary: 256 s alone on the dev host with the 48-lab navigator
+            # (2026-11-30); RUN_SERIAL. A budget for the suite, not a test's wait.
             set(gui_timeout 360)
         else()
             set(gui_target s7studio_gui_quick_test)

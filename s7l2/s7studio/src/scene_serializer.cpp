@@ -9,6 +9,8 @@
 #include "diagram/net_model.hpp"
 #include "json_utils.hpp"
 
+#include <s7/element_registry.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -433,6 +435,29 @@ void SceneSerializer::deserialize(const DiagramDocument& document, DiagramScene&
                 model.size = gridSize(*size, id);
             }
             model.element.title = QString::fromStdString(json_utils::stringValue(object, "title", ""));
+        }
+    }
+
+    // An unavailable type (plugin not loaded) has no descriptor: besides its
+    // schema connections, the diagram's wires name the ports it shows, e.g.
+    // outputs that only feed an observer. Known types keep strict port checks.
+    if (const auto* list = json_utils::findObjectValue(layout, "wires"); list && list->is_array()) {
+        for (const auto& value : list->as_array()) {
+            if (!value.is_object()) continue;
+            for (const auto* key : {"from", "to"}) {
+                const auto* end = value.as_object().if_contains(key);
+                const auto* port = end && end->is_object() ? end->as_object().if_contains("port") : nullptr;
+                if (!port || !port->is_array()) continue;
+                const auto& parts = port->as_array();
+                if (parts.size() != 3 || !parts[0].is_string() || !parts[1].is_string() || !parts[2].is_int64()) continue;
+                const auto at = index.find(std::string(parts[0].as_string()));
+                const auto number = parts[2].as_int64();
+                if (at == index.end() || number < 0 || number >= kMaxElementPorts) continue;
+                auto& model = models[at->second];
+                if (s7::ElementRegistry::instance().find(model.element.type) || model.element.schema.is_object()) continue;
+                auto& count = parts[1].as_string() == "out" ? model.outputs : model.inputs;
+                count = std::max(count, static_cast<int>(number) + 1);
+            }
         }
     }
 

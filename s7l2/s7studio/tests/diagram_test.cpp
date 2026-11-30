@@ -1109,6 +1109,26 @@ int main(int argc, char** argv)
         check(rejected, "Oversized routing grids fail before allocation");
     }
     {
+        // IN02 without s7spectral: the unavailable ArgMax feeds only a Scope,
+        // so only the diagram's wires name its outputs. It must still open.
+        const auto unavailable = [](const char* type, int port) {
+            return s7studio::diagram::DiagramDocument::fromJson(boost::json::parse(std::string(R"({"schema":{"name":"plugin_missing","elements":[{"id":"c","type":"Constant"},{"id":"peak","type":")") + type +
+                R"("}],"connections":[{"from_element":"c","from_port":0,"to_element":"peak","to_port":0}]},"diagram":{"nodes":[{"id":"c","position":[2,2]},{"id":"peak","position":[20,2]},{"id":"scope","position":[40,2],"observer":true,"type":"Scope","params":{"channel_count":2}}],"wires":[{"id":"w1","from":{"port":["c","out",0]},"to":{"port":["peak","in",0]},"bends":[]},{"id":"w2","from":{"port":["peak","out",)" +
+                std::to_string(port) + R"(]},"to":{"port":["scope","in",1]},"bends":[]}]}})"));
+        };
+        s7studio::diagram::DiagramScene staging;
+        std::string problem;
+        try { s7studio::diagram::SceneSerializer{}.deserialize(unavailable("UnloadedArgMax", 1), staging); }
+        catch (const std::exception& ex) { problem = ex.what(); }
+        check(problem.empty() && staging.elementNode("peak") && staging.elementNode("peak")->outputs().size() == 2,
+              "an unavailable type shows the output ports its wires name: " + problem);
+        s7studio::diagram::DiagramScene known;
+        bool rejected = false;
+        try { s7studio::diagram::SceneSerializer{}.deserialize(unavailable("Gain", 3), known); }
+        catch (const std::exception&) { rejected = true; }
+        check(rejected, "a wire from a port a known type lacks is still refused");
+    }
+    {
         auto document = s7studio::diagram::DiagramDocument::fromJson(boost::json::parse(R"({"schema":{"name":"large","elements":[{"id":"c","type":"Constant"}],"connections":[]},"diagram":{"nodes":[{"id":"c","position":[1e100,0]}]}})"));
         s7studio::diagram::DiagramScene staging;
         bool rejected = false;

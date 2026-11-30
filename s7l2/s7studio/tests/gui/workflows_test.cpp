@@ -130,6 +130,20 @@
 #include <complex>
 #include <limits>
 
+// A whole finished recording. ObservationSource::read returns at most 16384
+// samples per call, so a single read silently truncates larger recordings.
+static auto readRecording(const s7studio::observation::ObservationSource& source) -> s7studio::observation::Page
+{
+    s7studio::observation::Page all;
+    const auto total = source.status().samples;
+    while (all.next < total) {
+        auto page = source.read(all.next, 4096);
+        if (!page.error.isEmpty() || page.next == all.next) { all.error = page.error.isEmpty() ? QStringLiteral("recording read made no progress") : page.error; return all; }
+        all.samples += page.samples; all.next = page.next;
+    }
+    return all;
+}
+
 class BrowserUrlCapture : public QObject {
     Q_OBJECT
 public:
@@ -2684,7 +2698,7 @@ private slots:
                 if (channel.name == "scope/filtered") filtered = channel.id;
             }
             QVERIFY(input && filtered);
-            const auto page = source->read(0, 6000); QVERIFY(page.error.isEmpty());
+            const auto page=readRecording(*source); QVERIFY(page.error.isEmpty());
             std::size_t inputCount = 0, outputCount = 0;
             for (const auto& sample : page.samples) {
                 if (sample.channel != *input && sample.channel != *filtered) continue;
@@ -2959,7 +2973,7 @@ private slots:
             QVERIFY(source->status().finished && !source->status().incomplete());
             const auto channels=source->channels();
             QCOMPARE(channels.size(), qsizetype(lab.outputs.size()+(lab.id=="FN04" ? 2 : 0)));
-            const auto page=source->read(0,5000); QVERIFY(page.error.isEmpty());
+            const auto page=readRecording(*source); QVERIFY(page.error.isEmpty());
             QMap<s7studio::observation::ChannelId,int> counts;
             QSet<QString> observed;
             for (const auto& sample : page.samples) {
@@ -3108,7 +3122,7 @@ private slots:
             const auto source=runner->recordedSource(); QVERIFY(source);
             QVERIFY(source->status().finished && !source->status().incomplete());
             const auto channels=source->channels();
-            const auto page=source->read(0,20000); QVERIFY(page.error.isEmpty());
+            const auto page=readRecording(*source); QVERIFY(page.error.isEmpty());
             QMap<s7studio::observation::ChannelId,int> counts;
             for (const auto& sample : page.samples) {
                 QCOMPARE(sample.step,qint64(++counts[sample.channel]));
@@ -3371,7 +3385,7 @@ private slots:
             const auto source=runner->recordedSource(); QVERIFY(source);
             QVERIFY(source->status().finished && !source->status().incomplete());
             const auto channels=source->channels();
-            const auto page=source->read(0,20000); QVERIFY(page.error.isEmpty());
+            const auto page=readRecording(*source); QVERIFY(page.error.isEmpty());
             st::Series series;
             QMap<s7studio::observation::ChannelId,int> counts;
             for (const auto& sample : page.samples) {
@@ -3489,7 +3503,7 @@ private slots:
             const auto source=runner->recordedSource(); QVERIFY(source);
             QVERIFY(source->status().finished && !source->status().incomplete());
             const auto channels=source->channels();
-            const auto page=source->read(0,20000); QVERIFY(page.error.isEmpty());
+            const auto page=readRecording(*source); QVERIFY(page.error.isEmpty());
             QMap<s7studio::observation::ChannelId,int> counts;
             for (const auto& sample : page.samples) {
                 QCOMPARE(sample.step,qint64(++counts[sample.channel]));
@@ -3554,11 +3568,12 @@ private slots:
         using namespace s7tests::education;
         QFETCH(int, index);
         const auto& lab = estimation_labs.at(index);
-        if (lab.spectral && !s7::ElementRegistry::instance().find("Conv2D")) {
+        if (lab.spectral) {
+            // As a student's Studio does: the diagram's "requires" name s7spectral,
+            // found through S7_PLUGIN_PATH. A registry preload does not satisfy them.
             const auto plugin = qEnvironmentVariable("S7_EDUCATION_SPECTRAL_PLUGIN");
             if (plugin.isEmpty() || !QFileInfo::exists(plugin)) QSKIP("The s7spectral plugin is not built; IN08 and SP16 need it");
-            static s7::PluginLoader spectral({}, std::cout); // keeps the library loaded
-            QVERIFY(spectral.load_plugin(plugin.toStdString(), s7::ElementRegistry::instance()));
+            qputenv("S7_PLUGIN_PATH", QFileInfo(plugin).absolutePath().toLocal8Bit());
         }
         const auto id = QString::fromStdString(lab.id), file = QString::fromStdString(lab.file);
         QVERIFY(fileAction("action.open", QString::fromStdString(s7tests::education_diagram_path(S7_GUI_EDUCATION_DIR, (file+".s7diagram").toStdString()).string())));
@@ -3644,7 +3659,7 @@ private slots:
             const auto source=runner->recordedSource(); QVERIFY(source);
             QVERIFY(source->status().finished && !source->status().incomplete());
             const auto channels=source->channels();
-            const auto page=source->read(0,200000); QVERIFY(page.error.isEmpty());
+            const auto page=readRecording(*source); QVERIFY(page.error.isEmpty());
             QMap<QString, std::vector<double>> series; // "element:port"
             QMap<s7studio::observation::ChannelId,int> counts;
             for (const auto& sample : page.samples) {
@@ -5243,7 +5258,7 @@ private slots:
             QSKIP("Distributed example: deployed and checked by the s7_g2_audio_equalizer_local test");
         const double seconds = documentedSeconds(diagram);
         QVERIFY2(seconds > 0, "every bundled example needs studio_run.runtime_seconds (tools/example_runs.py for generated ones)");
-        for(const auto& element:json["schema"].toObject()["elements"].toArray()){const auto type=element.toObject()["type"].toString();if((type=="FourierCoefficient"||type=="WaveletCoefficient"||type=="CrossCorrelation"||type=="ArgMax"||type=="Conv2D"||type=="FFT2D")&&!s7::ElementRegistry::instance().find(type.toStdString()))QSKIP("Optional analysis plugin is not loaded; build/load it to run this graph example");}
+        for(const auto& element:json["schema"].toObject()["elements"].toArray()){const auto type=element.toObject()["type"].toString();if((type=="FourierCoefficient"||type=="WaveletCoefficient"||type=="CrossCorrelation"||type=="ArgMax"||type=="Conv2D"||type=="FFT2D"||type=="VectorPSD"||type=="VectorFFT"||type=="WindowedFFT"||type=="AudioBlockPSD")&&!s7::ElementRegistry::instance().find(type.toStdString()))QSKIP("Optional analysis plugin is not loaded; build/load it to run this graph example");}
         const double dt = json.value("dt").toDouble(); QVERIFY(dt > 0);
         QVERIFY(fileAction("action.open", path));
         const bool analysisGallery = diagram.startsWith("surfaces/") || diagram.startsWith("complex_functions/") ||
