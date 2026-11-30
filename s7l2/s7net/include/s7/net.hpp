@@ -49,6 +49,9 @@ public:
     ~NetStreamElement() override;
 
     [[nodiscard]] const stream::StreamConfig& stream_config() const { return config_; }
+    // The node's endpoint, bound before the first step (bind_network_endpoint);
+    // an unbound element uses RuntimeNetContext's at its first step.
+    void bind_endpoint(transport::RuntimeNetEndpointPtr endpoint) { if (!handle_.valid()) endpoint_ = std::move(endpoint); }
     // A stream with a sample rate runs at it: its node's elements and model
     // time must agree, and a different rate needs an explicit Resampler.
     [[nodiscard]] std::optional<Rate> declared_rate() const override
@@ -167,11 +170,18 @@ using NetSource = NetSourceT<SignalType::F64>;
 inline constexpr std::string_view kUndeployedNode = "00000000-0000-0000-0000-000000000000";
 [[nodiscard]] inline bool undeployed_node(const std::string_view uuid) { return uuid.empty() || uuid == kUndeployedNode; }
 
+// The process-wide fallback endpoint, for tools and tests that build graphs
+// themselves. A node binds its own endpoint (bind_network_endpoint), so
+// several nodes in one process (Studio's documents) never share streams.
 class RuntimeNetContext {
 public:
     static void set_endpoint(transport::RuntimeNetEndpointPtr endpoint);
     [[nodiscard]] static auto endpoint() -> transport::RuntimeNetEndpointPtr;
 };
+
+// Binds every network boundary element of the graph (NetSink / NetSource,
+// frame and array boundaries) to the node's endpoint. Returns how many.
+std::size_t bind_network_endpoint(const ExecutableGraph& graph, const transport::RuntimeNetEndpointPtr& endpoint);
 
 void register_net_elements(ElementRegistry& registry);
 

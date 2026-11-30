@@ -12,7 +12,7 @@ Implemented MVP contract for the `s7net` boundary elements (`s7l2/s7net/include/
 
 Design rules:
 
-- the elements do not own sockets or sessions; they use the process's `IRuntimeNetEndpoint` (set through `RuntimeNetContext`), which the runtime service creates;
+- the elements do not own sockets or sessions; they use their node's `IRuntimeNetEndpoint`, which the runtime service creates and binds to every boundary element of a graph it builds (`bind_network_endpoint`), so several nodes in one process (Studio's documents) never share streams. `RuntimeNetContext` is only the process-wide fallback for tools and tests that build graphs themselves;
 - a stream has exactly one wire type; nothing converts implicitly (use `Convert` before a `NetSink` or after a `NetSource`);
 - no sample is dropped or invented: a stream that cannot keep its guarantee faults, and the step fails.
 

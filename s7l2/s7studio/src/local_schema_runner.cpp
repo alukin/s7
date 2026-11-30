@@ -72,10 +72,7 @@ void LocalSchemaRunner::releaseRuntime()
     compiledProbes_.reset(); // addresses storage owned by the node's graph
     hardwarePaced_ = false;
     elementIds_.clear();
-    if (node_) {
-        if (deployed_) node_->release_graph();
-        if (s7::RuntimeNetContext::endpoint() == node_->network_endpoint()) s7::RuntimeNetContext::set_endpoint(nullptr);
-    }
+    if (node_ && deployed_) node_->release_graph();
     deployed_ = false;
 }
 
@@ -192,7 +189,6 @@ void LocalSchemaRunner::run(const boost::json::value& schemaJson, double dt, lon
 void LocalSchemaRunner::prepareRuntime(const RunConfiguration& configuration)
 {
     auto& embedded = node();
-    s7::RuntimeNetContext::set_endpoint(embedded.network_endpoint());
     auto prepared = prepareRunProvenance(configuration);
     const auto rate = s7::Rate::from_seconds(configuration.dt);
     // The run's schema is deployed to the embedded node: the node builds,

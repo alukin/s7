@@ -1470,6 +1470,41 @@ void test_node_core_api()
     std::filesystem::remove_all(state_dir);
 }
 
+// Several nodes in one process (Studio's documents, each with its embedded
+// node): each graph's network boundaries use its own node's endpoint, never
+// another node's, whatever the order of construction, deployment and runs.
+void test_nodes_share_a_process()
+{
+    const auto first_dir = make_temp_state_dir("shared-a");
+    const auto second_dir = make_temp_state_dir("shared-b");
+    {
+        const auto empty = R"({"name":"node","elements":[],"connections":[]})";
+        s7::RuntimeService first{s7::JsonSchemaLoader::load_from_json(json::parse(empty)), first_dir};
+        s7::RuntimeService second{s7::JsonSchemaLoader::load_from_json(json::parse(empty)), second_dir};
+        const auto sink = [](const char* stream) {
+            s7::NodePart part;
+            part.schema = json::parse(std::string(R"({"name":"sink","elements":[{"id":"c","type":"Constant","params":{"value":1}},
+                {"id":"s","type":"NetSink","params":{"type":"F64","stream_id":")") + stream + R"("}}],
+                "connections":[{"from_element":"c","from_port":0,"to_element":"s","to_port":0}]})").as_object();
+            part.model_time_rate = s7::Rate{100, 1};
+            return part;
+        };
+        constexpr auto first_stream = "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d", second_stream = "3b4c5d6e-7f80-4a9b-8c1d-2e3f4a5b6c7d";
+        first.deploy(sink(first_stream));
+        second.deploy(sink(second_stream));
+        expect(first.run({.max_steps = 3}, {}).steps == 3 && second.run({.max_steps = 3}, {}).steps == 3, "both nodes run");
+        const auto streams = [](const s7::RuntimeService& node) {
+            std::vector<std::string> ids;
+            for (const auto& status : node.network_endpoint()->stream_statuses()) ids.push_back(s7::wire::to_string(status.stream_id));
+            return ids;
+        };
+        expect(streams(first) == std::vector<std::string>{first_stream}, "the first node's sink is on its own endpoint");
+        expect(streams(second) == std::vector<std::string>{second_stream}, "the second node's sink is on its own endpoint");
+    }
+    std::filesystem::remove_all(first_dir);
+    std::filesystem::remove_all(second_dir);
+}
+
 int main(int argc, char** argv)
 try {
     if (argc == 2 && std::string_view(argv[1]) == "--array-schema") {
@@ -1495,6 +1530,7 @@ try {
     test_grid_pacing();
     test_control_answers_while_a_step_waits();
     test_node_core_api();
+    test_nodes_share_a_process();
     return 0;
 } catch (const std::exception& ex) {
     std::cerr << "s7runtime deployment smoke: " << ex.what() << '\n';

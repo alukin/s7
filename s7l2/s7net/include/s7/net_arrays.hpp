@@ -23,6 +23,9 @@ public:
     ~NetArrayElement() override;
     [[nodiscard]] const stream::StreamConfig& stream_config() const { return config_; }
     [[nodiscard]] const ArrayDescriptor& descriptor() const { return descriptor_; }
+    // The node's endpoint, bound before the first step (bind_network_endpoint);
+    // an unbound element uses RuntimeNetContext's at its first step.
+    void bind_endpoint(transport::RuntimeNetEndpointPtr endpoint) { if (!handle_.valid()) endpoint_ = std::move(endpoint); }
     [[nodiscard]] std::optional<Rate> declared_rate() const override;
 
 protected:

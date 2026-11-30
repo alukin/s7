@@ -174,6 +174,24 @@ auto RuntimeNetContext::endpoint() -> transport::RuntimeNetEndpointPtr
     return g_runtime_endpoint;
 }
 
+std::size_t bind_network_endpoint(const ExecutableGraph& graph, const transport::RuntimeNetEndpointPtr& endpoint)
+{
+    std::size_t bound = 0;
+    for (const auto& [id, element] : graph.elements) {
+        if (auto* stream = dynamic_cast<NetStreamElement*>(element.get())) {
+            stream->bind_endpoint(endpoint);
+        } else if (auto* frames = dynamic_cast<NetFrameElement*>(element.get())) {
+            frames->bind_endpoint(endpoint);
+        } else if (auto* arrays = dynamic_cast<NetArrayElement*>(element.get())) {
+            arrays->bind_endpoint(endpoint);
+        } else {
+            continue;
+        }
+        ++bound;
+    }
+    return bound;
+}
+
 void register_net_elements(ElementRegistry& registry)
 {
     register_net_frame_elements(registry);

@@ -66,7 +66,7 @@ std::optional<Rate> NetFrameElement::declared_rate() const {
 void NetFrameElement::ensure_stream() {
     if (failed_) throw std::runtime_error(std::string(type_name()) + " boundary fault is latched; create a new graph and stream_id before resuming");
     if (handle_.valid()) return;
-    endpoint_ = RuntimeNetContext::endpoint();
+    if (!endpoint_) endpoint_ = RuntimeNetContext::endpoint();
     if (!endpoint_) throw std::runtime_error(std::string(type_name()) + " requires a runtime network endpoint");
     handle_ = role_ == transport::StreamRole::Producer ? endpoint_->open_frame_producer(config_) : endpoint_->open_frame_consumer(config_);
 }

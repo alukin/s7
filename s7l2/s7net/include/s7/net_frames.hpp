@@ -14,6 +14,9 @@ public:
     ~NetFrameElement() override;
     [[nodiscard]] std::optional<Rate> declared_rate() const override;
     [[nodiscard]] const transport::FrameStreamConfig& frame_config() const { return config_; }
+    // The node's endpoint, bound before the first step (bind_network_endpoint);
+    // an unbound element uses RuntimeNetContext's at its first step.
+    void bind_endpoint(transport::RuntimeNetEndpointPtr endpoint) { if (!handle_.valid()) endpoint_ = std::move(endpoint); }
     void on_step_failure() noexcept override;
 protected:
     NetFrameElement(std::string_view name, transport::FrameStreamConfig config, transport::StreamRole role);

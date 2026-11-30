@@ -729,6 +729,8 @@ public:
         }
         auto staged = std::make_unique<StagedGraph>();
         auto graph = Compiler::compile(*schema, service_.runtime_instance_uuid_, create_schema_instance_uuid());
+        // Its network boundaries use this node's endpoint, whatever other nodes share the process.
+        static_cast<void>(bind_network_endpoint(graph, service_.network_endpoint_));
         // A graph with hardware elements is paced by its device: the hardware
         // plugin's live run takes it (and leaves a graph without hardware).
         const bool hardware = std::ranges::any_of(graph.elements, [](const auto& entry) {
@@ -889,7 +891,6 @@ RuntimeService::RuntimeService(RuntimeSchemaDefinition definition, std::filesyst
             return locked->handle_request_json(peer, request_json);
         });
     }
-    RuntimeNetContext::set_endpoint(network_endpoint_);
 }
 
 RuntimeService::~RuntimeService()
@@ -900,11 +901,6 @@ RuntimeService::~RuntimeService()
         graph_ = {};
         retired_live_.clear();
     }
-
-    // Only clear global runtime endpoint context if it still points to this service's endpoint.
-    if (RuntimeNetContext::endpoint() == network_endpoint_) {
-        RuntimeNetContext::set_endpoint(nullptr);
-    }
 }
 
 void RuntimeService::initialize_graph() {
@@ -914,8 +910,9 @@ void RuntimeService::initialize_graph() {
         return;
     }
     const auto schema = build_schema_from_definition(definition_);
-    auto runtime = std::make_unique<NodeRuntime>(
-        Compiler::compile(*schema, runtime_instance_uuid_, create_schema_instance_uuid()));
+    auto graph = Compiler::compile(*schema, runtime_instance_uuid_, create_schema_instance_uuid());
+    static_cast<void>(bind_network_endpoint(graph, network_endpoint_));
+    auto runtime = std::make_unique<NodeRuntime>(std::move(graph));
     // A simulation block defines the model-time base; otherwise steps are untimed.
     if (definition_.simulation.enabled && definition_.simulation.sample_rate_hz > 0) {
         runtime->set_model_time_rate(Rate::from_hz(static_cast<double>(definition_.simulation.sample_rate_hz)));
