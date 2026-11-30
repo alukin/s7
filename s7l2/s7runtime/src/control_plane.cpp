@@ -651,10 +651,10 @@ auto ControlPlane::handle_end_transfer(const boost::json::object& request) -> bo
     return out;
 }
 
-bool ControlPlane::persist_active_locked() const
+std::string ControlPlane::persist_active_locked() const
 {
     if (options_.storage_dir.empty() || !active_) {
-        return true;
+        return {};
     }
     const boost::json::object record{
         {"format", 1},
@@ -666,12 +666,12 @@ bool ControlPlane::persist_active_locked() const
     };
     try {
         platform::write_file_atomically(options_.storage_dir / kDeploymentFile, boost::json::serialize(record));
-        return true;
+        return {};
     } catch (const std::exception& ex) {
         if (options_.log) {
             options_.log(std::string("deployment.persist_failed ") + ex.what());
         }
-        return false;
+        return ex.what();
     }
 }
 
@@ -1022,22 +1022,36 @@ auto ControlPlane::handle_peer_announce(const boost::json::object& request) -> b
     expire_peers_locked();
     if (!peers_.contains(*endpoint) && peers_.size() >= options_.max_peers)
         return make_error_response(request_id, "RESOURCE_LIMIT", "Peer directory is full");
+    const bool known = peers_.contains(*endpoint);
     auto& peer = peers_[*endpoint];
-    if (!peer.configured_seed) peer.expires_at = plus_seconds_iso8601(options_.peer_hint_ttl);
-    peer.endpoint = *endpoint;
-    peer.node_uuid = as_string(self, "node_uuid");
-    peer.node_name = as_string(self, "node_name");
-    peer.identity_certificate_common_name = certificate.common_name;
-    peer.identity_certificate_fingerprint_sha256 = certificate.fingerprint_sha256;
-    peer.trust_state = "unverified";
     peer.reachability = "online";
     peer.last_seen_at = now_utc_iso8601();
     peer.last_failure_at = std::nullopt;
-    if (const auto platform_it = self.find("platform"); platform_it != self.end() && platform_it->value().is_object()) {
-        peer.os_family = as_string(platform_it->value().as_object(), "os_family");
-        peer.architecture = as_string(platform_it->value().as_object(), "architecture");
+    // An announce is unauthenticated (SECURITY_TODO S2): it never changes what
+    // the node was configured with. A configured seed keeps its identity; an
+    // announce only shows it alive.
+    bool changed = !known;
+    if (!peer.configured_seed) {
+        peer.expires_at = plus_seconds_iso8601(options_.peer_hint_ttl);
+        const auto node_uuid = as_string(self, "node_uuid");
+        const auto node_name = as_string(self, "node_name");
+        changed = changed || peer.node_uuid != node_uuid || peer.node_name != node_name ||
+                  peer.identity_certificate_common_name != certificate.common_name ||
+                  peer.identity_certificate_fingerprint_sha256 != certificate.fingerprint_sha256;
+        peer.endpoint = *endpoint;
+        peer.node_uuid = node_uuid;
+        peer.node_name = node_name;
+        peer.identity_certificate_common_name = certificate.common_name;
+        peer.identity_certificate_fingerprint_sha256 = certificate.fingerprint_sha256;
+        peer.trust_state = "unverified";
+        if (const auto platform_it = self.find("platform"); platform_it != self.end() && platform_it->value().is_object()) {
+            peer.os_family = as_string(platform_it->value().as_object(), "os_family");
+            peer.architecture = as_string(platform_it->value().as_object(), "architecture");
+        }
     }
-    persist_peers_to_disk();
+    // The directory on disk changes only with a new peer or a changed
+    // identity, not with every announce (no disk write per request).
+    if (changed) persist_peers_to_disk();
 
     boost::json::object out;
     out["type"] = "PEER_ANNOUNCE_OK";
@@ -1443,8 +1457,12 @@ auto ControlPlane::handle_commit_deployment(const boost::json::object& request) 
         .restored = false,
         .activate_at_ns = activate_at,
     };
-    persist_active_locked(); // a failure is logged; the deployment is active either way
-    record_outcome_locked(prepared, "committed");
+    // The deployment is active either way; a failed write is reported in the
+    // history (SECURITY_TODO S4): it will not be restored after a restart.
+    const auto persist_error = persist_active_locked();
+    record_history_locked(DeploymentOutcome{prepared.deployment_id, prepared.revision, "committed",
+                                            persist_error.empty() ? std::string{}
+                                                                  : "not persisted, so not restored after a restart: " + persist_error});
     prepared_.erase(prepared_it);
     return committed(*active_);
 }

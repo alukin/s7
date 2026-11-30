@@ -63,6 +63,9 @@ struct WebSocketClientConfig {
     bool enabled{};
     std::string url;
     transport::TlsConfig tls{};
+    // The node the client connects to: its certificate must name it
+    // (spiffe://s7/node/<uuid>). Required for a wss:// url (SECURITY_TODO S1).
+    std::string node_uuid;
 };
 
 struct SimulationConfig {

@@ -32,16 +32,33 @@ auto expect_object(const boost::json::value& value, std::string_view field) -> c
     return value.as_object();
 }
 
+// The largest element library read, before or after decompression: a hostile
+// library (a small .gz that inflates without bound) must not exhaust memory
+// (SECURITY_TODO S6). The bundled libraries are a few hundred KiB.
+constexpr std::size_t kMaxLibraryBytes = 64 * 1024 * 1024;
+
+[[noreturn]] void library_too_large(const std::filesystem::path& file_path)
+{
+    throw std::runtime_error("Element library '" + file_path.string() + "' is larger than " +
+                             std::to_string(kMaxLibraryBytes / (1024 * 1024)) + " MiB" +
+                             (file_path.extension() == ".gz" ? " when decompressed." : "."));
+}
+
 auto read_file_contents(const std::filesystem::path& file_path) -> std::string
 {
     if (file_path.extension() != ".gz") {
-        std::ifstream in(file_path);
+        std::ifstream in(file_path, std::ios::binary);
         if (!in) {
             throw std::runtime_error("Could not open element library file: '" + file_path.string() + "'.");
+        }
+        std::error_code size_error;
+        if (const auto size = std::filesystem::file_size(file_path, size_error); !size_error && size > kMaxLibraryBytes) {
+            library_too_large(file_path);
         }
 
         std::ostringstream buffer;
         buffer << in.rdbuf();
+        if (buffer.view().size() > kMaxLibraryBytes) library_too_large(file_path);
         return buffer.str();
     }
 
@@ -57,6 +74,7 @@ auto read_file_contents(const std::filesystem::path& file_path) -> std::string
     while (true) {
         const int bytes_read = gzread(file.get(), chunk, static_cast<unsigned int>(sizeof(chunk)));
         if (bytes_read > 0) {
+            if (output.size() + static_cast<std::size_t>(bytes_read) > kMaxLibraryBytes) library_too_large(file_path);
             output.append(chunk, static_cast<std::size_t>(bytes_read));
             continue;
         }

@@ -70,6 +70,74 @@ int main()
         std::filesystem::remove_all(dir);
     }
     {
+        // A wss:// runtime client names the node it connects to (SECURITY_TODO S1):
+        // the S7 CA alone would accept any node's certificate.
+        const auto load = [](const std::string& client) {
+            return s7::JsonSchemaLoader::load_from_json(boost::json::parse(
+                R"({"name":"client","elements":[],"connections":[],"websocket":{"client":)" + client + "}}").as_object());
+        };
+        bool malformed = false;
+        try {
+            static_cast<void>(load(R"({"enabled":true,"url":"wss://127.0.0.1:1","node_uuid":"not-a-uuid"})"));
+        } catch (const std::invalid_argument&) {
+            malformed = true;
+        }
+        if (!malformed) throw std::runtime_error("a malformed websocket.client.node_uuid must be refused");
+        const auto named = load(R"({"enabled":true,"url":"wss://127.0.0.1:1","node_uuid":"11111111-2222-3333-4444-555555555555"})");
+        if (named.client.node_uuid != "11111111-2222-3333-4444-555555555555") throw std::runtime_error("node_uuid is read");
+        const auto dir = make_temp_state_dir("client-identity");
+        {
+            s7::RuntimeService service{load(R"({"enabled":true,"url":"wss://127.0.0.1:1"})"), dir};
+            std::string error;
+            try {
+                service.connect_websocket_client();
+            } catch (const std::invalid_argument& ex) {
+                error = ex.what();
+            }
+            if (error.find("websocket.client.node_uuid") == std::string::npos)
+                throw std::runtime_error("a wss client without node_uuid must be refused: " + error);
+        }
+        std::filesystem::remove_all(dir);
+    }
+    {
+        // PEER_ANNOUNCE is unauthenticated (SECURITY_TODO S2): it cannot change a
+        // configured seed's identity, and an unchanged announce writes nothing.
+        const auto dir = make_temp_state_dir("announce-seed");
+        s7::ControlPlaneOptions options; options.storage_dir = dir;
+        s7::ControlPlane plane({}, options);
+        plane.add_seed_peer("ws://seed:9000");
+        auto announce = [&](const std::string& endpoint, const std::string& node_uuid) {
+            return boost::json::parse(plane.handle_request_json({}, boost::json::serialize(boost::json::object{
+                {"type", "PEER_ANNOUNCE"}, {"request_id", "seed-announce"}, {"protocol_version", 1},
+                {"self", {{"endpoint", endpoint}, {"node_uuid", node_uuid},
+                          {"certificate", {{"common_name", "impostor"}, {"fingerprint_sha256", std::string(64, 'e')}}}}}}))).as_object();
+        };
+        const auto peer = [&](const std::string& endpoint) {
+            const auto peers = boost::json::parse(plane.handle_request_json({}, R"({"type":"GET_PEERS","request_id":"p","protocol_version":1})"))
+                                   .as_object().at("peers").as_array();
+            for (const auto& value : peers) {
+                if (value.as_object().at("endpoint").as_string() == endpoint) return value.as_object();
+            }
+            throw std::runtime_error("peer not listed: " + endpoint);
+        };
+        if (announce("ws://seed:9000", "eeeeeeee-2222-3333-4444-555555555555").at("type") != "PEER_ANNOUNCE_OK") throw std::runtime_error("announce");
+        const auto seed = peer("ws://seed:9000");
+        if (!seed.at("node_uuid").is_null()) throw std::runtime_error("an announce changed a configured seed's node UUID");
+        if (boost::json::serialize(seed).find(std::string(64, 'e')) != std::string::npos)
+            throw std::runtime_error("an announce changed a configured seed's certificate");
+        if (seed.at("reachability") != "online") throw std::runtime_error("the announce shows the seed alive");
+        // A hint: the first announce writes it; the same announce again writes nothing.
+        announce("ws://hint:9000", "dddddddd-2222-3333-4444-555555555555");
+        const auto written = std::filesystem::last_write_time(dir / "peers.json");
+        std::filesystem::last_write_time(dir / "peers.json", written - std::chrono::hours(1)); // detect any rewrite
+        const auto marked = std::filesystem::last_write_time(dir / "peers.json");
+        for (int i = 0; i < 5; ++i) announce("ws://hint:9000", "dddddddd-2222-3333-4444-555555555555");
+        if (std::filesystem::last_write_time(dir / "peers.json") != marked) throw std::runtime_error("an unchanged announce rewrote peers.json");
+        announce("ws://hint:9000", "cccccccc-2222-3333-4444-555555555555");
+        if (std::filesystem::last_write_time(dir / "peers.json") == marked) throw std::runtime_error("a changed hint is persisted");
+        std::filesystem::remove_all(dir);
+    }
+    {
         auto config = boost::json::parse(R"({"name":"split","dt":1,"elements":[],"connections":[],
             "websocket":{"server":{"enabled":true,"port":9002,"tls":{"enabled":true}},
                          "data_server":{"enabled":true,"port":9003,"security":"trusted_plaintext"}}})").as_object();
@@ -417,6 +485,17 @@ int main()
         {
             s7::RuntimeService a{s7::RuntimeSchemaDefinition{}, dir_a};
             assert(a.runtime_instance_uuid() == uuid_a);
+        }
+        // An identity file left empty (e.g. by a crash) is an error, never a new identity (SECURITY_TODO S3).
+        std::ofstream(dir_a / "node_uuid.txt", std::ios::trunc).flush();
+        {
+            std::string error;
+            try {
+                s7::RuntimeService a{s7::RuntimeSchemaDefinition{}, dir_a};
+            } catch (const std::runtime_error& ex) {
+                error = ex.what();
+            }
+            if (error.find("is empty") == std::string::npos) throw std::runtime_error("an empty node_uuid.txt must be refused: " + error);
         }
         std::filesystem::remove_all(dir_a);
         std::filesystem::remove_all(dir_b);

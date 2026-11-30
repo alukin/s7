@@ -5,6 +5,22 @@ work. Each item was traced through the code, but none has a reproducing test
 yet. Line numbers refer to commit `dfbecd9`. Fix items in order of priority.
 Each fix needs a negative test that fails before the change.
 
+**Status on 2026-11-30.** Rechecked against the code; every item is fixed
+except SNI, which is deferred (S1):
+
+| Item | Status | Test |
+| --- | --- | --- |
+| S1 system CAs trusted | Fixed in 951de93: every TLS client trusts only the configured S7 CA | `s7transport_beast_stream_smoke` |
+| S1 runtime client without node identity | Fixed 2026-11-30: a `wss://` `websocket.client.url` needs `websocket.client.node_uuid`, and the server's certificate must name that node | `s7runtime_control_smoke`; wrong-node refusal: `s7transport_beast_stream_smoke` |
+| S1 hostname verification, SNI | Hostname verification is replaced by node identity: S7 certificates name nodes (`spiffe://s7/node/<uuid>`), not hosts, and every client that knows its peer checks that identity (deployment, Studio, data peers, the runtime client). SNI is not set; S7 has no virtual hosting. Deferred to 0.3.0, needed only behind TLS-terminating proxies | — |
+| S2 `PEER_ANNOUNCE` | Fixed 2026-11-30: an announce never changes a configured seed's identity, and `peers.json` is written only when a peer is new or its identity changed | `s7runtime_control_smoke` |
+| S3 non-atomic node state | `peers.json` atomic since 951de93; `node_uuid.txt` atomic and an empty file refused 2026-11-30 | `s7runtime_control_smoke` |
+| S4 short writes, silent persistence failure | Fixed 2026-11-30: the atomic write continues after partial writes; a commit whose record cannot be written reports it in the deployment history | `s7runtime_deployment_smoke` (the failure report) |
+| S5 unbounded consumer buffer | Fixed in 951de93: a packet beyond the producer's send log window faults the consumer (`MALFORMED_PACKET`) | `s7transport_stream_protocol_smoke` |
+| S6 compressed libraries | Fixed 2026-11-30: libraries are limited to 64 MiB, after decompression for `.gz` | `s7core_schema_elements_smoke` |
+
+The findings below are kept as they were reported.
+
 ## High
 
 ### S1. Outbound TLS client does not authenticate the server

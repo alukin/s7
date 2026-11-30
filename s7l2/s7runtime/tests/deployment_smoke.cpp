@@ -938,6 +938,23 @@ void test_deployment_survives_restart()
                    last.at("message").as_string().find("configuration_digest") != std::string::npos,
                "reported: " + json::serialize(last));
     }
+
+    // A commit whose record cannot be written stays active and says so in the
+    // history (SECURITY_TODO S4): it will not be restored after a restart.
+    {
+        std::filesystem::remove(storage / "deployment.json");
+        std::filesystem::create_directories(storage / "deployment.json.tmp"); // the atomic write cannot create its file
+        auto host = std::make_shared<RecordingHost>();
+        auto node = make_node(host);
+        const auto deployed = deploy_to(*node, diagram);
+        expect(deployed.committed, "committed although its record cannot be written");
+        const auto listed = Client(*node, ControlPeer{}).send(list);
+        const auto& last = listed.at("history").as_array().back().as_object();
+        expect(last.at("outcome").as_string() == "committed" &&
+                   last.at("message").as_string().find("not persisted") != std::string::npos,
+               "the failed write is reported: " + json::serialize(last));
+        std::filesystem::remove(storage / "deployment.json.tmp");
+    }
     std::filesystem::remove_all(storage);
 }
 

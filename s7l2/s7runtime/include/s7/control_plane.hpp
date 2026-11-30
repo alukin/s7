@@ -228,7 +228,8 @@ private:
     void record_outcome_locked(const PreparedDeployment& prepared, const std::string& outcome);
     void record_history_locked(DeploymentOutcome outcome);
     // Writes active_ to deployment.json (atomically); false on failure (logged).
-    bool persist_active_locked() const;
+    // The error of a failed write, empty on success.
+    [[nodiscard]] std::string persist_active_locked() const;
     [[nodiscard]] auto state_name_locked() const -> std::string;
     [[nodiscard]] auto handle_hello(const boost::json::object& request) const -> boost::json::object;
     [[nodiscard]] auto handle_get_node_info(const boost::json::object& request) const -> boost::json::object;

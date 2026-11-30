@@ -33,6 +33,22 @@ void corrupt_gzip_library() {
     catch (const std::runtime_error& error) { rejected = std::string(error.what()).find("compressed element library") != std::string::npos; }
     require(rejected, "Corrupt gzip reports a valid error without reading freed zlib storage");
 }
+// A small .gz that inflates past the library limit is refused (SECURITY_TODO S6).
+void oversized_gzip_library() {
+    const auto path = std::filesystem::temp_directory_path() / ("s7-oversized-library-" +
+        std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".gz");
+    struct Cleanup { std::filesystem::path path; ~Cleanup() { std::filesystem::remove(path); } } cleanup{path};
+    auto file = gzopen(path.string().c_str(), "wb9");
+    require(file != nullptr, "Create compressed fixture");
+    const std::string spaces(1024 * 1024, ' ');
+    for (int mib = 0; mib < 65; ++mib) require(gzwrite(file, spaces.data(), static_cast<unsigned>(spaces.size())) > 0, "Write compressed fixture");
+    require(gzclose(file) == Z_OK, "Close compressed fixture");
+    require(std::filesystem::file_size(path) < 1024 * 1024, "The fixture is small on disk");
+    bool rejected = false;
+    try { (void)s7::SchemaLibraryLoader::load_from_file(path); }
+    catch (const std::runtime_error& error) { rejected = std::string(error.what()).find("when decompressed") != std::string::npos; }
+    require(rejected, "A library inflating past the limit is refused");
+}
 boost::json::object constant(const char* id,double value) {
     return {{"id",id},{"type","Constant"},{"params",{{"value",value}}}};
 }
@@ -329,6 +345,7 @@ int main() {
         const auto count=registry.element_count();s7::register_builtin_elements(registry);
         require(registry.element_count()==count,"Core and bundled resource registration is idempotent");
         corrupt_gzip_library();
+        oversized_gzip_library();
         references();controller_transients();independence_and_limits();lead_lag();audio_equalizer();precise_numbers();
         std::cout<<"Schema resource: PI/PID, lead/lag, plant lag, RMS, phase difference, independent instances, nested rates and the audio equalizer passed\n";
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}

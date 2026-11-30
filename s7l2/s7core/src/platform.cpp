@@ -143,10 +143,26 @@ void write_file_atomically(const std::filesystem::path& path, const std::string_
     if (fd < 0) {
         throw std::system_error(errno, std::generic_category(), "open " + temporary.string());
     }
-    const bool ok = ::write(fd, contents.data(), contents.size()) == static_cast<ssize_t>(contents.size()) && ::fsync(fd) == 0;
+    // write() may write less than asked (a signal, a pipe-like target): continue
+    // until everything is written (SECURITY_TODO S4).
+    bool ok = true;
+    for (std::size_t written = 0; ok && written < contents.size();) {
+        const auto result = ::write(fd, contents.data() + written, contents.size() - written);
+        if (result > 0) {
+            written += static_cast<std::size_t>(result);
+        } else if (result < 0 && errno == EINTR) {
+            continue;
+        } else {
+            ok = false;
+            if (result == 0) errno = EIO;
+        }
+    }
+    ok = ok && ::fsync(fd) == 0;
     const int error = errno;
     ::close(fd);
     if (!ok) {
+        std::error_code ignored;
+        std::filesystem::remove(temporary, ignored);
         throw std::system_error(error, std::generic_category(), "write " + temporary.string());
     }
     std::filesystem::rename(temporary, path);

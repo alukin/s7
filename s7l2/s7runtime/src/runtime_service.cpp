@@ -42,6 +42,19 @@
 namespace s7 {
 namespace {
 
+// Returns the canonical lower-case form, or nullopt if the text is not a UUID.
+[[nodiscard]] auto canonical_uuid(const std::string& text) -> std::optional<std::string>
+{
+    if (text.size() != 36) {
+        return std::nullopt;
+    }
+    try {
+        return boost::uuids::to_string(boost::uuids::string_generator{}(text));
+    } catch (const std::exception&) {
+        return std::nullopt;
+    }
+}
+
 // Offset of grid step n from its origin: n / rate seconds, rounded once to
 // ns, exactly like the graph's model time.
 std::int64_t grid_offset_ns(const std::int64_t step, const Rate& rate)
@@ -274,6 +287,11 @@ RuntimeSchemaDefinition parse_schema_definition(const boost::json::value& json_v
                 }
                 definition.client.url = url_it->value().as_string().c_str();
             }
+            if (const auto uuid_it = client_obj.find("node_uuid"); uuid_it != client_obj.end()) {
+                const auto uuid = uuid_it->value().is_string() ? canonical_uuid(std::string(uuid_it->value().as_string())) : std::nullopt;
+                if (!uuid) throw std::invalid_argument("Expected a UUID in field 'websocket.client.node_uuid'.");
+                definition.client.node_uuid = *uuid;
+            }
             if (const auto tls_it = client_obj.find("tls"); tls_it != client_obj.end()) {
                 const auto& tls_obj = expect_object(tls_it->value(), "websocket.client.tls");
                 definition.client.tls.enabled = get_bool(tls_obj, "enabled", false);
@@ -398,28 +416,14 @@ auto build_schema_from_definition(const RuntimeSchemaDefinition& definition) -> 
 #endif
 }
 
-// Returns the canonical lower-case form, or nullopt if the text is not a UUID.
-[[nodiscard]] auto canonical_uuid(const std::string& text) -> std::optional<std::string>
-{
-    if (text.size() != 36) {
-        return std::nullopt;
-    }
-    try {
-        return boost::uuids::to_string(boost::uuids::string_generator{}(text));
-    } catch (const std::exception&) {
-        return std::nullopt;
-    }
-}
 
+// Atomically (SECURITY_TODO S3): a crash never leaves a truncated identity behind.
 void write_node_uuid_file(const std::filesystem::path& path, const std::string& node_uuid)
 {
-    std::ofstream out(path, std::ios::trunc);
-    if (!out) {
-        throw std::runtime_error("Could not create node UUID file at '" + path.string() + "'.");
-    }
-    out << node_uuid << '\n';
-    if (!out) {
-        throw std::runtime_error("Failed while writing node UUID at '" + path.string() + "'.");
+    try {
+        platform::write_file_atomically(path, node_uuid + "\n");
+    } catch (const std::exception& ex) {
+        throw std::runtime_error("Could not write node UUID file '" + path.string() + "': " + ex.what());
     }
 }
 
@@ -434,11 +438,13 @@ void write_node_uuid_file(const std::filesystem::path& path, const std::string& 
         std::ifstream in(path);
         std::string existing;
         std::getline(in, existing);
-        if (!existing.empty()) {
-            stored = canonical_uuid(existing);
-            if (!stored) {
-                throw std::runtime_error("Node UUID file '" + path.string() + "' does not contain a valid UUID.");
-            }
+        // An existing file without a UUID is an error, not a reason to mint a
+        // new identity: the node would silently become another node.
+        stored = canonical_uuid(existing);
+        if (!stored) {
+            throw std::runtime_error("Node UUID file '" + path.string() + "' does not contain a valid UUID" +
+                                     (existing.empty() ? " (it is empty)" : "") +
+                                     ". Restore it, or remove it to give this node a new identity.");
         }
     }
 
@@ -1621,8 +1627,15 @@ void RuntimeService::connect_websocket_client() const {
     if (definition_.client.url.empty()) {
         throw std::invalid_argument("WebSocket client is enabled but URL is empty.");
     }
+    // The S7 CA alone does not say which node answers: any node's certificate
+    // is valid. A secure client therefore names the node it expects.
+    if (transport::parse_ws_url(definition_.client.url).secure && definition_.client.node_uuid.empty()) {
+        throw std::invalid_argument("A wss:// WebSocket client needs 'websocket.client.node_uuid': the node whose certificate "
+                                    "the server must present.");
+    }
     if (const auto beast_endpoint = std::dynamic_pointer_cast<s7::transport::BeastRuntimeNetEndpoint>(network_endpoint_)) {
-        beast_endpoint->configure_client(definition_.client.url, definition_.client.tls, !definition_.data_server.enabled);
+        beast_endpoint->configure_client(definition_.client.url, definition_.client.tls, !definition_.data_server.enabled,
+                                         definition_.client.node_uuid);
     }
 }
 
