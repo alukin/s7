@@ -271,6 +271,10 @@ json_check "$WORK/streams-a.json" \
   || fail "the producer has no fault: $(cat "$WORK/streams-a.json")"
 run "$CTL" config "wss://127.0.0.1:$PORT_A" "${TLS[@]}" > "$WORK/config-a.json"
 json_check "$WORK/config-a.json" "r['revision']==2" || fail "node A runs revision 2"
+run "$CTL" deployments "wss://127.0.0.1:$PORT_A" "${TLS[@]}" > "$WORK/deployments-a.json"
+json_check "$WORK/deployments-a.json" \
+  "r['active_revision']==2 and sorted(h['revision'] for h in r['history'] if h['outcome']=='committed' and 'message' not in h)==[1,2]" \
+  || fail "s7ctl deployments lists both commits, persisted: $(cat "$WORK/deployments-a.json")"
 
 grep -q "runtime.execution.stopped=error" "$WORK/a.log" "$WORK/b.log" && fail "a node stopped stepping"
 

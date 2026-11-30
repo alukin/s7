@@ -66,6 +66,8 @@ with s7py nodes):
 
 ## 3. Expected refusals (negative matrix)
 
+What the operator does after each failure: [operator recovery](OPERATOR_RECOVERY.md).
+
 | Case | Expected | Covered by |
 | --- | --- | --- |
 | Endpoints swapped (certificate names the other node) | nothing prepared; identity mismatch reported | two-node section 0 |

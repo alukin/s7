@@ -82,6 +82,7 @@ implementation and Studio.
 | [FRAME_TRANSPORT.md](FRAME_TRANSPORT.md), [FRAME_ELEMENTS.md](FRAME_ELEMENTS.md) | Frame source/sink service, codecs and elements |
 | [SAMPLE_TRANSPORT_BENCHMARK.md](SAMPLE_TRANSPORT_BENCHMARK.md) | Sample transport measurements and reproduction |
 | [DISTRIBUTED_CAUSAL_SCHEDULE.md](DISTRIBUTED_CAUSAL_SCHEDULE.md) | Static distributed planning and real-loop test guide (ADR-027) |
+| [OPERATOR_RECOVERY.md](OPERATOR_RECOVERY.md) | What to do when a deployed diagram fails: commands, failures, what is lost (0.2.0) |
 | [CROSS_NODE_CAUSALITY_RESEARCH.md](CROSS_NODE_CAUSALITY_RESEARCH.md), [phase 4 evidence](CROSS_NODE_CAUSALITY_PHASE4.md) | Literature and the measurements ADR-027 relies on |
 | [LOCAL_HEADLESS_NODES_DEMO.md](LOCAL_HEADLESS_NODES_DEMO.md) | Two local headless runtimes discovered in Studio |
 

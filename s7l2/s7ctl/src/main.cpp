@@ -8,6 +8,7 @@
 //   s7ctl info <url> [tls]                   GET_NODE_INFO (identity, clock, pacing)
 //   s7ctl config <url> [tls]                 GET_NETWORK_CONFIGURATION
 //   s7ctl streams <url> [tls]                GET_STREAM_STATUS
+//   s7ctl deployments <url> [tls]            LIST_DEPLOYMENTS (active revision, history)
 //   s7ctl recover <url> <stream_id> [tls]    RECOVER_STREAM
 //
 //   tls: --cert <pem> --key <pem> --ca <pem> (the Studio certificate for
@@ -45,6 +46,7 @@ void usage(std::ostream& out)
            "  s7ctl info <url> [tls]\n"
            "  s7ctl config <url> [tls]\n"
            "  s7ctl streams <url> [tls]\n"
+           "  s7ctl deployments <url> [tls]\n"
            "  s7ctl recover <url> <stream_id> [tls]\n"
            "tls: --cert <pem> --key <pem> --ca <pem>\n"
            "elements: --plugin <file> --plugin-dir <dir> --library <file> (repeatable)\n";
@@ -273,6 +275,9 @@ try {
     }
     if (command == "streams" && args.positional.size() == 1) {
         return print(request(args.positional[0], args.tls, json::object{{"type", "GET_STREAM_STATUS"}}));
+    }
+    if (command == "deployments" && args.positional.size() == 1) {
+        return print(request(args.positional[0], args.tls, json::object{{"type", "LIST_DEPLOYMENTS"}}));
     }
     if (command == "recover" && args.positional.size() == 2) {
         return print(request(args.positional[0], args.tls,

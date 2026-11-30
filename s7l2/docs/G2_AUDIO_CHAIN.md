@@ -443,7 +443,8 @@ documents and checks the result:
 - **Responsiveness:** node B answers every control request within 1 s.
 
 ctest runs all four scenarios (`s7_g2_failure_*`, about 30 s each), and
-writes `failure-report.json` in the output directory.
+writes `failure-report.json` in the output directory. The operator steps for
+these and other failures are collected in [operator recovery](OPERATOR_RECOVERY.md).
 
 | Scenario | Injected fault | Documented outcome | Result |
 | --- | --- | --- | --- |
