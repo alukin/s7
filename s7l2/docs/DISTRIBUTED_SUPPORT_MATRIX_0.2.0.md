@@ -68,6 +68,8 @@ with s7py nodes):
 | Case | Expected | Covered by |
 | --- | --- | --- |
 | Endpoints swapped (certificate names the other node) | nothing prepared; identity mismatch reported | two-node section 0 |
+| A changing request from anyone but the pinned Studio: no TLS, no client certificate, a runtime node's certificate (no Studio key purpose), a Studio certificate other than the pinned one, or a node with no Studio configured | `UNAUTHORIZED` (`CERTIFICATE_REQUIRED` without a client certificate); the node logs the refusal with the peer's certificate fingerprint | C++ `s7runtime_deployment_smoke`; s7py `AuthorizationTest`, control fixtures (`ConformanceTest`) |
+| Stream recovery or a configuration transfer from a peer that is not the Studio | `UNAUTHORIZED` | C++ `s7runtime_deployment_smoke` |
 | Diagram declares a data policy the node's listener does not have | PREPARE refused ("must match its separate data listener policy" / "not enabled trusted_plaintext") | two-node, `test_split.py` |
 | Plaintext endpoint without the `trusted_plaintext` policy | refused; no fallback from encrypted to plaintext | `test_split.py` |
 | JSON control on `/data`, `/data` on the control listener, plaintext to the control listener | refused | `check_split_listeners.py` on both nodes |

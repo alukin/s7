@@ -748,6 +748,70 @@ class ConformanceTest(unittest.TestCase):
             self.assertIn("deployment.restored deployment_id=fixture-deployment revision=1", output)
 
 
+@unittest.skipUnless(have_cryptography() and CERTS.exists(), "needs the cryptography package and s7l2 test certificates")
+class AuthorizationTest(unittest.TestCase):
+    """G3: only the pinned Studio may change a node, over mutual TLS, as in C++ (s7runtime
+    deployment_smoke). Every other verified peer is refused with UNAUTHORIZED, and the node logs
+    the refusal with the peer's certificate fingerprint."""
+
+    STUDIO_PURPOSE = "2.25.4266950079767543379770189370854073200"
+
+    def refusals(self, control, peers):
+        """PREPARE_DEPLOYMENT from each named client context; returns (responses, node log)."""
+        from s7node.websocket import connect
+
+        config = {"websocket": {"server": {"bind_address": "127.0.0.1", "tls": {
+            "cert_file": str(CERTS / "s7_runtime_node.cert.pem"), "key_file": str(CERTS / "s7_runtime_node.key.pem"),
+            "ca_file": str(CERTS / "s7_root_ca.cert.pem")}}}, "clock": {"assume_synchronized": True}}
+        if control is not None:
+            config["control"] = control
+
+        async def prepare(port, context):
+            ws = await connect("127.0.0.1", port, "/control", ssl=context)
+            await ws.send(json.dumps({"type": "PREPARE_DEPLOYMENT", "request_id": "p", "protocol_version": 1, "deployment": {}}))
+            response = json.loads(await ws.recv())
+            await ws.close()
+            return response
+
+        with tempfile.TemporaryDirectory() as tmp:
+            node = NodeProcess(config, Path(tmp) / "node")
+            try:
+                responses = {name: asyncio.run(prepare(node.port, context)) for name, context in peers.items()}
+            finally:
+                output = node.stop()
+        return responses, output
+
+    def test_only_the_pinned_studio_may_change_a_node(self):
+        from s7node.tls import client_context, load_certificate_file
+
+        ca = str(CERTS / "s7_root_ca.cert.pem")
+        studio_cert = load_certificate_file(str(CERTS / "s7_studio.cert.pem"))
+        node_cert = load_certificate_file(str(CERTS / "s7_runtime_node_b.cert.pem"))
+        studio = client_context(ca, str(CERTS / "s7_studio.cert.pem"), str(CERTS / "s7_studio.key.pem"))
+        other_node = client_context(ca, str(CERTS / "s7_runtime_node_b.cert.pem"), str(CERTS / "s7_runtime_node_b.key.pem"))
+
+        def refused(response, reason):
+            self.assertEqual((response["type"], response["code"]), ("ERROR", "UNAUTHORIZED"), response)
+            self.assertIn(reason, response["message"])
+
+        # Pinned to the Studio certificate: a runtime node's certificate (no Studio key purpose) is
+        # authenticated but not authorized; the pinned Studio passes authorization.
+        pinned = {"studio_key_purpose_oid": self.STUDIO_PURPOSE, "studio_certificate_sha256": studio_cert.fingerprint_sha256}
+        responses, output = self.refusals(pinned, {"node": other_node, "studio": studio})
+        refused(responses["node"], "does not carry the control-node key purpose")
+        self.assertNotEqual(responses["studio"].get("code"), "UNAUTHORIZED", responses["studio"])
+        self.assertIn(f"code=UNAUTHORIZED peer_certificate_sha256={node_cert.fingerprint_sha256}", output)
+
+        # Pinned to another certificate: the Studio's certificate, valid and with the key purpose, is refused.
+        responses, output = self.refusals({**pinned, "studio_certificate_sha256": "ab" * 32}, {"studio": studio})
+        refused(responses["studio"], "not the authorized Studio certificate")
+        self.assertIn(f"code=UNAUTHORIZED peer_certificate_sha256={studio_cert.fingerprint_sha256}", output)
+
+        # No Studio configured: nobody may change the node.
+        responses, _ = self.refusals(None, {"studio": studio})
+        refused(responses["studio"], "No authorized Studio is configured")
+
+
 class PlainWebSocketTest(unittest.TestCase):
     def test_read_only_requests_and_refused_mutation(self):
         from s7node.websocket import connect
