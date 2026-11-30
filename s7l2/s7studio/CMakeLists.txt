@@ -269,7 +269,9 @@ add_dependencies(s7studio_app s7studio_build_identity)
 add_dependencies(s7studio_app s7noise s7audio_plugin)
 target_compile_definitions(s7studio_app PRIVATE
     S7_STUDIO_NOISE_PLUGIN="$<TARGET_FILE_NAME:s7noise>"
-    S7_STUDIO_AUDIO_PLUGIN="$<TARGET_FILE_NAME:s7audio_plugin>")
+    S7_STUDIO_AUDIO_PLUGIN="$<TARGET_FILE_NAME:s7audio_plugin>"
+    # File suffix of the analysis plugins built out of tree.
+    S7_STUDIO_MODULE_SUFFIX="${CMAKE_SHARED_MODULE_SUFFIX}")
 if(TARGET s7sdr_plugin)
     add_dependencies(s7studio_app s7sdr_plugin s7radio_plugin)
     target_compile_definitions(s7studio_app PRIVATE

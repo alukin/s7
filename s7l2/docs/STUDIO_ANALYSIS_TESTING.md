@@ -91,6 +91,9 @@ support. These stateful direct-feedthrough elements do not break feedback cycles
 The packaging scripts include these optional modules when built through that
 helper. The normal headless runtime and Studio builds do not add the out-of-tree
 plugins as main-build subdirectories.
+Studio started from that build tree (`./build-release/s7studio/s7studio`) also
+loads them without `S7_PLUGIN_PATH`, as it does the copies the
+`s7spectral_sdk_smoke` test builds.
 `./run_on_linux` also finds these plugins automatically when built for `build/`;
 `./run_on_linux --release` uses the matching `build-release/` plugins. An
 explicit `S7_PLUGIN_PATH` remains authoritative.

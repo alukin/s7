@@ -108,6 +108,7 @@
 #include <array>
 #include <boost/system/error_code.hpp>
 #include <cmath>
+#include <filesystem>
 #include <string>
 #include <set>
 #include <vector>
@@ -189,20 +190,38 @@ auto nextTextFrameId(const diagram::DiagramScene& scene) -> std::string
 auto developmentPluginCandidates() -> std::vector<std::string>
 {
     const QDir appDir(QCoreApplication::applicationDirPath());
-    const QStringList modules{
-        QStringLiteral("s7noise/" S7_STUDIO_NOISE_PLUGIN),
-        QStringLiteral("s7audio/" S7_STUDIO_AUDIO_PLUGIN),
+    // Each module's build-tree locations, first match wins: loading two copies
+    // of one plugin would register its element types twice.
+    const auto analysis = [](const QString& name, const QString& smokeDir) {
+        const auto file = QStringLiteral("lib%1" S7_STUDIO_MODULE_SUFFIX).arg(name);
+        return QStringList{QStringLiteral("analysis-plugins/install/lib/s7/plugins/") + file, // tools/build_analysis_plugins.sh
+                           QStringLiteral("s7runtime/plugin_sdk_test/%1/").arg(smokeDir) + file}; // s7spectral_sdk_smoke
+    };
+    const QList<QStringList> modules{
+        {QStringLiteral("s7noise/" S7_STUDIO_NOISE_PLUGIN)},
+        {QStringLiteral("s7audio/" S7_STUDIO_AUDIO_PLUGIN)},
 #if defined(S7_STUDIO_SDR_PLUGIN)
-        QStringLiteral("s7sdr/" S7_STUDIO_SDR_PLUGIN),
-        QStringLiteral("s7radio/" S7_STUDIO_RADIO_PLUGIN),
+        {QStringLiteral("s7sdr/" S7_STUDIO_SDR_PLUGIN)},
+        {QStringLiteral("s7radio/" S7_STUDIO_RADIO_PLUGIN)},
 #endif
+        // The optional analysis plugins are built out of tree; an installed
+        // Studio finds them in its plugin directory instead.
+        analysis(QStringLiteral("s7spectral"), QStringLiteral("build")),
+        analysis(QStringLiteral("s7wavelet"), QStringLiteral("wavelet")),
     };
     std::vector<std::string> candidates;
-    for (const auto& module : modules) {
-        for (const auto& prefix : {QStringLiteral("../"), QStringLiteral("../../")}) {
-            const QFileInfo file(appDir.filePath(prefix + module));
-            if (file.isFile()) candidates.push_back(file.absoluteFilePath().toStdString());
-        }
+    for (const auto& locations : modules) {
+        [&] {
+            for (const auto& module : locations) {
+                for (const auto& prefix : {QStringLiteral("../"), QStringLiteral("../../")}) {
+                    const QFileInfo file(appDir.filePath(prefix + module));
+                    if (file.isFile()) {
+                        candidates.push_back(file.absoluteFilePath().toStdString());
+                        return;
+                    }
+                }
+            }
+        }();
     }
     return candidates;
 }
@@ -862,6 +881,11 @@ void MainWindow::buildUi()
     pluginLoader_ = processPluginLoader;
     pluginLoader_->load_plugins(registry);
     for (const auto& candidate : developmentPluginCandidates()) {
+        // A copy found in the plugin search paths (S7_PLUGIN_PATH, ~/.s7/plugins)
+        // wins; a second copy would fail on its already registered types.
+        const auto file = std::filesystem::path(candidate).filename();
+        if (std::ranges::any_of(pluginLoader_->loaded_plugin_info(),
+                                [&](const auto& plugin) { return plugin.path.filename() == file; })) continue;
         pluginLoader_->load_plugin(candidate, registry);
     }
     runner_->setHardwareFactory(reinterpret_cast<s7::hardware::CreateLiveRun>(

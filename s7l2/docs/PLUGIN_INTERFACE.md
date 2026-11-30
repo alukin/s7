@@ -121,7 +121,7 @@ Search order:
 
 File names: `libs7*.so*` (Linux), `libs7*.dylib` (macOS), `libs7*.dll` or `s7*.dll` (Windows). Symlinks are skipped.
 
-Studio additionally tries the build-tree `s7noise` library next to its executable (`../s7noise/`), so a fresh build shows the noise elements without installation. `s7runtime` does not; use `--plugin-dir build/s7noise`.
+Studio additionally tries the build-tree plugins next to its executable (`../s7noise/`, `../s7audio/`, and the SDR and radio plugins when built), so a fresh build shows their elements without installation. It also loads the out-of-tree `s7spectral` and `s7wavelet` once built: from `analysis-plugins/install/lib/s7/plugins/` (`tools/build_analysis_plugins.sh`), else from `s7runtime/plugin_sdk_test/` (the `s7spectral_sdk_smoke` test), one copy of each. `s7runtime` does not; use `--plugin-dir build/s7noise`.
 
 The loader opens the library with `dlopen(RTLD_LAZY | RTLD_LOCAL)` or `LoadLibraryExW` on Windows. It checks the query's ABI version, reads the optional manifest, then calls `s7_register_elements`. Registered factories keep the library loaded until they are removed. The loader reports and skips failed plugins.
 
