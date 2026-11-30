@@ -500,12 +500,23 @@ wrong.
   Packets a producer sent before the RESUME reached it can still arrive
   first and become the consumer's new start; the resent ones are then
   discarded as duplicates. That loss is reported, as before.
-- **One host:** the scenarios run both nodes on one host. The same transport
-  paths are used across hosts, but the faults were not repeated against the
-  VM; that run is an open 0.2.0 G3 item. `run_g2_audio_demo.py failure
-  --host-b ...` runs node B on another host (added 2026-11-30, not yet run
-  against the VM); the fault proxy stays beside node A, so the VM reaches it
-  at `--address-a` on `--proxy-port`.
+- **Across two hosts (2026-11-30):** `run_g2_audio_demo.py failure --host-b ...`
+  runs node B on another host; the fault proxy stays beside node A, so node B
+  reaches it at `--address-a` on `--proxy-port`. All four scenarios passed
+  with node B on the Oracle Linux VM (revision `ad7393a`;
+  [results](G2_FAILURE_RESULTS_2026-11-30.json)):
+
+  | Scenario | Result |
+  | --- | --- |
+  | `disconnect` | One contiguous recording from sample 0, nothing lost or repeated; send log up to 52 packets; the full G2 check passed |
+  | `stall` | One contiguous recording, nothing lost or repeated; send log up to 34 packets; the full G2 check passed |
+  | `outage` | `UNDERRUN` 2.76 s after the cut; after `s7ctl recover` node B RESUMEd and node A resent what it held (up to 107 packets): one contiguous recording, 0 samples lost, 0 skipped sequences |
+  | `producer-crash` | Detected 3.81 s after the kill (limit 4.0 s; 2.07 s on one host); revision 1's recording an exact prefix (91,200 samples); revision 2 passed the full G2 check |
+
+  Node B answered every control request within 31 ms. Its fault times come
+  from the VM's clock and the injection times from the host's, so the
+  detection times include the offset between the two NTP-synchronized
+  clocks.
 - **Duration:** the documented detection times are bounded by `max_wait`
   plus the data node B has buffered. The checks allow `max_wait` + 2 s.
 

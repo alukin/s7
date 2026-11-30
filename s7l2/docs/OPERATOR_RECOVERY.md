@@ -52,9 +52,9 @@ The node's log says the same in one line each: `runtime.execution.stopped=error`
 
 ## Limits of this evidence
 
-- The failure scenarios ran with both nodes on one host; the same transport
-  paths are used across hosts, but the faults were not repeated against a
-  second host. That run is an open 0.2.0 G3 item.
+- The failure scenarios ran with both nodes on one host and, on 2026-11-30,
+  with node B on a second host, a VM on the same machine
+  ([results](G2_FAILURE_RESULTS_2026-11-30.json)), not on two physical hosts.
 - Detection times are bounded by `max_wait_ms` plus what the consumer has
   buffered; recovery is an operator action, not automatic.
 - Process crashes are detected, not recovered: the restarted node's
