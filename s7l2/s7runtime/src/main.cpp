@@ -3,6 +3,7 @@
 
 #include <s7/platform.hpp>
 #include <atomic>
+#include <charconv>
 #include <chrono>
 #include <cmath>
 #include <csignal>
@@ -13,6 +14,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -31,6 +33,24 @@
 #ifndef S7RUNTIME_DEFAULT_SCHEMA_PATH
 #define S7RUNTIME_DEFAULT_SCHEMA_PATH "s7runtime/examples/schema_minimal.json"
 #endif
+
+namespace {
+
+// The whole argument must be a number of type T: "12abc", "-1" for an
+// unsigned option and "None" are refused with the option's name.
+template <typename T>
+auto parse_number(const std::string& option, const char* text) -> T
+{
+    const std::string_view value(text);
+    T result{};
+    const auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), result);
+    if (value.empty() || error != std::errc{} || end != value.data() + value.size()) {
+        throw std::invalid_argument(option + " needs a number, got '" + std::string(value) + "'.");
+    }
+    return result;
+}
+
+} // namespace
 
 int main(int argc, char** argv) {
     try {
@@ -82,7 +102,7 @@ int main(int argc, char** argv) {
                 if (index + 1 >= argc) {
                     throw std::invalid_argument("Missing value after --serve-seconds.");
                 }
-                serve_seconds = static_cast<std::uint64_t>(std::stoull(argv[++index]));
+                serve_seconds = parse_number<std::uint64_t>(arg, argv[++index]);
                 continue;
             }
 
@@ -122,7 +142,7 @@ int main(int argc, char** argv) {
                 if (index + 1 >= argc) {
                     throw std::invalid_argument("Missing value after --step-rate.");
                 }
-                step_rate_hz = std::stod(argv[++index]);
+                step_rate_hz = parse_number<double>(arg, argv[++index]);
                 if (!std::isfinite(*step_rate_hz) || *step_rate_hz < 0.0) {
                     throw std::invalid_argument("--step-rate must be a non-negative number.");
                 }

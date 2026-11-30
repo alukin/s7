@@ -150,7 +150,7 @@ class Run:
             (self.work / f"{name}.json").write_text(json.dumps(node_config(self.certs, cert, port, fp, self.args.data_security)))
             log = open(self.work / f"{name}.log", "w")
             process = subprocess.Popen(self.prefix(cpu) + [str(self.args.runtime), "--schema", str(self.work / f"{name}.json"),
-                                       "--state-dir", str(self.work / f"state-{name}"), "--serve-seconds", str(self.args.seconds * 3 + 120)],
+                                       "--state-dir", str(self.work / f"state-{name}"), "--serve-seconds", str(math.ceil(self.args.seconds * 3 + 120))],
                                        cwd=self.work, stdout=log, stderr=subprocess.STDOUT)
             self.processes.append(process)
         for port, process in zip(self.ports, self.processes):

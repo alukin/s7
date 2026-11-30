@@ -39,6 +39,20 @@ target_compile_definitions(s7runtime PRIVATE
 )
 target_link_libraries(s7runtime PRIVATE s7node)
 
+# Numeric options name the option and the refused text; a valid one still runs.
+foreach(case "step_rate_word;--step-rate;None" "step_rate_suffix;--step-rate;12abc" "serve_negative;--serve-seconds;-1")
+    list(GET case 0 name)
+    list(GET case 1 option)
+    list(GET case 2 value)
+    add_test(NAME s7runtime_cli_${name} COMMAND s7runtime --state-dir ${CMAKE_CURRENT_BINARY_DIR}/cli-state ${option} ${value})
+    set_tests_properties(s7runtime_cli_${name} PROPERTIES
+        PASS_REGULAR_EXPRESSION "${option} needs a number, got '${value}'" TIMEOUT 30)
+endforeach()
+add_test(NAME s7runtime_cli_valid_numbers
+    COMMAND s7runtime --state-dir ${CMAKE_CURRENT_BINARY_DIR}/cli-state --serve-seconds 1 --step-rate 100.5)
+set_tests_properties(s7runtime_cli_valid_numbers PROPERTIES
+    PASS_REGULAR_EXPRESSION "runtime.execution=stepping step_rate_hz=100.5" TIMEOUT 30)
+
 s7_add_test_executable(s7runtime_control_smoke tests/control_plane_smoke.cpp)
 target_link_libraries(s7runtime_control_smoke PRIVATE s7node)
 
