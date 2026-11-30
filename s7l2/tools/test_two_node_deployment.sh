@@ -37,7 +37,7 @@ CERTS="$SRC/s7runtime/examples/certs"
 RUNTIME="$BUILD/s7runtime/s7runtime${S7_EXE_SUFFIX:-}"
 CTL="$BUILD/s7ctl/s7ctl${S7_EXE_SUFFIX:-}"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/s7-two-node.XXXXXX")"
-PIDS=()
+PIDS=() STOP_SIGNALS=()
 cleanup() {
   for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
   wait 2>/dev/null || true
@@ -79,6 +79,9 @@ start_node() {
     "${RUN[@]}" "$RUNTIME" --schema "$WORK/$2.json" --state-dir "$WORK/state-$2" --serve-seconds 60 > "$WORK/$3.log" 2>&1 &
   fi
   PIDS+=($!)
+  # The signal that stops it cleanly: Wine ends a Windows program at once on
+  # SIGTERM but delivers SIGINT to its handler (as Ctrl+C), which flushes.
+  if [ "$1" = cpp ] && [ -n "${S7_RUN:-}" ]; then STOP_SIGNALS+=(INT); else STOP_SIGNALS+=(TERM); fi
 }
 
 # node_config <cert name> <port>: a node's startup schema (an idle graph).
@@ -388,7 +391,7 @@ PY
 done
 # Finish both processes so buffered recording tails are flushed. Accepted
 # prefixes need not have equal lengths: a network step is not globally atomic.
-for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
+for i in "${!PIDS[@]}"; do kill -s "${STOP_SIGNALS[i]}" "${PIDS[i]}" 2>/dev/null || true; done
 wait 2>/dev/null || true
 python3 - "$WORK" "$KIND_A" "$KIND_B" <<'PY' || fail "feedback values differ from the independent recurrence"
 from pathlib import Path

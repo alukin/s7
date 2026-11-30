@@ -7,8 +7,17 @@
 # Usage: plugin_types_test.sh <s7ctl> <test plugin .so>
 set -euo pipefail
 # In a cross build, S7_RUN runs the target's programs (Wine); run drops the
-# \r of their \r\n output.
-run() { if [ -n "${S7_RUN:-}" ]; then "$S7_RUN" "$@" | tr -d '\r'; else "$@"; fi; }
+# \r of their \r\n output on stdout and stderr (progress lines go to stderr).
+run() {
+  if [ -z "${S7_RUN:-}" ]; then "$@"; return; fi
+  local err status
+  err="$(mktemp)"
+  "$S7_RUN" "$@" 2> "$err" | tr -d '\r'
+  status=${PIPESTATUS[0]}
+  tr -d '\r' < "$err" >&2
+  rm -f "$err"
+  return "$status"
+}
 CTL="$1"
 PLUGIN="$2"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/s7ctl-plugin.XXXXXX")"

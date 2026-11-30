@@ -170,8 +170,10 @@ endif()
 # fix with: python3 tools/update_diagrams.py --write
 find_package(Python3 QUIET COMPONENTS Interpreter)
 if (Python3_Interpreter_FOUND)
+	# The host interpreter by path: a cross build would run an imported
+	# executable target under its emulator (Wine).
 	add_test(NAME s7_saved_diagrams_current_format
-		COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/update_diagrams.py"
+		COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/update_diagrams.py"
 		WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
 	set_tests_properties(s7_saved_diagrams_current_format PROPERTIES TIMEOUT 120)
 endif()
@@ -243,10 +245,15 @@ if(WIN32 AND CMAKE_CROSSCOMPILING)
     add_dependencies(s7hardware_plugin_smoke s7hardware_plugin_test_dependencies)
 endif()
 if((UNIX AND NOT APPLE AND NOT CMAKE_CROSSCOMPILING) OR (WIN32 AND CMAKE_CROSSCOMPILING))
+    # The consumer is configured in another directory: pass the toolchain absolute.
+    set(s7_sdk_toolchain "")
+    if(CMAKE_TOOLCHAIN_FILE)
+        get_filename_component(s7_sdk_toolchain "${CMAKE_TOOLCHAIN_FILE}" ABSOLUTE BASE_DIR "${PROJECT_SOURCE_DIR}")
+    endif()
     add_test(NAME s7hardware_sdk_smoke COMMAND ${CMAKE_COMMAND}
         -DS7_BUILD=${CMAKE_BINARY_DIR} -DS7_SOURCE=${PROJECT_SOURCE_DIR}
         -DS7_TEST_ROOT=${CMAKE_BINARY_DIR}/s7hardware-sdk-test -DS7_CXX=${CMAKE_CXX_COMPILER}
-        -DS7_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE} -DS7_EMULATOR=${CMAKE_CROSSCOMPILING_EMULATOR}
+        -DS7_TOOLCHAIN_FILE=${s7_sdk_toolchain} -DS7_EMULATOR=${CMAKE_CROSSCOMPILING_EMULATOR}
         -DS7_SANITIZE=${S7_SANITIZE}
         -P ${PROJECT_SOURCE_DIR}/s7hardware/tests/sdk_smoke.cmake)
 endif()
