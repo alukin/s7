@@ -1,6 +1,6 @@
 # Frequency shifter
 
-**Status:** planned for 0.2.0. The maintainer decided the choices on
+**Status:** implemented for 0.2.0 on 2026-11-29 (below). The maintainer decided the choices on
 2026-11-29 (section 7):
 - module `s7core`;
 - the shift as a parameter and also as a signal input;

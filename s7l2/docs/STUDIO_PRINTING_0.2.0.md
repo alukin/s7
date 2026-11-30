@@ -122,7 +122,7 @@ Implemented in stages; the matrix stays open until every row has evidence.
 | **P04** | Implemented (Linux, Xvfb/llvmpipe) | 3D Phase Trajectory, Surface and the 3D tabs of Response/Time–Frequency print as an image of the Qt Quick 3D scene re-rendered at 3× its on-screen size; a blank capture is refused | `s7studio_gui_workflows` (`print3DTrajectory`) |
 | **P05** | Implemented (Linux) | Live Oscilloscope: the current tab (Time, Spectrum, Correlation, XY), snapshot time and acquisition state; Freeze picks the frame | `s7studio_gui_workflows` (`printViewers`) |
 | **P06** | Implemented (Linux) | Frequency Response (all tabs), Time–Frequency (map, trace, slice), Real/Complex Surface, Live Spectrum (vector analyzer picture on white paper) | `s7studio_plot_print`, `s7studio_live_spectrum_viewer` |
-| **P07** | Diagram and all viewers | `src/printing/preview_dialog.*`: every print previews first; PDF export skips the preview; page setup, cancel and failure results | as P01, P02 |
+| **P07** | Implemented (Linux): diagram and all viewers | `src/printing/preview_dialog.*`: every print previews first; PDF export skips the preview; page setup, cancel and failure results | as P01, P02 |
 | **P08/P09** | Implemented (Linux) | Waterfall and Video Player on the shared page layer (`viewers/viewer_print.*`): icon print button, preview first, Pause display as freeze; Waterfall row identity and gaps paginate as an appendix | `s7studio_array_persistence`, `s7studio_array_persistence_spectral` |
 
 **Viewer plots** (`src/viewers/plot_print.*`, `viewer_print.*`): a
