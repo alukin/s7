@@ -240,29 +240,11 @@ semantics are unchanged. See the [implementation and qualification guide](../s7l
 
 All items were decided on 2026-10-05 (items 1, 3 and 4 as proposed).
 
-**1. Stream descriptor (decided 2026-10-05).** Each stream is a JSON object in the deployed diagram's `streams` array, so it is covered by the configuration digest and versioned with the deployment revision. It is derived from a connection between elements placed on different nodes (Section 12.1, item 6), and Studio stores its `stream_id` in the diagram so that it survives redeployments:
+**1. Stream descriptor (decided 2026-10-05; explicit boundaries since 2026-11-29).** A stream is described by its explicit boundary elements in the deployed diagram: a `NetSink` (or `NetFrameSink` / `NetArraySink`) on the producing node and a source of the same kind with the same `stream_id` on each consumer node. Their parameters are the descriptor: the type, packet and send-log settings, `max_wait_ms`, `sample_rate`, `timestamps` and `max_latency_ms` ([Net element contract](S7_Net_Element_Contract.md)). Being part of the diagram, they are covered by the configuration digest and versioned with the deployment revision, and a saved diagram keeps its `stream_id`s across redeployments. Deployment pairs the boundaries by `stream_id` (`s7net` `explicit_boundaries`), refuses a pair whose settings disagree, sets `producer_node` / `consumer_nodes`, and inserts nothing; a fan-out is one sink with sources on several nodes. A diagram with a `streams` list, the form used from 2026-10-05 to 2026-11-29, where each wire between nodes became a stream, is refused; `tools/update_diagrams.py` migrates such files.
 
-```json
-{
-  "stream_id": "<UUID, CSPRNG-generated when the stream is created>",
-  "producer": { "node_uuid": "...", "element": "<element id in the diagram>", "port": 0 },
-  "consumers": [ { "node_uuid": "...", "element": "...", "port": 0 } ],
-  "data_type": "F64",
-  "max_elements_per_packet": 1024,
-  "max_batch_latency_ms": 10,
-  "send_log": { "max_packets": 4096, "max_block_ms": 2000 },
-  "max_wait_ms": 2000,
-  "sample_rate": { "numerator": 48000, "denominator": 1 },
-  "timestamps": [ { "role": "MODEL_TIME", "clock_domain": "model" } ],
-  "max_latency_ms": 50
-}
-```
+*Timing.* Placing a boundary pair is an explicit user action (Studio: **Insert Network Boundary** on a wire; `s7ctl insert-boundaries`), which gives the new pair the diagram's timing. A graph steps once per model-time step and a `NetSink` publishes one element per step, so with a model-time step (`dt` in the diagram, seconds) the stream is uniformly sampled: `sample_rate` is `1 / dt` in exact form and the only role is `MODEL_TIME` in clock domain `model`, the deployment's model time (element `n` at `n · dt`, from the start of the stream). Without `dt` the elements carry `PROCESSING_TIME` stamps (UTC).
 
-There is one stream per producing output port with consumers on other nodes (a fan-out to several nodes is one stream with several consumers). The implementation (`s7l2/s7net/include/s7/diagram_deployment.hpp`) reads and writes every member above; `timestamps` must declare at least one role, in ascending role order. A stream keeps its `stream_id` and settings while its producer stays on the same node with the same type and timing; otherwise Studio assigns a new id.
-
-*Timing (implemented 2026-10-06).* Studio derives a stream's timing from the diagram. A graph steps once per model-time step and a `NetSink` publishes one element per step, so with a model-time step (`dt` in the diagram, seconds) every stream is uniformly sampled: `sample_rate` is `1 / dt` in exact form (`1e9 / dt_ns`, reduced; model time is kept in whole nanoseconds) and the only role is `MODEL_TIME` in clock domain `model`, the deployment's model time (element `n` at `n · dt`, from the start of the stream). Each node also steps its graph in that model time. Without `dt` a stream carries `PROCESSING_TIME` in the clock domain `utc` (the producer's NTP-synchronized system clock, nanoseconds since the Unix epoch, comparable between nodes within their error bounds) on every packet. Nodes are deployed only while their clocks are synchronized (`S7_Control_Protocol_MVP.md`, section 10.1, Clock). `SOURCE_TIME` needs a source element that knows its acquisition time and is not produced by `NetSink` yet.
-
-`data_type` is the exact wire type (Section 8) and equals the producing and consuming ports' type. `max_elements_per_packet` and `max_batch_latency_ms` come from the network boundary element. `sample_rate` is present only for uniformly sampled streams; without it, packets carry explicit timestamps (Section 7.1). A `clock_domain` names a domain declared by the producing node: a node advertises its domains in `NODE_INFO` (`clock_domains: [{ "id", "kind", "continuous_across_restart" }]`). A domain that is not continuous across restart gets a new `id` at each process start (for example `node:<uuid>:monotonic:<boot-uuid>`); the descriptor refers to it as `node:<uuid>:monotonic`, and receivers resolve the current boot-specific id from the producer's `NODE_INFO`.
+The stream type (`type`) is the exact wire type (Section 8) and equals the producing and consuming ports' type. `max_elements_per_packet` and `max_batch_latency_ms` come from the network boundary element. `sample_rate` is present only for uniformly sampled streams; without it, packets carry explicit timestamps (Section 7.1). A `clock_domain` names a domain declared by the producing node: a node advertises its domains in `NODE_INFO` (`clock_domains: [{ "id", "kind", "continuous_across_restart" }]`). A domain that is not continuous across restart gets a new `id` at each process start (for example `node:<uuid>:monotonic:<boot-uuid>`); the descriptor refers to it as `node:<uuid>:monotonic`, and receivers resolve the current boot-specific id from the producer's `NODE_INFO`.
 
 **2. Delivery: lossless across connection loss (decided 2026-10-05).**
 - *Guarantee:* while both processes run, each packet reaches the consumer graph exactly once, in order, across disconnects and reconnects. Process crashes are detected and fault the stream; they are not recovered in the MVP.

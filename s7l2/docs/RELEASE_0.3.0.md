@@ -122,28 +122,18 @@ The explicitly promoted **H6 GStreamer** gate requires qualified S7 audio
 GStreamer subsection below initially focused on video and is superseded
 where its scope is narrower than [H6](RELEASE_0.3.0_GSTREAMER.md).
 
-## Deferred from 0.2.0 G3 (maintainer, 2026-11-30)
+## Security work after 0.2.0 (maintainer, 2026-11-30)
 
-The 0.2.0 failure and authorization gate (G3) closed with these three items
-moved here:
+The 2026-11-25 security findings S1–S6 were fixed for 0.2.0 on 2026-11-30
+([SECURITY_TODO](SECURITY_TODO.md)). Further security work belongs to 0.3.0:
 
-1. **Failure scenarios across two hosts.** The four G2 scenarios
-   (`disconnect`, `stall`, `outage`, `producer-crash`) ran with both nodes on
-   one host ([G2 audio chain, section 5](G2_AUDIO_CHAIN.md#5-failure-and-recovery-2026-11-29)).
-   Extend `tools/run_g2_audio_demo.py failure` with the `two-host` options
-   (node B on another host over ssh; the fault proxy stays beside node A),
-   run the scenarios across hosts and archive the reports beside
-   [operator recovery](OPERATOR_RECOVERY.md).
-2. **SNI on TLS clients** ([SECURITY_TODO](SECURITY_TODO.md), S1). Set the
-   server name for DNS hosts (not IP literals) on every client: the
-   transport's client links, Studio's control client and the deployment
-   client. S7 authenticates nodes by their certificate's node identity, not
-   by host name, so this is needed only behind TLS-terminating proxies.
-3. **Wire protocol section 12.1, item 1.** It still describes the stream
-   descriptor in a deployed diagram's `streams` list, derived from wires
-   between nodes; since 2026-11-29 boundaries are explicit `NetSink` /
-   `NetSource` elements and deployment refuses a `streams` list. Rewrite the
-   item for explicit boundaries ([Net element contract](../../doc/S7_Net_Element_Contract.md)).
+1. **SNI on TLS clients** (S1). Set the server name for DNS hosts (not IP
+   literals) on every client: the transport's client links, Studio's control
+   client and the deployment client. S7 authenticates nodes by their
+   certificate's node identity, not by host name, so this is needed only
+   behind TLS-terminating proxies.
+2. **New findings** from later reviews go to [SECURITY_TODO](SECURITY_TODO.md)
+   and are planned here, each with a negative test that fails before its fix.
 
 ## Candidate priorities and sequencing
 
@@ -156,7 +146,7 @@ moved here:
 | Studio software instrument | Deferred candidate | Independent two-channel schema-backed generator with headless tests; printing is 0.2.0 G4/P |
 | Developer test selection | Deferred optimization, not a release correctness substitute | CTest area/cost labels and documented focused selections; full release suite retained |
 | Within-node runtime parallelism | Research decision only | Resolve execution regions, plugin safety, cost and determinism before selecting any scheduler |
-| 0.2.0 G3 deferrals | Moved 2026-11-30 (maintainer) | Cross-host failure scenarios, SNI, wire protocol 12.1 item 1: [section above](#deferred-from-020-g3-maintainer-2026-11-30) |
+| Security after 0.2.0 | Planned 2026-11-30 (maintainer) | SNI and new review findings: [section above](#security-work-after-020-maintainer-2026-11-30) |
 | Broader distributed timing/coherence | Research candidates | Define multi-rate, hardware-clock alignment and failure semantics independently of the static single-rate profile |
 
 The maintainer/Codex track may continue video design and experiment work while

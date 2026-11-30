@@ -502,8 +502,7 @@ wrong.
   discarded as duplicates. That loss is reported, as before.
 - **One host:** the scenarios run both nodes on one host. The same transport
   paths are used across hosts, but the faults were not repeated against the
-  VM; that run moved to [0.3.0](RELEASE_0.3.0.md#deferred-from-020-g3-maintainer-2026-11-30)
-  (maintainer, 2026-11-30).
+  VM; that run is an open 0.2.0 G3 item.
 - **Duration:** the documented detection times are bounded by `max_wait`
   plus the data node B has buffered. The checks allow `max_wait` + 2 s.
 
