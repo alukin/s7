@@ -1684,3 +1684,142 @@ Windows packaging/smoke scripts share the asset checks, but no Windows build,
 Wine run or native Windows rendering qualification was executed for this batch.
 Final clean-candidate rebuilding/hashes, the full bundled-example render matrix
 and the collection-wide **human viewer correctness audit remain open**.
+
+## Later labs FN07–FN10, SP02/SP04/SP12/SP13/SP15/SP16, IN01–IN08, CT09–CT14, 2026-11-30
+
+In 0.2.0 scope by the maintainer's decision of 2026-11-30
+([release contract](../docs/RELEASE_0.2.0.md)). Development base `7a9ea87`
+(identical test and lab sources at `fa83d9c`); Ubuntu 26.04.1, GCC 16.0.1
+trunk (`r16-8246`), Qt 6.10.2, default (unoptimized) build, headless Xvfb.
+This is development evidence on `main`, not a release candidate. Statuses stay
+`diagram-ready` until the maintainer reviews this record.
+
+### Executed commands and results
+
+All test executables were rebuilt first (`build-tests`); the out-of-tree
+s7spectral/s7wavelet plugins come from the `s7spectral_sdk_smoke` fixture.
+
+```bash
+cmake --build build --parallel 16 && cmake --build build --target build-tests --parallel 16
+ctest --test-dir build -j16 -L gui      # 29/29 passed, 651 s
+ctest --test-dir build -j16 -LE gui     # 208/208 passed
+ctest --test-dir build -j8 -V -R 's7tests_education_(physics|signals_later|wavelet_stft|stochastic|stochastic_xcorr|state_space|estimation|estimation_spectral)$'   # 9/9
+```
+
+| Test | Labs | Result |
+| --- | --- | --- |
+| `s7tests_education_physics` / `s7studio_gui_education_physics` | FN07–FN10 | passed / 4 passed, 0 skipped |
+| `s7tests_education_signals_later` / `s7studio_gui_education_signals_later` | SP02, SP04, SP13 | passed / 3 passed |
+| `s7tests_education_wavelet_stft` / `s7studio_gui_education_wavelet_stft` | SP12 (s7spectral + s7wavelet) | passed / 1 passed |
+| `s7tests_education_stochastic` / `s7studio_gui_education_stochastic` | SP15, IN01, IN03–IN05 | passed / 5 passed; IN02 skipped by design (runs in the next shard) |
+| `s7tests_education_stochastic_xcorr` / `s7studio_gui_education_stochastic_xcorr` | IN02 (s7spectral) | passed / 1 passed |
+| `s7tests_education_state_space` / `s7studio_gui_education_state_space` | CT09–CT14 | passed / 6 passed |
+| `s7tests_education_estimation` (+ `_spectral`) / `s7studio_gui_education_estimation` | IN06, IN07 (+ IN08, SP16) | passed / 4 passed |
+| `s7studio_gui_examples_0..3` | all 48 lab diagrams opened and run as bundled examples | passed; IN02, IN08, SP12, SP16 ran (not skipped) |
+| `s7_saved_diagrams_current_format` | every saved diagram | passed |
+
+### Headless layer: oracles, variations and failure cases
+
+Each test loads the exact saved diagram through the production loader,
+validator, compiler and runtime and compares every observed channel with an
+independent reference header (`s7tests/education_*_reference.hpp`), then runs
+the lesson's variation and failure case. Noise labs compare exact graph
+relations on the recorded noise plus multi-seed statistics against analytical
+moments with 99.99 % intervals; `std::normal_distribution` values are never
+compared across standard libraries. Measured output of this run:
+
+| Lab | Reference agreement and measured lesson values | Variation / failure case |
+| --- | --- | --- |
+| FN07 | circuit = spring to 1e-10; physical errors 0.0077, 0.0037 | R = 2 Ω in the circuit only breaks the analogy |
+| FN08 | Euler energy 3.62179 J at 20 s (0.5·1.01¹⁹⁹); symplectic band 0.0263 J | h = 0.2 s: band 0.0555 J |
+| FN09 | exact sequences 1, 1.5, 1.75 / 0, 1, 1.5 | memoryless loop refused: "Cycle detected without causal memory" |
+| FN10 | ZOH/Euler errors 0.041/0.032 (h = 0.01 s), 0.020/0.016, 0.210/0.182 | sampling-rate change with the guide's ZOH gains |
+| SP02 | exact sum/product identity, beat nulls | phase shift and repair; 21 Hz alias; equal frequencies |
+| SP04 | SQNR 25.67/38.08/50.11 dB vs rule 25.75/37.79/49.83 dB | six bits; overdrive clips to 16.44 dB |
+| SP12 | exact Morlet/Fourier coefficients; supports 247/63/128 samples | 12-cycle edit; never-valid 1 Hz wavelet; 200 Hz refused before running |
+| SP13 | peak 0.9905, lag 0.1602 s (2τ = 0.1592) | 0.75 s sweep: peak 0.7715, ringing |
+| SP15 | exact PRBS7 (mean 1/127, lag-1 −3/508 V², flat \|X\|² = 128); noise z-tests over 100 seeds | seed change; seed 0 not reproducible |
+| SP16 | exact pattern/low-pass/edges on frames 1, 2, 32; FFT2D within 4e-6 of a direct DFT | fill 120; mismatched frame shape refused |
+| IN01 | 400-seed ensemble: walk[255]/16 χ² 387 in [299, 520]; 386/400 inside the 95 % band | seed 0 not reproducible |
+| IN02 | ArgMax = direct biased correlation; lag +7 for 40 seeds; peak ≈ 249/256 V² | swapped inputs give −7; ±4 search finds a 0.248 V² noise peak |
+| IN03 | integrated PSD; Hann PSD at 8 Hz for N = 256/1024 within intervals | periodogram/Bartlett tail fractions vs theory |
+| IN04 | ĥ = 1, 0.5, −0.25 and power 1.3125 V² over 50 seeds; PSD in 31 bins | σ = 2 V: every estimate ×4 |
+| IN05 | P_FA 0.1266 (0.1318), P_D 0.8707 (0.8682) at γ = 2.5 V | unreversed filter P_D 0.2621 (0.2512); γ = 1 V |
+| IN06 | MSE 0.4603 ± 0.0063 over 20 seeds (J_min 0.4618) | σv = 2: saved taps 1.2434 (1.2472), redesigned 0.8755 (0.8778) |
+| IN07 | P∞ 0.05517, K∞ 0.2207; squared error 0.0554 ± 0.0039 | R_true = 1: 0.1503 (0.1482); corrected 0.1175 (0.1174) |
+| IN08 | lag 7 in 55/55 windows | −18 dB: 0.29 ± 0.11 correct (Monte Carlo 0.256); clock offset reads 9; ±4 search wrong |
+| CT09 | least-squares conditioning: PRBS 1.72, step 392, rest ∞ (unidentifiable) | Euler guess (0.8, 0.4) residual; true values remove it |
+| CT10 | modes 0.99005, 0.810584 | forward-Euler model: residual 0.0376 |
+| CT11 | K = (5.9171, 1.30493) | tank difference pole 0.904837 for every gain (uncontrollable) |
+| CT12 | J* = 9.1676 (R = 1), 2.8322 (R = 0.01) | perturbing either gain raises its own cost |
+| CT13 | steady speed ripple: fast 0.0900, slow 9.0e-5 rad/s | ripple 0; speed-only observer never converges |
+| CT14 | gain bound 3.81557, interval bound 0.36384 s | 0.9×/1.1× bound, 36/37 clock periods, light load diverges |
+
+### Studio layer: what the automated workflow does
+
+For every lab, `workflows_test.cpp` (`educationPhysics`, `educationSignalsLater`,
+`educationStochastic`, `educationStateSpace`, `educationEstimation`) opens the
+saved diagram by path, finds exactly three links in its description frame,
+clicks the guide link and checks the guide opens in Help with a "Predict"
+section, opens the lab's Scopes (SP16: four Video Players), accepts **Run** with
+the documented duration and rate, and checks every recorded sample (or SP16's
+final frames, pixel by pixel) against the same independent references:
+per-channel sample count, model time `step/F_s`, values to 1e-9 relative (noise
+labs: the exact graph relations, to 1e-11 for SP15/IN01–IN05 and 1e-9 for
+IN06–IN08, and loose sample statistics), and every Scope
+series' count and unit. It then edits one parameter through the F4 dialog,
+saves a copy, reopens it, checks the saved parameter and reruns against the
+edited reference. The plugin labs (IN02, IN08, SP12, SP16) find s7spectral and
+s7wavelet through `S7_PLUGIN_PATH` as a student's Studio does.
+
+| Lab | Studio F4 edit | Lab | Studio F4 edit |
+| --- | --- | --- | --- |
+| FN07 | `circuit_drive.value` 2 V | IN01 | `noise.seed` 102 |
+| FN08 | `symplectic.initial_position` 2 m | IN02 | `interference.amplitude` 2 V |
+| FN09 | `gain_a.factor` 0.8 | IN03 | `tone.amplitude` 2 V |
+| FN10 | `source.amplitude` 2 V | IN04 | `noise.amplitude` 2 V |
+| SP02 | `tone_high.phase` π/2 | IN05 | `threshold.value` 5.2 V |
+| SP04 | `source.amplitude` 1.2 V | IN06 | `sensor_noise.amplitude` 2 |
+| SP12 | `wavelet32.cycles` 12 | IN07 | `sensor_noise.amplitude` 1 |
+| SP13 | `chirp_cos/chirp_sin.sweep_time` 0.75 s | IN08 | `noise_b.amplitude` 8 |
+| SP15 | `noise.seed` 16 (PRBS unchanged) | CT09 | `a_hat.factor` 0.81873 |
+| SP16 | `blur.fill_value` 120 | CT10 | `heater.value` 1 |
+| CT11 | `tank_k1.factor` 5 | CT12 | `gentle_k1.factor` 2 |
+| CT13 | `ripple.amplitude` 0 | CT14 | `controller_scale.factor` 3.5 |
+
+### Screenshot inspection
+
+The 164 captures of this run are under
+`build/s7studio/gui-artifacts/education-{physics,signals-later,wavelet-stft,stochastic,stochastic-xcorr,state-space,estimation}/`
+(local only). I inspected the diagram, guide, baseline and edited viewer
+captures of all 24 labs. Every diagram opened with "No problems"; every Scope
+shows the predicted shape and the values the frames state (for example FN08's
+Euler energy reaching 3.6 J, SP13's 0.99 peak 0.16 s late, IN02's lag −16 then
++7 from 4 s, IN06's MSE meters near 1 and 0.46, CT14's decaying oscillation at
+a gain scale of 3.5), and each edit changes what the frame predicts and
+nothing else (SP15's PRBS and CT11's tank difference stay identical).
+
+Findings from inspection (not test failures):
+
+- **Stale status text, corrected with this record:** the guides of SP02, SP04,
+  SP12 and SP13 still said `proposed` / "not yet been run", CT09–CT14 "not yet
+  run", and FN07–FN10, SP16 and IN06–IN08 "not yet recorded"; Studio's Help
+  showed that text.
+- **Scope legibility, for the maintainer's review:** IN05's single Scope
+  overlays seven channels, so the 0/1 decisions the lab asks students to count
+  cannot be read without hiding series; IN08's delay Scope flattens the path
+  difference (0.3 m) and peak coefficient (0.5) against the lag axis
+  (−16…7); IN02's and IN04's estimates share a Scope with ±5 V raw noise; SP04's
+  error energies are invisible beside the signal energy (0–2000 V²). The
+  numbers are correct and tested; splitting these Scopes would change the
+  teaching diagrams and their Studio tests, so it is left to review.
+- FN07's Studio edit (V = 2 V) differs from the guide's suggested variation
+  (R = 2 Ω); the latter is covered by the headless test.
+
+### Remaining qualification
+
+Not covered here: installed/relocated package access for the 24 later labs
+(the packaging checker of the core section counted 24 guides), the release
+candidate rerun, native Windows (moved to 0.2.1), Wine, and an interactive
+session by a person on a physical display. Status advancement needs the
+maintainer's review of this record.

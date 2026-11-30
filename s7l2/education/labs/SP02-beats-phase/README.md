@@ -2,8 +2,9 @@
 
 **30 minutes · Beginner · Prerequisites: [SP01](../SP01-fourier-synthesis/README.md), [SP03](../SP03-aliasing/README.md).**
 Current Linux S7/Studio development build; no hardware or plugin required.
-Status: `proposed`: the diagram, headless test and Studio test are written but have
-not yet been run; results will be recorded in [development evidence](../../EVIDENCE.md).
+Status: `diagram-ready`; headless and automated Studio checks passed
+on 2026-11-30 ([development evidence](../../EVIDENCE.md), "Later labs");
+maintainer review, installed-package and release-candidate checks are open.
 
 **Your question:** two steady tones, 10 Hz and 12 Hz, add up to a sound
 that swells and fades twice a second. Where does that slow rhythm come

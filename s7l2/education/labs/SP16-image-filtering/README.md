@@ -99,7 +99,9 @@ The test is skipped (exit 77) when the s7spectral plugin is not built.
 ctest --test-dir build -R '^s7tests_education_estimation_spectral$' --output-on-failure -V
 ```
 
-Status: `diagram-ready`; headless and Studio evidence are not yet recorded.
+Status: `diagram-ready`; headless and automated Studio checks passed
+on 2026-11-30 ([development evidence](../../EVIDENCE.md), "Later labs");
+maintainer review, installed-package and release-candidate checks are open.
 
 ## Extension
 

@@ -66,8 +66,9 @@ ctest --test-dir build -R '^s7tests_education_physics$' --output-on-failure -V
 The [test](../../../s7tests/education_physics_smoke.cpp) loads the
 [saved graph](fn07_physical_analogy.s7diagram) with the production loader; the
 [reference formulas](../../../s7tests/education_physics_reference.hpp) are test-only.
-Status: `diagram-ready`, with development evidence; Studio, installed-package
-and native Windows checks are not yet recorded.
+Status: `diagram-ready`; headless and automated Studio checks passed
+on 2026-11-30 ([development evidence](../../EVIDENCE.md), "Later labs");
+maintainer review, installed-package and release-candidate checks are open.
 
 ## MIT material
 
