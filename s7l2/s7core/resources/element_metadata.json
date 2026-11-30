@@ -5411,6 +5411,504 @@
         "type_rule": "",
         "count_parameter": ""
       }
+    },
+    {
+      "type_name": "Quantizer",
+      "stateless": true,
+      "display_name": "Quantizer",
+      "description": "Uniform quantizer. mid_tread: y = Δ·floor(x/Δ + 1/2) (a level at zero); mid_rise: y = Δ·(floor(x/Δ) + 1/2) (no level at zero) (S. Spors, DSP lecture notes, Quantization). Give step Δ (unbounded) or, by default, bits: an ideal converter over [−full_scale, full_scale] like MATLAB uencode(x, bits, full_scale, 'signed'), Δ = 2·full_scale/2^bits, level index clamped to [−2^(bits−1), 2^(bits−1)−1]. A non-finite input is an execution error.",
+      "category": "signal_processing",
+      "version": "1.0.0",
+      "tags": [
+        "ADC",
+        "quantization"
+      ],
+      "input_ports": [
+        {
+          "name": "in",
+          "description": "Input",
+          "type": "F64",
+          "optional": false,
+          "type_rule": "T"
+        }
+      ],
+      "output_ports": [
+        {
+          "name": "out",
+          "description": "Quantized output, in input units",
+          "type": "F64",
+          "optional": false,
+          "type_rule": "T"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "type",
+          "type": "type",
+          "description": "Pins the element's type (otherwise inferred from connections)",
+          "default": null,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "step",
+          "type": "real",
+          "description": "Quantization step Δ in input units: an unbounded quantizer; when given, bits and full_scale are not used",
+          "default": null,
+          "required": false,
+          "min": 0.0,
+          "enum_values": []
+        },
+        {
+          "name": "bits",
+          "type": "int",
+          "description": "Converter word length 1–32 (used when step is not given)",
+          "default": 8,
+          "required": false,
+          "min": 1,
+          "max": 32,
+          "enum_values": []
+        },
+        {
+          "name": "full_scale",
+          "type": "real",
+          "description": "With bits: the converter range is [−full_scale, full_scale]",
+          "default": 1.0,
+          "required": false,
+          "min": 0.0,
+          "enum_values": []
+        },
+        {
+          "name": "characteristic",
+          "type": "enum",
+          "description": "mid_tread (a level at zero) or mid_rise (levels at ±Δ/2)",
+          "default": "mid_tread",
+          "required": false,
+          "enum_values": [
+            "mid_tread",
+            "mid_rise"
+          ]
+        }
+      ],
+      "type_variables": [
+        {
+          "name": "T",
+          "allowed": [
+            "F32",
+            "F64"
+          ],
+          "pin_parameter": "type",
+          "defaults_to": ""
+        }
+      ],
+      "visual": {
+        "shape": "box",
+        "color": "#4CAF50",
+        "max_width": 110,
+        "max_height": 52,
+        "icon_name": ""
+      },
+      "variadic_inputs": {
+        "enabled": false,
+        "min_count": 0,
+        "max_count": 0,
+        "port_name_template": "",
+        "signal_type": "F64",
+        "type_rule": "",
+        "count_parameter": ""
+      }
+    },
+    {
+      "type_name": "SampleHold",
+      "display_name": "Sample and Hold",
+      "description": "Sample-and-hold (zero-order hold). rising_edge: the output takes the input when the trigger rises above threshold (it starts low) and holds it; track: the output follows the input while the trigger is above threshold and holds the last value otherwise. Starts at initial_value. Direct feedthrough: a sample taken at step n is visible at step n.",
+      "category": "signal_processing",
+      "version": "1.0.0",
+      "tags": [
+        "ZOH",
+        "track and hold"
+      ],
+      "input_ports": [
+        {
+          "name": "in",
+          "description": "Input to sample",
+          "type": "F64",
+          "optional": false,
+          "type_rule": "T"
+        },
+        {
+          "name": "trigger",
+          "description": "Trigger: high when above threshold",
+          "type": "F64",
+          "optional": false,
+          "type_rule": "T"
+        }
+      ],
+      "output_ports": [
+        {
+          "name": "out",
+          "description": "Held value",
+          "type": "F64",
+          "optional": false,
+          "type_rule": "T"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "type",
+          "type": "type",
+          "description": "Pins the element's type (otherwise inferred from connections)",
+          "default": null,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "mode",
+          "type": "enum",
+          "description": "rising_edge: sample on the trigger's rising edge; track: follow while high, hold while low",
+          "default": "rising_edge",
+          "required": false,
+          "enum_values": [
+            "rising_edge",
+            "track"
+          ]
+        },
+        {
+          "name": "threshold",
+          "type": "value",
+          "description": "The trigger is high above this value",
+          "default": 0.5,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "initial_value",
+          "type": "value",
+          "description": "Output before the first sample",
+          "default": 0,
+          "required": false,
+          "enum_values": []
+        }
+      ],
+      "type_variables": [
+        {
+          "name": "T",
+          "allowed": [
+            "F32",
+            "F64"
+          ],
+          "pin_parameter": "type",
+          "defaults_to": ""
+        }
+      ],
+      "visual": {
+        "shape": "box",
+        "color": "#4CAF50",
+        "max_width": 110,
+        "max_height": 52,
+        "icon_name": ""
+      },
+      "variadic_inputs": {
+        "enabled": false,
+        "min_count": 0,
+        "max_count": 0,
+        "port_name_template": "",
+        "signal_type": "F64",
+        "type_rule": "",
+        "count_parameter": ""
+      }
+    },
+    {
+      "type_name": "StateSpace",
+      "display_name": "State Space",
+      "description": "Discrete-time linear state-space model x[n+1] = A x[n] + B u[n], y[n] = C x[n] + D u[n] from x[0] = initial_state (the form of scipy.signal.dlsim / dlti). One input per column of B (input_names), one output per row of C (output_names). With D = 0 it is causal memory and can close a feedback loop; otherwise direct feedthrough. The matrices are discrete-time: discretize a continuous plant first.",
+      "category": "control",
+      "version": "1.0.0",
+      "tags": [
+        "state space",
+        "LTI",
+        "dlsim"
+      ],
+      "input_ports": [],
+      "output_ports": [],
+      "parameters": [
+        {
+          "name": "type",
+          "type": "type",
+          "description": "Pins the element's type (otherwise inferred from connections)",
+          "default": null,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "A",
+          "type": "array",
+          "description": "State matrix, n×n, as an array of rows",
+          "default": [
+            [
+              1
+            ]
+          ],
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "B",
+          "type": "array",
+          "description": "Input matrix, n×m, as an array of rows",
+          "default": [
+            [
+              1
+            ]
+          ],
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "C",
+          "type": "array",
+          "description": "Output matrix, p×n, as an array of rows",
+          "default": [
+            [
+              1
+            ]
+          ],
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "D",
+          "type": "array",
+          "description": "Feedthrough matrix, p×m (default zero)",
+          "default": null,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "initial_state",
+          "type": "array",
+          "description": "x[0], n values (default zeros)",
+          "default": null,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "input_names",
+          "type": "array",
+          "description": "Names of the m input ports, one per column of B",
+          "default": [
+            "u"
+          ],
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "output_names",
+          "type": "array",
+          "description": "Names of the p output ports, one per row of C",
+          "default": [
+            "y"
+          ],
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "design_rate_hz",
+          "type": "real",
+          "description": "Rate in Hz the discrete-time matrices were designed for. Running at another rate is refused, because discrete matrices cannot be recalculated.",
+          "default": null,
+          "required": false,
+          "min": 0.0,
+          "enum_values": []
+        }
+      ],
+      "type_variables": [
+        {
+          "name": "T",
+          "allowed": [
+            "F64"
+          ],
+          "pin_parameter": "type",
+          "defaults_to": ""
+        }
+      ],
+      "visual": {
+        "shape": "box",
+        "color": "#4CAF50",
+        "max_width": 110,
+        "max_height": 52,
+        "icon_name": ""
+      },
+      "variadic_inputs": {
+        "enabled": true,
+        "min_count": 1,
+        "max_count": 16,
+        "port_name_template": "{channel}",
+        "signal_type": "F64",
+        "type_rule": "T",
+        "count_parameter": "input_names"
+      },
+      "variadic_outputs": {
+        "enabled": true,
+        "min_count": 1,
+        "max_count": 16,
+        "port_name_template": "{channel}",
+        "signal_type": "F64",
+        "type_rule": "T",
+        "count_parameter": "output_names"
+      }
+    },
+    {
+      "type_name": "KalmanFilter",
+      "display_name": "Kalman Filter",
+      "description": "Linear Kalman filter for x[n+1] = A x[n] + w, z[n] = H x[n] + v with covariances Q and R (Welch & Bishop, An Introduction to the Kalman Filter, UNC TR 95-041). Each step corrects the prior with z[n] (Joseph-form covariance update), outputs the estimate x̂[n] and the variances diag P[n], then predicts x⁻ = A x̂, P⁻ = A P Aᵀ + Q. One input per row of H (measurement_names); output_names lists the n estimates, then the n variances.",
+      "category": "control",
+      "version": "1.0.0",
+      "tags": [
+        "estimation",
+        "Kalman"
+      ],
+      "input_ports": [],
+      "output_ports": [],
+      "parameters": [
+        {
+          "name": "type",
+          "type": "type",
+          "description": "Pins the element's type (otherwise inferred from connections)",
+          "default": null,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "A",
+          "type": "array",
+          "description": "State transition matrix, n×n",
+          "default": [
+            [
+              1
+            ]
+          ],
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "H",
+          "type": "array",
+          "description": "Measurement matrix, p×n",
+          "default": [
+            [
+              1
+            ]
+          ],
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "Q",
+          "type": "array",
+          "description": "Process noise covariance, n×n, symmetric",
+          "default": [
+            [
+              0
+            ]
+          ],
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "R",
+          "type": "array",
+          "description": "Measurement noise covariance, p×p, symmetric positive definite",
+          "default": [
+            [
+              1
+            ]
+          ],
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "initial_state",
+          "type": "array",
+          "description": "Prior mean of x[0], n values (default zeros)",
+          "default": null,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "initial_covariance",
+          "type": "array",
+          "description": "Prior covariance of x[0], n×n (default identity)",
+          "default": null,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "measurement_names",
+          "type": "array",
+          "description": "Names of the p measurement inputs, one per row of H",
+          "default": [
+            "z"
+          ],
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "output_names",
+          "type": "array",
+          "description": "Names of the 2n outputs: the n estimates, then the n variances",
+          "default": [
+            "estimate",
+            "variance"
+          ],
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "design_rate_hz",
+          "type": "real",
+          "description": "Rate in Hz the discrete-time matrices were designed for. Running at another rate is refused, because discrete matrices cannot be recalculated.",
+          "default": null,
+          "required": false,
+          "min": 0.0,
+          "enum_values": []
+        }
+      ],
+      "type_variables": [
+        {
+          "name": "T",
+          "allowed": [
+            "F64"
+          ],
+          "pin_parameter": "type",
+          "defaults_to": ""
+        }
+      ],
+      "visual": {
+        "shape": "box",
+        "color": "#4CAF50",
+        "max_width": 110,
+        "max_height": 52,
+        "icon_name": ""
+      },
+      "variadic_inputs": {
+        "enabled": true,
+        "min_count": 1,
+        "max_count": 16,
+        "port_name_template": "{channel}",
+        "signal_type": "F64",
+        "type_rule": "T",
+        "count_parameter": "measurement_names"
+      },
+      "variadic_outputs": {
+        "enabled": true,
+        "min_count": 1,
+        "max_count": 64,
+        "port_name_template": "{channel}",
+        "signal_type": "F64",
+        "type_rule": "T",
+        "count_parameter": "output_names"
+      }
     }
   ]
 }

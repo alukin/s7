@@ -434,6 +434,468 @@
         "type_rule": "",
         "count_parameter": ""
       }
+    },
+    {
+      "type_name": "CrossCorrelation",
+      "display_name": "Cross-Correlation",
+      "description": "Windowed cross-correlation of two scalar streams with MATLAB xcorr's conventions: over the latest window samples, R(m) = \u03a3 x[n+m]\u00b7y[n] for lags m = \u2212max_lag\u2026max_lag (out[i] is lag i \u2212 max_lag; a positive lag means x is delayed relative to y), scaled none, biased (/N), unbiased (/(N\u2212|m|)) or coeff (/\u221a(Rxx(0)Ryy(0))). Recomputed every hop samples once the window is full; zeros before, with valid = 0.",
+      "category": "signal_processing",
+      "version": "1.0.0",
+      "tags": [
+        "correlation",
+        "xcorr",
+        "lag"
+      ],
+      "input_ports": [
+        {
+          "name": "x",
+          "description": "First stream",
+          "type": "F64",
+          "optional": false,
+          "type_rule": ""
+        },
+        {
+          "name": "y",
+          "description": "Second stream",
+          "type": "F64",
+          "optional": false,
+          "type_rule": ""
+        }
+      ],
+      "output_ports": [
+        {
+          "name": "out",
+          "description": "Correlation at lags \u2212max_lag\u2026max_lag",
+          "type": "F64",
+          "optional": false,
+          "type_rule": "",
+          "shape": [
+            3
+          ]
+        },
+        {
+          "name": "valid",
+          "description": "1 once the window is full",
+          "type": "F64",
+          "optional": false,
+          "type_rule": ""
+        }
+      ],
+      "parameters": [
+        {
+          "name": "window",
+          "type": "int",
+          "description": "Window length N in samples",
+          "default": 64,
+          "required": false,
+          "enum_values": [],
+          "min": 1,
+          "max": 65536
+        },
+        {
+          "name": "max_lag",
+          "type": "int",
+          "description": "Largest lag, less than window",
+          "default": 1,
+          "required": false,
+          "enum_values": [],
+          "min": 0,
+          "max": 65535
+        },
+        {
+          "name": "hop",
+          "type": "int",
+          "description": "Samples between recomputations",
+          "default": 1,
+          "required": false,
+          "enum_values": [],
+          "min": 1,
+          "max": 65536
+        },
+        {
+          "name": "scaling",
+          "type": "enum",
+          "description": "none, biased, unbiased or coeff (MATLAB xcorr scaleopt)",
+          "default": "none",
+          "required": false,
+          "enum_values": [
+            "none",
+            "biased",
+            "unbiased",
+            "coeff"
+          ]
+        }
+      ],
+      "type_variables": [],
+      "visual": {
+        "shape": "box",
+        "color": "#42A5F5",
+        "max_width": 120,
+        "max_height": 60,
+        "icon_name": ""
+      },
+      "variadic_inputs": {
+        "enabled": false,
+        "min_count": 0,
+        "max_count": 0,
+        "port_name_template": "",
+        "signal_type": "F64",
+        "type_rule": "",
+        "count_parameter": ""
+      }
+    },
+    {
+      "type_name": "ArgMax",
+      "stateless": true,
+      "display_name": "ArgMax",
+      "description": "Index of an array's largest value (the first one when equal, as numpy.argmax) plus index_offset, and that value. After CrossCorrelation, index_offset = \u2212max_lag makes index the lag of the peak.",
+      "category": "signal_processing",
+      "version": "1.0.0",
+      "tags": [
+        "peak",
+        "argmax"
+      ],
+      "input_ports": [
+        {
+          "name": "in",
+          "description": "Real array",
+          "type": "F64",
+          "optional": false,
+          "type_rule": "",
+          "shape": [
+            3
+          ]
+        }
+      ],
+      "output_ports": [
+        {
+          "name": "index",
+          "description": "Index of the maximum plus index_offset",
+          "type": "F64",
+          "optional": false,
+          "type_rule": ""
+        },
+        {
+          "name": "value",
+          "description": "The maximum",
+          "type": "F64",
+          "optional": false,
+          "type_rule": ""
+        }
+      ],
+      "parameters": [
+        {
+          "name": "length",
+          "type": "int",
+          "description": "Array length",
+          "default": 3,
+          "required": false,
+          "enum_values": [],
+          "min": 1,
+          "max": 1048576
+        },
+        {
+          "name": "element_type",
+          "type": "enum",
+          "description": "Array element type",
+          "default": "F64",
+          "required": false,
+          "enum_values": [
+            "F32",
+            "F64"
+          ]
+        },
+        {
+          "name": "index_offset",
+          "type": "real",
+          "description": "Added to the index",
+          "default": 0,
+          "required": false,
+          "enum_values": []
+        }
+      ],
+      "type_variables": [],
+      "visual": {
+        "shape": "box",
+        "color": "#42A5F5",
+        "max_width": 120,
+        "max_height": 60,
+        "icon_name": ""
+      },
+      "variadic_inputs": {
+        "enabled": false,
+        "min_count": 0,
+        "max_count": 0,
+        "port_name_template": "",
+        "signal_type": "F64",
+        "type_rule": "",
+        "count_parameter": ""
+      }
+    },
+    {
+      "type_name": "Conv2D",
+      "stateless": true,
+      "display_name": "2D Convolution",
+      "description": "2D linear convolution of a [rows, cols] frame with a kernel, as scipy.signal.convolve2d: out[i,j] = \u03a3 frame[i\u2212k, j\u2212l]\u00b7kernel[k,l]. mode full, same (centred on full) or valid; boundary fill (fill_value), wrap or symm. Input U8 (a Gray8 frame) or F32; output F32, or U8 rounded half-even, saturated to 0\u2026255 and marked Gray8 for a Video Player.",
+      "category": "signal_processing",
+      "version": "1.0.0",
+      "tags": [
+        "image",
+        "convolution",
+        "filter"
+      ],
+      "input_ports": [
+        {
+          "name": "in",
+          "description": "Frame [rows, cols]",
+          "type": "U8",
+          "optional": false,
+          "type_rule": "",
+          "shape": [
+            2,
+            2
+          ]
+        }
+      ],
+      "output_ports": [
+        {
+          "name": "out",
+          "description": "Filtered frame",
+          "type": "F32",
+          "optional": false,
+          "type_rule": "",
+          "shape": [
+            2,
+            2
+          ]
+        }
+      ],
+      "parameters": [
+        {
+          "name": "rows",
+          "type": "int",
+          "description": "Frame rows (height)",
+          "default": 2,
+          "required": false,
+          "enum_values": [],
+          "min": 1,
+          "max": 2048
+        },
+        {
+          "name": "cols",
+          "type": "int",
+          "description": "Frame columns (width)",
+          "default": 2,
+          "required": false,
+          "enum_values": [],
+          "min": 1,
+          "max": 2048
+        },
+        {
+          "name": "kernel",
+          "type": "array",
+          "description": "Kernel as an array of rows, up to 64\u00d764",
+          "default": [
+            [
+              1
+            ]
+          ],
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "mode",
+          "type": "enum",
+          "description": "Output size: full, same or valid",
+          "default": "same",
+          "required": false,
+          "enum_values": [
+            "full",
+            "same",
+            "valid"
+          ]
+        },
+        {
+          "name": "boundary",
+          "type": "enum",
+          "description": "Outside the frame: fill, wrap or symm",
+          "default": "fill",
+          "required": false,
+          "enum_values": [
+            "fill",
+            "wrap",
+            "symm"
+          ]
+        },
+        {
+          "name": "fill_value",
+          "type": "real",
+          "description": "Value outside the frame with boundary fill",
+          "default": 0,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "input_type",
+          "type": "enum",
+          "description": "Frame element type",
+          "default": "U8",
+          "required": false,
+          "enum_values": [
+            "U8",
+            "F32"
+          ]
+        },
+        {
+          "name": "output_type",
+          "type": "enum",
+          "description": "Output element type",
+          "default": "F32",
+          "required": false,
+          "enum_values": [
+            "U8",
+            "F32"
+          ]
+        }
+      ],
+      "type_variables": [],
+      "visual": {
+        "shape": "box",
+        "color": "#42A5F5",
+        "max_width": 120,
+        "max_height": 60,
+        "icon_name": ""
+      },
+      "variadic_inputs": {
+        "enabled": false,
+        "min_count": 0,
+        "max_count": 0,
+        "port_name_template": "",
+        "signal_type": "U8",
+        "type_rule": "",
+        "count_parameter": ""
+      }
+    },
+    {
+      "type_name": "FFT2D",
+      "stateless": true,
+      "display_name": "2D FFT",
+      "description": "2D DFT of a [rows, cols] frame, as numpy.fft.fft2 (norm backward, ortho or forward), optionally with the zero frequency at the centre (numpy.fft.fftshift). Output complex (C32), magnitude (F32), or log_magnitude_u8: a Gray8 frame 255\u00b7log(1+|X|)/log(1+max|X|) for display (log transform, Gonzalez & Woods). Computed with FFTW in single precision.",
+      "category": "signal_processing",
+      "version": "1.0.0",
+      "tags": [
+        "image",
+        "fft",
+        "2D"
+      ],
+      "input_ports": [
+        {
+          "name": "in",
+          "description": "Frame [rows, cols]",
+          "type": "U8",
+          "optional": false,
+          "type_rule": "",
+          "shape": [
+            2,
+            2
+          ]
+        }
+      ],
+      "output_ports": [
+        {
+          "name": "out",
+          "description": "Spectrum [rows, cols]",
+          "type": "F32",
+          "optional": false,
+          "type_rule": "",
+          "shape": [
+            2,
+            2
+          ]
+        }
+      ],
+      "parameters": [
+        {
+          "name": "rows",
+          "type": "int",
+          "description": "Frame rows (height)",
+          "default": 2,
+          "required": false,
+          "enum_values": [],
+          "min": 1,
+          "max": 2048
+        },
+        {
+          "name": "cols",
+          "type": "int",
+          "description": "Frame columns (width)",
+          "default": 2,
+          "required": false,
+          "enum_values": [],
+          "min": 1,
+          "max": 2048
+        },
+        {
+          "name": "input_type",
+          "type": "enum",
+          "description": "Frame element type",
+          "default": "U8",
+          "required": false,
+          "enum_values": [
+            "U8",
+            "F32"
+          ]
+        },
+        {
+          "name": "norm",
+          "type": "enum",
+          "description": "numpy.fft norm",
+          "default": "backward",
+          "required": false,
+          "enum_values": [
+            "backward",
+            "ortho",
+            "forward"
+          ]
+        },
+        {
+          "name": "shift",
+          "type": "bool",
+          "description": "Zero frequency at the centre (fftshift)",
+          "default": true,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "output",
+          "type": "enum",
+          "description": "complex, magnitude or log_magnitude_u8",
+          "default": "magnitude",
+          "required": false,
+          "enum_values": [
+            "complex",
+            "magnitude",
+            "log_magnitude_u8"
+          ]
+        }
+      ],
+      "type_variables": [],
+      "visual": {
+        "shape": "box",
+        "color": "#42A5F5",
+        "max_width": 120,
+        "max_height": 60,
+        "icon_name": ""
+      },
+      "variadic_inputs": {
+        "enabled": false,
+        "min_count": 0,
+        "max_count": 0,
+        "port_name_template": "",
+        "signal_type": "U8",
+        "type_rule": "",
+        "count_parameter": ""
+      }
     }
   ]
 }

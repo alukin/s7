@@ -20,6 +20,7 @@ pkg_check_modules(FFTW3F REQUIRED IMPORTED_TARGET fftw3f)
 add_library(s7spectral MODULE
     src/spectral_window.cpp
     src/fft_element.cpp
+    src/image2d.cpp
     src/plugin_spectral.cpp
 )
 target_include_directories(s7spectral PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
@@ -42,6 +43,12 @@ if(BUILD_TESTING)
     target_include_directories(spectral_analysis_smoke PRIVATE include)
     target_link_libraries(spectral_analysis_smoke PRIVATE s7::s7core PkgConfig::FFTW3F)
     add_test(NAME spectral_analysis_smoke COMMAND spectral_analysis_smoke)
+    add_executable(correlation_image_smoke tests/correlation_image_smoke.cpp src/image2d.cpp)
+    target_include_directories(correlation_image_smoke PRIVATE include)
+    target_link_libraries(correlation_image_smoke PRIVATE s7::s7core PkgConfig::FFTW3F)
+    target_compile_definitions(correlation_image_smoke PRIVATE
+        S7_SPECTRAL_REFERENCE_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/correlation_image_reference.json")
+    add_test(NAME correlation_image_smoke COMMAND correlation_image_smoke)
     add_executable(vector_psd_smoke tests/vector_psd_smoke.cpp)
     target_include_directories(vector_psd_smoke PRIVATE include)
     target_link_libraries(vector_psd_smoke PRIVATE s7::s7core)

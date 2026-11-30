@@ -15,6 +15,26 @@ different rate is a validation error; set the FFT rate to the experiment's
 rate or insert an explicit Resampler. Real interior FFT bins use a factor of
 two for peak amplitude; Nyquist uses a factor of one.
 
+### Correlation and whole-frame 2D processing (2026-11-30)
+
+These follow published library definitions. The plugin's
+`correlation_image_smoke` compares them with fixtures that
+`tools/gen_element_reference_fixtures.py` writes from those libraries.
+
+| Element | Inputs | Outputs | Parameters (defaults) | Definition |
+|---|---|---|---|---|
+| `CrossCorrelation` | `x`, `y` (F64 streams) | `out` F64 [2·max_lag+1], `valid` | `window` 64, `max_lag` 1, `hop` 1, `scaling` none (biased, unbiased, coeff) | MATLAB `xcorr(x, y, max_lag)` over the latest window: R(m) = Σ x[n+m]·y[n]; out[i] is lag i − max_lag; a positive lag means x is delayed relative to y. Checked against `numpy.correlate(x, y, "full")` |
+| `ArgMax` | `in` F32/F64 [length] | `index`, `value` (F64) | `length` 3, `element_type` F64, `index_offset` 0 | the first largest element, as `numpy.argmax`; after `CrossCorrelation` use `index_offset` = −max_lag to get the lag |
+| `Conv2D` | `in` U8/F32 [rows, cols] | `out` F32, or U8 Gray8 | `rows`, `cols`, `kernel` [[1]], `mode` same (full, valid), `boundary` fill (wrap, symm), `fill_value` 0, `input_type` U8, `output_type` F32 | `scipy.signal.convolve2d(frame, kernel, mode, boundary, fillvalue)`; U8 output is rounded half-even and saturated |
+| `FFT2D` | `in` U8/F32 [rows, cols] | `out` C32, F32 or U8 Gray8 | `rows`, `cols`, `input_type` U8, `norm` backward (ortho, forward), `shift` true, `output` magnitude (complex, log_magnitude_u8) | `numpy.fft.fft2` with `numpy.fft.fftshift`; log_magnitude_u8 is 255·log(1+\|X\|)/log(1+max\|X\|) for display (Gonzalez & Woods, *Digital Image Processing*, log transform); FFTW, single precision |
+
+`CrossCorrelation`'s `window`, `max_lag` and `hop` are counted in samples, not seconds: they fix the shape of the output array when the element is created, as `VectorFFT` and `VectorPSD` take their sizes in samples. The run rate converts a lag to time (lag / rate).
+
+Sources:
+- MATLAB `xcorr`: https://www.mathworks.com/help/signal/ref/xcorr.html
+- `scipy.signal.convolve2d`: https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.convolve2d.html
+- `numpy.fft`: https://numpy.org/doc/stable/reference/routines.fft.html
+
 ## Build
 
 Requires FFTW3 single precision (`libfftw3-dev`, pkg-config module `fftw3f`).

@@ -31,6 +31,7 @@ add_library(s7core SHARED
     src/rate.cpp
     src/resampler.cpp
     src/filter_design.cpp
+    src/state_space.cpp
     src/rate_inference.cpp
     src/convert.cpp
     src/platform.cpp
@@ -214,6 +215,12 @@ target_compile_definitions(s7core_filter_design_smoke PRIVATE
 add_test(NAME s7core_filter_design_smoke COMMAND s7core_filter_design_smoke)
 
 # FrequencyShifter and ControlledFrequencyShifter against exact rational phases.
+s7_add_test_executable(s7core_sampling_state_space_smoke tests/sampling_state_space_smoke.cpp)
+target_link_libraries(s7core_sampling_state_space_smoke PRIVATE s7core)
+target_compile_definitions(s7core_sampling_state_space_smoke PRIVATE
+    S7_ELEMENT_REFERENCE_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/sampling_state_space_reference.json")
+add_test(NAME s7core_sampling_state_space_smoke COMMAND s7core_sampling_state_space_smoke)
+
 s7_add_test_executable(s7core_frequency_shifter_smoke tests/frequency_shifter_smoke.cpp)
 target_link_libraries(s7core_frequency_shifter_smoke PRIVATE s7core)
 add_test(NAME s7core_frequency_shifter_smoke COMMAND s7core_frequency_shifter_smoke)

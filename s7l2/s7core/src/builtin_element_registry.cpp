@@ -8,6 +8,8 @@
 #include "s7/filter_design.hpp"
 #include "s7/frequency_shifter.hpp"
 #include "s7/resampler.hpp"
+#include "s7/sampling_elements.hpp"
+#include "s7/state_space.hpp"
 #include "s7/schema_library.hpp"
 #include "s7_schema_elements.hpp"
 #include "s7/metadata_json.hpp"
@@ -602,6 +604,82 @@ void register_builtin_elements(ElementRegistry& registry)
                                        [spec](const Rate& rate) { return filter_design::design(spec, rate); });
         },
         metadata.at("AnalogPrototypeFilter")));
+
+    // Quantization and sample-and-hold (docs/SAMPLING_ELEMENTS.md).
+    registry.register_element(ElementDescriptor(
+        "Quantizer",
+        [](const ElementCreationContext& ctx) {
+            return visit_signal_type(ctx.type(), [&]<SignalType T>() -> std::unique_ptr<Element> {
+                if constexpr (T == SignalType::F32 || T == SignalType::F64) {
+                    const auto step = ctx.has_param("step") ? std::optional{ctx.get_real("step")} : std::nullopt;
+                    const auto bits = ctx.has_param("bits") ? std::optional{static_cast<int>(ctx.get_int("bits"))} : std::nullopt;
+                    const auto characteristic = ctx.get_string("characteristic");
+                    if (characteristic != "mid_tread" && characteristic != "mid_rise") {
+                        throw std::invalid_argument("Quantizer characteristic must be mid_tread or mid_rise.");
+                    }
+                    return std::make_unique<QuantizerT<T>>(step, bits, ctx.get_real("full_scale"),
+                        characteristic == "mid_tread" ? QuantizerCharacteristic::MidTread : QuantizerCharacteristic::MidRise);
+                } else {
+                    return unsupported_type(ctx);
+                }
+            });
+        },
+        metadata.at("Quantizer")));
+
+    registry.register_element(ElementDescriptor(
+        "SampleHold",
+        [](const ElementCreationContext& ctx) {
+            return visit_signal_type(ctx.type(), [&]<SignalType T>() -> std::unique_ptr<Element> {
+                if constexpr (T == SignalType::F32 || T == SignalType::F64) {
+                    using V = signal_storage_t<T>;
+                    const auto mode = ctx.get_string("mode");
+                    if (mode != "rising_edge" && mode != "track") throw std::invalid_argument("SampleHold mode must be rising_edge or track.");
+                    return std::make_unique<SampleHoldT<T>>(mode == "track" ? SampleHoldMode::Track : SampleHoldMode::RisingEdge,
+                                                            param_value<T>(ctx, "threshold", V(0.5)),
+                                                            param_value<T>(ctx, "initial_value", V(0)));
+                } else {
+                    return unsupported_type(ctx);
+                }
+            });
+        },
+        metadata.at("SampleHold")));
+
+    // Discrete-time state space and the linear Kalman filter (docs/STATE_SPACE_ELEMENTS.md).
+    registry.register_element(ElementDescriptor(
+        "StateSpace",
+        [](const ElementCreationContext& ctx) -> std::unique_ptr<Element> {
+            if (ctx.type() != SignalType::F64) return unsupported_type(ctx);
+            const auto label = [&](const char* name) { return parameter_label(ctx, name); };
+            std::optional<Matrix> d;
+            if (ctx.has_param("D")) d = matrix_from_json(ctx.params.at("D"), label("D"));
+            return std::make_unique<StateSpace>(
+                matrix_from_json(ctx.params.at("A"), label("A")), matrix_from_json(ctx.params.at("B"), label("B")),
+                matrix_from_json(ctx.params.at("C"), label("C")), std::move(d),
+                ctx.has_param("initial_state") ? vector_from_json(ctx.params.at("initial_state"), label("initial_state"))
+                                               : std::vector<double>{},
+                names_from_json(ctx.params.at("input_names"), label("input_names")),
+                names_from_json(ctx.params.at("output_names"), label("output_names")), design_rate_param(ctx));
+        },
+        metadata.at("StateSpace")));
+
+    registry.register_element(ElementDescriptor(
+        "KalmanFilter",
+        [](const ElementCreationContext& ctx) -> std::unique_ptr<Element> {
+            if (ctx.type() != SignalType::F64) return unsupported_type(ctx);
+            const auto label = [&](const char* name) { return parameter_label(ctx, name); };
+            auto a = matrix_from_json(ctx.params.at("A"), label("A"));
+            const auto states = a.rows;
+            return std::make_unique<KalmanFilter>(
+                std::move(a), matrix_from_json(ctx.params.at("H"), label("H")), matrix_from_json(ctx.params.at("Q"), label("Q")),
+                matrix_from_json(ctx.params.at("R"), label("R")),
+                ctx.has_param("initial_state") ? vector_from_json(ctx.params.at("initial_state"), label("initial_state"))
+                                               : std::vector<double>{},
+                ctx.has_param("initial_covariance") ? matrix_from_json(ctx.params.at("initial_covariance"), label("initial_covariance"))
+                                                    : Matrix::identity(states),
+                names_from_json(ctx.params.at("measurement_names"), label("measurement_names")),
+                names_from_json(ctx.params.at("output_names"), label("output_names")), design_rate_param(ctx));
+        },
+        metadata.at("KalmanFilter")));
 
     // Complex frequency shifters (docs/FREQUENCY_SHIFTER.md), rate-following.
     registry.register_element(ElementDescriptor(

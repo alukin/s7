@@ -70,6 +70,7 @@ implementation and Studio.
 | [INTEGRATOR_REVIEW_2026-11-17.md](INTEGRATOR_REVIEW_2026-11-17.md) | Integrator findings, evidence and limits cited by the 0.2.0 gates |
 | [INTEGRATOR_REFERENCES.md](INTEGRATOR_REFERENCES.md), [DIAGRAM_SYMBOLS.md](DIAGRAM_SYMBOLS.md) | Siebert/MIT sources and block-diagram notation |
 | [CONTROL_ELEMENTS.md](CONTROL_ELEMENTS.md), [CONVOLUTION.md](CONVOLUTION.md), [SIGNAL_SOURCES.md](SIGNAL_SOURCES.md) | Control primitives, FIR/FFT convolution, waveform sources |
+| [SAMPLING_ELEMENTS.md](SAMPLING_ELEMENTS.md), [STATE_SPACE_ELEMENTS.md](STATE_SPACE_ELEMENTS.md) | Quantizer and SampleHold; StateSpace and KalmanFilter, with their published definitions |
 | [ARRAY_SIGNALS_ZERO_COPY_DESIGN.md](ARRAY_SIGNALS_ZERO_COPY_DESIGN.md) | Vector ports and wires: array descriptors, storage, publication, accepted decisions D1–D7 |
 | [RUNTIME_PERFORMANCE_ARCHITECTURE.md](RUNTIME_PERFORMANCE_ARCHITECTURE.md) | Indexed serial runtime and measured results |
 
