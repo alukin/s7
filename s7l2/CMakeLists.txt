@@ -165,6 +165,17 @@ if (CMAKE_CROSSCOMPILING)
 		"PKG_CONFIG_LIBDIR=$ENV{PKG_CONFIG_LIBDIR}")
 endif()
 
+
+# Saved diagrams must be in the current format (the CI step of the same name);
+# fix with: python3 tools/update_diagrams.py --write
+find_package(Python3 QUIET COMPONENTS Interpreter)
+if (Python3_Interpreter_FOUND)
+	add_test(NAME s7_saved_diagrams_current_format
+		COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/update_diagrams.py"
+		WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
+	set_tests_properties(s7_saved_diagrams_current_format PROPERTIES TIMEOUT 120)
+endif()
+
 if (S7_BUILD_STUDIO)
 	# Pull in only libraries needed by Studio during a normal build.
 	add_subdirectory(external/QSchematic EXCLUDE_FROM_ALL)
