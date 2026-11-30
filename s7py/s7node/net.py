@@ -106,6 +106,12 @@ class NetStreamElement(Element):
         # The node's stream table (transport.StreamTable), given by attach_streams(); None: a local
         # run without peers, where a NetSink drops its input and a NetSource outputs nothing new.
         self.table = None
+        self.acted = False   # sent or received in the current attempt of this step
+        self.repeat = False  # the next step() repeats a step this element already acted in
+
+    def on_step_repeats(self) -> None:
+        """A retried step reuses what this element sent or received in the failed attempt (ADR-029)."""
+        self.repeat = self.acted
 
     def ensure_stream(self) -> bool:
         if self.handle is not None:
@@ -149,6 +155,10 @@ class NetSink(NetStreamElement):
                               "a sample_rate is not supported (a NetSink stamps PROCESSING_TIME only).")
 
     def step(self, inputs):
+        if self.repeat:
+            self.repeat = False  # this step's value is already on the stream; it is not sent twice
+            return
+        self.acted = False
         if not self.ensure_stream():
             return  # no network endpoint: a local run without peers
         bits = int.from_bytes(struct.pack("<d", inputs[0]), "little")
@@ -159,6 +169,7 @@ class NetSink(NetStreamElement):
         fault = self.table.publish(self.handle, [(bits,)], times)
         if fault:
             self.raise_fault(fault)
+        self.acted = True
 
 
 class NetSource(NetStreamElement):
@@ -171,8 +182,14 @@ class NetSource(NetStreamElement):
     def __init__(self, element_id, params):
         super().__init__(element_id, params)
         self.last_timestamps = []  # the times of the value output by the last step (empty: unknown)
+        self.received = 0.0  # kept apart: a failed step restores the output
 
     def step(self, inputs):
+        if self.repeat:
+            self.repeat = False  # the value received for this step, not the stream's next one
+            self.outputs[0] = self.received
+            return
+        self.acted = False
         if not self.ensure_stream():
             return
         elements, fault, times = self.table.receive(self.handle, 1)
@@ -181,3 +198,5 @@ class NetSource(NetStreamElement):
         if fault:
             self.raise_fault(fault)
         self.last_timestamps = times
+        self.received = self.outputs[0]
+        self.acted = True

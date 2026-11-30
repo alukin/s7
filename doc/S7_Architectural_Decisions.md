@@ -1378,6 +1378,20 @@ continues exactly. The headless runtime retries the same graph after
 4. Exact retry for elements with private state is deferred to general state
    snapshots ("Snapshots/restore" on the roadmap), not to a per-element commit
    hook in the plugin ABI.
+5. **Amended 2026-11-30 (maintainer, option B): network boundaries keep one
+   value per committed step across a retry.** Without it, a retried step
+   sent a `NetSink`'s value twice and made a `NetSource` skip one: the
+   consumer received `1 2 3 3 4`, or committed `1 2 4 5`. `NodeRuntime` now
+   calls `Element::on_step_repeats()` (plugin API v7) on each element the
+   failed sample reached, the direct elements that stepped or started and
+   the memory elements up to the faulting one, after `on_step_failure()`.
+   `NetSink` / `NetArraySink` that sent in the failed attempt do not send
+   again; `NetSource` / `NetArraySource` that received give the retry the
+   same value. The value already sent stands; if the retry computes a
+   different one, item 2 reports the retry as inexact. s7py does the same.
+   Rejected: latching the stream as frame boundaries do (recovery would need
+   a redeployment) and documenting the duplicate (it breaks the G3 rule that
+   no network value is invented).
 
 ## Consequences
 

@@ -604,6 +604,7 @@ void NodeRuntime::step_domain(DomainState& domain) {
     } catch (...) {
         roll_back_step(domain);
         record_fault(domain, stepped);
+        notify_repeats(domain, stepped);
         throw;
     }
 
@@ -620,6 +621,7 @@ void NodeRuntime::step_domain(DomainState& domain) {
             roll_back_step(domain);
             // The faulting element may have advanced too (conservative).
             record_fault(domain, domain.causal.size(), element_index + 1);
+            notify_repeats(domain, domain.causal.size(), element_index + 1);
             throw;
         }
         const auto range = domain.memory_output_ranges[element_index];
@@ -634,6 +636,13 @@ void NodeRuntime::step_domain(DomainState& domain) {
     for (auto* slot : domain.array_outputs) slot->commit(domain.steps + 1);
     domain.staged_index = next;
     ++domain.steps;
+}
+
+void NodeRuntime::notify_repeats(const DomainState& domain, const std::size_t stepped, const std::size_t memory_stepped) noexcept {
+    for (std::size_t index = 0; index < stepped && index < domain.causal.size(); ++index) domain.causal[index]->on_step_repeats();
+    for (std::size_t index = 0; index < memory_stepped && index < domain.memory.size(); ++index) {
+        if (!domain.implicit_memory[index]) domain.memory[index]->on_step_repeats();
+    }
 }
 
 void NodeRuntime::record_fault(const DomainState& domain, const std::size_t stepped, const std::size_t memory_stepped) {

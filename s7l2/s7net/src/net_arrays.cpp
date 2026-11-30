@@ -54,9 +54,15 @@ NetArraySink::NetArraySink(stream::StreamConfig config, ArrayDescriptor descript
 void NetArraySink::step()
 {
     const auto view = array_input(0).view();
+    if (repeat_) {
+        repeat_ = false; // this sample is already on the stream; it is not sent twice
+        return;
+    }
+    acted_ = false;
     if (!ensure_stream()) return; // no network endpoint: a local run without peers
     const auto result = endpoint_->publish(handle_, view.bytes().data(), descriptor_.element_count());
     if (result.fault != stream::FaultCode::None) raise_fault(result.fault);
+    acted_ = true;
 }
 
 NetArraySource::NetArraySource(stream::StreamConfig config, ArrayDescriptor descriptor, const std::size_t execution_slots)
@@ -68,6 +74,13 @@ NetArraySource::NetArraySource(stream::StreamConfig config, ArrayDescriptor desc
 
 void NetArraySource::step()
 {
+    if (repeat_) {
+        repeat_ = false; // the array received for this sample, not the stream's next one
+        static_cast<void>(output_.exchange({received_}));
+        return;
+    }
+    acted_ = false;
+    received_ = {}; // its slot returns to the pool
     const bool network = ensure_stream();
     if (!network && published_) return; // a local run without peers keeps its zeros
     auto writer = pool_.try_acquire();
@@ -79,8 +92,10 @@ void NetArraySource::step()
         const auto result = endpoint_->receive(handle_, bytes.data(), descriptor_.element_count());
         if (result.fault != stream::FaultCode::None) raise_fault(result.fault);
     }
-    static_cast<void>(output_.exchange({std::move(*writer).seal()}));
+    received_ = std::move(*writer).seal();
+    static_cast<void>(output_.exchange({received_}));
     published_ = true;
+    acted_ = network;
 }
 
 void register_net_array_elements(ElementRegistry& registry, const ElementMetadataLibrary& metadata,

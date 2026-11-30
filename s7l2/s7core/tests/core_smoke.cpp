@@ -31,6 +31,24 @@ private:
     int& failures_;
 };
 
+// Passes its input through and counts the failure notifications it gets.
+class RepeatProbe final : public s7::Element {
+public:
+    RepeatProbe(int& failures, int& repeats) : Element("RepeatProbe", true), failures_(failures), repeats_(repeats)
+    {
+        register_input(0, "in", s7::SignalType::F64, nullptr);
+        register_output(0, "out", s7::SignalType::F64, &value_);
+    }
+    void step() override { value_ = read_input<double>(0); }
+    void on_step_failure() noexcept override { ++failures_; }
+    void on_step_repeats() noexcept override { ++repeats_; }
+
+private:
+    int& failures_;
+    int& repeats_;
+    double value_{};
+};
+
 s7::Schema make_valid_schema()
 {
     s7::Schema schema{"valid_feedback"};
@@ -900,6 +918,34 @@ int main() try
         const auto intValidation = s7::Validator::validate(intSchema);
         if (intValidation.ok()) {
             throw std::runtime_error("Expected Trig pinned to I32 to be rejected.");
+        }
+    }
+
+    {
+        // on_step_repeats (ADR-029, amended 2026-11-30): every element of the
+        // domain hears of the failure; only those the failed sample reached
+        // are told their next step() repeats it.
+        int before_failures = 0, before_repeats = 0, after_failures = 0, after_repeats = 0;
+        s7::Schema schema{"repeat_notification"};
+        schema.set_rate(s7::Rate::from_hz(1));
+        schema.add_element("num", [] { return std::make_unique<s7::ConstantT<s7::SignalType::F64>>(1.0); });
+        schema.add_element("before", [&] { return std::make_unique<RepeatProbe>(before_failures, before_repeats); });
+        schema.add_element("zero", [] { return std::make_unique<s7::ConstantT<s7::SignalType::F64>>(0.0); });
+        schema.add_element("div", [] { return std::make_unique<s7::DividerT<s7::SignalType::F64>>(); });
+        schema.add_element("after", [&] { return std::make_unique<RepeatProbe>(after_failures, after_repeats); });
+        schema.connect("num", 0, "before", 0);
+        schema.connect("before", 0, "div", 0);
+        schema.connect("zero", 0, "div", 1);
+        schema.connect("div", 0, "after", 0);
+        s7::NodeRuntime runtime{s7::Compiler::compile(schema)};
+        bool threw = false;
+        try {
+            runtime.step();
+        } catch (const std::domain_error&) {
+            threw = true;
+        }
+        if (!threw || before_failures != 1 || after_failures != 1 || before_repeats != 1 || after_repeats != 0) {
+            throw std::runtime_error("Expected on_step_failure on both probes and on_step_repeats only on the one before the fault.");
         }
     }
 

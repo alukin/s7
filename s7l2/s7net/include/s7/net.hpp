@@ -52,6 +52,9 @@ public:
     // The node's endpoint, bound before the first step (bind_network_endpoint);
     // an unbound element uses RuntimeNetContext's at its first step.
     void bind_endpoint(transport::RuntimeNetEndpointPtr endpoint) { if (!handle_.valid()) endpoint_ = std::move(endpoint); }
+    // A retried sample reuses what this element sent or received in the failed
+    // attempt: the stream keeps one value per committed step (ADR-029).
+    void on_step_repeats() noexcept override { repeat_ = acted_; }
     // A stream with a sample rate runs at it: its node's elements and model
     // time must agree, and a different rate needs an explicit Resampler.
     [[nodiscard]] std::optional<Rate> declared_rate() const override
@@ -76,6 +79,8 @@ protected:
     transport::StreamRole role_;
     transport::RuntimeNetEndpointPtr endpoint_;
     transport::StreamHandle handle_{};
+    bool acted_{};  // sent or received in the current attempt of this sample
+    bool repeat_{}; // the next step() repeats a sample this element already acted in
 };
 
 /// NetSink: publishes its input to the stream. Any type.
@@ -94,21 +99,20 @@ public:
     void step() override
     {
         const auto value = read_input<value_type>(0);
+        if (repeat_) {
+            repeat_ = false; // this sample is already on the stream; it is not sent twice
+            return;
+        }
+        acted_ = false;
         if (!ensure_stream()) {
             return; // no network endpoint: a local run without peers
         }
-        if (config_.explicit_timestamps()) {
-            const auto times = stamp(config_);
-            const auto result = endpoint_->publish(handle_, &value, 1, times);
-            if (result.fault != stream::FaultCode::None) {
-                raise_fault(result.fault);
-            }
-            return;
-        }
-        const auto result = endpoint_->publish(handle_, &value, 1);
+        const auto result = config_.explicit_timestamps() ? endpoint_->publish(handle_, &value, 1, stamp(config_))
+                                                          : endpoint_->publish(handle_, &value, 1);
         if (result.fault != stream::FaultCode::None) {
             raise_fault(result.fault);
         }
+        acted_ = true;
     }
 
 private:
@@ -134,6 +138,12 @@ public:
 
     void step() override
     {
+        if (repeat_) {
+            repeat_ = false; // the value received for this sample, not the stream's next one
+            output_value_ = received_;
+            return;
+        }
+        acted_ = false;
         if (!ensure_stream()) {
             return;
         }
@@ -142,6 +152,8 @@ public:
             raise_fault(result.fault);
         }
         last_timestamps_ = std::move(result.timestamps);
+        received_ = output_value_;
+        acted_ = true;
     }
 
     // The times of the value output by the last step (empty: unknown).
@@ -155,6 +167,7 @@ private:
     }
 
     value_type output_value_{};
+    value_type received_{}; // kept apart: a failed step restores output_value_
     std::vector<wire::TimestampRecord> last_timestamps_;
 };
 

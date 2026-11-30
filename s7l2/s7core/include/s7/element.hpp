@@ -180,6 +180,14 @@ public:
     // This notification does not roll back private state or external effects.
     virtual void on_step_failure() noexcept {}
 
+    // Called, after on_step_failure(), on each element that stepped (or
+    // started to) in the failed sample: its next step() evaluates that same
+    // sample again. A network boundary that already sent or received in it
+    // reuses that effect on the retry instead of sending or receiving again,
+    // so a stream keeps one value per committed step (ADR-029, amended
+    // 2026-11-30). Not called on elements the failed sample did not reach.
+    virtual void on_step_repeats() noexcept {}
+
     // Causal memory: whether everything step() advances is in the published
     // outputs, which NodeRuntime stages and rolls back (ADR-021). An element
     // that keeps more (e.g. an edge detector's previous input) returns false:

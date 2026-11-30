@@ -8,6 +8,7 @@ Run from s7py: python3 -m unittest discover -s tests
 import asyncio
 import json
 import math
+import struct
 import subprocess
 import sys
 import tempfile
@@ -26,6 +27,7 @@ from s7node.graph import (ELEMENT_TYPES, Element, Graph, SchemaError, TrapezoidI
 from s7core.registry import Registry  # noqa: E402
 from s7core.spec import GENERIC, Param, Port  # noqa: E402
 from s7node.jcs import canonicalize, configuration_digest, loads  # noqa: E402
+from s7node.net import attach_streams  # noqa: E402
 
 CERTS = ROOT.parent / "s7l2" / "s7runtime" / "examples" / "certs"
 FIXTURE = ROOT.parent / "s7l2" / "s7runtime" / "tests" / "fixtures" / "control_v1.json"
@@ -324,6 +326,89 @@ def evaluate(type_name, params, *inputs):
 def same(a, b):
     """Equal to the bit, except that any NaN equals any NaN (its sign is platform-specific)."""
     return (math.isnan(a) and math.isnan(b)) or (a == b and math.copysign(1, a) == math.copysign(1, b))
+
+
+class FaultingMemory(Element):
+    """Causal memory that raises while FaultingMemory.fail is set: it steps after every direct
+    element, so a network boundary has always acted by then."""
+
+    input_ports = (Port("in"),)
+    parameters = GENERIC
+    memory = True
+    stateful = True
+    fail = False
+
+    def step(self, inputs):
+        self.outputs[0] = inputs[0]
+        if FaultingMemory.fail:
+            raise ArithmeticError("injected memory fault")
+
+
+class FakeStreams:
+    """The stream table a NetSink / NetSource uses: records what is sent, hands out queued values."""
+
+    def __init__(self, values=()):
+        self.sent, self.queue = [], list(values)
+
+    def open(self, config, role):
+        return 1
+
+    def publish(self, handle, elements, times):
+        self.sent.extend(struct.unpack("<d", bits.to_bytes(8, "little"))[0] for (bits,) in elements)
+
+    def receive(self, handle, count):
+        value = self.queue.pop(0)
+        return [(int.from_bytes(struct.pack("<d", value), "little"),)], None, []
+
+
+class RetriedStepTest(unittest.TestCase):
+    """A retried step (ADR-029, amended 2026-11-30): a boundary that sent or received in the failed
+    attempt reuses that, so a stream keeps one value per committed step, neither repeated nor lost."""
+
+    STREAM = {"type": "F64", "stream_id": "0335c8e1-a3ab-4e8c-8b17-dc8170f5e370"}
+
+    def step_with_one_retry(self, g):
+        g.step()
+        g.step()
+        FaultingMemory.fail = True
+        try:
+            with self.assertRaises(ArithmeticError):
+                g.step()
+        finally:
+            FaultingMemory.fail = False
+        g.step()  # the retry of the failed step
+        g.step()
+        self.assertEqual(g.steps, 4)
+
+    def build(self, elements, connections):
+        types = {**ELEMENT_TYPES, "FaultingMemory": FaultingMemory}
+        elements = [*elements, {"id": "zero", "type": "Constant", "params": {"value": 0}},
+                    {"id": "fault", "type": "FaultingMemory"}]
+        return Graph(schema(elements, [*connections, ("zero", "fault", 0)]), Fraction(1), types=types)
+
+    def test_a_sink_does_not_send_a_retried_value_twice(self):
+        # A counter whose retry is exact (published state only: Adder and Delay); a private-state
+        # element such as s7py's Accumulator would make the retry inexact (ADR-029).
+        g = self.build([{"id": "one", "type": "Constant", "params": {"value": 1}},
+                        {"id": "count", "type": "Adder"},
+                        {"id": "previous", "type": "Delay"},
+                        {"id": "send", "type": "NetSink", "params": self.STREAM}],
+                       [("one", "count", 0), ("previous", "count", 1), ("count", "previous", 0), ("count", "send", 0)])
+        streams = FakeStreams()
+        attach_streams(g, streams)
+        self.step_with_one_retry(g)
+        last = g.sample("count")
+        self.assertEqual(streams.sent, [last - 3, last - 2, last - 1, last], "consecutive values, the retried one once")
+
+    def test_a_source_gives_the_retry_the_value_it_received(self):
+        g = self.build([{"id": "receive", "type": "NetSource", "params": self.STREAM},
+                        {"id": "sum", "type": "Accumulator"}],
+                       [("receive", "sum", 0)])
+        streams = FakeStreams([1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
+        attach_streams(g, streams)
+        self.step_with_one_retry(g)
+        self.assertEqual(g.sample("receive"), 4.0, "the fourth committed step has the fourth value")
+        self.assertEqual(streams.queue, [5.0, 6.0], "four values consumed, none skipped")
 
 
 class MathElementTest(unittest.TestCase):

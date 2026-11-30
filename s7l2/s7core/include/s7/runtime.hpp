@@ -250,6 +250,8 @@ private:
     // Records whether direct elements with private state stepped before a
     // fault: the first `stepped` entries of domain.causal ran (or started).
     void record_fault(const DomainState& domain, std::size_t stepped, std::size_t memory_stepped = 0);
+    // Tells the elements the failed sample reached that their next step() repeats it.
+    static void notify_repeats(const DomainState& domain, std::size_t stepped, std::size_t memory_stepped = 0) noexcept;
 };
 
 } // namespace s7

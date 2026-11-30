@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 #include <chrono>
+#include <cstdint>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -32,6 +33,61 @@ void add(s7::Schema& schema, const std::string& id, const std::string& type, jso
 
 constexpr const char* kStream = "8a5e7c3b-1d2f-4a6b-9c8d-7e6f5a4b3c2d";
 
+// Causal memory that throws while *fail is set: it steps after every direct
+// element of its domain, so a network boundary has always acted by then.
+class FaultingDelay final : public s7::Element {
+public:
+    explicit FaultingDelay(const bool* fail) : Element("FaultingDelay", true, s7::Feedthrough::None), fail_(fail)
+    {
+        register_input(0, "in", SignalType::F64, nullptr);
+        register_output(0, "out", SignalType::F64, &value_);
+    }
+    void step() override
+    {
+        value_ = read_input<double>(0);
+        if (*fail_) throw std::runtime_error("injected memory fault");
+    }
+
+private:
+    const bool* fail_;
+    double value_{};
+};
+
+// Adds the fault to a schema: a Constant into a FaultingDelay, beside the boundary under test.
+void add_fault(s7::Schema& schema, const bool* fail)
+{
+    schema.add_element("fault_in", [] { return std::make_unique<s7::Constant>(0.0); });
+    schema.add_element("fault", [fail] { return std::make_unique<FaultingDelay>(fail); });
+    schema.connect("fault_in", 0, "fault", 0);
+}
+
+// Steps twice, fails once, then retries and steps once more: four committed steps.
+void step_with_one_retry(s7::NodeRuntime& runtime, bool& fail)
+{
+    runtime.step();
+    runtime.step();
+    fail = true;
+    bool failed = false;
+    try {
+        runtime.step();
+    } catch (const std::runtime_error&) {
+        failed = true;
+    }
+    fail = false;
+    expect(failed, "the injected fault fails the step");
+    runtime.step(); // the retry of the failed sample
+    runtime.step();
+    expect(runtime.step_count() == 4, "four committed steps");
+}
+
+std::uint64_t stream_elements(const s7::transport::IRuntimeNetEndpoint& endpoint, const s7::transport::StreamRole role)
+{
+    for (const auto& status : endpoint.stream_statuses()) {
+        if (status.role == role) return status.elements;
+    }
+    return 0;
+}
+
 } // namespace
 
 int main()
@@ -61,6 +117,83 @@ try {
         std::vector<double> values(3);
         const auto result = endpoint->receive(consumer, values.data(), values.size());
         expect(result.received == 3 && values == std::vector<double>{7.25, 7.25, 7.25}, "NetSink values arrive");
+        s7::RuntimeNetContext::set_endpoint(nullptr);
+    }
+
+    {
+        // A retried sample (ADR-029, amended 2026-11-30): a NetSink that sent in
+        // the failed attempt does not send again, so the stream keeps one value
+        // per committed step, neither repeated nor lost.
+        auto endpoint = std::make_shared<s7::transport::InMemoryRuntimeNetEndpoint>();
+        s7::RuntimeNetContext::set_endpoint(endpoint);
+        const auto config = s7::net_stream_config(kStream);
+        const auto consumer = endpoint->open_consumer(config);
+        bool fail = false;
+        s7::Schema schema{"retried_sink"};
+        schema.set_rate(s7::Rate::from_hz(1));
+        add(schema, "one", "Constant", {{"value", 1}});
+        add(schema, "count", "Accumulator");
+        schema.add_element("sink", [config] { return std::make_unique<s7::NetSink>(config); });
+        schema.connect("one", 0, "count", 0);
+        schema.connect("count", 0, "sink", 0);
+        add_fault(schema, &fail);
+        s7::NodeRuntime runtime{s7::Compiler::compile(schema)};
+        step_with_one_retry(runtime, fail);
+        expect(runtime.retry_exactness().inexact_faults == 1, "the retry after the sink sent is reported (ADR-029)");
+        std::vector<double> values(4);
+        expect(endpoint->receive(consumer, values.data(), values.size()).received == 4, "four values");
+        expect(values == std::vector<double>{runtime.real_output_of("count") - 3, runtime.real_output_of("count") - 2,
+                                             runtime.real_output_of("count") - 1, runtime.real_output_of("count")},
+               "consecutive values, the retried one once");
+        expect(stream_elements(*endpoint, s7::transport::StreamRole::Producer) == 4, "nothing more was sent");
+        s7::RuntimeNetContext::set_endpoint(nullptr);
+    }
+
+    {
+        // A NetSource that received in the failed attempt gives the same value to the retry.
+        auto endpoint = std::make_shared<s7::transport::InMemoryRuntimeNetEndpoint>();
+        s7::RuntimeNetContext::set_endpoint(endpoint);
+        const auto config = s7::net_stream_config(kStream);
+        const auto producer = endpoint->open_producer(config);
+        for (double value = 1; value <= 6; ++value) static_cast<void>(endpoint->publish(producer, &value, 1));
+        bool fail = false;
+        s7::Schema schema{"retried_source"};
+        schema.set_rate(s7::Rate::from_hz(1));
+        schema.add_element("in", [config] { return std::make_unique<s7::NetSource>(config); });
+        add(schema, "sum", "Accumulator");
+        schema.connect("in", 0, "sum", 0);
+        add_fault(schema, &fail);
+        s7::NodeRuntime runtime{s7::Compiler::compile(schema)};
+        step_with_one_retry(runtime, fail);
+        expect(runtime.real_output_of("in") == 4.0, "the fourth committed step has the fourth value");
+        expect(runtime.real_output_of("sum") == 1.0 + 2.0 + 3.0 + 4.0, "every value once, none skipped");
+        expect(stream_elements(*endpoint, s7::transport::StreamRole::Consumer) == 4, "four values consumed");
+        s7::RuntimeNetContext::set_endpoint(nullptr);
+    }
+
+    {
+        // The same for array boundaries: one array per committed step on each side.
+        auto endpoint = std::make_shared<s7::transport::InMemoryRuntimeNetEndpoint>();
+        s7::RuntimeNetContext::set_endpoint(endpoint);
+        const json::object array{{"type", "F64"}, {"shape", json::array{3}}, {"stream_id", kStream}};
+        bool fail = false;
+        s7::Schema sending{"retried_array_sink"};
+        sending.set_rate(s7::Rate::from_hz(1));
+        add(sending, "values", "VectorConstant", {{"type", "F64"}, {"values", json::array{1, 2, 3}}});
+        add(sending, "sink", "NetArraySink", array);
+        sending.connect("values", 0, "sink", 0);
+        add_fault(sending, &fail);
+        s7::Schema receiving{"retried_array_source"};
+        receiving.set_rate(s7::Rate::from_hz(1));
+        add(receiving, "in", "NetArraySource", array);
+        bool receiver_fails = false;
+        add_fault(receiving, &receiver_fails);
+        s7::NodeRuntime sender{s7::Compiler::compile(sending)};
+        step_with_one_retry(sender, fail);
+        expect(stream_elements(*endpoint, s7::transport::StreamRole::Producer) == 4 * 3, "four arrays sent, the retried one once");
+        s7::NodeRuntime receiver{s7::Compiler::compile(receiving)};
+        step_with_one_retry(receiver, receiver_fails);
+        expect(stream_elements(*endpoint, s7::transport::StreamRole::Consumer) == 4 * 3, "four arrays consumed, none skipped");
         s7::RuntimeNetContext::set_endpoint(nullptr);
     }
 

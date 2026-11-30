@@ -85,8 +85,10 @@ class Graph:
             for element, values in zip(memory, staged):
                 element.outputs[:] = values
         causal = [e.outputs[:] for e in self.causal_order]
+        reached = 0  # causal elements that stepped or started this step
         try:
             for element in self.causal_order:
+                reached += 1
                 element.step(inputs(element))
             solved = self.trapezoid_stage.solve()
         except Exception:
@@ -96,17 +98,23 @@ class Graph:
                 for element, values in zip(memory, published):
                     element.outputs[:] = values
                 self._staged = staged
+            for element in self.causal_order[:reached]:
+                element.on_step_repeats()
             raise
         # Causal memory computes its next outputs from this step's inputs, then shows
         # this step's outputs again until the next step publishes them.
         next_outputs = []
-        for element in memory:
+        for index, element in enumerate(memory):
             if element in solved:
                 next_outputs.append(solved[element])
                 continue
             current = element.outputs[:]
             try:
                 element.step(inputs(element))
+            except Exception:
+                for reached_element in [*self.causal_order, *memory[:index + 1]]:
+                    reached_element.on_step_repeats()
+                raise
             finally:
                 next_outputs.append(element.outputs[:])
                 element.outputs[:] = current

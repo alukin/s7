@@ -95,6 +95,7 @@ Elements are host storage of the stream type (`signal_storage_t<T>`). Implementa
 - A stream with a `producer_node` is RESUMEd only on connections to that node, and its packets are accepted only there; a stream with `consumer_nodes` is served only to those nodes. A connection's peer node is the node identity of its verified certificate over mTLS, otherwise the announced or configured node.
 - A process restart loses stream state. A restarted producer continues beyond its sequence reservation, so its consumers fault with `SEQUENCE_GAP`; a consumer whose resume position is no longer in the send log continues from the oldest logged packet and faults on that gap, without affecting other consumers.
 - A full send log is backpressure: `publish` blocks, up to `max_block_ms`.
+- One value (or array) per committed step, also when a failed step is retried (ADR-029, amended 2026-11-30): a `NetSink` / `NetArraySink` that sent in the failed attempt does not send again on the retry, and a `NetSource` / `NetArraySource` that received in it gives the retry the same value. The value already sent stands; when the retry would compute a different one (an element with private state stepped before the fault), the node reports the retry as inexact. Frame boundaries latch a fault instead.
 
 ## Faults
 

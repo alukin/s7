@@ -23,6 +23,9 @@ public:
     ~NetArrayElement() override;
     [[nodiscard]] const stream::StreamConfig& stream_config() const { return config_; }
     [[nodiscard]] const ArrayDescriptor& descriptor() const { return descriptor_; }
+    // A retried sample reuses what this element sent or received in the failed
+    // attempt: the stream keeps one array per committed step (ADR-029).
+    void on_step_repeats() noexcept override { repeat_ = acted_; }
     // The node's endpoint, bound before the first step (bind_network_endpoint);
     // an unbound element uses RuntimeNetContext's at its first step.
     void bind_endpoint(transport::RuntimeNetEndpointPtr endpoint) { if (!handle_.valid()) endpoint_ = std::move(endpoint); }
@@ -39,6 +42,8 @@ protected:
     transport::StreamRole role_;
     transport::RuntimeNetEndpointPtr endpoint_;
     transport::StreamHandle handle_{};
+    bool acted_{};  // sent or received in the current attempt of this sample
+    bool repeat_{}; // the next step() repeats a sample this element already acted in
 };
 
 /// Publishes its input array each step.
@@ -59,6 +64,7 @@ public:
 private:
     ArrayPool pool_;
     ArrayOutputSlot& output_;
+    ArrayPool::ReadLease received_; // the array received for the current sample, for its retry
     bool published_{};
 };
 

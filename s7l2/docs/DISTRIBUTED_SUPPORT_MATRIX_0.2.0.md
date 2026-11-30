@@ -56,6 +56,7 @@ with s7py nodes):
 | Producer restart: sequence reservation, visible gap | yes | yes | two-node section 3 |
 | `RECOVER_STREAM`; resume at the next grid slot | yes | yes (fixed 2026-11-29) | two-node section 3, `s7_mixed_*` |
 | Backpressure: a slow consumer blocks the producer without loss | yes | yes | `s7_mixed_backpressure_*` |
+| A retried step after a fault: one value per committed step, neither sent twice nor skipped (ADR-029, amended 2026-11-30) | yes | yes | C++ `s7net_smoke` (packet and array boundaries), `s7core_smoke`; s7py `RetriedStepTest` |
 | `SEND_LOG_OVERFLOW` reported after `max_block_ms`; recovery resumes from the consumer's position | yes | yes | `s7_mixed_overflow_*`, section 4 |
 | Separate data listener, `trusted_plaintext` | yes | yes | `tests/test_split.py`, two-node runs |
 | Nested schemas, plugins, schema libraries | yes | no: refused | — |
@@ -70,6 +71,7 @@ with s7py nodes):
 | Endpoints swapped (certificate names the other node) | nothing prepared; identity mismatch reported | two-node section 0 |
 | A changing request from anyone but the pinned Studio: no TLS, no client certificate, a runtime node's certificate (no Studio key purpose), a Studio certificate other than the pinned one, or a node with no Studio configured | `UNAUTHORIZED` (`CERTIFICATE_REQUIRED` without a client certificate); the node logs the refusal with the peer's certificate fingerprint | C++ `s7runtime_deployment_smoke`; s7py `AuthorizationTest`, control fixtures (`ConformanceTest`) |
 | Stream recovery or a configuration transfer from a peer that is not the Studio | `UNAUTHORIZED` | C++ `s7runtime_deployment_smoke` |
+| A missing value: no data within `max_wait_ms` | the stream faults (`UNDERRUN`) and the step fails; no value is invented | C++ `s7net_smoke`, `s7runtime_deployment_smoke`; s7py `test_transport.py` |
 | Diagram declares a data policy the node's listener does not have | PREPARE refused ("must match its separate data listener policy" / "not enabled trusted_plaintext") | two-node, `test_split.py` |
 | Plaintext endpoint without the `trusted_plaintext` policy | refused; no fallback from encrypted to plaintext | `test_split.py` |
 | JSON control on `/data`, `/data` on the control listener, plaintext to the control listener | refused | `check_split_listeners.py` on both nodes |

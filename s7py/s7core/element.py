@@ -77,6 +77,11 @@ class Element:
     def step(self, inputs: list[float]) -> None:
         raise NotImplementedError
 
+    def on_step_repeats(self) -> None:
+        """Called on each element a failed step reached (Element::on_step_repeats, ADR-029): its
+        next step() evaluates that step again. A network boundary that already sent or received
+        in it reuses that, so a stream keeps one value per committed step."""
+
     @classmethod
     def describe(cls, type_name: str | None = None) -> dict:
         """This element type in the form of an s7core element catalog entry (element_catalog.cpp),
