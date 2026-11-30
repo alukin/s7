@@ -47,6 +47,20 @@ class TeachingAssetsTest(unittest.TestCase):
                 check(moved)
             (unlisted / 'README.md').unlink()
             unlisted.rmdir()
+            # The later labs are in the 0.2.0 target too: a package must not drop one.
+            later = moved / 'education/labs/IN08-time-delay/README.md'
+            later_text = later.read_text()
+            later.unlink()
+            with self.assertRaisesRegex(ValueError, r"Missing later lab guides: \['IN08'\]"):
+                check(moved)
+            later.write_text(later_text)
+            later_diagram = moved / 'education/labs/IN08-time-delay/in08_time_delay.s7diagram'
+            later_bytes = later_diagram.read_bytes()
+            later_diagram.unlink()
+            with self.assertRaisesRegex(ValueError, r"Missing later lab diagrams: \['IN08'\]"):
+                check(moved)
+            later_diagram.write_bytes(later_bytes)
+            self.assertEqual(check(moved), report)
             diagram = moved / 'education/labs/SP14-coherent-am/sp14_coherent_am.s7diagram'
             diagram.unlink()
             with self.assertRaisesRegex(ValueError, '24 named core diagrams'):

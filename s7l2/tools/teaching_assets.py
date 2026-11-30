@@ -13,8 +13,8 @@ from urllib.parse import unquote, urlsplit
 CORE_IDS = {*(f'FN{i:02}' for i in range(1, 7)),
             *(f'CT{i:02}' for i in range(1, 9)),
             *(f'SP{i:02}' for i in (1, 3, 5, 6, 7, 8, 9, 10, 11, 14))}
-# Later-syllabus labs (education/CORE_MANIFEST.md): shipped beside the core
-# but not core-gate items, so the check accepts them without requiring them.
+# Later-syllabus labs (education/CORE_MANIFEST.md): in the 0.2.0 target since
+# the maintainer's decision of 2026-11-30, so a package must ship them too.
 LATER_IDS = {*(f'FN{i:02}' for i in range(7, 11)),
              *(f'CT{i:02}' for i in range(9, 15)),
              *(f'SP{i:02}' for i in (2, 4, 12, 13, 15, 16)),
@@ -29,6 +29,8 @@ def check(root):
     core_ids = [i for i in ids if i in CORE_IDS]
     if set(core_ids) != CORE_IDS or len(core_ids) != len(CORE_IDS):
         raise ValueError(f'Expected the 24 named core guides; found {ids}')
+    if missing := sorted(LATER_IDS - set(ids)):
+        raise ValueError(f'Missing later lab guides: {missing}')
     if unknown := [i for i in ids if i not in CORE_IDS | LATER_IDS]:
         raise ValueError(f'Guide for an unlisted lab: {unknown}')
     if len(set(ids)) != len(ids):
@@ -38,6 +40,8 @@ def check(root):
     core_diagram_ids = [i for i in diagram_ids if i in CORE_IDS]
     if set(core_diagram_ids) != CORE_IDS or len(core_diagram_ids) != len(CORE_IDS):
         raise ValueError(f'Expected the 24 named core diagrams; found {diagram_ids}')
+    if missing := sorted(LATER_IDS - set(diagram_ids)):
+        raise ValueError(f'Missing later lab diagrams: {missing}')
     if unknown := [i for i in diagram_ids if i not in CORE_IDS | LATER_IDS]:
         raise ValueError(f'Diagram for an unlisted lab: {unknown}')
     if len(set(diagram_ids)) != len(diagram_ids):
