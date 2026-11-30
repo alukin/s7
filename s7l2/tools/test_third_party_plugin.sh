@@ -5,14 +5,20 @@
 # Builds s7spectral the way a third party would (against the installed SDK)
 # and loads it. Usage: test_third_party_plugin.sh <s7-build-dir> <s7-source-dir> <smoke-exe> <work-dir>
 # In a cross build, S7_TOOLCHAIN_FILE is the build's toolchain and S7_RUN runs
-# the target's programs (Wine).
+# the target's programs (Wine). S7_SANITIZE (the build's -fsanitize list) builds
+# the plugins sanitized too, as a sanitized host needs.
 set -euo pipefail
 BUILD_DIR="$1" SOURCE_DIR="$2" SMOKE="$3" WORK_DIR="$4"
 CROSS=() RUN=()
+if [ -n "${S7_SANITIZE:-}" ]; then
+    FLAGS="-fsanitize=$S7_SANITIZE -fno-omit-frame-pointer"
+    CROSS+=(-DCMAKE_CXX_FLAGS="$FLAGS" -DCMAKE_EXE_LINKER_FLAGS="$FLAGS"
+            -DCMAKE_SHARED_LINKER_FLAGS="$FLAGS" -DCMAKE_MODULE_LINKER_FLAGS="$FLAGS")
+fi
 [ -n "${S7_RUN:-}" ] && RUN=("$S7_RUN")
 if [ -n "${S7_TOOLCHAIN_FILE:-}" ]; then
     # Packages are searched for in the sysroot only, so name the SDK's directly.
-    CROSS=(--toolchain "$S7_TOOLCHAIN_FILE" -Ds7core_DIR="$WORK_DIR/sdk/lib/cmake/s7core")
+    CROSS+=(--toolchain "$S7_TOOLCHAIN_FILE" -Ds7core_DIR="$WORK_DIR/sdk/lib/cmake/s7core")
 fi
 
 if ! pkg-config --exists fftw3f; then

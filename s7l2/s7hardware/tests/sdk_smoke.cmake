@@ -16,6 +16,12 @@ if(S7_TOOLCHAIN_FILE)
         "-Ds7hardware_DIR=${S7_TEST_ROOT}/sdk/lib/cmake/s7hardware"
         "-DCMAKE_CROSSCOMPILING_EMULATOR=${S7_EMULATOR}")
 endif()
+# A sanitized SDK needs a sanitized consumer: the runtime must come first.
+if(S7_SANITIZE)
+    set(flags "-fsanitize=${S7_SANITIZE} -fno-omit-frame-pointer")
+    list(APPEND consumer_args "-DCMAKE_CXX_FLAGS=${flags}" "-DCMAKE_EXE_LINKER_FLAGS=${flags}"
+        "-DCMAKE_SHARED_LINKER_FLAGS=${flags}" "-DCMAKE_MODULE_LINKER_FLAGS=${flags}")
+endif()
 run("${CMAKE_COMMAND}" -S "${S7_SOURCE}/s7hardware/tests/sdk" -B "${S7_TEST_ROOT}/consumer" ${consumer_args})
 run("${CMAKE_COMMAND}" --build "${S7_TEST_ROOT}/consumer" --parallel 2)
 run("${CMAKE_CTEST_COMMAND}" --test-dir "${S7_TEST_ROOT}/consumer" --output-on-failure)
