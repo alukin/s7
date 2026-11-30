@@ -502,7 +502,10 @@ wrong.
   discarded as duplicates. That loss is reported, as before.
 - **One host:** the scenarios run both nodes on one host. The same transport
   paths are used across hosts, but the faults were not repeated against the
-  VM; that run is an open 0.2.0 G3 item.
+  VM; that run is an open 0.2.0 G3 item. `run_g2_audio_demo.py failure
+  --host-b ...` runs node B on another host (added 2026-11-30, not yet run
+  against the VM); the fault proxy stays beside node A, so the VM reaches it
+  at `--address-a` on `--proxy-port`.
 - **Duration:** the documented detection times are bounded by `max_wait`
   plus the data node B has buffered. The checks allow `max_wait` + 2 s.
 

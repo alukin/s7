@@ -16,8 +16,9 @@ and writes report.json, report.md, response.svg and float WAV files.
 
 Subcommands:
   local     both nodes on this host (the default for tests)
-  failure   both nodes on this host with an injected fault (disconnect, stall,
-            outage, producer-crash) and the documented operator step
+  failure   an injected fault (disconnect, stall, outage, producer-crash) and
+            the documented operator step; both nodes on this host, or node B
+            on another host with --host-b (the fault proxy stays beside node A)
   two-host  node A here, node B on another host over ssh
   node      run one node (used by local/two-host, or by hand on each host)
   deploy    deploy to running nodes and record control-plane metrics
@@ -30,10 +31,16 @@ Examples:
       --address-a 192.168.0.18 --address-b 192.168.0.249 \\
       --remote-src /var/tmp/s7/src --remote-runtime /var/tmp/s7/build/s7runtime/s7runtime \\
       --certs /tmp/g2-certs --output /tmp/g2-two-host
+  python3 tools/run_g2_audio_demo.py failure --scenario outage --host-b al@192.168.0.249 \
+      --address-a 192.168.0.18 --address-b 192.168.0.249 \
+      --remote-src /var/tmp/s7/src --remote-runtime /var/tmp/s7/build/s7runtime/s7runtime \
+      --certs /tmp/g2-certs --output /tmp/g2-outage-two-host
 
-Nothing outside the output directory (and, for two-host, the given remote
-directory) is written. No audio device, firewall or system setting is
-touched; opening the node ports between hosts is the operator's step.
+Nothing outside the output directory (and, with a second host, the given
+remote directory) is written. No audio device, firewall or system setting is
+touched; opening the ports between hosts is the operator's step: node B's
+control port on host B, node A's control port and the fault proxy port
+(--proxy-port, default 9205) on this host.
 """
 import argparse
 import bisect
@@ -622,32 +629,50 @@ def run_local(args, out):
     return cmd_check(args, out, out)
 
 
+class RemoteNodeB:
+    """Node B on another host over ssh: its working directory (replaced) and credentials there."""
+
+    def __init__(self, args):
+        self.args = args
+        self.ssh = ["ssh", "-o", "BatchMode=yes", args.host_b]
+        self.dir, self.certs = f"{args.remote_dir}/node-b", f"{args.remote_dir}/certs"
+        subprocess.run(self.ssh + [f"rm -rf {shlex.quote(self.dir)} && mkdir -p {shlex.quote(self.dir)} {shlex.quote(self.certs)}"],
+                       check=True)
+        certs = Path(args.certs)
+        subprocess.run(["scp", "-q", "-o", "BatchMode=yes", str(certs / "s7_root_ca.cert.pem"), str(certs / "s7_studio.cert.pem"),
+                        str(certs / "s7_runtime_node_b.cert.pem"), str(certs / "s7_runtime_node_b.key.pem"),
+                        f"{args.host_b}:{self.certs}/"], check=True)
+
+    def start(self):
+        command = node_command(self.args, "b", self.args.port_b, self.dir, self.args.address_b, self.args.remote_runtime, self.certs,
+                               script=f"{self.args.remote_src}/tools/run_g2_audio_demo.py")
+        return start_node(self.ssh + [" ".join(shlex.quote(part) for part in command)], "b")
+
+    def stop(self):
+        subprocess.run(self.ssh + [f"touch {shlex.quote(self.dir)}/stop"], check=False)
+
+    def fetch(self, destination, patterns):
+        """Copies node B's files (shell patterns in its directory) to destination."""
+        destination.mkdir(parents=True, exist_ok=True)
+        sources = [f"{self.args.host_b}:{self.dir}/{pattern}" for pattern in patterns]
+        subprocess.run(["scp", "-q", "-o", "BatchMode=yes", *sources, str(destination)], check=True)
+
+
 def cmd_two_host(args):
     out = prepare_output(args.output)
-    port_a, port_b = args.port_a, args.port_b
-    args.endpoint_a, args.endpoint_b = f"wss://{args.address_a}:{port_a}", f"wss://{args.address_b}:{port_b}"
-    ssh = ["ssh", "-o", "BatchMode=yes", args.host_b]
-    remote_dir, remote_certs = f"{args.remote_dir}/node-b", f"{args.remote_dir}/certs"
-    subprocess.run(ssh + [f"rm -rf {shlex.quote(remote_dir)} && mkdir -p {shlex.quote(remote_dir)} {shlex.quote(remote_certs)}"], check=True)
-    certs = Path(args.certs)
-    subprocess.run(["scp", "-q", "-o", "BatchMode=yes", str(certs / "s7_root_ca.cert.pem"), str(certs / "s7_studio.cert.pem"),
-                    str(certs / "s7_runtime_node_b.cert.pem"), str(certs / "s7_runtime_node_b.key.pem"),
-                    f"{args.host_b}:{remote_certs}/"], check=True)
+    args.endpoint_a, args.endpoint_b = f"wss://{args.address_a}:{args.port_a}", f"wss://{args.address_b}:{args.port_b}"
+    remote = RemoteNodeB(args)
     nodes = {}
     try:
-        nodes["a"] = start_node(node_command(args, "a", port_a, out / "node-a", args.address_a, args.runtime, certs), "a")
-        remote = node_command(args, "b", port_b, remote_dir, args.address_b, args.remote_runtime, remote_certs,
-                              script=f"{args.remote_src}/tools/run_g2_audio_demo.py")
-        nodes["b"] = start_node(ssh + [" ".join(shlex.quote(part) for part in remote)], "b")
+        nodes["a"] = start_node(node_command(args, "a", args.port_a, out / "node-a", args.address_a, args.runtime, args.certs), "a")
+        nodes["b"] = remote.start()
         cmd_deploy(args, out)
     finally:
         if "b" in nodes:
-            finish_node(nodes["b"], lambda: subprocess.run(ssh + [f"touch {shlex.quote(remote_dir)}/stop"], check=False), "b")
+            finish_node(nodes["b"], remote.stop, "b")
         if "a" in nodes:
             finish_node(nodes["a"], lambda: (out / "node-a" / "stop").touch(), "a")
-    subprocess.run(["scp", "-q", "-o", "BatchMode=yes", f"{args.host_b}:{remote_dir}/record_in.s7b",
-                    f"{args.host_b}:{remote_dir}/record_out.s7b", f"{args.host_b}:{remote_dir}/node-b-metrics.json",
-                    f"{args.host_b}:{remote_dir}/node-b.log", str(out)], check=True)
+    remote.fetch(out, ["record_in.s7b", "record_out.s7b", "node-b-metrics.json", "node-b.log"])
     shutil.copy(out / "node-a" / "node-a-metrics.json", out)
     return cmd_check(args, out, out)
 
@@ -704,12 +729,13 @@ def stream_of(status, stream_id, role):
 class FaultProxy:
     """tools/fault_proxy.py in front of node A's data listener."""
 
-    def __init__(self, listen_port, target_port, log_path):
+    def __init__(self, listen_port, target_port, log_path, host="127.0.0.1"):
+        # host: where node A's data listener is, and where node B reaches the proxy (beside node A).
         self.process = subprocess.Popen([sys.executable, str(Path(__file__).with_name("fault_proxy.py")),
-                                         "--listen", f"127.0.0.1:{listen_port}", "--target", f"127.0.0.1:{target_port}"],
+                                         "--listen", f"{host}:{listen_port}", "--target", f"{host}:{target_port}"],
                                         stdin=subprocess.PIPE, stdout=open(log_path, "w"), text=True)
         self.log_path = log_path
-        wait_port("127.0.0.1", listen_port, self.process)
+        wait_port(host, listen_port, self.process)
 
     def send(self, command):
         self.process.stdin.write(command + "\n")
@@ -751,10 +777,13 @@ def cmd_failure(args):
 
 
 def run_failure(args, out):
-    """One failure scenario on this host: inject the fault, apply the documented operator step, check."""
+    """One failure scenario: inject the fault, apply the documented operator step, check. Both nodes
+    on this host, or, with --host-b, node B on another host (the proxy stays beside node A)."""
     scenario = SCENARIOS[args.scenario]
     args.data_security, args.max_wait_ms = "mtls", scenario["max_wait_ms"]
-    proxy_port = free_port()
+    two_hosts = getattr(args, "host_b", None) is not None
+    host_a = args.address_a if two_hosts else "127.0.0.1"
+    proxy_port = args.proxy_port if two_hosts else free_port()
     events, polls = [], []
 
     def event(name, **fields):
@@ -763,7 +792,7 @@ def run_failure(args, out):
 
     def through_proxy(diagram):
         # Node B reaches node A's data listener through the proxy; control stays direct.
-        diagram["runtime_nodes"][0]["data_endpoint"] = f"wss://127.0.0.1:{proxy_port}"
+        diagram["runtime_nodes"][0]["data_endpoint"] = f"wss://{host_a}:{proxy_port}"
 
     def poll(stream_id):
         entry = {"t": time.time(), "a": node_status(args, args.endpoint_a), "b": node_status(args, args.endpoint_b)}
@@ -779,12 +808,25 @@ def run_failure(args, out):
                 action = None
             time.sleep(max(0.0, min(POLL_INTERVAL, deadline - time.time())))
 
-    proxy = None
+    proxy = remote = None
     node_dir = {role: out / f"node-{role}" for role in "ab"}
-    ports, nodes = start_local_nodes(args, node_dir)
-    args.endpoint_a, args.endpoint_b = (f"wss://127.0.0.1:{p}" for p in ports)
+    if two_hosts:
+        remote = RemoteNodeB(args)
+        ports, nodes = (args.port_a, args.port_b), {}
+        nodes["a"] = start_node(node_command(args, "a", args.port_a, node_dir["a"], host_a, args.runtime, args.certs), "a")
+        try:
+            nodes["b"] = remote.start()
+        except BaseException:
+            finish_node(nodes.pop("a"), lambda: (node_dir["a"] / "stop").touch(), "a")
+            raise
+        args.endpoint_a, args.endpoint_b = f"wss://{host_a}:{args.port_a}", f"wss://{args.address_b}:{args.port_b}"
+    else:
+        ports, nodes = start_local_nodes(args, node_dir)
+        args.endpoint_a, args.endpoint_b = (f"wss://127.0.0.1:{p}" for p in ports)
+    stop_node = {"a": lambda: (node_dir["a"] / "stop").touch(),
+                 "b": remote.stop if remote else (lambda: (node_dir["b"] / "stop").touch())}
     try:
-        proxy = FaultProxy(proxy_port, ports[0] + 2, out / "proxy.jsonl")
+        proxy = FaultProxy(proxy_port, ports[0] + 2, out / "proxy.jsonl", host_a)
         stream_id, activate = deploy_revision(args, out, through_proxy)
         event("deployed", revision=1, stream_id=stream_id, activate_utc=activate)
         run_until(activate + FAULT_AT, stream_id)
@@ -821,7 +863,7 @@ def run_failure(args, out):
             event("crash_detected" if detected else "crash_not_detected", at=detected.get("t"))
             finish_node(nodes.pop("a"), lambda: (node_dir["a"] / "stop").touch(), "a")
             # The operator's step: restart node A (same state directory) and deploy a new revision.
-            nodes["a"] = start_node(node_command(args, "a", ports[0], node_dir["a"], "127.0.0.1", args.runtime, args.certs), "a")
+            nodes["a"] = start_node(node_command(args, "a", ports[0], node_dir["a"], host_a, args.runtime, args.certs), "a")
             event("node_a_restarted")
             old_stream = stream_id
             stream_id, activate = deploy_revision(args, out, lambda d: (through_proxy(d), recording_paths("-r2")(d)))
@@ -832,9 +874,13 @@ def run_failure(args, out):
     finally:
         for role in "ba":
             if role in nodes:
-                finish_node(nodes[role], lambda r=role: (node_dir[r] / "stop").touch(), role)
+                finish_node(nodes[role], stop_node[role], role)
         proxy_events = proxy.close() if proxy else []
+    if remote:
+        # The checks read node B's recordings and metrics where a local run leaves them.
+        remote.fetch(node_dir["b"], ["*.s7b", "node-b-metrics.json", "node-b.log"])
     (out / "failure-run.json").write_text(json.dumps({"scenario": args.scenario, **scenario, "fault_at_s": FAULT_AT, "max_elements_per_packet": args.packet,
+                                                       "hosts": {"a": host_a, "b": args.address_b if two_hosts else "127.0.0.1"},
                                                        "events": events, "proxy": proxy_events, "polls": polls}, indent=1))
     return check_failure(args, out)
 
@@ -1051,9 +1097,19 @@ def main():
     q.add_argument("--output", type=Path, required=True)
     q.add_argument("--keep-local", action="store_true")
 
-    q = sub.add_parser("failure", help="both nodes on this host, inject a fault on the data path or crash node A, check")
+    q = sub.add_parser("failure", help="inject a fault on the data path or crash node A, apply the operator step, check "
+                                         "(both nodes here, or node B on another host with --host-b)")
     common(q, ctl=True); deploying(q)
     q.add_argument("--scenario", choices=sorted(SCENARIOS), required=True)
+    q.add_argument("--host-b", help="ssh destination of node B (user@host); without it both nodes run here")
+    q.add_argument("--address-a", help="address node B reaches node A and the fault proxy at (with --host-b)")
+    q.add_argument("--address-b", help="address of node B (with --host-b)")
+    q.add_argument("--port-a", type=int, default=9201)
+    q.add_argument("--port-b", type=int, default=9202)
+    q.add_argument("--proxy-port", type=int, default=9205, help="fault proxy port beside node A (with --host-b)")
+    q.add_argument("--remote-src", help="S7 source tree on host B (with --host-b)")
+    q.add_argument("--remote-runtime", help="s7runtime on host B (with --host-b)")
+    q.add_argument("--remote-dir", default="/var/tmp/s7-g2", help="working directory on host B (replaced)")
     q.add_argument("--output", type=Path, help="report directory (default: a temporary one, removed when the check passes)")
     q.add_argument("--keep-local", action="store_true")
 
@@ -1086,6 +1142,11 @@ def main():
         path = getattr(args, attr, None)
         if path is not None and not Path(path).is_file():
             p.error(f"{path} not found (build s7runtime and s7ctl, or pass --{attr})")
+    if args.command == "failure" and args.host_b is not None:
+        missing = [f"--{name.replace('_', '-')}" for name in ("address_a", "address_b", "remote_src", "remote_runtime")
+                   if getattr(args, name) is None]
+        if missing:
+            p.error(f"--host-b needs {', '.join(missing)}")
     if hasattr(args, "seconds") and args.command in ("local", "two-host", "deploy", "failure") and args.seconds < REQUIRED_SECONDS + 0.5:
         p.error(f"--seconds must be at least {REQUIRED_SECONDS + 0.5}")
     try:
