@@ -5258,7 +5258,20 @@ private slots:
             QSKIP("Distributed example: deployed and checked by the s7_g2_audio_equalizer_local test");
         const double seconds = documentedSeconds(diagram);
         QVERIFY2(seconds > 0, "every bundled example needs studio_run.runtime_seconds (tools/example_runs.py for generated ones)");
-        for(const auto& element:json["schema"].toObject()["elements"].toArray()){const auto type=element.toObject()["type"].toString();if((type=="FourierCoefficient"||type=="WaveletCoefficient"||type=="CrossCorrelation"||type=="ArgMax"||type=="Conv2D"||type=="FFT2D"||type=="VectorPSD"||type=="VectorFFT"||type=="WindowedFFT"||type=="AudioBlockPSD")&&!s7::ElementRegistry::instance().find(type.toStdString()))QSKIP("Optional analysis plugin is not loaded; build/load it to run this graph example");}
+        // Studio loads the build tree's analysis plugins at startup (the
+        // shards wait for s7spectral_sdk_smoke to build them). Skip only when
+        // a plugin was not built; a built one that Studio missed is a failure.
+        static const QStringList spectralTypes{"FourierCoefficient", "CrossCorrelation", "ArgMax", "Conv2D", "FFT2D",
+                                               "VectorPSD", "VectorFFT", "WindowedFFT", "AudioBlockPSD"};
+        for (const auto& element : json["schema"].toObject()["elements"].toArray()) {
+            const auto type = element.toObject()["type"].toString();
+            const auto variable = type == "WaveletCoefficient" ? "S7_GUI_WAVELET_PLUGIN"
+                                  : spectralTypes.contains(type) ? "S7_GUI_SPECTRAL_PLUGIN" : nullptr;
+            if (!variable || s7::ElementRegistry::instance().find(type.toStdString())) continue;
+            const auto plugin = qEnvironmentVariable(variable);
+            if (plugin.isEmpty() || !QFileInfo::exists(plugin)) QSKIP("Optional analysis plugin is not built (s7spectral_sdk_smoke)");
+            QFAIL(qPrintable(QStringLiteral("Studio did not load %1 for %2").arg(plugin, type)));
+        }
         const double dt = json.value("dt").toDouble(); QVERIFY(dt > 0);
         QVERIFY(fileAction("action.open", path));
         const bool analysisGallery = diagram.startsWith("surfaces/") || diagram.startsWith("complex_functions/") ||

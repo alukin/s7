@@ -759,9 +759,11 @@ if(S7_BUILD_GUI_REGRESSION_TESTS)
                 --artifacts "${CMAKE_CURRENT_BINARY_DIR}/gui-artifacts/examples-${shard}"
                 --capture $<TARGET_FILE:s7studio_gui_capture> --timeout 1700
                 -- $<TARGET_FILE:s7studio_gui_workflows_test> bundledExamplesRunAndRender)
+        # Studio loads the plugins s7spectral_sdk_smoke builds by itself; the
+        # paths only tell the test whether they were built.
         set_tests_properties(s7studio_gui_examples_${shard} PROPERTIES
-            LABELS "gui;qt-regression;examples" SKIP_RETURN_CODE 77 TIMEOUT 1800
-            ENVIRONMENT "S7_GUI_EXAMPLES=${shard}/${s7_gui_example_shards}")
+            LABELS "gui;qt-regression;examples" SKIP_RETURN_CODE 77 TIMEOUT 1800 FIXTURES_REQUIRED s7spectral_plugin
+            ENVIRONMENT "S7_GUI_EXAMPLES=${shard}/${s7_gui_example_shards};S7_GUI_SPECTRAL_PLUGIN=${PROJECT_BINARY_DIR}/s7runtime/plugin_sdk_test/build/libs7spectral${CMAKE_SHARED_MODULE_SUFFIX};S7_GUI_WAVELET_PLUGIN=${PROJECT_BINARY_DIR}/s7runtime/plugin_sdk_test/wavelet/libs7wavelet${CMAKE_SHARED_MODULE_SUFFIX}")
     endforeach()
 endif()
 if(S7_BUILD_GUI_REGRESSION_TESTS)
