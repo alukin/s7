@@ -135,10 +135,16 @@ auto requestStudioControl(const std::string& endpoint, const std::string& reques
     boost::asio::steady_timer deadline(io), poll(io);
     std::optional<std::string> response;
     std::exception_ptr failure;
+    // Set when the request completes. cancel() cannot recall a timer handler
+    // already queued with success, so both timers check it: otherwise a poll
+    // that expired just before completion re-armed itself forever and io.run()
+    // never returned (a hang under load), and a late deadline reported a
+    // completed request as timed out.
+    bool finished = false;
 
     deadline.expires_after(timeout);
     deadline.async_wait([&](const boost::system::error_code& ec) {
-        if (!ec) {
+        if (!ec && !finished) {
             control.timedOut = true;
             if (control.abort) control.abort();
         }
@@ -147,7 +153,7 @@ auto requestStudioControl(const std::string& endpoint, const std::string& reques
     checkCancellation = [&] {
         poll.expires_after(std::chrono::milliseconds(20));
         poll.async_wait([&](const boost::system::error_code& ec) {
-            if (ec) return;
+            if (ec || finished) return;
             if (cancelled.load()) {
                 control.cancelled = true;
                 if (control.abort) control.abort();
@@ -160,6 +166,7 @@ auto requestStudioControl(const std::string& endpoint, const std::string& reques
     boost::asio::co_spawn(io, requestAsync(control, parsed, requestJson, tlsContext ? &*tlsContext : nullptr,
                                           std::move(expectedNodeUuid)),
         [&](std::exception_ptr ex, std::string text) {
+            finished = true;
             failure = ex;
             if (!ex) response = std::move(text);
             deadline.cancel();
