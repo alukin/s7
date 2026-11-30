@@ -114,6 +114,11 @@ Split-mode data peers are configured by the committed diagram. In this mode,
 `websocket.client.url` establishes control only; it does not infer or open a
 data connection to the control listener.
 
+A `wss://` `websocket.client.url` also needs `websocket.client.node_uuid`, the
+node the client connects to: the server's certificate must name it
+(`spiffe://s7/node/<uuid>`). The S7 CA alone would accept any node's
+certificate (SECURITY_TODO S1, 2026-11-30).
+
 ## Other implementations and observation
 
 A control client connects only to `/control`; it does not need to open a data
