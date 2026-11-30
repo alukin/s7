@@ -86,9 +86,12 @@ Develop **original S7 teaching labs** aligned by topic with MIT 6.3000,
 [Codex implementation plan](../education/IMPLEMENTATION_PLAN.md)
 define the syllabus and execution requirements.
 
-The initial **0.2.0 qualification target is 24 specifically named core
-labs** in foundations, signal processing and control. The other 24
-proposed labs are later/stretch candidates. Per the maintainer's 2026-11-19
+The **0.2.0 qualification target is all 48 labs**: the 24 specifically
+named core labs in foundations, signal processing and control, and, by the
+maintainer's decision of 2026-11-30, the 24 later labs developed on that
+date (FN07–FN10, SP02/SP04/SP12/SP13/SP15/SP16, IN01–IN08, CT09–CT14),
+under the same acceptance standard and within the limits each guide states
+(for example IN08 makes no distributed timing claim). Per the maintainer's 2026-11-19
 revision, create new purpose-built diagrams under `education/labs/`;
 existing examples are implementation references. No listed lab is
 automatically qualified by its existence in the repository.
@@ -182,7 +185,7 @@ applies. Required pass/fail criteria and evidence owners are in the
 5. Verify G1/V vector port/wire type-shape contracts, zero-copy local fan-out,
    bounded leases, direct/causal-memory publication and fault rollback, and
    scalar/numerical regression against independent references.
-6. Qualify the approved educational core against **actual saved diagrams**
+6. Qualify the approved educational labs (core and later) against **actual saved diagrams**
    and independent reference calculations, explicit initial/sample
    conventions and negative teaching cases. Historical examples and
    screenshots do not establish educational acceptance.
