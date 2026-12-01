@@ -167,8 +167,9 @@ As in earlier releases, the general Linux build is a portable archive:
   that Windows Release builds refused every feedback deployment ("causal_order
   must contain every flattened direct-feedthrough element exactly once"): an
   optimized `dynamic_cast` across Windows DLLs failed. Fixed in `538d5e0`,
-  which the moved tag includes; the Wine suite on the moved tag is recorded in
-  the [work plan](RELEASE_0.2.0_WORKPLAN.md). Wine is not native Windows.
+  which the moved tag includes. On the moved tag the Wine suite passes 168 of
+  169 tests; the POSIX-only embedded-node test is skipped
+  ([work plan](RELEASE_0.2.0_WORKPLAN.md)). Wine is not native Windows.
 
 ## Still open before 0.2.0
 
