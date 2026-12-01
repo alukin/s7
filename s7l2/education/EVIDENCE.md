@@ -1811,8 +1811,9 @@ Findings from inspection (not test failures):
   difference (0.3 m) and peak coefficient (0.5) against the lag axis
   (−16…7); IN02's and IN04's estimates share a Scope with ±5 V raw noise; SP04's
   error energies are invisible beside the signal energy (0–2000 V²). The
-  numbers are correct and tested; splitting these Scopes would change the
-  teaching diagrams and their Studio tests, so it is left to review.
+  numbers are correct and tested. Maintainer decision (2026-12-01): the
+  Scopes are not split; the diagrams stay aligned with the MIT course
+  material they follow.
 - FN07's Studio edit (V = 2 V) differs from the guide's suggested variation
   (R = 2 Ω); the latter is covered by the headless test.
 
