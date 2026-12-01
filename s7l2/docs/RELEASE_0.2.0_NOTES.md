@@ -154,12 +154,20 @@ As in earlier releases, the general Linux build is a portable archive:
   ([results](G2_AUDIO_CHAIN.md#release-candidate-v020-rc1-2026-12-01)).
 - The [distributed support matrix](DISTRIBUTED_SUPPORT_MATRIX_0.2.0.md) (D0)
   is frozen (maintainer, 2026-12-01).
+- AddressSanitizer and UndefinedBehaviorSanitizer (GCC, leak detection on):
+  all 161 tests without Studio pass with no finding. Studio is not built
+  with sanitizers.
 
 ## Still open before 0.2.0
 
 - Set the scalar performance threshold for vector-signal work.
-- Rerun sanitizers and the Wine suite of the Windows cross build on this
-  candidate.
+- **Windows Release builds of `v0.2.0-rc1` refuse every feedback deployment**
+  ("causal_order must contain every flattened direct-feedthrough element
+  exactly once"): an optimized `dynamic_cast` across Windows DLLs failed. The
+  Wine suite found it on the Release cross build; it is fixed on `main` after
+  this candidate, where the Wine suite passes (168 of 169, the POSIX-only
+  embedded-node test skipped). The Windows artifact needs a candidate with the
+  fix.
 - Build the Fedora RPM, Ubuntu DEB and Windows ZIP artifacts with checksums.
 - Print on a physical printer.
 
