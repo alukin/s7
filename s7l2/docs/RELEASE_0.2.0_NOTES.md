@@ -1,12 +1,15 @@
 # S7 0.2.0 — release candidate 1
 
 **Release candidate `v0.2.0-rc1`, 2026-12-01.** The 0.2.0 release gates are
-rerun on this source. The tag first pointed at `332a170`; on the same day it
-was moved to the commit that adds this sentence, to include the Windows fix
-`538d5e0` (see [Verified on this candidate](#verified-on-this-candidate)). The
-only code difference is a compile option inside the Windows-Clang branch of
-`s7core/CMakeLists.txt`, so the Linux results on `332a170` still apply. It
-becomes 0.2.0 only when the qualification under
+rerun on this source. The tag first pointed at `332a170`. On the same day it
+was moved twice: to `402046c` for the Windows fix `538d5e0`, then to the
+commit that adds this sentence, for two Studio fixes (`s7studio --help`
+opened a window instead of printing help, `e63e4c9`; a redisplayed Bode plot
+could lose its measured curve, `1f84c0a`). Since `332a170` the code changed
+only in that Windows compile option and in Studio, so the runtime, node and
+library results on `332a170` still apply; the Linux and Wine suites were
+rerun on the final code (see
+[Verified on this candidate](#verified-on-this-candidate)). It becomes 0.2.0 only when the qualification under
 [Still open](#still-open-before-020) passes; until then the latest release is
 the [0.1.2 preview](RELEASE_0.1.2_NOTES.md). The
 [release contract](RELEASE_0.2.0.md) defines the scope and the
@@ -136,8 +139,9 @@ These changes can make an older diagram, deployment or plugin stop working:
 As in earlier releases, the general Linux build is a portable archive:
 
 - **Linux x86-64:** `s7studio-0.2.0-rc1-linux-x86_64.tar.gz`, built on
-  Fedora 45 with its notices from `332a170`, before the tag moved (the moved
-  tag changes no Linux code). It needs **GLIBC 2.44, GLIBCXX 3.4.36 and
+  Fedora 45 with its notices from `332a170`, before the tag moved. Its
+  Studio lacks the two later Studio fixes; the archive must be rebuilt from
+  the moved tag before it is published. It needs **GLIBC 2.44, GLIBCXX 3.4.36 and
   CXXABI 1.3.15**; older Linux distributions are not qualified. Extract the
   complete archive and start `s7studio`; `s7runtime`, `s7ctl` and the
   analysis plugins are in the same bundle. SHA-256
@@ -152,8 +156,10 @@ As in earlier releases, the general Linux build is a portable archive:
 
 ## Verified on this candidate
 
-- Linux native suites on `v0.2.0-rc1`: GUI 29/29 and non-GUI 212/212, which
-  include the headless and Studio tests of all 48 labs.
+- Linux native suites: GUI 29/29 and non-GUI 212/212 on `332a170`, which
+  include the headless and Studio tests of all 48 labs; on the final tag
+  code (`1f84c0a`) again GUI 29/29 and non-GUI 215/215 (three new
+  command-line tests).
 - The two-host audio demonstration with node B on the Fedora 45 VM: shared
   and split-listener (120 s) runs and the four failure/recovery scenarios
   passed; output bit-identical to the one-process run
@@ -167,8 +173,8 @@ As in earlier releases, the general Linux build is a portable archive:
   that Windows Release builds refused every feedback deployment ("causal_order
   must contain every flattened direct-feedthrough element exactly once"): an
   optimized `dynamic_cast` across Windows DLLs failed. Fixed in `538d5e0`,
-  which the moved tag includes. On the moved tag the Wine suite passes 168 of
-  169 tests; the POSIX-only embedded-node test is skipped
+  which the moved tag includes. On the final tag code (`1f84c0a`) the Wine
+  suite passes 171 of 172 tests; the POSIX-only embedded-node test is skipped
   ([work plan](RELEASE_0.2.0_WORKPLAN.md)). Wine is not native Windows.
 - Printing on paper: the maintainer printed diagrams and plots on a physical
   printer on Linux and found them correct (2026-12-01).
@@ -176,7 +182,8 @@ As in earlier releases, the general Linux build is a portable archive:
 ## Still open before 0.2.0
 
 - Set the scalar performance threshold for vector-signal work.
-- Build the Fedora RPM, Ubuntu DEB and Windows ZIP artifacts with checksums.
+- Rebuild the Linux portable archive from the moved tag; build the Fedora
+  RPM, Ubuntu DEB and Windows ZIP artifacts with checksums.
 
 ## Limits
 
