@@ -226,14 +226,19 @@ magnitudes are not calibrated tone amplitudes.
 
 ### 11. Frequency response of an RLC circuit
 
-![Response viewer Bode plot of a 5 Hz, damping 0.3 RLC low-pass with a resonant peak and the cursor at 5 Hz.](11-rlc-bode.png)
+![Response viewer Bode plot of a 5 Hz, damping 0.3 RLC low-pass: the measured (blue) and continuous reference (orange) curves agree up to about 100 Hz and separate toward 512 Hz.](11-rlc-bode.png)
 
 The **Response** viewer estimates a frequency response from a recorded impulse
 response. `frequency_response/rlc.s7diagram` (**2 seconds at 1024 Hz**) is a
 capacitor-voltage RLC low-pass with natural frequency **5 Hz** and damping
-**0.3**. The capture enables the analytical second-order reference (orange) for
-comparison with the estimate from the sampled graph (blue) and puts the
-cursor at 5 Hz. Nyquist, Nichols and 3D views show the same result.
+**0.3**. The capture enables the analytical continuous second-order reference
+(orange) beside the response measured from the sampled graph (blue) and puts
+the cursor at 5 Hz. The two agree up to about 100 Hz, apart from a peak
+about 0.5 dB higher at 5 Hz. Toward the 512 Hz Nyquist frequency the sampled
+graph (explicit Euler at 1024 Hz) levels off near −72 dB while the reference
+falls to −80 dB, and its phase heads to −360° instead of −180°: the expected
+difference between a discrete realization and its continuous model. Nyquist,
+Nichols and 3D views show the same result.
 
 **Open:** `response` → **Analyze captured impulse**.
 [Frequency-response examples](../s7l2/examples/frequency_response/README.md).

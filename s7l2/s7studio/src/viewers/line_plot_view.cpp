@@ -124,7 +124,9 @@ int LinePlotBridge::scatterStyle(QObject* series) const
 
 QList<QObject*> LinePlotBridge::seriesObjects() const
 {
-    QList<QObject*> result; for (auto* series : view_.allSeries()) result.push_back(series); return result;
+    QList<QObject*> result; for (auto* series : view_.allSeries()) result.push_back(series);
+    for (auto* series : view_.spare_) result.push_back(series);
+    return result;
 }
 
 void LinePlotBridge::pick(double xFraction, double yFraction)
@@ -244,16 +246,16 @@ void LinePlotView::ensureQuickScene()
 
 auto LinePlotView::addSeries(const QString& name, const SeriesStyle& style) -> QLineSeries*
 {
-    auto* series = new QLineSeries(this);
+    const bool reused = !spare_.isEmpty();
+    auto* series = reused ? spare_.takeFirst() : new QLineSeries(this);
     series->setName(name);
     series->setColor(style.color);
     series->setWidth(style.width);
-    if (style.overlay) {
-        series->setOpacity(0.55);
-        overlays_.push_back(series);
-    }
+    series->setOpacity(style.overlay ? 0.55 : 1.0);
+    if (style.overlay) overlays_.push_back(series);
     series_.push_back(series);
-    emit bridge_->seriesAdded(series);
+    if (reused) series->setVisible(true);
+    else emit bridge_->seriesAdded(series);
     emitLegendChanged();
     return series;
 }
@@ -288,8 +290,17 @@ void LinePlotView::removeSeries(QLineSeries* series)
 {
     if (!series_.removeOne(series)) return;
     overlays_.removeOne(series);
-    retire(series);
+    hiddenLegend_.remove(series);
+    spare(series);
     emitLegendChanged();
+}
+
+void LinePlotView::spare(QLineSeries* series)
+{
+    if (!quick_) { retire(series); return; }
+    series->setVisible(false);
+    series->clear();
+    spare_.push_back(series);
 }
 
 void LinePlotView::retire(QXYSeries* series)
@@ -320,7 +331,7 @@ void LinePlotView::clearSeries()
     denseScatter_.clear();
     overlays_.clear();
     hiddenLegend_.clear();
-    for (auto* series : all) retire(series);
+    for (auto* series : all) spare(series);
     for (auto* series : scatter) retire(series);
     emitLegendChanged();
 }

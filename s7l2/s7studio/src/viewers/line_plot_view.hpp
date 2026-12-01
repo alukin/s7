@@ -235,6 +235,7 @@ private:
     void ensureQuickScene();
     void emitLegendChanged();
     void retire(QXYSeries* series);
+    void spare(QLineSeries* series);
     QList<QXYSeries*> allSeries() const;
 
     LinePlotBridge* bridge_ = nullptr;
@@ -250,6 +251,12 @@ private:
     // Removed series, hidden and emptied before detaching: GraphsView cleans them up on its
     // next polish, so they must outlive the scene (deleted after it).
     QList<QXYSeries*> retired_;
+    // Cleared line series kept attached, hidden and empty, for the next
+    // addSeries(). When a visible view's series were removed and new ones
+    // added (Qt Graphs 6.10), the shown frame could lack the first new line
+    // until the next resize (seen as a missing measured Bode curve), so a
+    // plot with a scene reuses its series instead of replacing them.
+    QList<QLineSeries*> spare_;
     int frameIntervalMs_ = 0;
     QString xTitle_;
     QString yTitle_;

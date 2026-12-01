@@ -5380,7 +5380,35 @@ private slots:
                 }
                 if (auto* fit = widget->findChild<QPushButton*>("live.timeScale.fitRun")) fit->click();
             }
+            // The redisplay defect below showed at this size, not at 1100x650.
+            if (diagram == "frequency_response/rlc.s7diagram" && dynamic_cast<s7studio::viewers::ResponseWindow*>(viewer)) { widget->resize(1320, 820); QTest::qWait(300); }
             if(diagram=="frequency_response/rlc.s7diagram" && dynamic_cast<s7studio::viewers::ResponseWindow*>(viewer)) {auto* reference=widget->findChild<QCheckBox*>("response.referenceModel");QVERIFY(reference);reference->setChecked(true);auto* cursor=widget->findChild<QDoubleSpinBox*>("response.frequency");QVERIFY(cursor);cursor->setValue(5);}
+            if (diagram == "frequency_response/rlc.s7diagram" && dynamic_cast<s7studio::viewers::ResponseWindow*>(viewer)) {
+                // The reference redisplays the visible Bode plot. Qt Graphs once
+                // left the measured curve undrawn until a resize; both curves
+                // must be painted (blue measured, translucent orange reference).
+                auto* magnitude = widget->findChild<s7studio::viewers::LinePlotView*>("response.magnitude"); QVERIFY(magnitude);
+                auto* response = dynamic_cast<s7studio::viewers::ResponseWindow*>(viewer);
+                QTRY_VERIFY_WITH_TIMEOUT(!response->isPreparingDisplay(), 10000);
+                // Grab the window as shown: grabbing the plot alone renders a
+                // fresh frame, which hid the defect.
+                const auto painted = [widget, magnitude] {
+                    const QRect area(magnitude->mapTo(widget, QPoint(0, 0)), magnitude->size());
+                    const auto image = widget->grab(area).toImage();
+                    const auto near = [](QColor a, QColor b) {
+                        return std::abs(a.red() - b.red()) < 25 && std::abs(a.green() - b.green()) < 25 && std::abs(a.blue() - b.blue()) < 25;
+                    };
+                    int measured = 0, reference = 0;
+                    for (int y = 0; y < image.height(); ++y)
+                        for (int x = 0; x < image.width(); ++x) {
+                            const QColor pixel = image.pixelColor(x, y);
+                            measured += near(pixel, QColor("#1565c0"));
+                            reference += near(pixel, QColor(234, 180, 118));
+                        }
+                    return measured > 50 && reference > 50;
+                };
+                QTRY_VERIFY2_WITH_TIMEOUT(painted(), "the Bode plot does not draw both the measured and the reference curve", 10000);
+            }
             widget->raise();
             const auto checkPlots = [&](const QString& view) {
                 for (auto* plot : widget->findChildren<s7studio::viewers::LinePlotView*>())
