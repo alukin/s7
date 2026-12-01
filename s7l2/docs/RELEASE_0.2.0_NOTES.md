@@ -170,12 +170,13 @@ As in earlier releases, the general Linux build is a portable archive:
   which the moved tag includes. On the moved tag the Wine suite passes 168 of
   169 tests; the POSIX-only embedded-node test is skipped
   ([work plan](RELEASE_0.2.0_WORKPLAN.md)). Wine is not native Windows.
+- Printing on paper: the maintainer printed diagrams and plots on a physical
+  printer on Linux and found them correct (2026-12-01).
 
 ## Still open before 0.2.0
 
 - Set the scalar performance threshold for vector-signal work.
 - Build the Fedora RPM, Ubuntu DEB and Windows ZIP artifacts with checksums.
-- Print on a physical printer.
 
 ## Limits
 
