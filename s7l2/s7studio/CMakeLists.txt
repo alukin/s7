@@ -363,8 +363,21 @@ endif()
 s7_enable_project_warnings(s7studio_app)
 
 add_executable(s7studio src/main.cpp)
-target_compile_definitions(s7studio PRIVATE S7STUDIO_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_definitions(s7studio PRIVATE S7STUDIO_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+    S7STUDIO_VERSION="${CMAKE_PROJECT_VERSION}")
 target_link_libraries(s7studio PRIVATE s7studio_app)
+# --help, --version and unknown options answer without opening a window.
+add_test(NAME s7studio_cli_help COMMAND s7studio --help)
+add_test(NAME s7studio_cli_version COMMAND s7studio --version)
+add_test(NAME s7studio_cli_unknown_option COMMAND s7studio --no-such-option)
+set_tests_properties(s7studio_cli_help PROPERTIES PASS_REGULAR_EXPRESSION "Usage: s7studio" TIMEOUT 20)
+set_tests_properties(s7studio_cli_version PROPERTIES PASS_REGULAR_EXPRESSION "^S7 Studio ${CMAKE_PROJECT_VERSION}\n$" TIMEOUT 20)
+# The message, not just a failure: with no display a window also fails.
+set_tests_properties(s7studio_cli_unknown_option PROPERTIES
+    PASS_REGULAR_EXPRESSION "unknown option '--no-such-option'" TIMEOUT 20)
+# With no display, a window would fail to start; these must not need one.
+set_tests_properties(s7studio_cli_help s7studio_cli_version s7studio_cli_unknown_option
+    PROPERTIES ENVIRONMENT "DISPLAY=;WAYLAND_DISPLAY=;QT_QPA_PLATFORM=")
 add_test(NAME s7studio_bundled_demo COMMAND s7studio --bundled-demo-check)
 set_tests_properties(s7studio_bundled_demo PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
 

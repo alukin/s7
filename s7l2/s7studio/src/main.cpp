@@ -108,6 +108,61 @@ bool hasArg(int argc, char** argv, std::string_view needle)
     return false;
 }
 
+void printUsage(std::ostream& out)
+{
+    out << "Usage: s7studio [options] [file]\n"
+           "\n"
+           "S7 Studio: build, run and observe causal graphs.\n"
+           "With a file (diagram, schema or element library), opens it; otherwise\n"
+           "reopens the most recent diagram.\n"
+           "\n"
+           "Options:\n"
+           "  -h, --help                 Show this help and exit\n"
+           "  --version                  Show the version and exit\n"
+           "  --enable-core-dumps        Allow core dumps of a crash (Linux)\n"
+           "  --crash-dump-help          Show where crash dumps go and exit\n"
+           "\n"
+           "Headless checks (no window; exit status 0 on success):\n"
+           "  --smoke                    Runtime, network and recording smoke test\n"
+           "  --bundled-demo-check       Embedded startup diagram, help and About\n"
+           "  --scope-run-check          Scope recording of an oscillator run\n"
+           "  --live-spectrum-check      Live Spectrum delivery and reopening\n"
+           "  --phase-portrait-check     Phase Portrait against a discrete reference\n"
+           "  --phase-trajectory-3d-check  3D Phase Trajectory against a reference\n"
+           "  --recent-diagrams-check    Recent-diagrams menu and startup restore\n"
+           "  --wire-types <diagram>     Print the resolved type of every connection\n"
+           "  --layout-check <schema>    Check automatic routing of a schema\n"
+           "  --edit-check <diagram>     Check that editing and saving keep wires\n"
+           "  --normalize <in> <out>     Write a diagram as Studio saves it\n"
+           "  --deployment-diagram <diagram> <out>\n"
+           "                             Plan a placed diagram as Deploy to Nodes does\n"
+           "\n"
+           "Qt options such as -platform offscreen or -style are passed to Qt.\n";
+}
+
+// A "--name" or "--name=value" option Studio does not know is an error, not a
+// file name or a silently started window. Qt's own options pass through.
+auto unknownOption(int argc, char** argv) -> const char*
+{
+    static constexpr std::string_view studio[] = {
+        "--crash-dump-help", "--enable-core-dumps", "--phase-trajectory-3d-check", "--phase-portrait-check",
+        "--recent-diagrams-check", "--bundled-demo-check", "--scope-run-check", "--live-spectrum-check", "--smoke",
+        "--wire-types", "--layout-check", "--edit-check", "--deployment-diagram", "--normalize"};
+    static constexpr std::string_view qt[] = {
+        "platform", "platformpluginpath", "platformtheme", "plugin", "qwindowgeometry", "qwindowicon",
+        "qwindowtitle", "reverse", "session", "style", "stylesheet", "widgetcount", "geometry", "display",
+        "name", "title", "visual", "sync", "nograb", "dograb", "qmljsdebugger"};
+    for (int index = 1; index < argc; ++index) {
+        const std::string_view arg = argv[index];
+        if (!arg.starts_with("--") || arg == "--") continue;
+        if (std::find(std::begin(studio), std::end(studio), arg) != std::end(studio)) continue;
+        const auto name = arg.substr(2, arg.find('=') == std::string_view::npos ? std::string_view::npos : arg.find('=') - 2);
+        if (std::find(std::begin(qt), std::end(qt), name) != std::end(qt)) continue;
+        return argv[index];
+    }
+    return nullptr;
+}
+
 auto executableName(char** argv) -> std::string
 {
     if (!argv || !argv[0]) {
@@ -1195,6 +1250,21 @@ int runScopeRunCheck(int argc, char** argv)
 int main(int argc, char** argv) try
 {
     const auto program = executableName(argv);
+
+    // Answered before anything creates a window.
+    if (hasArg(argc, argv, "--help") || hasArg(argc, argv, "-h")) {
+        printUsage(std::cout);
+        return 0;
+    }
+    if (hasArg(argc, argv, "--version")) {
+        std::cout << "S7 Studio " << S7STUDIO_VERSION << '\n';
+        return 0;
+    }
+    if (const char* option = unknownOption(argc, argv)) {
+        std::cerr << "s7studio: unknown option '" << option << "'\n"
+                  << "Run 's7studio --help' for the options.\n";
+        return 2;
+    }
 
     if (hasArg(argc, argv, "--crash-dump-help")) {
         printCrashDumpHelp(program);

@@ -11,6 +11,11 @@ Choose **File → Open Labs…** to open the [teaching lab index](../education/i
 in the separate Help window. Follow a student guide or click a diagram to open
 its working copy. Opening the index leaves your current diagram intact.
 
+From a terminal, `s7studio <file>` opens a diagram, schema or element library;
+`s7studio --help` lists the options and headless checks, and
+`s7studio --version` prints the version. Neither opens a window. An unknown
+`--option` is reported as an error instead of starting Studio.
+
 ## First simulation
 
 1. Choose **File → Example Diagrams…**. The standard file chooser starts in
