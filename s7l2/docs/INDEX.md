@@ -26,7 +26,8 @@ implementation and Studio.
 | [RELEASE_0.2.0.md](RELEASE_0.2.0.md) | 0.2.0 goals and scope |
 | [RELEASE_0.2.0_WORKPLAN.md](RELEASE_0.2.0_WORKPLAN.md) | The single 0.2.0 status and acceptance matrix |
 | [STUDIO_PRINTING_0.2.0.md](STUDIO_PRINTING_0.2.0.md) | Mandatory 0.2.0 printing of diagrams and viewer outputs, PDF/printer acceptance matrix |
-| [RELEASE_0.1.2_NOTES.md](RELEASE_0.1.2_NOTES.md) | Last tagged preview: scope, checks and limits (Studio's Preview limits page) |
+| [RELEASE_0.2.0_NOTES.md](RELEASE_0.2.0_NOTES.md) | 0.2.0 release candidate notes: additions, open qualification and limits (Studio's Preview limits page) |
+| [RELEASE_0.1.2_NOTES.md](RELEASE_0.1.2_NOTES.md) | Last final preview release: scope, checks and limits |
 | [RELEASE_ROADMAP.md](RELEASE_ROADMAP.md) | Hardware, native compilation, coherence, ARM deployment beta, GA |
 | [RELEASE_0.3.0.md](RELEASE_0.3.0.md), [work plan](RELEASE_0.3.0_WORKPLAN.md), [GStreamer](RELEASE_0.3.0_GSTREAMER.md) | Hardware, SDR/audio/video labs, GStreamer and H8 capture/replay |
 | [RELEASE_0.3.0_RUNTIME_PARALLELISM.md](RELEASE_0.3.0_RUNTIME_PARALLELISM.md) | Facts, candidate approaches and open decisions for within-node parallel execution |

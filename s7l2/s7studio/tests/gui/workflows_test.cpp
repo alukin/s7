@@ -536,7 +536,7 @@ private slots:
         QVERIFY(credits->toPlainText().contains("teren-ukr"));
         for (const auto* name : {"ChatGPT", "Codex", "Claude Code", "GitHub Copilot"})
             QVERIFY(credits->toPlainText().contains(QString::fromUtf8(name)));
-        QVERIFY(build->toPlainText().contains("S7 Studio 0.1.2"));
+        QVERIFY(build->toPlainText().contains("S7 Studio 0.2.0"));
         for (auto* text : about->findChildren<QTextBrowser*>()) QVERIFY(text->toPlainText().size() > 100);
         auto* tabs = about->findChild<QTabWidget*>(); QVERIFY(tabs);
         int legalTabs = 0;
