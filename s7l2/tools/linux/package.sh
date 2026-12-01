@@ -165,7 +165,7 @@ fi
 # See NOTES.md before assuming a package built here runs on an older distro.
 max_ver() { # max_ver <prefix>
     find "$OUT" -name '*.so*' -o -type f -perm -u+x 2>/dev/null |
-        while read -r f; do objdump -T "$f" 2>/dev/null; done |
+        while read -r f; do objdump -T "$f" 2>/dev/null || true; done | # scripts such as AppRun are not ELF
         grep -o "${1}_[0-9.]*" | sort -V | tail -1
 }
 GLIBC_MAX="$(max_ver GLIBC)"
