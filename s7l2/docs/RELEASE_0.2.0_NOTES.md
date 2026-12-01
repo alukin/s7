@@ -139,15 +139,13 @@ These changes can make an older diagram, deployment or plugin stop working:
 As in earlier releases, the general Linux build is a portable archive:
 
 - **Linux x86-64:** `s7studio-0.2.0-rc1-linux-x86_64.tar.gz`, built on
-  Fedora 45 with its notices from `332a170`, before the tag moved. Its
-  Studio lacks the two later Studio fixes; the archive must be rebuilt from
-  the moved tag before it is published. It needs **GLIBC 2.44, GLIBCXX 3.4.36 and
-  CXXABI 1.3.15**; older Linux distributions are not qualified. Extract the
+  Fedora 45 with its notices from the moved tag (`3e28010`). It needs
+  **GLIBC 2.44, GLIBCXX 3.4.36 and CXXABI 1.3.15**; older Linux distributions are not qualified. Extract the
   complete archive and start `s7studio`; `s7runtime`, `s7ctl` and the
   analysis plugins are in the same bundle. SHA-256
-  `de8c98cf2010155aed870567a7019b78dea952f41a24ba9429efeda1fb2d3a28`.
-  The extracted archive passed 115 installed-package checks, read-only, in a
-  clean Fedora 45 container without Qt or the source tree. The host provides
+  `bedd6e5c85c1f6d41eab31fe8f78f4e6a4246edade8a633cdc925f7d9f263b6a`.
+  The package and the extracted archive each passed 115 installed-package
+  checks, read-only, in a clean Fedora 45 container without Qt or the source tree. The host provides
   the system OpenGL, ALSA, PipeWire and JACK libraries (`libOpenGL.so.0`,
   `libasound.so.2`, `libpipewire-0.3.so.0`, `libjack.so.0`) that desktop
   systems have.
@@ -182,8 +180,7 @@ As in earlier releases, the general Linux build is a portable archive:
 ## Still open before 0.2.0
 
 - Set the scalar performance threshold for vector-signal work.
-- Rebuild the Linux portable archive from the moved tag; build the Fedora
-  RPM, Ubuntu DEB and Windows ZIP artifacts with checksums.
+- Build the Fedora RPM, Ubuntu DEB and Windows ZIP artifacts with checksums.
 
 ## Limits
 
