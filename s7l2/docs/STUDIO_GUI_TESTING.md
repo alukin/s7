@@ -25,6 +25,12 @@ the AM carrier for Spectrum. It changes capture presentation, not the model
 or its rate. Recorded phase history is fully loaded before capture in either
 mode. The screenshot guide contains the reproducible command and provenance.
 
+Examples that open a real sound device or radio are never run by the suites.
+The opt-in `hardwareExampleCapture` test runs one of them for screenshots
+only when `S7_GUI_HARDWARE_CAPTURE=<example>` and `S7_USABILITY_CAPTURE_DIR`
+are set (and `PIPEWIRE_RUNTIME_DIR` for sound); otherwise it skips. It uses
+the real device; the screenshot guide gives the command.
+
 ```bash
 cmake -S . -B build -DS7_BUILD_STUDIO=ON -DS7_BUILD_GUI_REGRESSION_TESTS=ON
 cmake --build build --target build-tests --parallel 2

@@ -1,10 +1,13 @@
 # S7 Studio in action
 
-Seven screenshots from the current S7 source: three bundled examples covering
-nonlinear dynamics, feedback control and signal processing, plus the integrated
-mathematical help. These are actual Studio windows and runs using its bundled
-causal graph runtime; no separate runtime service is needed. The 0.1.2 release
-archives are an earlier preview; these captures include the newer block shapes.
+Twelve screenshots from the current S7 source: bundled examples covering
+nonlinear dynamics, feedback control and signal processing, the integrated
+mathematical help, and a [spectrum analysis](#spectrum-analysis) section with
+recorded spectra, time–frequency maps, a frequency response and a live
+microphone analyzer. These are actual Studio windows and runs on Studio's
+embedded node; no separate runtime service is needed. The 0.1.2 release
+archives are an earlier preview; images 01–06 and 08–12 were captured from
+the `v0.2.0-rc1` code.
 
 To reproduce them, choose **File → Example Diagrams…**, open the named diagram,
 and set the duration and rate in **Run Configuration**. Double-click an observer
@@ -146,17 +149,18 @@ the display for inspection.
 
 ![Live Oscilloscope Spectrum view of the 100 Hz carrier using a 4096-point periodic Hann window.](05-am-live-spectrum.png)
 
-The same example's `carrier_scope` provides frequency analysis in the
-**Spectrum** tab. Selecting the pure `carrier` channel shows the **100 Hz**
+The same example's `carrier_live` Live Oscilloscope provides frequency
+analysis in the **Spectrum** tab. Selecting the pure `carrier` channel shows the **100 Hz**
 carrier with **peak amplitude approximately 1**. The **4,096-point periodic Hann window** at
 10,000 Hz gives **2.44140625 Hz bin spacing**; its nearest bin to the carrier
 is at **100.09765625 Hz**. The carrier is between bins, so the windowed peak
 need not equal its ideal amplitude exactly. The plot shows the useful low-frequency range.
 This is the unmodulated carrier channel, whose amplitude is dimensionless.
 
-**Open:** `carrier_scope` → **Spectrum**, then choose
-`carrier_scope/carrier [1]`. The `am_V` and `envelope_V` channels are also
-available in this window for inspecting modulation in the Time view.
+**Open:** `carrier_live` → **Spectrum**, then choose
+`carrier_live/carrier [1]`. The recorded `carrier_scope` offers the same
+analysis of the whole run, with the `am_V` and `envelope_V` channels for
+inspecting the modulation.
 
 [AM detector and related examples](../s7l2/examples/signal_measurement/README.md)
 · [Spectrum controls](../s7l2/docs/STUDIO_SPECTRUM.md)
@@ -176,10 +180,83 @@ frequency warping, with MIT/Siebert references. Press **F1**, then choose
 [Integrator guide](../s7l2/docs/INTEGRATORS.md)
 · [Block notation and equations](../s7l2/docs/DIAGRAM_SYMBOLS.md).
 
-## Original six captures: provenance and reproduction
+## Spectrum analysis
 
-Captured on 2026-11-17 from runtime/UI revision `ec6117b` on Fedora 45 with
-Qt 6.11.2 and Mesa llvmpipe, using a private virtual display. Capture-only
+### 8. Recorded Spectrum: three bin-centred tones
+
+![Recorded Scope Spectrum of three sines: peaks of exactly 1 V at 32 Hz, 0.5 V at 96 Hz and 0.25 V at 160 Hz.](08-three-tone-spectrum.png)
+
+The recorded **Scope** analyzes a chosen interval of a finished run. Here the
+first second of `spectrum/three_bin_tones.s7diagram` (**4 seconds at
+1024 Hz**) gives **N = 1024** samples and **1 Hz** bins with the periodic Hann
+window. Each tone lies exactly on a bin, so the peak-amplitude spectrum reads
+**1 V at 32 Hz, 0.5 V at 96 Hz and 0.25 V at 160 Hz**; the marker list on the
+right shows the computed values. The neighbouring `off_bin_tone` example shows
+what happens when a 32.5 Hz tone falls between bins.
+
+**Open:** `scope` → **Spectrum** → **Analyze**.
+[Spectrum references](../s7l2/examples/spectrum/README.md)
+· [Spectrum controls](../s7l2/docs/STUDIO_SPECTRUM.md).
+
+### 9. STFT spectrogram of a chirp
+
+![Time–Frequency viewer: an STFT heat map with a straight ridge rising from 4 Hz to 90 Hz over 8 seconds.](09-chirp-stft.png)
+
+The **Time–Frequency** viewer turns a recorded signal into a map. The chirp in
+`time_frequency/chirp.s7diagram` (**8 seconds at 1024 Hz**) sweeps linearly
+from **4 to 90 Hz**; the STFT (FFT size 256, hop 128, periodic Hann) shows it
+as a straight rising ridge. Magnitudes use peak-tone normalization, so the
+ridge is close to the chirp's unit amplitude. The inspector line reads the
+coefficient under the cursor; **Export map CSV** saves the full-resolution
+result.
+
+### 10. Morlet scalogram: a chirp through a resonance
+
+![Morlet CWT scalogram on a log frequency axis: energy concentrated near 15 Hz around one second, with grey edge regions.](10-resonant-chirp-cwt.png)
+
+`time_frequency/resonant_chirp.s7diagram` drives a second-order plant
+resonant at **16 Hz** with the same chirp. The **Morlet CWT** (32
+logarithmically spaced frequencies from 2 to 100 Hz) shows the plant output
+growing as the chirp crosses the resonance near one second and fading after
+it. Grey marks the edges where a wavelet extends beyond the record. CWT
+magnitudes are not calibrated tone amplitudes.
+
+**Open:** `map`, then choose **STFT spectrogram** or **Morlet CWT scalogram**.
+[Time–frequency laboratory](../s7l2/examples/time_frequency/README.md).
+
+### 11. Frequency response of an RLC circuit
+
+![Response viewer Bode plot of a 5 Hz, damping 0.3 RLC low-pass with a resonant peak and the cursor at 5 Hz.](11-rlc-bode.png)
+
+The **Response** viewer estimates a frequency response from a recorded impulse
+response. `frequency_response/rlc.s7diagram` (**2 seconds at 1024 Hz**) is a
+capacitor-voltage RLC low-pass with natural frequency **5 Hz** and damping
+**0.3**. The capture enables the analytical second-order reference (orange) for
+comparison with the estimate from the sampled graph (blue) and puts the
+cursor at 5 Hz. Nyquist, Nichols and 3D views show the same result.
+
+**Open:** `response` → **Analyze captured impulse**.
+[Frequency-response examples](../s7l2/examples/frequency_response/README.md).
+
+### 12. Live Spectrum: a real microphone
+
+![Live Spectrum viewer: 32 LED-style bars on a log frequency axis from 22 Hz to 17 kHz, with peak-hold markers.](12-microphone-live-spectrum.png)
+
+The **Live Spectrum** observer is a bar or curve analyzer for live signals.
+`audio/microphone_spectrum.s7diagram` captures the default PipeWire input at
+**48 kHz**; this capture is real room sound and voice from the development
+host's microphone, with most energy below about 200 Hz. It shows 32
+bars on a log axis, a 4096-point FFT, a −90 dBFS floor and peak hold.
+
+**Try it:** open the diagram, choose **Run** (it runs until **Stop**) and open
+`analyzer`. [Microphone example](../s7l2/examples/audio/microphone_spectrum.md).
+
+## Captures 01–06 and 08–12: provenance and reproduction
+
+Captured on 2026-12-01 from the `v0.2.0-rc1` code (`402046c`) on Ubuntu
+26.04 with Qt 6.10.2 and Mesa llvmpipe, using a private 2400×1500 virtual
+display; the maintainer reviewed the images before they were committed.
+(The first six were captured on 2026-11-17 from `ec6117b` on Fedora 45.) Capture-only
 workflow changes in this update wait for recorded phase history, select the
 carrier channel, enlarge windows and set retention/camera framing. The PNGs
 come directly from Studio's rendered windows. These examples illustrate
@@ -191,21 +268,47 @@ they do not themselves indicate lost recorded samples.
 To regenerate the source captures from `s7l2/`:
 
 ```sh
-cmake --build build-release --target s7studio_gui_workflows_test s7studio_gui_capture --parallel 2
+cmake --build build --target s7studio_gui_workflows_test s7studio_gui_capture --parallel 2
+B=$PWD/build; R=bundledExamplesRunAndRender
 S7_README_SCREENSHOTS=1 S7_GUI_EXAMPLES=0/1 \
 S7_USABILITY_CAPTURE_DIR=/tmp/s7-readme-captures \
+S7_PLUGIN_PATH=$B/s7runtime/plugin_sdk_test/build \
+S7_GUI_SPECTRAL_PLUGIN=$B/s7runtime/plugin_sdk_test/build/libs7spectral.so \
+S7_GUI_WAVELET_PLUGIN=$B/s7runtime/plugin_sdk_test/wavelet/libs7wavelet.so \
 python3 tools/run_gui_test.py --artifacts /tmp/s7-readme-artifacts \
-  --capture build-release/s7studio/s7studio_gui_capture --graphics \
-  --screen-size 2400x1500 --timeout 240 \
-  -- build-release/s7studio/s7studio_gui_workflows_test \
-  bundledExamplesRunAndRender:lorenz/lorenz_attractor.s7diagram \
-  bundledExamplesRunAndRender:buck/buck_pid_load_step.s7diagram \
-  bundledExamplesRunAndRender:signal_measurement/am_coherent_detection.s7diagram \
+  --capture build/s7studio/s7studio_gui_capture --graphics \
+  --screen-size 2400x1500 --timeout 900 \
+  -- build/s7studio/s7studio_gui_workflows_test \
+  $R:lorenz/lorenz_attractor.s7diagram $R:buck/buck_pid_load_step.s7diagram \
+  $R:signal_measurement/am_coherent_detection.s7diagram \
+  $R:spectrum/three_bin_tones.s7diagram $R:time_frequency/chirp.s7diagram \
+  $R:time_frequency/resonant_chirp.s7diagram $R:frequency_response/rlc.s7diagram \
   helpAndAbout
 ```
 
-Choose the named viewer captures from that directory; the diagram image is
-`buck_buck_pid_load_step-studio.png`, and the help image is
-`basic-symbols.png`. Inspect every PNG before replacing the published
+The plugin paths are those of a build tree after `ctest -R s7spectral_sdk_smoke`.
+Image 12 opens the real default microphone, so it has its own opt-in test.
+`run_gui_test.py` gives the test a private runtime directory; point PipeWire
+at the session's socket. It saves every view every 2 seconds for 20 seconds:
+
+```sh
+PIPEWIRE_RUNTIME_DIR=$XDG_RUNTIME_DIR \
+S7_GUI_HARDWARE_CAPTURE=audio/microphone_spectrum.s7diagram \
+S7_USABILITY_CAPTURE_DIR=/tmp/s7-mic-captures \
+python3 tools/run_gui_test.py --artifacts /tmp/s7-mic-artifacts \
+  --capture build/s7studio/s7studio_gui_capture --graphics --screen-size 2400x1500 \
+  -- build/s7studio/s7studio_gui_workflows_test hardwareExampleCapture
+```
+
+Choose the named viewer captures from those directories: 01
+`lorenz_lorenz_attractor-PhaseTrajectory3D-base_trajectory-view.png`, 02
+`buck_buck_pid_load_step-studio.png`, 03 `…-Scope-voltage_scope-Time.png`,
+04 `…-LiveOscilloscope-message_live-Time.png`, 05
+`…-LiveOscilloscope-carrier_live-Spectrum.png`, 06 `basic-symbols.png`, 08
+`spectrum_three_bin_tones-Scope-scope-Spectrum.png`, 09
+`time_frequency_chirp-TimeFrequency-map-STFT.png`, 10
+`time_frequency_resonant_chirp-TimeFrequency-map-Time–frequencymap.png`
+(the CWT), 11 `frequency_response_rlc-FrequencyResponse-response-Bode.png`
+and 12 one `audio_microphone_spectrum-LiveSpectrum-analyzer-Bars-NN.png`. Inspect every PNG before replacing the published
 files. The test report records run failures, skipped graphics and plot-range
 problems; a screenshot alone is not numerical validation.

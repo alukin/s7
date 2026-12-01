@@ -17,8 +17,8 @@ builds; see their [release notes and known limits](docs/RELEASE_0.1.2_NOTES.md).
 
 See the [complete examples index](examples/README.md) for all bundled diagrams
 and their experiment guides. See [Studio screenshots](../screenshots/README.md)
-for three bundled examples with diagrams, recorded Scope results, and Live
-Oscilloscope views.
+for bundled examples with diagrams, recorded Scope results, Live
+Oscilloscope views and spectrum analysis.
 
 The current source includes [mathematical block symbols](docs/DIAGRAM_SYMBOLS.md),
 separate forward/backward Euler elements and expanded offline integrator help.

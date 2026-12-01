@@ -5473,6 +5473,71 @@ private slots:
         for (const auto& problem : problems) qWarning().noquote() << "plot range:" << problem;
         if (qEnvironmentVariableIsEmpty("S7_EXAMPLES_REPORT_ONLY")) QVERIFY2(problems.isEmpty(), qPrintable(problems.join('\n')));
     }
+    // Opt-in publication capture of an example that opens a real sound device
+    // or radio, which bundledExamplesRunAndRender always skips:
+    //   S7_GUI_HARDWARE_CAPTURE=audio/microphone_spectrum.s7diagram
+    //   S7_USABILITY_CAPTURE_DIR=<dir> [S7_GUI_HARDWARE_SECONDS=20]
+    //   PIPEWIRE_RUNTIME_DIR=$XDG_RUNTIME_DIR (run_gui_test.py gives the test
+    //   its own runtime directory, which has no PipeWire socket)
+    // Runs the continuous example, saves every observer view every 2 seconds
+    // (pick the frame with the wanted sound), then stops the run.
+    void hardwareExampleCapture() {
+        const auto diagram = qEnvironmentVariable("S7_GUI_HARDWARE_CAPTURE");
+        const auto directory = qEnvironmentVariable("S7_USABILITY_CAPTURE_DIR");
+        if (diagram.isEmpty() || directory.isEmpty())
+            QSKIP("Opt-in: set S7_GUI_HARDWARE_CAPTURE and S7_USABILITY_CAPTURE_DIR to open a real device");
+        const double seconds = qEnvironmentVariable("S7_GUI_HARDWARE_SECONDS", "20").toDouble();
+        QVERIFY(seconds >= 2);
+        const auto path = QString(S7_GUI_EXAMPLES_DIR) + '/' + diagram;
+        QFile file(path); QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(path));
+        const auto json = QJsonDocument::fromJson(file.readAll()).object();
+        const double dt = json.value("dt").toDouble(); QVERIFY(dt > 0);
+        QVERIFY(fileAction("action.open", path));
+        auto* manager = window_->findChild<s7studio::viewers::ViewerManager*>(); QVERIFY(manager);
+        QList<std::pair<QString, s7studio::viewers::ObservationViewer*>> viewers;
+        for (const auto& node : json.value("diagram").toObject().value("nodes").toArray()) {
+            const auto object = node.toObject();
+            if (!object.value("observer").toBool()) continue;
+            const auto type = object.value("type").toString(), id = object.value("id").toString();
+            auto* viewer = manager->openObserver(type, id); QVERIFY2(viewer, qPrintable(type + ' ' + id));
+            viewer->widget()->resize(1320, 820);
+            viewers.push_back({type + '-' + id, viewer});
+        }
+        QVERIFY(!viewers.isEmpty());
+        auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
+        QSignalSpy completed(runner, &s7studio::LocalSchemaRunner::runCompleted);
+        QVERIFY(configure("action.run", -1, std::round(1 / dt * 1e6) / 1e6));
+        QTRY_VERIFY2(runner->isRunning() || completed.count() > 0, "the run did not start");
+        QVERIFY2(completed.isEmpty(), qPrintable(completed.isEmpty() ? QString() : completed.last().value(1).toString()));
+        const auto base = QString(diagram).replace('/', '_').remove(".s7diagram");
+        for (int shot = 0; shot * 2 < seconds; ++shot) {
+            QTest::qWait(2000);
+            QVERIFY2(runner->isRunning(), qPrintable("the device run ended early: " +
+                (completed.isEmpty() ? QString() : completed.last().value(1).toString())));
+            for (const auto& [name, viewer] : viewers) {
+                auto* widget = viewer->widget(); widget->raise();
+                const auto suffix = QString("-%1").arg(shot, 2, 10, QChar('0'));
+                if (auto* bars = widget->findChild<QRadioButton*>("spectrum.style.bars")) {
+                    auto* curve = widget->findChild<QRadioButton*>("spectrum.style.curve"); QVERIFY(curve);
+                    bars->setChecked(true); QTest::qWait(300);
+                    capture(widget, base + '-' + name + "-Bars" + suffix);
+                    curve->setChecked(true); QTest::qWait(300);
+                    capture(widget, base + '-' + name + "-Curve" + suffix);
+                    bars->setChecked(true);
+                    continue;
+                }
+                auto* tabs = widget->findChild<QTabWidget*>("live.views");
+                for (int page = 0; page < (tabs ? tabs->count() : 1); ++page) {
+                    if (tabs) tabs->setCurrentIndex(page);
+                    QTest::qWait(300);
+                    const auto view = tabs ? tabs->tabText(page).replace(' ', "").replace('/', "") : QStringLiteral("view");
+                    capture(widget, base + '-' + name + '-' + view + suffix);
+                }
+            }
+        }
+        action("action.stop")->trigger(); QTRY_VERIFY_WITH_TIMEOUT(!runner->isRunning(), 10000);
+        QTRY_VERIFY(completed.count() > 0); QVERIFY2(completed.last().at(0).toBool(), qPrintable(completed.last().value(1).toString()));
+    }
     void menuOrganizationAndTracePolicy() {
         QStringList names;
         for (auto* entry : window_->menuBar()->actions()) {

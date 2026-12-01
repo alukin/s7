@@ -48,8 +48,8 @@ release**.
 
 *An S7 Studio experiment: a saved causal diagram, recorded signals, and
 a three-dimensional Lorenz attractor. More examples in the
-[screenshot tour](screenshots/README.md), including a buck converter
-and AM detector.*
+[screenshot tour](screenshots/README.md), including a buck converter,
+an AM detector and spectrum analysis.*
 
 > **Project status:** S7 is in **pre-MVP development**. Source tag
 > `v0.2.0-rc1` is the first **0.2.0 release candidate**: the release gates
