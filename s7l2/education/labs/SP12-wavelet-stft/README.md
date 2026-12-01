@@ -6,9 +6,9 @@ Current Linux S7/Studio development build. **Requires the optional plugins
 built against the S7 SDK (see `s7spectral/README.md` and `s7wavelet/README.md`
 in the source tree). Without them Studio reports the
 missing plugins and the graph does not run.
-Status: `diagram-ready`; headless and automated Studio checks passed
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; headless and automated Studio checks passed
 on 2026-11-30 ([development evidence](../../EVIDENCE.md), "Later labs");
-maintainer review, installed-package and release-candidate checks are open.
+installed-package and release-candidate checks are open.
 
 **Your question:** a short click and a steady tone are analyzed at a low
 (8 Hz) and a high (32 Hz) frequency, once with a fixed half-second Fourier

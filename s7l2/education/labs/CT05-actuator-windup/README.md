@@ -4,7 +4,7 @@
 Original normalized S7 saturation experiment, aligned with MIT feedback-control
 teaching. Readings checked 2026-11-19. Current 0.2.0 development source on
 Linux, Studio or headless C++; no hardware, runtime plugin or network required.
-Status: diagram-ready; [development evidence](../../EVIDENCE.md) distinguishes
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; [development evidence](../../EVIDENCE.md) distinguishes
 executed development checks from final release qualification.
 
 You will distinguish limited command from unlimited demand, measure accumulated

@@ -2,9 +2,9 @@
 
 **45 minutes · Intermediate · Prerequisites: [SP03](../SP03-aliasing/README.md), [FN01](../FN01-unit-delay/README.md).**
 Current Linux S7/Studio development build; no hardware or plugin required.
-Status: `diagram-ready`; headless and automated Studio checks passed
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; headless and automated Studio checks passed
 on 2026-11-30 ([development evidence](../../EVIDENCE.md), "Later labs");
-maintainer review, installed-package and release-candidate checks are open.
+installed-package and release-candidate checks are open.
 
 **Your question:** an analog-to-digital converter does two things: it holds
 the input at its own, slower clock, and it rounds the held value to one of

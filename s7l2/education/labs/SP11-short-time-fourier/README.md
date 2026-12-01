@@ -4,7 +4,7 @@
 Original S7 burst/chirp experiment, aligned with MIT short-time Fourier
 analysis. Readings checked 2026-11-19. Development profile: current 0.2.0
 source on Linux, Studio or headless C++; no runtime plugin, network or
-hardware needed. Status: diagram-ready; see the [executed evidence](../../EVIDENCE.md)
+hardware needed. Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; see the [executed evidence](../../EVIDENCE.md)
 for development checks and remaining release qualification.
 
 You will locate a short tone and a rising chirp, predict STFT time/frequency

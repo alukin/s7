@@ -4,7 +4,7 @@
 Original normalized S7 experiment aligned with MIT feedback-control teaching.
 Readings checked 2026-11-19. Current 0.2.0 development source, Linux Studio or
 headless C++; no hardware, runtime plugin or network required.
-Status: diagram-ready; [development evidence](../../EVIDENCE.md) records
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; [development evidence](../../EVIDENCE.md) records
 executed checks separately from release/platform qualification.
 
 Predict steady error, locate the effect of a load step, distinguish PI from

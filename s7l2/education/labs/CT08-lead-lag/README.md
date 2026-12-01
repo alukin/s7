@@ -4,7 +4,7 @@
 Original S7 sampled compensator experiment, aligned with MIT lead/lag teaching.
 Readings checked 2026-11-19. Current 0.2.0 development source on Linux, Studio
 or headless C++; no hardware, runtime plugin or network required.
-Status: diagram-ready; [development evidence](../../EVIDENCE.md) is separate
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; [development evidence](../../EVIDENCE.md) is separate
 from release/platform qualification.
 
 Predict the effect of a discrete pole/zero network, compare transient and

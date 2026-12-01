@@ -4,7 +4,7 @@
 Original S7 open-/closed-loop comparison aligned with MIT stability-margin
 teaching; readings checked 2026-11-19. Current 0.2.0 development source,
 Linux Studio or headless C++; no hardware, plugin or network required.
-Status: diagram-ready; see [development evidence](../../EVIDENCE.md).
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; see [development evidence](../../EVIDENCE.md).
 
 Predict gain/phase crossovers, interpret a measured Bode/Nyquist response,
 and cross-check margins against the actual sampled closed-loop poles.

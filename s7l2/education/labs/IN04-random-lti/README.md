@@ -2,7 +2,7 @@
 
 **60 minutes · Advanced · Prerequisites: [SP06](../SP06-three-tap-fir/README.md), [IN02](../IN02-correlation-delay/README.md), [IN03](../IN03-power-spectral-density/README.md).**
 Needs the `s7noise` plugin (built with S7 and found by Studio automatically).
-Status: `diagram-ready`; see [development evidence](../../EVIDENCE.md).
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; see [development evidence](../../EVIDENCE.md).
 
 **Your question:** you may not apply an impulse to a system, only feed it
 noise and record what comes out. Can the noise reveal the impulse response,

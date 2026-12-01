@@ -3,7 +3,7 @@
 **35 minutes · Beginner · Prerequisites: [FN01](../FN01-unit-delay/README.md),
 [SP01 spectrum instructions](../SP01-fourier-synthesis/README.md).**
 Current Linux S7/Studio development build; no hardware or plugin required.
-Status: `diagram-ready`; see [development evidence](../../EVIDENCE.md).
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; see [development evidence](../../EVIDENCE.md).
 
 **Your question:** can a 10 Hz spectral peak identify the original tone?
 Predict sample equality, break it with one frequency edit, then increase

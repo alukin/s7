@@ -3,9 +3,9 @@
 **45 minutes · intermediate · prerequisites: [CT02](../CT02-damped-modes/README.md), [FN10](../FN10-continuous-discrete/README.md).**
 Original state-space experiment aligned with MIT 6.3100, Fall 2026, week 3
 (readings checked 2026-11-30). Linux, Studio or headless C++; no hardware.
-Status: `diagram-ready`; headless and automated Studio checks passed
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; headless and automated Studio checks passed
 on 2026-11-30 ([development evidence](../../EVIDENCE.md), "Later labs");
-maintainer review, installed-package and release-candidate checks are open.
+installed-package and release-candidate checks are open.
 
 **Outcomes.** You will (1) read the matrices A and B as the weights of an
 explicit block network, (2) compute eigenvalues and eigenvectors and predict

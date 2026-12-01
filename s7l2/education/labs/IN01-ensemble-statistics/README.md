@@ -2,7 +2,7 @@
 
 **45 minutes · Intermediate · Prerequisite: [SP15](../SP15-noise-correlation/README.md).**
 Needs the `s7noise` plugin (built with S7 and found by Studio automatically).
-Status: `diagram-ready`; see [development evidence](../../EVIDENCE.md).
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; see [development evidence](../../EVIDENCE.md).
 
 **Your question:** a random process is a whole collection (an *ensemble*) of
 possible signals. You can only ever run one at a time. What can one run tell

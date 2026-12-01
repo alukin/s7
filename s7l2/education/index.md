@@ -237,9 +237,10 @@ all finite-filter images. Build `s7tests_education_am`; regenerate with
 
 FN07–FN10, CT09–CT14, SP02/SP04/SP12/SP13/SP15/SP16 and IN01–IN08 continue
 beyond the 24 core labs and are part of the 0.2.0 target (maintainer,
-2026-11-30). They are `diagram-ready`: their headless and automated Studio
-checks passed on 2026-11-30 and are recorded in [EVIDENCE.md](EVIDENCE.md);
-the maintainer's review and the package checks are still open. Noise labs (SP15, IN01–IN07) load the `s7noise` plugin that ships
+2026-11-30). Their headless and automated Studio checks passed on 2026-11-30
+and are recorded in [EVIDENCE.md](EVIDENCE.md). Like the core labs, they are
+`studio-verified` on Linux and frozen for 0.2.0 (maintainer review,
+2026-12-01); the package and release-candidate checks are still open. Noise labs (SP15, IN01–IN07) load the `s7noise` plugin that ships
 with Studio. IN02, IN08 and SP16 also need the optional `s7spectral` plugin,
 and SP12 needs `s7spectral` and `s7wavelet`; Studio lists the missing elements
 under Problems when it is not installed.

@@ -81,7 +81,7 @@ checked integer-nanosecond rounding. Physical-reference envelopes are the
 lesson-specific bounds stated above; discrete agreement alone does not
 establish physical accuracy. Studio additionally checks guide links, the
 primary edit, units, samples and save/reopen/rerun.
-Status: `diagram-ready`; [development evidence](../../EVIDENCE.md) is
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; [development evidence](../../EVIDENCE.md) is
 separate from release qualification. Installed packages and native Windows
 remain unqualified.
 

@@ -3,9 +3,9 @@
 **60 minutes · advanced · prerequisites: [CT11](../CT11-pole-placement/README.md), [CT07](../CT07-stability-margins/README.md).**
 Original robustness experiment aligned with MIT 6.3100, Fall 2026, week 13
 (calendar checked 2026-11-30). Linux, Studio or headless C++; no hardware.
-Status: `diagram-ready`; headless and automated Studio checks passed
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; headless and automated Studio checks passed
 on 2026-11-30 ([development evidence](../../EVIDENCE.md), "Later labs");
-maintainer review, installed-package and release-candidate checks are open.
+installed-package and release-candidate checks are open.
 
 **Outcomes.** You will (1) compute independent stability bounds for a gain
 error, a plant-parameter error and a slower controller clock, (2) observe each

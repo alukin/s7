@@ -4,7 +4,7 @@
 Original S7 experiment, aligned with circular convolution and zero-padding.
 Readings checked 2026-11-19. Development profile: current 0.2.0 source,
 Linux Studio and headless C++; no plugins, network or hardware required.
-Status: diagram-ready; executed development checks are recorded in the
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; executed development checks are recorded in the
 [evidence](../../EVIDENCE.md), separately from release qualification.
 
 You will predict a six-sample convolution, explain why its tail changes the

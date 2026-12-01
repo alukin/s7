@@ -19,6 +19,27 @@ Its local report, captures and per-example data checks are under
 `/var/tmp/s7-viewer-audit-2026-11-20/`, outside Git per the GUI-testing policy.
 Earlier sections below retain their original dates and qualification limits.
 
+## Maintainer review and freeze, 2026-12-01
+
+The maintainer reviewed the development evidence below for all 48 labs (the
+24 core labs and the 24 later labs) and accepted it on 2026-12-01. Every lab
+is now **`studio-verified` on Linux**: its saved diagram passes its headless
+oracle, variation and failure tests and the automated Studio
+open/run/observe/edit/rerun workflow on the platforms and commits recorded in
+its section. The status lines in the guides, the
+[course map](COURSE_MAP.md) and the [core manifest](CORE_MANIFEST.md) say so.
+
+**Frozen for 0.2.0:** the lab diagrams, parameters, guides, independent
+references and tolerances as they are at `9a9e62e` (only the status lines
+changed since). A change needs the maintainer's
+approval and re-recorded evidence. The crowded Scopes of IN02, IN04, IN05,
+IN08 and SP04 stay as they are, aligned with the MIT material.
+
+Not covered by this status: `release-qualified` still requires the headless
+and Studio tests rerun on the tagged release candidate and the installed-package
+checks (location, readability, plugin labs). Native Windows (0.2.1) and an
+interactive session on a physical display are not claimed.
+
 ## SP06 — initial local check, 2026-11-19
 
 Environment: Fedora 45 x86-64, Linux 7.3.3, GCC 16.2.1, CMake 4.3.0,
@@ -1692,7 +1713,8 @@ In 0.2.0 scope by the maintainer's decision of 2026-11-30
 (identical test and lab sources at `fa83d9c`); Ubuntu 26.04.1, GCC 16.0.1
 trunk (`r16-8246`), Qt 6.10.2, default (unoptimized) build, headless Xvfb.
 This is development evidence on `main`, not a release candidate. Statuses stay
-`diagram-ready` until the maintainer reviews this record.
+`diagram-ready` until the maintainer reviews this record (reviewed
+2026-12-01; see [Maintainer review and freeze](#maintainer-review-and-freeze-2026-12-01)).
 
 ### Executed commands and results
 

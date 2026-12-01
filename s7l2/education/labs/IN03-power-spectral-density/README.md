@@ -2,7 +2,7 @@
 
 **60 minutes · Intermediate · Prerequisites: [SP09](../SP09-window-normalization/README.md), [SP15](../SP15-noise-correlation/README.md), [IN01](../IN01-ensemble-statistics/README.md).**
 Needs the `s7noise` plugin (built with S7 and found by Studio automatically).
-Status: `diagram-ready`; see [development evidence](../../EVIDENCE.md).
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; see [development evidence](../../EVIDENCE.md).
 
 **Your question:** a 1 V tone carries 0.5 V² and the noise 1 V². On a power
 spectral density plot one is a tall spike and the other a low ragged floor.

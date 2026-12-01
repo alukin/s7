@@ -2,7 +2,7 @@
 
 **50 minutes · Intermediate · Prerequisite: [SP08](../SP08-dft-leakage/README.md).**
 Current Linux development build; no hardware or plugin required.
-Status: `diagram-ready`; see [development evidence](../../EVIDENCE.md).
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; see [development evidence](../../EVIDENCE.md).
 
 **Your question:** which normalization preserves amplitude, and which preserves
 power? You will compare three periodic windows, recover a known coherent

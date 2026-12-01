@@ -2,7 +2,7 @@
 
 **60 minutes · Advanced · Prerequisites: [SP05](../SP05-convolution/README.md), [IN02](../IN02-correlation-delay/README.md), [IN04](../IN04-random-lti/README.md).**
 Needs the `s7noise` plugin (built with S7 and found by Studio automatically).
-Status: `diagram-ready`; see [development evidence](../../EVIDENCE.md).
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; see [development evidence](../../EVIDENCE.md).
 
 **Your question:** a known pulse may arrive, buried in noise as strong as the
 pulse itself. Which filter gives the best yes/no decision, how often will you

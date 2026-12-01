@@ -2,7 +2,7 @@
 
 **40 minutes · Beginner · Prerequisites: [FN03](../FN03-initial-conditions/README.md),
 [FN04](../FN04-impulse-transfer/README.md).** Current Linux development build;
-no hardware, plugin or network needed to run. Status: `diagram-ready` with
+no hardware, plugin or network needed to run. Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01 with
 [development evidence](../../EVIDENCE.md); release qualification remains open.
 
 **Your question:** does filtering a sum equal adding the shifted responses?

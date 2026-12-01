@@ -3,10 +3,10 @@
 **45 minutes · intermediate · prerequisites: [CT01](../CT01-first-order/README.md), [CT03](../CT03-sample-time/README.md), [FN10](../FN10-continuous-discrete/README.md).**
 Original identification experiment aligned with MIT 6.3100, Fall 2026, week 2
 (readings checked 2026-11-30). Linux, Studio or headless C++; no hardware,
-plugin or network. Status: `diagram-ready`; headless and automated Studio checks passed
+plugin or network. Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; headless and automated Studio checks passed
 on 2026-11-30 ([development evidence](../../EVIDENCE.md), "Later labs";
 method in [Independent verification](#independent-verification));
-maintainer review, installed-package and release-candidate checks are open.
+installed-package and release-candidate checks are open.
 
 **Outcomes.** You will (1) fit a first-order difference equation to recorded
 data by least squares, (2) predict from the data alone whether both

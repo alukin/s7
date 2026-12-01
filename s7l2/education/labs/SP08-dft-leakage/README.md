@@ -2,7 +2,7 @@
 
 **40 minutes · Intermediate · Prerequisites: [SP01](../SP01-fourier-synthesis/README.md),
 [SP03](../SP03-aliasing/README.md).** Current Linux S7/Studio development build;
-no hardware or plugin required. Status: `diagram-ready`; see
+no hardware or plugin required. Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; see
 [development evidence](../../EVIDENCE.md) for checks and remaining qualification.
 
 **Your question:** does the tallest FFT bin equal an off-bin tone's amplitude?

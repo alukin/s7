@@ -2,9 +2,9 @@
 
 **45 minutes · Intermediate · Prerequisites: [SP07](../SP07-filter-transfer/README.md), [SP11](../SP11-short-time-fourier/README.md).**
 Current Linux S7/Studio development build; no hardware or plugin required.
-Status: `diagram-ready`; headless and automated Studio checks passed
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; headless and automated Studio checks passed
 on 2026-11-30 ([development evidence](../../EVIDENCE.md), "Later labs");
-maintainer review, installed-package and release-candidate checks are open.
+installed-package and release-candidate checks are open.
 
 **Your question:** a tone whose frequency rises slowly passes through a
 resonant filter. Does the output amplitude simply trace the filter's

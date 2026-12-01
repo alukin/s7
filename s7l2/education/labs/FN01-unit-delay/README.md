@@ -2,7 +2,7 @@
 
 **30 minutes · Beginner · Prerequisites: fractions and addition.**
 Use the current Linux S7/Studio development build. No hardware, plugin or
-internet connection is needed to run. Status: `diagram-ready`, with automated
+internet connection is needed to run. Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01, with automated
 development evidence recorded [separately](../../EVIDENCE.md#fn01fn03-foundations).
 
 **Your question:** how can a block use yesterday's answer without using

@@ -3,7 +3,7 @@
 **50 minutes · Intermediate · Prerequisites: [FN04](../FN04-impulse-transfer/README.md),
 [FN05/FN06](../FN05-integration-rules/README.md), [CT02](../CT02-damped-modes/README.md).**
 Current Linux development build; no hardware or plugin required.
-Status: `diagram-ready`; [development evidence](../../EVIDENCE.md) records
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; [development evidence](../../EVIDENCE.md) records
 checks separately from release qualification.
 
 **Your question:** does the measured response match the actual discrete filter?

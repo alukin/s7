@@ -2,7 +2,7 @@
 
 **45 minutes · Beginner · Prerequisite: [FN01](../FN01-unit-delay/README.md).**
 Current Linux S7/Studio development build; no plugin, hardware or network needed
-for the experiment. Status: `diagram-ready`; development checks and remaining
+for the experiment. Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; development checks and remaining
 release qualification are recorded in [EVIDENCE](../../EVIDENCE.md).
 
 **Your question:** do more harmonics remove the ringing near a jump?

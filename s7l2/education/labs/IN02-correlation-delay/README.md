@@ -4,7 +4,7 @@
 Needs the `s7noise` plugin and the optional **`s7spectral` analysis plugin**
 (`CrossCorrelation`, `ArgMax`). Studio reports the missing plugin if your
 installation does not include the analysis plugins.
-Status: `diagram-ready`; see [development evidence](../../EVIDENCE.md).
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; see [development evidence](../../EVIDENCE.md).
 
 **Your question:** a receiver hears the transmitted noise 7 samples late,
 buried in its own interference. Correlation finds the delay — but only if you

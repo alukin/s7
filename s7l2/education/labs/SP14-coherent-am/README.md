@@ -4,7 +4,7 @@
 Original synthetic S7 AM experiment aligned with MIT modulation teaching.
 Readings checked 2026-11-19. Current 0.2.0 development source on Linux,
 Studio or headless C++; no audio file, hardware, runtime plugin or network
-required. Status: diagram-ready; [development evidence](../../EVIDENCE.md)
+required. Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; [development evidence](../../EVIDENCE.md)
 records executed checks separately from release/platform qualification.
 
 Predict RF sidebands, distinguish raw mixing from recovered baseband, measure

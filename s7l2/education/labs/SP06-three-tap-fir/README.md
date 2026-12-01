@@ -4,7 +4,7 @@
 Prerequisites: sampled sinusoids, complex numbers and one-sample delay (FN01,
 SP03, SP05 concepts). Development target: current C++ S7/Studio source,
 Linux; no hardware, plugins, private data or network required to run.
-Status: `diagram-ready`, with development verification tracked in the
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01, with development verification tracked in the
 [evidence record](../../EVIDENCE.md). Final release qualification is open.
 
 This is an **original S7 exercise**, illustrating unit-sample response,

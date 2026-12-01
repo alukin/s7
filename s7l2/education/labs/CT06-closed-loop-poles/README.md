@@ -4,7 +4,7 @@
 Original sampled-loop experiment aligned with MIT root-locus teaching;
 readings checked 2026-11-19. Current 0.2.0 development source on Linux,
 Studio or headless C++; no hardware, plugin or network required.
-Status: diagram-ready; see [development evidence](../../EVIDENCE.md).
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; see [development evidence](../../EVIDENCE.md).
 
 Predict the closed poles as gain changes, distinguish marginal from
 asymptotic stability, and connect the poles to actual state evolution.

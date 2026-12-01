@@ -2,7 +2,7 @@
 
 **30 minutes · Beginner · Prerequisite: [FN02](../FN02-natural-forced/README.md).**
 Use the current Linux S7/Studio development build; no hardware or plugin.
-Status: `diagram-ready`, with [development evidence](../../EVIDENCE.md#fn01fn03-foundations)
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01, with [development evidence](../../EVIDENCE.md#fn01fn03-foundations)
 and release qualification tracked separately.
 
 **Your question:** if you know the input, do you know the whole output?

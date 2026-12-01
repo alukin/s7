@@ -2,7 +2,7 @@
 
 **30 minutes · Beginner · Prerequisite: [FN01](../FN01-unit-delay/README.md).**
 Current Linux S7/Studio development build; no hardware or plugin required.
-Status: `diagram-ready`; [development evidence](../../EVIDENCE.md#fn01fn03-foundations)
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; [development evidence](../../EVIDENCE.md#fn01fn03-foundations)
 is distinct from release qualification.
 
 **Your question:** can a system produce an output when its input is zero?

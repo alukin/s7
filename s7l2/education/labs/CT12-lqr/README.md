@@ -3,9 +3,9 @@
 **60 minutes · advanced · prerequisites: [CT11](../CT11-pole-placement/README.md).**
 Original discrete LQR experiment aligned with MIT 6.3100, Fall 2026, weeks 9–10
 (readings checked 2026-11-30). Linux, Studio or headless C++; no hardware.
-Status: `diagram-ready`; headless and automated Studio checks passed
+Status: `studio-verified` on Linux, reviewed and frozen for 0.2.0 on 2026-12-01; headless and automated Studio checks passed
 on 2026-11-30 ([development evidence](../../EVIDENCE.md), "Later labs");
-maintainer review, installed-package and release-candidate checks are open.
+installed-package and release-candidate checks are open.
 
 **Outcomes.** You will (1) compute a discrete LQR gain from the Riccati
 equation, (2) predict the optimal cost x₀ᵀPx₀ and measure it with an
