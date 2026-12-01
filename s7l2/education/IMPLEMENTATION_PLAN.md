@@ -283,8 +283,8 @@ Do not accidentally transfer these dependencies into 0.2.0.
 
 ## Acceptance and success criteria
 
-The initial educational delivery target is the **24 named core labs**,
-but release quality is not a diagram-count contest. Before treating
+The initial educational delivery target was the **24 named core labs**;
+the maintainer extended it to all 48 labs on 2026-11-30. But release quality is not a diagram-count contest. Before treating
 the educational goal as complete, each counted lab must have:
 
 - A reviewed mapping to an actual MIT topic and properly checked

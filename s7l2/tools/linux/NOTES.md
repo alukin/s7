@@ -27,6 +27,19 @@ loader skips symlinks), resolves its `libs7core.so.0` dependency from the
 copy already loaded into the process by the main executable, not from its
 own rpath -- confirmed directly with a `ctypes` dlopen test, not inferred.
 
+## Fedora 45 installed-package check (0.2.0-rc1, 2026-12-01)
+
+The 0.2.0-rc1 package, built and given its notices on Fedora 45, passed all
+115 `smoke_package.py` checks read-only at `/opt/S7 installed` in a clean
+`fedora:45` container with no Qt packages and no source checkout. Besides
+Python, Xvfb, Mesa and the xcb libraries, the container needed the
+`libglvnd-opengl` (`libOpenGL.so.0`) package and the sound libraries the
+package leaves to the host, as linuxdeploy's exclude list requires:
+`alsa-lib`, `pipewire-libs` and `pipewire-jack-audio-connection-kit-libs`
+(`libasound.so.2`, `libpipewire-0.3.so.0`, `libjack.so.0`, used by the
+`s7audio-elements` plugin and the bundled PortAudio). Fedora desktops have
+them installed.
+
 ## What has NOT been verified: "any distro"
 
 The build this was tested against requires **GLIBC_2.43 / GLIBCXX_3.4.35**

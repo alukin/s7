@@ -8,10 +8,12 @@ Siebert's *Circuits, Signals, and Systems*. The
 epigraph and acknowledgments with original book and paper references.
 This page covers the C++ reference implementation, building and running it.
 
+**0.2.0 release candidate 1** is tagged `v0.2.0-rc1` (source; the release
+gates are being rerun on it). See the [candidate notes](docs/RELEASE_0.2.0_NOTES.md)
+for what 0.2.0 adds and what is still open.
 **[0.1.2 preview downloads](https://github.com/alukin/s7/releases/tag/v0.1.2)**
-include a Linux x86-64 build and an experimental Windows x86-64 build.
-See the [release notes and known limits](docs/RELEASE_0.1.2_NOTES.md) for platform
-qualification, examples and deferred work.
+remain the latest released Linux x86-64 and experimental Windows x86-64
+builds; see their [release notes and known limits](docs/RELEASE_0.1.2_NOTES.md).
 
 See the [complete examples index](examples/README.md) for all bundled diagrams
 and their experiment guides. See [Studio screenshots](../screenshots/README.md)
@@ -27,9 +29,10 @@ S7 is a platform for constructing, executing, and observing distributed causal s
 
 The project is in pre-MVP development. Backward compatibility of APIs, file formats, and protocols is not maintained yet.
 
-Local experiments use **Studio's bundled runtime**: draw a model, choose initial
-conditions and a rate, run it, and inspect plots or recordings. A separate
-service is unnecessary for local runs. Headless execution, device-paced sound
+Local experiments run on **Studio's embedded node**, built from the headless
+node's code (ADR-030): draw a model, choose initial conditions and a rate, run
+it, and inspect plots or recordings. A separate service is unnecessary for
+local runs. Headless execution, device-paced sound
 and SDR workflows, and distributed graphs have their own explicit owners and
 qualification records. The [0.2.0 work plan](docs/RELEASE_0.2.0_WORKPLAN.md)
 distinguishes implemented capabilities, research results and remaining work.

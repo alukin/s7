@@ -6,7 +6,7 @@ control teaching collection (FN, SP, CT, IN), **not the new SDR curriculum**.
 
 ## Transitional source navigation (2026-11-20)
 
-The current **24 developed core teaching diagrams and guides** still live in
+The current **48 teaching diagrams and guides** (24 core, 24 later) still live in
 [`../labs/`](../labs/) with their generators in
 [`../generators/`](../generators/). Their canonical
 [student index](../index.md), [MIT-aligned course map](../COURSE_MAP.md),

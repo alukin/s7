@@ -66,9 +66,9 @@ and queue occupancy over a longer run to expose RF/audio clock drift. See the
   large recordings run on the UI thread and may wait for storage I/O. Measure
   the supported envelope (rate, duration, channels, disk use, UI latency) and
   move bulk operations off the UI thread without changing execution.
-- **Preview limits page.** Studio's Help → Preview limits still shows
-  [RELEASE_0.1.2_NOTES.md](RELEASE_0.1.2_NOTES.md); it needs a 0.2.0 version
-  before the release.
+- **Preview limits page.** Studio's Help → Preview limits shows the
+  [0.2.0 candidate notes](RELEASE_0.2.0_NOTES.md) (since `v0.2.0-rc1`); turn
+  them into final release notes with the qualification results before 0.2.0.
 
 ## Validation and CI
 

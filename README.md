@@ -51,11 +51,14 @@ a three-dimensional Lorenz attractor. More examples in the
 [screenshot tour](screenshots/README.md), including a buck converter
 and AM detector.*
 
-> **Project status:** S7 is in **pre-MVP development**. The
-> [v0.1.2 preview](https://github.com/alukin/s7/releases/tag/v0.1.2)
-> is an earlier tagged build; the development tree contains newer work.
-> APIs, saved formats, and protocols can change. The 0.2.0 acceptance
-> gates are not yet closed; see the [live work plan](s7l2/docs/RELEASE_0.2.0_WORKPLAN.md).
+> **Project status:** S7 is in **pre-MVP development**. Source tag
+> `v0.2.0-rc1` is the first **0.2.0 release candidate**: the release gates
+> are being rerun on it, so it is not a release
+> ([candidate notes](s7l2/docs/RELEASE_0.2.0_NOTES.md),
+> [live work plan](s7l2/docs/RELEASE_0.2.0_WORKPLAN.md)). The latest
+> released build is the
+> [v0.1.2 preview](https://github.com/alukin/s7/releases/tag/v0.1.2).
+> APIs, saved formats, and protocols can change.
 
 ## Why S7?
 
@@ -103,8 +106,10 @@ execution envelopes.
 S7 supports hands-on learning with original, executable diagrams and guided
 experiments aligned with freely available [MIT OpenCourseWare](https://ocw.mit.edu/)
 materials in signals and systems, signal processing, and control. The development
-tree includes **24 core teaching labs** with independent numerical checks;
-additional SDR and audio laboratory tracks are planned. These are independent
+tree includes **48 teaching labs** (24 core and 24 later labs in foundations,
+signal processing, control and inference), each with independent numerical
+checks and a tested Studio workflow; additional SDR and audio laboratory
+tracks are planned. These are independent
 S7 exercises, not official or MIT-endorsed course materials. See the
 [education overview and MIT-aligned curriculum](s7l2/education/README.md)
 for course references, lab guides, verification criteria and current status,
@@ -119,7 +124,8 @@ specifies where information from a previous step is retained.
 
 1. Follow the [build instructions](s7l2/README.md#build) or inspect the
    [v0.1.2 preview downloads](https://github.com/alukin/s7/releases/tag/v0.1.2)
-   (the preview predates some current development-tree labs).
+   (the preview predates most current labs; build `v0.2.0-rc1` or later
+   from source for all 48).
 2. In a current source build of Studio, open **File → Open Labs…** or
    **Help → Education: start here**, then select the FN01 diagram.
 3. Predict the output samples, run the diagram, inspect the signals in Scope,
@@ -168,7 +174,7 @@ feature is not a released or qualified capability.
 
 | Milestone | Intended result |
 | --- | --- |
-| [**0.2.0 — Verify the workbench**](s7l2/docs/RELEASE_0.2.0_WORKPLAN.md) | Reproducible numerical and causal execution; 24 core educational labs; an evidence-backed two-host scenario; reliable Studio and **diagram/viewer printing** to PDF and physical printers; qualified packages. |
+| [**0.2.0 — Verify the workbench**](s7l2/docs/RELEASE_0.2.0_WORKPLAN.md) | Reproducible numerical and causal execution; 48 educational labs; vector signals with Waterfall and Video Player views; an evidence-backed two-host scenario; reliable Studio and **diagram/viewer printing** to PDF and physical printers; qualified packages. |
 | [**0.3.0 — Bridge to hardware**](s7l2/docs/RELEASE_0.3.0_WORKPLAN.md) | 24 SDR labs, 12 audio labs and four preliminary video checks; device timing and low-latency experiments; **GStreamer audio/video** integration; separation of device, model and host with deterministic capture/replay. |
 | [**0.4.0 — Compile the diagram**](s7l2/docs/RELEASE_0.4.0.md) | Generate efficient, readable native C++ from an explicitly supported local model subset and compare its results with the dynamic reference runtime. |
 | [**0.5.0 — Distributed coherence**](s7l2/docs/RELEASE_0.5.0.md) | Relate physically acquired signals across independent clocks, with explicit drift, alignment and uncertainty; validate distributed acoustic and SDR sensing experiments. |

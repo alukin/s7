@@ -1,7 +1,8 @@
 # S7 Studio user guide
 
-S7 Studio lets you draw, run and observe causal graphs. Local simulations use
-the bundled runtime; you do not need a separate service or certificates.
+S7 Studio lets you draw, run and observe causal graphs. Local simulations run
+on an embedded S7 node inside Studio; you do not need a separate service or
+certificates.
 Press **F1** or choose **Help → S7 Studio Help** to open this offline guide.
 Search matches topic titles and article text. Use Back, Forward and Home to
 navigate. Help and About can stay open while you work.
@@ -465,8 +466,8 @@ for plot and trajectory controls.
 - **XY points or FFT averages disappear after changing tabs:** analysis history
   restarts after inactivity. Acquisition retains its bounded raw window independently.
 
-See [Preview limits](qrc:/s7studio/help/docs/RELEASE_0.1.2_NOTES.md) for the qualified
-Linux platform and deferred work. **Help → About S7 Studio** lists the author,
+See [Preview limits](qrc:/s7studio/help/docs/RELEASE_0.2.0_NOTES.md) for what this
+version adds, its open qualification and deferred work. **Help → About S7 Studio** lists the author,
 contributors, software version, build details and licences. Include build
 details, reproduction steps and relevant errors in an
 [issue report](https://github.com/alukin/s7/issues).

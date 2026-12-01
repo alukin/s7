@@ -2,9 +2,11 @@
 
 > **Course organization (2026-11-20):** [MIT-EE: Signals, DSP and Control](mit-ee/README.md) and [MIT-SDR: SDR and Digital Communications](mit-sdr/README.md), and [MIT-Audio: Audio DSP and Low-Latency Effects](mit-audio/README.md) are distinct teaching tracks sharing [one verification standard](LAB_STANDARD.md). The existing MIT-EE labs currently keep their historical file paths until a separate compatibility-tested directory migration; the SDR course is a new 24-lab proposal, not 24 implemented examples.
 
-**Status: curriculum and verification plan, not a shipped course bundle.**
-Planning baseline: 2026-11-18. The [course map](COURSE_MAP.md) contains
-**48 proposed lab exercises**, not 48 implemented or qualified diagrams.
+**Status 2026-12-01: all 48 labs of the [course map](COURSE_MAP.md) are
+implemented, `studio-verified` on Linux and frozen for 0.2.0** (maintainer
+review recorded in [EVIDENCE.md](EVIDENCE.md#maintainer-review-and-freeze-2026-12-01)).
+None is `release-qualified` until the release-candidate and installed-package
+checks are recorded. Planning baseline: 2026-11-18.
 Each delivered lab needs a new educational diagram; existing examples
 provide engineering references. Some topics also need new capabilities. Never advertise an exercise as complete simply
 because its prerequisite S7 example runs.

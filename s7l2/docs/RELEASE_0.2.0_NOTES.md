@@ -1,43 +1,130 @@
 # S7 0.2.0 — release candidate 1
 
-**Draft for `v0.2.0-rc1`.** This candidate is the source the 0.2.0 release
-gates are now run against. It is not a release: the qualification listed
-under [Still open](#still-open-before-020) must pass on this source before
-0.2.0 is tagged. The [release contract](RELEASE_0.2.0.md) defines the
-scope and the [work plan](RELEASE_0.2.0_WORKPLAN.md) records each gate's
-evidence. These notes summarize the gates; they are not yet a reviewed
-account of every change since `v0.1.2`.
+**Release candidate `v0.2.0-rc1`, 2026-12-01.** The 0.2.0 release gates are
+rerun on this source. It becomes 0.2.0 only when the qualification under
+[Still open](#still-open-before-020) passes; until then the latest release is
+the [0.1.2 preview](RELEASE_0.1.2_NOTES.md). The
+[release contract](RELEASE_0.2.0.md) defines the scope and the
+[work plan](RELEASE_0.2.0_WORKPLAN.md) records each gate's evidence.
 
-## What 0.2.0 adds
+0.2.0 is about **trusting the workbench**: 48 teaching labs checked against
+independent references, vector signals with new viewers, printing, a
+two-host engineering demonstration with failure and recovery scenarios, and
+one execution path for Studio and headless nodes. It is still pre-MVP
+software: APIs, file formats and protocols can change.
 
-- **Teaching laboratories.** 48 original MIT-aligned labs (foundations,
-  signal processing, control, inference) with a saved diagram, a student
-  guide, an independent reference test, a variation and a failure case each.
-  All 48 are `studio-verified` on Linux and frozen for 0.2.0; see the
-  [course map](../education/COURSE_MAP.md). SP12, IN02, IN08 and SP16 need the
-  optional s7spectral (and, for SP12, s7wavelet) analysis plugins, which the
-  portable Linux package includes.
-- **Vector signals.** Rank-1 array ports and wires in Studio and the runtime,
-  with zero-copy local fan-out, `VectorAdd`, `VectorMultiply`, `VectorDelay`,
-  `VectorFFT`, `VectorPSD` and `NetArraySink`/`NetArraySource`.
-- **Observers.** A Waterfall view of vector spectra and a basic Video Player
-  for generated U8 grayscale/RGB frames (`TestPatternFrame`).
-- **Printing.** Diagrams and supported viewers print to PDF and to printers
-  on Linux, with fit-to-page and tiling.
-- **Filter design and SDR elements.** `Biquad` and `AnalogPrototypeFilter`
-  (Butterworth, Chebyshev I, Bessel); `FrequencyShifter` and
-  `ControlledFrequencyShifter`.
-- **Embedded node.** Studio runs diagrams on an embedded S7 node
-  (ADR-030) instead of its own runtime path.
-- **Explicit network boundaries.** Cross-node streams are explicit `Net*`
-  elements in the diagram; S7 no longer generates hidden streams.
-- **Distributed work.** A two-node 48 kHz audio equalizer demonstration with
-  independent references and four failure/recovery scenarios; Python node
-  data-profile parity (separate data listener, `trusted_plaintext`, schedule
-  v1); multi-node chain, fan-out, backpressure, restart and revision tests
-  across C++ and Python; an authorization and failure negative matrix.
-- **Runtime command line.** `s7runtime` rejects invalid numbers for
-  `--step-rate` and `--serve-seconds` and names the option.
+## Upgrading from 0.1.2
+
+These changes can make an older diagram, deployment or plugin stop working:
+
+- **Saved diagrams have no `diagram_version`.** Saved formats are not versioned
+  before 1.0 and Studio keeps no compatibility code. `tools/update_diagrams.py`
+  updates diagrams in place (without `--write` it lists the files that need it).
+- **Rate-following elements reject `dt`, `sample_rate_hz` and sample counts.**
+  Their parameters are physical (seconds, Hz); each element computes its step
+  quantities for every run's rate. Older files must use the physical
+  parameters; see [Signal Sources](SIGNAL_SOURCES.md).
+- **Multi-rate graphs need one model time.** Every rate domain must be joined
+  to the model-rate domain through Resamplers; validation names an element of
+  each unjoined rate. Previously unjoined domains advanced one sample each per
+  step.
+- **Network boundaries are explicit.** Deployment no longer generates streams
+  between nodes: a diagram's `streams` list and a direct wire between nodes
+  are refused. Place `NetSink`/`NetSource` pairs (or the array/frame pairs)
+  with Studio's **Insert Network Boundary**, `s7ctl insert-boundaries` or
+  `tools/update_diagrams.py --s7ctl`; a saved stream keeps its id and
+  settings.
+- **Plugins must be rebuilt.** The plugin API is version 7 (0.1.2: 1), and the
+  SDK's CMake packages accept only 0.2.x: use `find_package(s7core 0.2)`.
+- **TLS clients trust only the configured S7 CA**, and a `wss://`
+  `websocket.client.url` needs `websocket.client.node_uuid`; the server's
+  certificate must name that node.
+
+## Teaching laboratories
+
+- **48 original MIT-aligned labs** in foundations (FN01–FN10), signal
+  processing (SP01–SP16), control (CT01–CT14) and inference (IN01–IN08). Each
+  has a saved diagram, a student guide with predictions, an independent
+  reference test, a deliberate variation and a failure or limit case.
+- All 48 are `studio-verified` on Linux: headless reference tests and the
+  automated Studio open/run/observe/edit/save/rerun workflow pass, and the
+  maintainer reviewed the [evidence](../education/EVIDENCE.md). They are frozen
+  for 0.2.0.
+- **File → Open Labs…** and **Help → Education: start here** open the lab
+  index in Studio's offline help; clicking a diagram opens a working copy.
+- Labs SP12, IN02, IN08 and SP16 use the optional s7spectral (and, for SP12,
+  s7wavelet) analysis plugins, which the Linux package includes. A Studio
+  build tree loads them at startup when they are built.
+
+## Studio
+
+- **Embedded node (ADR-030).** Studio runs diagrams on an embedded node built
+  from the headless node's code instead of its own runtime. With a node
+  certificate, "this Studio" can be a deployment node; Run of a placed diagram
+  runs only the part placed on this Studio.
+- **Vector signals.** Array-valued wires are drawn thicker and dark blue;
+  connections are validated by element type and shape.
+- **Waterfall** shows vector power spectra over time; the **Video Player**
+  shows generated U8 grayscale and RGB frames.
+- **Printing and PDF export** of diagrams (whole or chosen area, fit to page
+  or tiled) and of Scope, phase, live, analysis, 3D, surface, Live Spectrum,
+  Waterfall and Video Player views, on Linux.
+- **Analysis viewers:** real and complex surfaces, impulse responses, STFT
+  spectrograms and Morlet scalograms with CSV export; small completed captures
+  are analyzed automatically.
+- **Live Spectrum** observer (LED bars or curve, log or linear axis, I/Q
+  support) and live mono/stereo audio spectrum examples.
+- **Radio:** SDR device discovery, mono and stereo FM reception, and
+  off-station tuning with a frequency shifter.
+- **Instrument controls** open first in the parameter editor; **File → New
+  Diagram**; the element library can be browsed by category or by providing
+  library; mathematical block symbols.
+- **Observation off the stepping thread:** recordings are lossless by
+  default (the run waits and the log says how long); an opt-in mode drops
+  samples instead and marks the recording incomplete. A viewer's failure no
+  longer ends a run.
+- Diagram files are treated as untrusted: port indices, probe ports and sheet
+  sizes are checked.
+
+## Elements
+
+- **Filter design:** `Biquad` (RBJ cookbook and first-order kinds) and
+  `AnalogPrototypeFilter` (Butterworth, Chebyshev I, Bessel; low/high/band-pass,
+  band-stop, order 1–12), computed for each run's rate.
+- **SDR:** `FrequencyShifter` and `ControlledFrequencyShifter` (complex NCO,
+  exact 64-bit phase); hardware IQ capture as vector blocks.
+- **Vectors:** `VectorAdd`, `VectorMultiply`, `VectorDelay`, `VectorFFT`,
+  `VectorPSD`, `TestPatternFrame`, and `NetArraySink`/`NetArraySource` for
+  arrays between nodes.
+- **Models and estimation:** `Quantizer`, `SampleHold`, `StateSpace`,
+  `KalmanFilter`; s7spectral adds `CrossCorrelation`, `ArgMax`, `Conv2D` and
+  `FFT2D`.
+- **Audio:** the `AudioEqualizer` schema element (5-band IIR, rate-following
+  since 2.0.0).
+- Backward Euler is a separate element with explicit startup and feedthrough.
+
+## Runtime, numerics and distribution
+
+- **Numbers in JSON are parsed correctly rounded everywhere**, so a local run
+  and a deployment of the same file use identical parameters.
+- Integrator fixes: trapezoid small-signal convergence, finite-area overflow,
+  Gauss–Legendre Jacobian probes; coupled cones across nested-schema ports;
+  per-domain trapezoid trials.
+- **Retries:** a node reports when resuming after a fault cannot be exact
+  (ADR-029); a retried step sends and receives one network value per committed
+  step.
+- **Two-host demonstration (G2):** a one-way 48 kHz audio equalizer chain
+  across two nodes with independent references, resource metrics and four
+  failure/recovery scenarios (`tools/run_g2_audio_demo.py`).
+- **Python node (s7py):** static causal schedules, rate-following core
+  elements, a separate data listener and `trusted_plaintext`; mixed C++/Python
+  chain, fan-out, backpressure, restart and revision tests.
+- **Transport hardening:** bounded handshakes, replay after a consumer
+  restart, control message limits, atomic identity and peer files, element
+  library size limit; SDR providers accept device-realized settings and report
+  them.
+- `s7runtime` names the option when `--step-rate` or `--serve-seconds` gets an
+  invalid number.
 
 ## Still open before 0.2.0
 
@@ -47,14 +134,25 @@ account of every change since `v0.1.2`.
   sanitizers, the Wine suite of the Windows cross build, the 48 labs, and the
   two-host audio demonstration on the development host and the VM (G2
   timing has not been requalified since the explicit-boundary change).
-- Build the Linux portable, Fedora RPM, Ubuntu DEB and Windows ZIP artifacts
-  from this source with notices, hashes and installed-package checks.
+- Build the Fedora RPM, Ubuntu DEB and Windows ZIP artifacts from this
+  source, and checksums for every artifact. The Linux portable package was
+  built from this source on Fedora 45 with its notices and passed 115
+  installed-package checks in a clean Fedora 45 container; it needs
+  GLIBC 2.44, GLIBCXX 3.4.36 and CXXABI 1.3.15.
 - Print on a physical printer.
 
 ## Limits
 
 Native Windows testing moved to 0.2.1; Windows results come from Wine, which
 is not native Windows hardware testing. Windows printing is also 0.2.1.
-Live cameras, video codecs, radio audio quality and further security work
-(starting with SNI) are later releases. This is pre-MVP software: APIs, file
-formats and protocols can change.
+Live cameras, video codecs, radio audio quality, a live two-host
+microphone → equalizer → speakers round trip and further security work
+(starting with SNI) are later releases. Observation storage is temporary rather than crash-durable;
+save or export results explicitly.
+
+## Change review scope
+
+Written from the commit messages from `v0.1.2` to this candidate and the work
+plan's gate records; changes later superseded by another commit are not listed
+separately.
+[Full comparison](https://github.com/alukin/s7/compare/v0.1.2...v0.2.0-rc1).
