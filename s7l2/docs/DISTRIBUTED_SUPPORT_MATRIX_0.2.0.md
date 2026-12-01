@@ -1,8 +1,9 @@
 # Distributed support matrix for 0.2.0 (G3/D0)
 
-**Status:** drafted on 2026-11-29 for the maintainer's review. It freezes what
-0.2.0 claims for distributed operation across implementations, and names the
-test behind every claim. A claim not listed here, or listed as not supported,
+**Status: frozen for 0.2.0 by the maintainer on 2026-12-01** (drafted
+2026-11-29; release candidate `v0.2.0-rc1`). It fixes what 0.2.0 claims for
+distributed operation across implementations, and names the test behind
+every claim. Changing a claim needs the maintainer's approval. A claim not listed here, or listed as not supported,
 is not part of 0.2.0.
 
 **Implementations:**
@@ -22,7 +23,7 @@ is not part of 0.2.0.
 | Fan-out: one stream, two consumer nodes | `s7_mixed_fanout_*` (3 nodes) |
 | A feedback loop across 2 nodes, through explicit causal memory (static causal schedule, ADR-027) | `s7_two_node_*` section 4 |
 | Up to 3 nodes; one rate domain per distributed diagram | as above; planner limit in [the schedule contract](DISTRIBUTED_CAUSAL_SCHEDULE.md) |
-| Hosts: localhost; the development host plus the Oracle Linux 10 VM for C++ (maintainer, 2026-11-29: no physical second host required) | [G2 audio chain](G2_AUDIO_CHAIN.md) |
+| Hosts: localhost; the development host plus a VM for C++ (maintainer, 2026-11-29: no physical second host required): the Fedora 45 VM from the release candidate on (maintainer, 2026-12-01); runs up to 2026-11-30 used the Oracle Linux 10 VM | [G2 audio chain](G2_AUDIO_CHAIN.md) |
 
 | Data profile | C++ ↔ C++ | C++ ↔ s7py | s7py ↔ s7py |
 | --- | --- | --- | --- |

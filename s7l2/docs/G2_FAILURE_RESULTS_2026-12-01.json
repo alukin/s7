@@ -1,0 +1,409 @@
+{
+ "date": "2026-12-01",
+ "scope": "G2 failure scenarios on release candidate v0.2.0-rc1: node A and the fault proxy on the development host, node B on the Fedora 45 VM.",
+ "note": "Every check passed. Node B's fault times come from the VM's clock and the injection times from the host's; the VM was 11-13 ms behind the host (see G2_AUDIO_RESULTS_2026-12-01.json), small against the second-scale detection times.",
+ "builds": {
+  "development_host": "Ubuntu 26.04.1, GCC 16 trunk (r16-8246), -march default x86-64, Release, v0.2.0-rc1 (332a170)",
+  "vm": "Fedora 45 (VirtualBox, 12 vCPUs, 16 GiB, bridged), GCC 16.2.1, Release, v0.2.0-rc1 (332a170)"
+ },
+ "runs": {
+  "disconnect": {
+   "scenario": "disconnect",
+   "passed": true,
+   "problems": [],
+   "injected": "node B's data connection is reset and every reconnect refused for 1.5 s (max_wait 5 s)",
+   "contract": "lossless: node B reconnects and resumes, node A replays from its send log; no stream fault (wire protocol 12.1 item 2)",
+   "fault_at_s": 2.0,
+   "revision": "332a17074fc1263e4a2cc08f7301991f18f7f35a",
+   "script_sha256": "a5431153a7e21ce7ec68439810b0fa1413a13b9aa86d8ecab188b759c0e9b112",
+   "host": {
+    "os": "Ubuntu 26.04.1 LTS",
+    "kernel": "7.0.0-44-generic",
+    "cpu": "AMD Ryzen 9 7940HS w/ Radeon 780M Graphics",
+    "logical_cpus": 16,
+    "memory_mib": 60775,
+    "libc": "glibc 2.43",
+    "load_average": [
+     0.951171875,
+     0.75439453125,
+     3.03662109375
+    ]
+   },
+   "results": {
+    "proxy": [
+     {
+      "t": 1796108756.25993,
+      "event": "refuse_start",
+      "seconds": 1.5,
+      "connections": 1
+     },
+     {
+      "t": 1796108757.761677,
+      "event": "refuse_end",
+      "accepted": 2,
+      "refused": 0,
+      "resets": 1,
+      "bytes": 787149
+     },
+     {
+      "t": 1796108771.6198156,
+      "event": "stopped",
+      "accepted": 3,
+      "refused": 0,
+      "resets": 1,
+      "bytes": 6607678
+     }
+    ],
+    "data_connections": 3,
+    "producer_faults": [
+     "NONE"
+    ],
+    "producer_send_log_depth_max": 43,
+    "consumer_at_end": {
+     "state": "active",
+     "fault": "NONE",
+     "elements": 714813,
+     "packets": 158,
+     "next_sequence": 158,
+     "replayed": 0,
+     "duplicates_discarded": 0,
+     "recent_faults": []
+    },
+    "control_request_ms_max": {
+     "a": 16.177182995306794,
+     "b": 19.49891100230161
+    },
+    "recording": {
+     "input_samples": 811201,
+     "output_samples": 811201,
+     "rate_hz": 48000.0,
+     "segments": [
+      {
+       "recorded_start": 0,
+       "programme_start": 0,
+       "length": 811201
+      }
+     ],
+     "lost_samples": 0,
+     "repeated_samples": 0,
+     "first_unmatched_sample": null,
+     "output_vs_reference_max_error": 1.9984014443252818e-15
+    },
+    "full_check": "passed"
+   }
+  },
+  "stall": {
+   "scenario": "stall",
+   "passed": true,
+   "problems": [],
+   "injected": "the data path forwards nothing for 3 s while the connection stays open (max_wait 5 s)",
+   "contract": "lossless: the data waits in TCP and node A's send log, node B waits less than max_wait; no stream fault",
+   "fault_at_s": 2.0,
+   "revision": "332a17074fc1263e4a2cc08f7301991f18f7f35a",
+   "script_sha256": "a5431153a7e21ce7ec68439810b0fa1413a13b9aa86d8ecab188b759c0e9b112",
+   "host": {
+    "os": "Ubuntu 26.04.1 LTS",
+    "kernel": "7.0.0-44-generic",
+    "cpu": "AMD Ryzen 9 7940HS w/ Radeon 780M Graphics",
+    "logical_cpus": 16,
+    "memory_mib": 60775,
+    "libc": "glibc 2.43",
+    "load_average": [
+     1.1005859375,
+     0.80712890625,
+     2.99169921875
+    ]
+   },
+   "results": {
+    "proxy": [
+     {
+      "t": 1796108780.2752862,
+      "event": "stall_start",
+      "seconds": 3.0,
+      "connections": 1
+     },
+     {
+      "t": 1796108783.2787526,
+      "event": "stall_end",
+      "connections": 1,
+      "accepted": 2,
+      "refused": 0,
+      "resets": 0,
+      "bytes": 787389
+     },
+     {
+      "t": 1796108795.6250644,
+      "event": "stopped",
+      "accepted": 2,
+      "refused": 0,
+      "resets": 0,
+      "bytes": 6519205
+     }
+    ],
+    "data_connections": 2,
+    "producer_faults": [
+     "NONE"
+    ],
+    "producer_send_log_depth_max": 29,
+    "consumer_at_end": {
+     "state": "active",
+     "fault": "NONE",
+     "elements": 763200,
+     "packets": 159,
+     "next_sequence": 159,
+     "replayed": 0,
+     "duplicates_discarded": 0,
+     "recent_faults": []
+    },
+    "control_request_ms_max": {
+     "a": 16.92366600036621,
+     "b": 17.808591001085006
+    },
+    "recording": {
+     "input_samples": 801601,
+     "output_samples": 801601,
+     "rate_hz": 48000.0,
+     "segments": [
+      {
+       "recorded_start": 0,
+       "programme_start": 0,
+       "length": 801601
+      }
+     ],
+     "lost_samples": 0,
+     "repeated_samples": 0,
+     "first_unmatched_sample": null,
+     "output_vs_reference_max_error": 1.9984014443252818e-15
+    },
+    "full_check": "passed"
+   }
+  },
+  "outage": {
+   "scenario": "outage",
+   "passed": true,
+   "problems": [],
+   "injected": "the data path is down for 5 s, longer than the stream's max_wait (2 s)",
+   "contract": "node B faults UNDERRUN and stops stepping, values are never repeated or invented; node A keeps producing; s7ctl recover resumes node B, which RESUMEs from its position, so node A resends what its send log still holds; anything lost stays lost and is reported (wire protocol 12.1 items 2-3)",
+   "fault_at_s": 2.0,
+   "revision": "332a17074fc1263e4a2cc08f7301991f18f7f35a",
+   "script_sha256": "a5431153a7e21ce7ec68439810b0fa1413a13b9aa86d8ecab188b759c0e9b112",
+   "host": {
+    "os": "Ubuntu 26.04.1 LTS",
+    "kernel": "7.0.0-44-generic",
+    "cpu": "AMD Ryzen 9 7940HS w/ Radeon 780M Graphics",
+    "logical_cpus": 16,
+    "memory_mib": 60775,
+    "libc": "glibc 2.43",
+    "load_average": [
+     1.02685546875,
+     0.80859375,
+     2.9326171875
+    ]
+   },
+   "results": {
+    "proxy": [
+     {
+      "t": 1796108804.352782,
+      "event": "refuse_start",
+      "seconds": 5.0,
+      "connections": 1
+     },
+     {
+      "t": 1796108809.3546264,
+      "event": "refuse_end",
+      "accepted": 2,
+      "refused": 4,
+      "resets": 1,
+      "bytes": 787149
+     },
+     {
+      "t": 1796108824.2086532,
+      "event": "stopped",
+      "accepted": 3,
+      "refused": 4,
+      "resets": 1,
+      "bytes": 10901402
+     }
+    ],
+    "data_connections": 3,
+    "producer_faults": [
+     "NONE"
+    ],
+    "producer_send_log_depth_max": 92,
+    "consumer_at_end": {
+     "state": "active",
+     "fault": "NONE",
+     "elements": 690860,
+     "packets": 209,
+     "next_sequence": 209,
+     "replayed": 0,
+     "duplicates_discarded": 0,
+     "recent_faults": [
+      {
+       "code": "UNDERRUN",
+       "detail": "",
+       "at": "2026-12-01T07:06:46.868Z"
+      }
+     ]
+    },
+    "control_request_ms_max": {
+     "a": 17.549463002069388,
+     "b": 18.823149999661837
+    },
+    "fault_detected_after_s": 2.515319585800171,
+    "consumer_fault_codes": [
+     "UNDERRUN"
+    ],
+    "consumer_elements_after_recovery": [
+     157526,
+     690860
+    ],
+    "recording": {
+     "input_samples": 703641,
+     "output_samples": 703641,
+     "rate_hz": 48000.0,
+     "segments": [
+      {
+       "recorded_start": 0,
+       "programme_start": 0,
+       "length": 703641
+      }
+     ],
+     "lost_samples": 0,
+     "repeated_samples": 0,
+     "first_unmatched_sample": null,
+     "output_vs_reference_max_error": 1.9984014443252818e-15
+    },
+    "packets_skipped_per_stream_status": 0
+   }
+  },
+  "producer-crash": {
+   "scenario": "producer-crash",
+   "passed": true,
+   "problems": [],
+   "injected": "node A's s7runtime is killed (SIGKILL)",
+   "contract": "process crashes are detected, not recovered: node B faults and keeps serving control; the operator restarts node A and deploys a new revision, which runs from the start",
+   "fault_at_s": 2.0,
+   "revision": "332a17074fc1263e4a2cc08f7301991f18f7f35a",
+   "script_sha256": "a5431153a7e21ce7ec68439810b0fa1413a13b9aa86d8ecab188b759c0e9b112",
+   "host": {
+    "os": "Ubuntu 26.04.1 LTS",
+    "kernel": "7.0.0-44-generic",
+    "cpu": "AMD Ryzen 9 7940HS w/ Radeon 780M Graphics",
+    "logical_cpus": 16,
+    "memory_mib": 60775,
+    "libc": "glibc 2.43",
+    "load_average": [
+     1.04052734375,
+     0.84130859375,
+     2.87451171875
+    ]
+   },
+   "results": {
+    "proxy": [
+     {
+      "t": 1796108832.1560724,
+      "event": "target_unreachable",
+      "error": "[Errno 111] Connect call failed ('192.168.0.18', 9203)"
+     },
+     {
+      "t": 1796108833.157224,
+      "event": "target_unreachable",
+      "error": "[Errno 111] Connect call failed ('192.168.0.18', 9203)"
+     },
+     {
+      "t": 1796108834.158157,
+      "event": "target_unreachable",
+      "error": "[Errno 111] Connect call failed ('192.168.0.18', 9203)"
+     },
+     {
+      "t": 1796108835.1593802,
+      "event": "target_unreachable",
+      "error": "[Errno 111] Connect call failed ('192.168.0.18', 9203)"
+     },
+     {
+      "t": 1796108836.160216,
+      "event": "target_unreachable",
+      "error": "[Errno 111] Connect call failed ('192.168.0.18', 9203)"
+     },
+     {
+      "t": 1796108837.161152,
+      "event": "target_unreachable",
+      "error": "[Errno 111] Connect call failed ('192.168.0.18', 9203)"
+     },
+     {
+      "t": 1796108838.1622832,
+      "event": "target_unreachable",
+      "error": "[Errno 111] Connect call failed ('192.168.0.18', 9203)"
+     },
+     {
+      "t": 1796108856.2649593,
+      "event": "stopped",
+      "accepted": 3,
+      "refused": 0,
+      "resets": 0,
+      "bytes": 7573150
+     }
+    ],
+    "data_connections": 3,
+    "producer_faults": [
+     "NONE"
+    ],
+    "producer_send_log_depth_max": 4,
+    "consumer_at_end": {
+     "state": "active",
+     "fault": "NONE",
+     "elements": 758399,
+     "packets": 158,
+     "next_sequence": 158,
+     "replayed": 0,
+     "duplicates_discarded": 0,
+     "recent_faults": []
+    },
+    "control_request_ms_max": {
+     "a": 17.329390000668354,
+     "b": 17.636857999605127
+    },
+    "fault_detected_after_s": 2.081317663192749,
+    "consumer_fault_codes": [
+     "UNDERRUN"
+    ],
+    "revision_1_stream_at_end": {
+     "state": "faulted",
+     "fault": "UNDERRUN",
+     "elements": 96000,
+     "recent_faults": [
+      {
+       "code": "UNDERRUN",
+       "detail": "",
+       "at": "2026-12-01T07:07:13.226Z"
+      }
+     ]
+    },
+    "revision_1_producer_after_restart": {
+     "state": "closed",
+     "fault": "NONE",
+     "packets": 3,
+     "next_sequence": 65539
+    },
+    "revision_1": {
+     "input_samples": 96000,
+     "output_samples": 96000,
+     "rate_hz": 48000.0,
+     "segments": [
+      {
+       "recorded_start": 0,
+       "programme_start": 0,
+       "length": 96000
+      }
+     ],
+     "lost_samples": 0,
+     "repeated_samples": 0,
+     "first_unmatched_sample": null,
+     "output_vs_reference_max_error": 1.9984014443252818e-15
+    },
+    "revision_2_full_check": "passed"
+   }
+  }
+ }
+}

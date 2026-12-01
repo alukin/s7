@@ -408,12 +408,58 @@ correctly rounded numbers). `s7core_schema_elements_smoke` checks that
 an element library file keeps 0.11512925464970229 exactly; the check fails
 with the old parser.
 
+### Release candidate v0.2.0-rc1 (2026-12-01)
+
+Archived reports: [G2_AUDIO_RESULTS_2026-12-01.json](G2_AUDIO_RESULTS_2026-12-01.json)
+and [G2_FAILURE_RESULTS_2026-12-01.json](G2_FAILURE_RESULTS_2026-12-01.json).
+
+- **Second host:** the Fedora 45 VirtualBox VM (12 vCPUs, 16 GiB, bridged)
+  on the development host; the maintainer chose it over the Oracle Linux 10
+  VM on 2026-12-01. Both nodes run `v0.2.0-rc1` (`332a170`) Release builds:
+  GCC 16 trunk on Ubuntu (node A), GCC 16.2.1 on Fedora (node B). The VM's
+  firewall already allows ports 1025–65535; no rule was added.
+- **Correctness passed in every run:** every sample checked, nothing lost,
+  repeated or reordered, no stream fault, and the distributed output
+  **bit-identical** to the one-process run across the two compilers.
+
+| Run | Samples checked | Distributed = local | Input / output error | Faults | B buffer max | A send log max |
+| --- | ---: | :---: | ---: | :---: | ---: | ---: |
+| local (one host), shared mTLS | 777 600 | yes, 0 differ | 4.0e-11 / 2.0e-15 | none | 0 | — |
+| host → Fedora VM, shared mTLS | 792 000 | yes, 0 differ | 4.0e-11 / 2.0e-15 | none | 96 457 samples | 14 packets |
+| host → Fedora VM, split mTLS data listener, 120 s | 5 793 592 | yes, 0 differ | 3.2e-10 / 2.0e-15 | none | 58 056 samples | 13 packets |
+
+Failure scenarios with node B on the Fedora VM, all passed:
+
+| Scenario | Result |
+| --- | --- |
+| `disconnect` | One contiguous recording (811 201 samples), nothing lost or repeated; send log up to 43 packets; the full G2 check passed |
+| `stall` | One contiguous recording (801 601 samples), nothing lost or repeated; send log up to 29 packets; the full G2 check passed |
+| `outage` | `UNDERRUN` 2.52 s after the cut; after `s7ctl recover` node B RESUMEd and node A resent what it held (up to 92 packets): one contiguous recording, 0 samples lost |
+| `producer-crash` | Detected 2.08 s after the kill; revision 1's recording an exact prefix (96 000 samples); revision 2 passed the full G2 check |
+
+Node B answered every control request within 20 ms.
+
+**Timing on the Fedora VM, not a guarantee:**
+- **Clocks:** the VM's clock was 11.1–12.9 ms behind the host's during the
+  runs, although chrony on each reported less than 2 ms from its own NTP
+  servers. A UDP time echo (round trip 0.10–0.13 ms) measured the offset
+  before and after each run. The reports therefore show negative packet
+  latency and warn that latency figures are invalid. Corrected by the
+  measured offset, cross-host packet latency is about 0–1.5 ms, the same size
+  as the offset's drift during a run, so no finer figure is claimed.
+- **Node B stalls:** node B's step lag was normally 81–88 ms (one 100 ms
+  batch, by design), with isolated stalls of 0.5–2.5 s in its log
+  (`runtime.execution.behind`). The buffered stream end absorbed them (up to
+  2 s buffered) without loss. The same binaries on one host showed 100 ms
+  lag and nothing buffered; the earlier Oracle Linux VM runs showed
+  156–300 ms. The stalls are attributed to the VM, not measured further.
+
 ### Limits of this evidence
 
 - **Not two physical hosts.** The VM shares the CPU, memory and NIC of the
   development host. The maintainer decided on 2026-11-29 that the host and
-  the VM are sufficient for G2; repeat `two-host` against the VM on the
-  release candidate and archive the reports.
+  the VM are sufficient for G2; the release candidate's run used the
+  Fedora 45 VM (2026-12-01).
 - **Studio observation:** Studio observes what runs on its embedded node
   (ADR-030). A deployed graph is inspected through its recordings
   (`RecordedSource` into a Scope or Live Spectrum, or the WAV files), or by
@@ -522,7 +568,8 @@ wrong.
 
 ## 6. Next steps
 
-1. Run `two-host` against the VM for the release candidate and add the
-   report to the release evidence.
+1. Done 2026-12-01: `two-host` and the failure scenarios against the
+   Fedora 45 VM for `v0.2.0-rc1`
+   ([results](#release-candidate-v020-rc1-2026-12-01)).
 2. Local audio loop (microphone → second node → speakers), a 0.3.0-track
    item: design for review in [LOCAL_AUDIO_LOOP_DESIGN.md](LOCAL_AUDIO_LOOP_DESIGN.md).

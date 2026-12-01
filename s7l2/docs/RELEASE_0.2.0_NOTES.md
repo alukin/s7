@@ -126,19 +126,41 @@ These changes can make an older diagram, deployment or plugin stop working:
 - `s7runtime` names the option when `--step-rate` or `--serve-seconds` gets an
   invalid number.
 
+## Artifacts
+
+As in earlier releases, the general Linux build is a portable archive:
+
+- **Linux x86-64:** `s7studio-0.2.0-rc1-linux-x86_64.tar.gz`, built on
+  Fedora 45 with its notices. It needs **GLIBC 2.44, GLIBCXX 3.4.36 and
+  CXXABI 1.3.15**; older Linux distributions are not qualified. Extract the
+  complete archive and start `s7studio`; `s7runtime`, `s7ctl` and the
+  analysis plugins are in the same bundle. SHA-256
+  `de8c98cf2010155aed870567a7019b78dea952f41a24ba9429efeda1fb2d3a28`.
+  The extracted archive passed 115 installed-package checks, read-only, in a
+  clean Fedora 45 container without Qt or the source tree. The host provides
+  the system OpenGL, ALSA, PipeWire and JACK libraries (`libOpenGL.so.0`,
+  `libasound.so.2`, `libpipewire-0.3.so.0`, `libjack.so.0`) that desktop
+  systems have.
+- **Planned for 0.2.0, not built for this candidate:** Fedora 45 RPMs, Ubuntu
+  26.04 DEBs and the Windows x86-64 ZIP (sound-only profile, Wine-qualified).
+
+## Verified on this candidate
+
+- Linux native suites on `v0.2.0-rc1`: GUI 29/29 and non-GUI 212/212, which
+  include the headless and Studio tests of all 48 labs.
+- The two-host audio demonstration with node B on the Fedora 45 VM: shared
+  and split-listener (120 s) runs and the four failure/recovery scenarios
+  passed; output bit-identical to the one-process run
+  ([results](G2_AUDIO_CHAIN.md#release-candidate-v020-rc1-2026-12-01)).
+- The [distributed support matrix](DISTRIBUTED_SUPPORT_MATRIX_0.2.0.md) (D0)
+  is frozen (maintainer, 2026-12-01).
+
 ## Still open before 0.2.0
 
-- Freeze the [distributed support matrix](DISTRIBUTED_SUPPORT_MATRIX_0.2.0.md)
-  (D0) and set the scalar performance threshold for vector-signal work.
-- Rerun the release gates on this candidate: Linux non-GUI and GUI suites,
-  sanitizers, the Wine suite of the Windows cross build, the 48 labs, and the
-  two-host audio demonstration on the development host and the VM (G2
-  timing has not been requalified since the explicit-boundary change).
-- Build the Fedora RPM, Ubuntu DEB and Windows ZIP artifacts from this
-  source, and checksums for every artifact. The Linux portable package was
-  built from this source on Fedora 45 with its notices and passed 115
-  installed-package checks in a clean Fedora 45 container; it needs
-  GLIBC 2.44, GLIBCXX 3.4.36 and CXXABI 1.3.15.
+- Set the scalar performance threshold for vector-signal work.
+- Rerun sanitizers and the Wine suite of the Windows cross build on this
+  candidate.
+- Build the Fedora RPM, Ubuntu DEB and Windows ZIP artifacts with checksums.
 - Print on a physical printer.
 
 ## Limits
