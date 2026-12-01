@@ -1,7 +1,12 @@
 # S7 0.2.0 — release candidate 1
 
 **Release candidate `v0.2.0-rc1`, 2026-12-01.** The 0.2.0 release gates are
-rerun on this source. It becomes 0.2.0 only when the qualification under
+rerun on this source. The tag first pointed at `332a170`; on the same day it
+was moved to the commit that adds this sentence, to include the Windows fix
+`538d5e0` (see [Verified on this candidate](#verified-on-this-candidate)). The
+only code difference is a compile option inside the Windows-Clang branch of
+`s7core/CMakeLists.txt`, so the Linux results on `332a170` still apply. It
+becomes 0.2.0 only when the qualification under
 [Still open](#still-open-before-020) passes; until then the latest release is
 the [0.1.2 preview](RELEASE_0.1.2_NOTES.md). The
 [release contract](RELEASE_0.2.0.md) defines the scope and the
@@ -131,7 +136,8 @@ These changes can make an older diagram, deployment or plugin stop working:
 As in earlier releases, the general Linux build is a portable archive:
 
 - **Linux x86-64:** `s7studio-0.2.0-rc1-linux-x86_64.tar.gz`, built on
-  Fedora 45 with its notices. It needs **GLIBC 2.44, GLIBCXX 3.4.36 and
+  Fedora 45 with its notices from `332a170`, before the tag moved (the moved
+  tag changes no Linux code). It needs **GLIBC 2.44, GLIBCXX 3.4.36 and
   CXXABI 1.3.15**; older Linux distributions are not qualified. Extract the
   complete archive and start `s7studio`; `s7runtime`, `s7ctl` and the
   analysis plugins are in the same bundle. SHA-256
@@ -157,17 +163,16 @@ As in earlier releases, the general Linux build is a portable archive:
 - AddressSanitizer and UndefinedBehaviorSanitizer (GCC, leak detection on):
   all 161 tests without Studio pass with no finding. Studio is not built
   with sanitizers.
+- Windows Release cross build under Wine: the first run, on `332a170`, found
+  that Windows Release builds refused every feedback deployment ("causal_order
+  must contain every flattened direct-feedthrough element exactly once"): an
+  optimized `dynamic_cast` across Windows DLLs failed. Fixed in `538d5e0`,
+  which the moved tag includes; the Wine suite on the moved tag is recorded in
+  the [work plan](RELEASE_0.2.0_WORKPLAN.md). Wine is not native Windows.
 
 ## Still open before 0.2.0
 
 - Set the scalar performance threshold for vector-signal work.
-- **Windows Release builds of `v0.2.0-rc1` refuse every feedback deployment**
-  ("causal_order must contain every flattened direct-feedthrough element
-  exactly once"): an optimized `dynamic_cast` across Windows DLLs failed. The
-  Wine suite found it on the Release cross build; it is fixed on `main` after
-  this candidate, where the Wine suite passes (168 of 169, the POSIX-only
-  embedded-node test skipped). The Windows artifact needs a candidate with the
-  fix.
 - Build the Fedora RPM, Ubuntu DEB and Windows ZIP artifacts with checksums.
 - Print on a physical printer.
 

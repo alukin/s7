@@ -415,7 +415,8 @@ and [G2_FAILURE_RESULTS_2026-12-01.json](G2_FAILURE_RESULTS_2026-12-01.json).
 
 - **Second host:** the Fedora 45 VirtualBox VM (12 vCPUs, 16 GiB, bridged)
   on the development host; the maintainer chose it over the Oracle Linux 10
-  VM on 2026-12-01. Both nodes run `v0.2.0-rc1` (`332a170`) Release builds:
+  VM on 2026-12-01. Both nodes run `v0.2.0-rc1` Release builds from `332a170`
+  (the tag later moved to add a Windows-only fix; no Linux code changed):
   GCC 16 trunk on Ubuntu (node A), GCC 16.2.1 on Fedora (node B). The VM's
   firewall already allows ports 1025–65535; no rule was added.
 - **Correctness passed in every run:** every sample checked, nothing lost,
