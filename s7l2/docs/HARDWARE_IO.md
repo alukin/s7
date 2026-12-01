@@ -40,7 +40,7 @@ PipeWire and SDR; see [Windows builds](WINDOWS_BUILD.md). The examples
 `portaudio_capture.json` and `portaudio_playback.json` use this portable backend.
 
 The SDK component is `s7sdk`; CMake consumers use
-`find_package(s7hardware 0.1 CONFIG REQUIRED)` and link `s7::s7hardware`,
+`find_package(s7hardware 0.2 CONFIG REQUIRED)` and link `s7::s7hardware`,
 `s7::s7audio` and/or `s7::s7sdr`. Headers live under `include/s7/`.
 Element plugins `libs7audio-elements.so` and `libs7sdr-elements.so` install under
 `${libdir}/s7/plugins`. Their metadata/factories perform no hardware I/O.

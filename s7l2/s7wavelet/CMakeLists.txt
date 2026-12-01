@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT-0
 cmake_minimum_required(VERSION 3.20)
 project(s7wavelet VERSION 1.0.0 LANGUAGES CXX)
-find_package(s7core 0.1 REQUIRED)
+find_package(s7core 0.2 REQUIRED)
 find_package(s7spectral CONFIG REQUIRED)
 add_library(s7wavelet MODULE src/plugin_wavelet.cpp)
 target_include_directories(s7wavelet PRIVATE include ${S7SPECTRAL_INCLUDE_DIR})
@@ -31,7 +31,7 @@ install(TARGETS s7wavelet_analysis EXPORT s7waveletTargets COMPONENT s7sdk)
 install(EXPORT s7waveletTargets NAMESPACE s7wavelet:: DESTINATION lib/cmake/s7wavelet COMPONENT s7sdk)
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/s7waveletConfig.cmake [=[
 include(CMakeFindDependencyMacro)
-find_dependency(s7core 0.1)
+find_dependency(s7core 0.2)
 find_dependency(s7spectral CONFIG)
 include("${CMAKE_CURRENT_LIST_DIR}/s7waveletTargets.cmake")
 ]=])

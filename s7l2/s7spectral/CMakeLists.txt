@@ -13,7 +13,7 @@
 cmake_minimum_required(VERSION 3.20)
 project(s7spectral VERSION 1.0.0 LANGUAGES CXX)
 
-find_package(s7core 0.1 REQUIRED) # brings cxx_std_26 through s7::s7core
+find_package(s7core 0.2 REQUIRED) # brings cxx_std_26 through s7::s7core
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(FFTW3F REQUIRED IMPORTED_TARGET fftw3f)
 
@@ -64,7 +64,7 @@ install(TARGETS s7spectral_analysis EXPORT s7spectralTargets COMPONENT s7sdk)
 install(EXPORT s7spectralTargets NAMESPACE s7spectral:: DESTINATION lib/cmake/s7spectral COMPONENT s7sdk)
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/s7spectralConfig.cmake [=[
 include(CMakeFindDependencyMacro)
-find_dependency(s7core 0.1)
+find_dependency(s7core 0.2)
 
 include("${CMAKE_CURRENT_LIST_DIR}/s7spectralTargets.cmake")
 ]=])

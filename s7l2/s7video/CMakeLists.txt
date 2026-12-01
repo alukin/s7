@@ -7,7 +7,7 @@ project(s7video VERSION 0.1.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 
-find_package(s7core 0.1 REQUIRED)
+find_package(s7core 0.2 REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET libavcodec>=61 libavutil>=59 libswscale>=8)
 

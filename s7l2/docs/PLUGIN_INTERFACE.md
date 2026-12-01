@@ -86,7 +86,7 @@ cmake --install build --component s7sdk --prefix /opt/s7-sdk
 An external plugin then uses `find_package(s7core)` and links `s7::s7core`:
 
 ```cmake
-find_package(s7core 0.1 REQUIRED)
+find_package(s7core 0.2 REQUIRED)
 add_library(myplugin MODULE src/plugin.cpp)
 target_link_libraries(myplugin PRIVATE s7::s7core)
 s7_embed_metadata(myplugin resources/element_metadata.json my_metadata)

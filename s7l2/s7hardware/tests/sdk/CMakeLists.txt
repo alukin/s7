@@ -3,7 +3,7 @@
 cmake_minimum_required(VERSION 3.25)
 project(s7hardware_sdk_test LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 26)
-find_package(s7hardware 0.1 CONFIG REQUIRED)
+find_package(s7hardware 0.2 CONFIG REQUIRED)
 add_library(test_provider MODULE provider.cpp)
 target_link_libraries(test_provider PRIVATE s7::s7hardware)
 add_executable(sdk_consumer consumer.cpp)

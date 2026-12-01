@@ -94,7 +94,7 @@ def check(args):
 project(installed_sdk LANGUAGES CXX)
 enable_testing()
 add_subdirectory("${S7_SDK_SOURCE}" fixture)
-find_package(s7hardware 0.1 CONFIG REQUIRED)
+find_package(s7hardware 0.2 CONFIG REQUIRED)
 add_executable(backends backends.cpp)
 target_link_libraries(backends PRIVATE s7::s7audio s7::s7sdr)
 add_test(NAME compiled_backends COMMAND backends)
