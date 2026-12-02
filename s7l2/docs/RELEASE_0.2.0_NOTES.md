@@ -176,10 +176,12 @@ As in earlier releases, the general Linux build is a portable archive:
   ([work plan](RELEASE_0.2.0_WORKPLAN.md)). Wine is not native Windows.
 - Printing on paper: the maintainer printed diagrams and plots on a physical
   printer on Linux and found them correct (2026-12-01).
+- Scalar performance passed on all four AV00 graphs with matching checksums.
+  The largest increase in median time per step was 1.80% (`gain512`), within
+  the 5% per-case limit. [Measurements and reproduction command](RELEASE_0.2.0_WORKPLAN.md#candidate-scalar-performance-gate)
 
 ## Still open before 0.2.0
 
-- Set the scalar performance threshold for vector-signal work.
 - Build the Fedora RPM, Ubuntu DEB and Windows ZIP artifacts with checksums.
 
 ## Limits

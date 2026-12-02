@@ -37,7 +37,7 @@ must not be reported as final-candidate tests.
 | Item / release gate | Status at scope revision | Existing evidence | Required remaining acceptance | Lead |
 | --- | --- | --- | --- | --- |
 | **G1 — Local numerical and semantic regressions** | Implemented baseline; final gate open | [Numerical matrix](NUMERICAL_VALIDATION_MATRIX.md), [integrator review](INTEGRATOR_REVIEW_2026-11-17.md), [0.1.2 notes](RELEASE_0.1.2_NOTES.md) | Complete final-candidate numerical/causality/type/rate/rollback/reference tests, including supported coupled methods; preserve recorded envelopes | Maintainer/Codex |
-| **G1/V — Local vector-valued signal ports and wires** | **Implemented; final-candidate qualification open.** AV00–AV18 merged 2026-11-27 (PR #27, #28; AV18 checkpoint on `839c06b`); vector wires in Studio, `VectorAdd`/`VectorMultiply`/`VectorDelay` and `NetArraySink`/`NetArraySource` added 2026-11-28/29. Open: a rerun on the candidate, the scalar performance threshold, sanitizer evidence for retained leases (development runs 2026-11-30, GCC ASan+UBSan, no Studio in that tree: the 14 array/vector/lease tests and 152 of the 157 non-Studio tests pass on `fa83d9c` sources; the other 5, the out-of-tree SDK plugin tests, pass after `f02ae2c`; **on the release candidate (2026-12-01, `14fc8e6`, code identical to `v0.2.0-rc1`): all 161 non-Studio tests pass under GCC ASan+UBSan with leak detection, no sanitizer finding**) | [Array/zero-copy architecture](ARRAY_SIGNALS_ZERO_COPY_DESIGN.md), AV00 scalar baseline and independent FFT/convolution implementations | Rank-1 typed array ports/wires, minimal rank-2/3 U8 frame values, CPU bounded leases, typed shape validation, zero-payload-copy local fan-out, compiled binding, commit/rollback, nested-schema and scalar regression; deterministic saved diagrams and negative tests | Maintainer/Codex |
+| **G1/V — Local vector-valued signal ports and wires** | **Implemented; final-candidate qualification open.** AV00–AV18 merged 2026-11-27 (PR #27, #28; AV18 checkpoint on `839c06b`); vector wires in Studio, `VectorAdd`/`VectorMultiply`/`VectorDelay` and `NetArraySink`/`NetArraySource` added 2026-11-28/29. The [candidate scalar performance gate](#candidate-scalar-performance-gate) passed. Sanitizer evidence for retained leases (development runs 2026-11-30, GCC ASan+UBSan, no Studio in that tree: the 14 array/vector/lease tests and 152 of the 157 non-Studio tests pass on `fa83d9c` sources; the other 5, the out-of-tree SDK plugin tests, pass after `f02ae2c`; **on the release candidate (2026-12-01, `14fc8e6`, code identical to `v0.2.0-rc1`): all 161 non-Studio tests pass under GCC ASan+UBSan with leak detection, no sanitizer finding**) | [Array/zero-copy architecture](ARRAY_SIGNALS_ZERO_COPY_DESIGN.md), AV00 scalar baseline and independent FFT/convolution implementations | Rank-1 typed array ports/wires, minimal rank-2/3 U8 frame values, CPU bounded leases, typed shape validation, zero-payload-copy local fan-out, compiled binding, commit/rollback, nested-schema and scalar regression; deterministic saved diagrams and negative tests | Maintainer/Codex |
 | **G1 / EDU — MIT-aligned teaching laboratories** | **All 24 named core labs developed with development evidence (2026-11-19/20)**; the 24 later labs (FN07–FN10, SP02/04/12/13/15/16, IN01–IN08, CT09–CT14) developed 2026-11-30 and **added to the 0.2.0 scope by the maintainer on 2026-11-30**; **maintainer accepted the evidence of all 48 on 2026-12-01: `studio-verified` on Linux and frozen for 0.2.0** ([review record](../education/EVIDENCE.md#maintainer-review-and-freeze-2026-12-01)); release-candidate rerun and installed-package checks open (CT04/CT05/CT08 re-laid out 2026-11-28). Native Windows moved to 0.2.1 | [course map](../education/COURSE_MAP.md), [existing examples](../examples/README.md), [lab standard](../education/LAB_STANDARD.md) | Create new educational diagrams using older examples only as references; qualify the agreed 24 named core labs with independent oracles, failure/limitation cases, source attribution, Studio workflows and release-package checks; list blocked cases explicitly | Maintainer/Codex |
 | **G4/F — Filter design elements** | **Approved 0.2.0 scope amendment (maintainer, 2026-11-29); implemented and tested 2026-11-29** | [Filter design elements](FILTER_DESIGN_ELEMENTS.md) | `Biquad` and `AnalogPrototypeFilter` (Butterworth, Chebyshev I, Bessel; low/high/band-pass, band-stop), rate-following, independent analytic and SciPy-fixture references, Studio example and docs | Maintainer/Codex |
 | **G4/S — SDR frequency shifter** | **Implemented 2026-11-29** (elements, tests, offline example, `fm_receiver` offset tuning); audio-quality comparison on the radio moved to 0.3.0 (maintainer, 2026-11-29) | [Frequency shifter plan](FREQUENCY_SHIFTER.md) | `FrequencyShifter` (parameter) and `ControlledFrequencyShifter` (signal input): complex NCO mixers, rate-following, exact 64-bit phase; offline two-station channel-selection example and test, `fm_receiver` offset tuning with an opt-in live check | Maintainer/Codex |
@@ -137,7 +137,35 @@ The Release scalar benchmark alternated this build and a fresh AV00 baseline (`6
 | `feedback` | 28.61 | 29.80 | +4.16% |
 | `nested_feedback` | 208.18 | 208.48 | +0.15% |
 
-Run these measurements with `taskset -c 4 <build>/s7core/s7core_indexed_benchmark <case> 1000000` for both builds. The performance acceptance threshold remains open.
+Run these measurements with `taskset -c 4 <build>/s7core/s7core_indexed_benchmark <case> 1000000` for both builds.
+
+### Candidate scalar performance gate
+
+**Passed on 2026-12-02.** For 0.2.0, each AV00 scalar case must have identical
+output checksums across all runs and a candidate median time per step at most
+1.05 times its baseline median. The 5% per-case limit was set before this run.
+
+Both builds ran on logical CPU 4 of the same AMD Ryzen 7 4700U under Linux
+with GCC 16.2.1 in Release mode. AV00 was `65d4d366`. The candidate was
+`2f4e5fc`, which differs from the published RC1 tag commit `3e28010` only
+in release documentation. The benchmark source was identical. Each median
+uses five process runs of one million steps, alternating which build ran
+first. All four checksums matched their respective baselines.
+
+| Case | AV00 (ns/step) | RC1 (ns/step) | Change |
+| --- | ---: | ---: | ---: |
+| `gain512` | 1765.81 | 1797.55 | +1.80% |
+| `wide512` | 1429.37 | 1441.75 | +0.87% |
+| `feedback` | 28.7785 | 28.6099 | -0.59% |
+| `nested_feedback` | 206.028 | 206.516 | +0.24% |
+
+To reproduce from the project root with the two Release benchmark executables:
+
+```bash
+taskset -c 4 python3 s7core/benchmarks/compare_indexed.py \
+  "$av00_build/s7core/s7core_indexed_benchmark" "$rc_build/s7core/s7core_indexed_benchmark" \
+  --cases gain512,wide512,feedback,nested_feedback --steps 1000000 --repeats 5
+```
 
 P01–P09 are implemented on Linux (2026-11-28) and still require qualification. The diagram, recorded Scope, phase views, live oscilloscope, Surface, Response and Time-Frequency need PDF and printer actions. Physical-paper inspection remains an opt-in manual check. [Printing contract](STUDIO_PRINTING_0.2.0.md)
 
