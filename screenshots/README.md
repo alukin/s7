@@ -1,6 +1,6 @@
 # S7 Studio in action
 
-Twelve screenshots from the current S7 source: bundled examples covering
+Thirteen screenshots from the current S7 source: bundled examples covering
 nonlinear dynamics, feedback control and signal processing, the integrated
 mathematical help, and a [spectrum analysis](#spectrum-analysis) section with
 recorded spectra, time–frequency maps, a frequency response and a live
@@ -255,6 +255,14 @@ bars on a log axis, a 4096-point FFT, a −90 dBFS floor and peak hold.
 
 **Try it:** open the diagram, choose **Run** (it runs until **Stop**) and open
 `analyzer`. [Microphone example](../s7l2/examples/audio/microphone_spectrum.md).
+
+## 13. Fourier synthesis in the SP01 teaching lab
+
+![Five weighted odd harmonics feed summing blocks in Studio. The time plot compares the partial sums with a square wave, and the Scope shows their frequency spectra.](13-fourier-synthesis.png)
+
+Open [SP01 — Build a square wave from smooth tones](../s7l2/education/labs/SP01-fourier-synthesis/README.md) and run two seconds at 128 Hz. Compare the one-, three-, and five-term approximations near a jump. The floating Scope window shows the same run in the frequency domain.
+
+[LinkedIn preview PNG](social/sp01-fourier-synthesis-linkedin.png)
 
 ## Captures 01–06 and 08–12: provenance and reproduction
 
