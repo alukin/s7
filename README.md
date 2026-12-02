@@ -51,14 +51,10 @@ a three-dimensional Lorenz attractor. More examples in the
 [screenshot tour](screenshots/README.md), including a buck converter,
 an AM detector and spectrum analysis.*
 
-> **Project status:** S7 is in **pre-MVP development**. Source tag
-> `v0.2.0-rc1` is the first **0.2.0 release candidate**: the release gates
-> are being rerun on it, so it is not a release
-> ([candidate notes](s7l2/docs/RELEASE_0.2.0_NOTES.md),
-> [live work plan](s7l2/docs/RELEASE_0.2.0_WORKPLAN.md)). The latest
-> released build is the
-> [v0.1.2 preview](https://github.com/alukin/s7/releases/tag/v0.1.2).
-> APIs, saved formats, and protocols can change.
+> **S7 0.2.0 was released on December 2, 2026.** Download the Linux or Windows
+> build from the [v0.2.0 release](https://github.com/alukin/s7/releases/tag/v0.2.0).
+> The [release notes](s7l2/docs/RELEASE_0.2.0_NOTES.md) cover upgrades, package
+> checks and known limits. S7 is still pre-MVP. APIs, saved formats and protocols can change.
 
 ## Why S7?
 
@@ -91,7 +87,7 @@ meaning of the original model.
 | --- | --- |
 | **Visual modeling** | Draw and edit causal block diagrams in Qt6 Studio, use nested schemas and element libraries, and run local models with Studio's embedded runtime. |
 | **Simulation and analysis** | Model dynamics, integrators, oscillators, filters, nonlinear systems, and feedback; inspect recorded Scope traces, live oscilloscope views, phase portraits, and 3D trajectories. |
-| **Learning and numerical verification** | Explore 24 original, MIT-aligned core labs with saved diagrams, guides, and independent numerical checks. Their development tests exist; full release and platform qualification remain open. |
+| **Learning and numerical verification** | Explore 48 MIT-aligned labs with saved diagrams, guides and independent numerical checks. All 48 passed the Studio workflow on Linux. |
 | **Headless and distributed execution** | Run the C++ runtime without Studio. Deploy a supported static, single-rate causal graph across nodes with explicit network streams and authenticated control. Python and Java implement documented, different subsets of node and protocol functionality. |
 | **Physical signal I/O experiments** | Connect selected audio and SDR sources/sinks via PortAudio, native PipeWire, and SoapySDR. The current device-paced runner has [specific ownership, rate, and boundary limits](s7l2/docs/HARDWARE_IO.md); this is not yet a general low-latency media processing product. |
 
@@ -105,8 +101,8 @@ execution envelopes.
 
 S7 supports hands-on learning with original, executable diagrams and guided
 experiments aligned with freely available [MIT OpenCourseWare](https://ocw.mit.edu/)
-materials in signals and systems, signal processing, and control. The development
-tree includes **48 teaching labs** (24 core and 24 later labs in foundations,
+materials in signals and systems, signal processing, and control. S7 0.2.0
+includes **48 teaching labs** (24 core and 24 later labs in foundations,
 signal processing, control and inference), each with independent numerical
 checks and a tested Studio workflow; additional SDR and audio laboratory
 tracks are planned. These are independent
@@ -122,11 +118,9 @@ The easiest entry point is the original teaching laboratory
 It illustrates a fundamental S7 idea: feedback is meaningful when the model
 specifies where information from a previous step is retained.
 
-1. Follow the [build instructions](s7l2/README.md#build) or inspect the
-   [v0.1.2 preview downloads](https://github.com/alukin/s7/releases/tag/v0.1.2)
-   (the preview predates most current labs; build `v0.2.0-rc1` or later
-   from source for all 48).
-2. In a current source build of Studio, open **File → Open Labs…** or
+1. Download Studio from the [0.2.0 release](https://github.com/alukin/s7/releases/tag/v0.2.0) or
+   follow the [build instructions](s7l2/README.md#build).
+2. In Studio, open **File → Open Labs…** or
    **Help → Education: start here**, then select the FN01 diagram.
 3. Predict the output samples, run the diagram, inspect the signals in Scope,
    and change a parameter. Compare the new trace with your prediction.
@@ -172,9 +166,9 @@ The roadmap is intentionally staged: **first trust the model, then
 connect it to physical signals, compile it, and deploy it**. A planned
 feature is not a released or qualified capability.
 
-| Milestone | Intended result |
+| Milestone | Scope |
 | --- | --- |
-| [**0.2.0 — Verify the workbench**](s7l2/docs/RELEASE_0.2.0_WORKPLAN.md) | Reproducible numerical and causal execution; 48 educational labs; vector signals with Waterfall and Video Player views; an evidence-backed two-host scenario; reliable Studio and **diagram/viewer printing** to PDF and physical printers; qualified packages. |
+| [**0.2.0 — Verify the workbench (released)**](s7l2/docs/RELEASE_0.2.0_NOTES.md) | Reproducible numerical and causal execution; 48 educational labs; vector signals with Waterfall and Video Player views; an evidence-backed two-host scenario; reliable Studio and **diagram/viewer printing** to PDF and physical printers on Linux. Native Windows qualification is scheduled for 0.2.1. |
 | [**0.3.0 — Bridge to hardware**](s7l2/docs/RELEASE_0.3.0_WORKPLAN.md) | 24 SDR labs, 12 audio labs and four preliminary video checks; device timing and low-latency experiments; **GStreamer audio/video** integration; separation of device, model and host with deterministic capture/replay. |
 | [**0.4.0 — Compile the diagram**](s7l2/docs/RELEASE_0.4.0.md) | Generate efficient, readable native C++ from an explicitly supported local model subset and compare its results with the dynamic reference runtime. |
 | [**0.5.0 — Distributed coherence**](s7l2/docs/RELEASE_0.5.0.md) | Relate physically acquired signals across independent clocks, with explicit drift, alignment and uncertainty; validate distributed acoustic and SDR sensing experiments. |

@@ -1,6 +1,6 @@
 # Release artifacts
 
-The next release is planned to include three distribution forms:
+The [0.2.0 release](https://github.com/alukin/s7/releases/tag/v0.2.0) ships in three forms:
 
 1. The existing Linux portable tarball, built with `tools/linux/package.sh`.
 2. Native Fedora RPMs and Ubuntu DEBs, built and verified separately on each

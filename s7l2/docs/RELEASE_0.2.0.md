@@ -1,5 +1,9 @@
 # S7 0.2.0 — reproducible causal execution
 
+S7 0.2.0 shipped on December 2, 2026. This document preserves the requirements
+agreed during development. The [release notes](RELEASE_0.2.0_NOTES.md) record
+the delivered scope, verification results and platform limits.
+
 Scope initially revised **2026-11-18**; on **2026-11-20**, the maintainer
 explicitly promoted diagram and viewer-output printing into **mandatory
 0.2.0 G4**. This change records a requirement, not completed implementation.
@@ -9,9 +13,7 @@ as 0.2.0 requirements; none are claimed implemented or qualified here.
 The original scope revision was agreed on **2026-11-18**. This replaces the
 earlier feature-accumulation plan for 0.2.0; the historical assignments and
 decisions remain available in Git history and in their linked design/research
-documents. The source version is still 0.1.2 until an actual release candidate
-is prepared. An implemented feature or passing historical experiment does not
-by itself qualify a 0.2.0 release.
+documents.
 
 The single release objective is:
 
@@ -31,7 +33,7 @@ four release gates. The maintainer also approved a substantial
 control. This increases the educational ambition without silently expanding
 the runtime/hardware feature set.
 
-The [work plan](RELEASE_0.2.0_WORKPLAN.md) is the authoritative live
+The [work plan](RELEASE_0.2.0_WORKPLAN.md) records the historical
 [status/acceptance matrix](RELEASE_0.2.0_WORKPLAN.md#status-and-acceptance-matrix).
 This file states the release contract, not a claim that any gate has passed.
 
@@ -146,7 +148,7 @@ through the explicit `NetArraySink` / `NetArraySource` boundary elements
 transport beyond that stays out of scope.
 
 Both viewers must be included in print/PDF snapshot and installed-package
-qualification under G4/P **P08/P09**, alongside the separately required existing **P01–P07** printing cases. The [live work plan](RELEASE_0.2.0_WORKPLAN.md)
+qualification under G4/P **P08/P09**, alongside the separately required existing **P01–P07** printing cases. The [work plan](RELEASE_0.2.0_WORKPLAN.md)
 is authoritative for acceptance, evidence and remaining work.
 Adding this requirement is not evidence of completion.
 

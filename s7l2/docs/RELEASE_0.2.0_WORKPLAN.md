@@ -1,22 +1,9 @@
-# S7 0.2.0 work plan — qualification and remaining delivery
+# S7 0.2.0 work plan and qualification record
 
-**Scope revised 2026-11-18; printing added on 2026-11-20; local vector ports/wires, Waterfall and a basic Video Player added as mandatory 0.2.0 targets by the maintainer on 2026-11-23. Implemented by 2026-11-28; final-candidate qualification remains open (status refreshed 2026-11-30).** The [release contract](RELEASE_0.2.0.md)
-supersedes older feature assignments. The primary acceptance example is a
-**useful two-host engineering workflow** — source, processing/model,
-independent numeric validation and observation — not a cross-host feedback
-stress test. Feedback loops remain automatic scheduler regressions; physical
-cross-host feedback is optional. The source still identifies as 0.1.2 and
-previous experiments are not final candidate qualification.
-The maintainer also approved an MIT-aligned education workstream:
-[48 proposed exercises](../education/COURSE_MAP.md), with
-[24 named 0.2.0 core labs](../education/IMPLEMENTATION_PLAN.md)
-to be independently qualified, not counted as completed by declaration.
-
-This file is the **single live status and acceptance record** for 0.2.0.
-Keep detailed algorithm derivations, research data, architectural discussions
-and historical implementation plans in their existing documents and Git
-history. Do not duplicate them here or silently convert experiments into
-production guarantees.
+S7 0.2.0 shipped on December 2, 2026. The [release notes](RELEASE_0.2.0_NOTES.md)
+record the final verification results, published packages and platform limits.
+The dated entries below preserve the work against the [release contract](RELEASE_0.2.0.md)
+and the status of each gate at the time of review.
 
 **Education delivery update, 2026-11-19:** the maintainer requested new
 purpose-built diagrams rather than reuse of older examples. The

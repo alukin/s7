@@ -8,12 +8,11 @@ Siebert's *Circuits, Signals, and Systems*. The
 epigraph and acknowledgments with original book and paper references.
 This page covers the C++ reference implementation, building and running it.
 
-**0.2.0 release candidate 1** is tagged `v0.2.0-rc1` (source; the release
-gates are being rerun on it). See the [candidate notes](docs/RELEASE_0.2.0_NOTES.md)
-for what 0.2.0 adds and what is still open.
-**[0.1.2 preview downloads](https://github.com/alukin/s7/releases/tag/v0.1.2)**
-remain the latest released Linux x86-64 and experimental Windows x86-64
-builds; see their [release notes and known limits](docs/RELEASE_0.1.2_NOTES.md).
+**S7 0.2.0 was released on December 2, 2026.** The [release downloads](https://github.com/alukin/s7/releases/tag/v0.2.0)
+include a Linux x86-64 tarball, Fedora 45 RPMs, Ubuntu 26.04 DEBs and a Windows
+x86-64 ZIP. The Windows build was tested under Wine. Native Windows testing is
+scheduled for 0.2.1. See the [release notes](docs/RELEASE_0.2.0_NOTES.md) for
+upgrade instructions, verification results and known limits.
 
 See the [complete examples index](examples/README.md) for all bundled diagrams
 and their experiment guides. See [Studio screenshots](../screenshots/README.md)
@@ -22,8 +21,6 @@ Oscilloscope views and spectrum analysis.
 
 The current source includes [mathematical block symbols](docs/DIAGRAM_SYMBOLS.md),
 separate forward/backward Euler elements and expanded offline integrator help.
-The screenshots show the current source; the linked 0.1.2 release archives
-describe an earlier preview and have their own validation record.
 
 S7 is a platform for constructing, executing, and observing distributed causal systems: a schema of elements and connections is validated, compiled into an executable graph, and stepped by a headless runtime. Studio is an optional GUI client.
 
@@ -34,8 +31,8 @@ node's code (ADR-030): draw a model, choose initial conditions and a rate, run
 it, and inspect plots or recordings. A separate service is unnecessary for
 local runs. Headless execution, device-paced sound
 and SDR workflows, and distributed graphs have their own explicit owners and
-qualification records. The [0.2.0 work plan](docs/RELEASE_0.2.0_WORKPLAN.md)
-distinguishes implemented capabilities, research results and remaining work.
+qualification records. The [0.2.0 release notes](docs/RELEASE_0.2.0_NOTES.md#verification)
+summarize the checks performed for the release.
 
 Documentation map: `docs/INDEX.md`; the language-neutral documentation (model, architecture, protocols) is in `../doc/README.md`. Unsolved problems and open design decisions: `docs/OPEN_PROBLEMS.md`.
 
@@ -99,9 +96,8 @@ Windows binaries are cross-built on Linux
 ([Windows build guide](docs/WINDOWS_BUILD.md)).
 
 The Windows portable build includes PortAudio sound elements and excludes SDR;
-Linux retains sound and SDR. The next release's
-[artifact plan](tools/release/README.md) includes the Linux portable tarball,
-native Fedora/Ubuntu packages and the Windows portable ZIP.
+Linux retains sound and SDR. The [packaging workflow](tools/release/README.md)
+describes how the release artifacts are assembled.
 
 For native Fedora RPMs and Ubuntu DEBs, see the
 [native Linux packaging guide](docs/NATIVE_LINUX_PACKAGES.md). Runtime, hardware,

@@ -1,6 +1,6 @@
 # S7 Documentation Index (C++ implementation)
 
-S7 is in pre-MVP development, approaching the 0.2.0 preview. Backward
+S7 0.2.0 was released on December 2, 2026. S7 is still pre-MVP. Backward
 compatibility of APIs, file formats and protocols is not a goal yet: saved
 diagrams are updated with the format (`tools/update_diagrams.py`). Documents
 describe the current design and say explicitly where the code differs.
@@ -24,10 +24,10 @@ implementation and Studio.
 | Document | Content |
 |---|---|
 | [RELEASE_0.2.0.md](RELEASE_0.2.0.md) | 0.2.0 goals and scope |
-| [RELEASE_0.2.0_WORKPLAN.md](RELEASE_0.2.0_WORKPLAN.md) | The single 0.2.0 status and acceptance matrix |
+| [RELEASE_0.2.0_WORKPLAN.md](RELEASE_0.2.0_WORKPLAN.md) | Historical 0.2.0 work plan and qualification evidence |
 | [STUDIO_PRINTING_0.2.0.md](STUDIO_PRINTING_0.2.0.md) | Mandatory 0.2.0 printing of diagrams and viewer outputs, PDF/printer acceptance matrix |
-| [RELEASE_0.2.0_NOTES.md](RELEASE_0.2.0_NOTES.md) | 0.2.0 release candidate notes: additions, open qualification and limits (Studio's Preview limits page) |
-| [RELEASE_0.1.2_NOTES.md](RELEASE_0.1.2_NOTES.md) | Last final preview release: scope, checks and limits |
+| [RELEASE_0.2.0_NOTES.md](RELEASE_0.2.0_NOTES.md) | 0.2.0 release notes, downloads, upgrade instructions, verification and limits |
+| [RELEASE_0.1.2_NOTES.md](RELEASE_0.1.2_NOTES.md) | Earlier 0.1.2 preview, checks and limits |
 | [RELEASE_ROADMAP.md](RELEASE_ROADMAP.md) | Hardware, native compilation, coherence, ARM deployment beta, GA |
 | [RELEASE_0.3.0.md](RELEASE_0.3.0.md), [work plan](RELEASE_0.3.0_WORKPLAN.md), [GStreamer](RELEASE_0.3.0_GSTREAMER.md) | Hardware, SDR/audio/video labs, GStreamer and H8 capture/replay |
 | [RELEASE_0.3.0_RUNTIME_PARALLELISM.md](RELEASE_0.3.0_RUNTIME_PARALLELISM.md) | Facts, candidate approaches and open decisions for within-node parallel execution |
