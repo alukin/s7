@@ -168,7 +168,6 @@ feature is not a released or qualified capability.
 
 | Milestone | Scope |
 | --- | --- |
-| [**0.2.0 — Verify the workbench (released)**](s7l2/docs/RELEASE_0.2.0_NOTES.md) | Reproducible numerical and causal execution; 48 educational labs; vector signals with Waterfall and Video Player views; an evidence-backed two-host scenario; reliable Studio and **diagram/viewer printing** to PDF and physical printers on Linux. Native Windows qualification is scheduled for 0.2.1. |
 | [**0.3.0 — Bridge to hardware**](s7l2/docs/RELEASE_0.3.0_WORKPLAN.md) | 24 SDR labs, 12 audio labs and four preliminary video checks; device timing and low-latency experiments; **GStreamer audio/video** integration; separation of device, model and host with deterministic capture/replay. |
 | [**0.4.0 — Compile the diagram**](s7l2/docs/RELEASE_0.4.0.md) | Generate efficient, readable native C++ from an explicitly supported local model subset and compare its results with the dynamic reference runtime. |
 | [**0.5.0 — Distributed coherence**](s7l2/docs/RELEASE_0.5.0.md) | Relate physically acquired signals across independent clocks, with explicit drift, alignment and uncertainty; validate distributed acoustic and SDR sensing experiments. |
