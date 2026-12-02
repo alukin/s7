@@ -1,19 +1,6 @@
-# S7 0.2.0 — release candidate 1
+# S7 0.2.0
 
-**Release candidate `v0.2.0-rc1`, 2026-12-01.** The 0.2.0 release gates are
-rerun on this source. The tag first pointed at `332a170`. On the same day it
-was moved twice: to `402046c` for the Windows fix `538d5e0`, then to the
-commit that adds this sentence, for two Studio fixes (`s7studio --help`
-opened a window instead of printing help, `e63e4c9`; a redisplayed Bode plot
-could lose its measured curve, `1f84c0a`). Since `332a170` the code changed
-only in that Windows compile option and in Studio, so the runtime, node and
-library results on `332a170` still apply; the Linux and Wine suites were
-rerun on the final code (see
-[Verified on this candidate](#verified-on-this-candidate)). It becomes 0.2.0 only when the qualification under
-[Still open](#still-open-before-020) passes; until then the latest release is
-the [0.1.2 preview](RELEASE_0.1.2_NOTES.md). The
-[release contract](RELEASE_0.2.0.md) defines the scope and the
-[work plan](RELEASE_0.2.0_WORKPLAN.md) records each gate's evidence.
+Released December 2, 2026 from tag `v0.2.0` at commit `30904c2`.
 
 0.2.0 is about **trusting the workbench**: 48 teaching labs checked against
 independent references, vector signals with new viewers, printing, a
@@ -108,7 +95,7 @@ These changes can make an older diagram, deployment or plugin stop working:
   `KalmanFilter`; s7spectral adds `CrossCorrelation`, `ArgMax`, `Conv2D` and
   `FFT2D`.
 - **Audio:** the `AudioEqualizer` schema element (5-band IIR, rate-following
-  since 2.0.0).
+  since 0.2.0).
 - Backward Euler is a separate element with explicit startup and feedthrough.
 
 ## Runtime, numerics and distribution
@@ -136,23 +123,16 @@ These changes can make an older diagram, deployment or plugin stop working:
 
 ## Artifacts
 
-As in earlier releases, the general Linux build is a portable archive:
+| Download | Package verification |
+| --- | --- |
+| Linux x86-64 portable tarball | 115 checks passed on Fedora 45. Extract the archive and run `s7studio`. Requires GLIBC 2.44, GLIBCXX 3.4.36, CXXABI 1.3.15 and desktop OpenGL and sound libraries. |
+| Fedora 45 x86-64 RPMs | Six packages, 24 installed-package checks passed, including the SDK consumer. |
+| Ubuntu 26.04 amd64 DEBs | Six packages built with GCC 15, 24 installed-package checks passed, including the SDK consumer. |
+| Windows x86-64 portable ZIP | 21 checks passed under Wine. Extract the entire ZIP and launch `s7studio.exe`. The Windows build includes sound support. Native Windows qualification is pending. |
 
-- **Linux x86-64:** `s7studio-0.2.0-rc1-linux-x86_64.tar.gz`, built on
-  Fedora 45 with its notices from the moved tag (`3e28010`). It needs
-  **GLIBC 2.44, GLIBCXX 3.4.36 and CXXABI 1.3.15**; older Linux distributions are not qualified. Extract the
-  complete archive and start `s7studio`; `s7runtime`, `s7ctl` and the
-  analysis plugins are in the same bundle. SHA-256
-  `bedd6e5c85c1f6d41eab31fe8f78f4e6a4246edade8a633cdc925f7d9f263b6a`.
-  The package and the extracted archive each passed 115 installed-package
-  checks, read-only, in a clean Fedora 45 container without Qt or the source tree. The host provides
-  the system OpenGL, ALSA, PipeWire and JACK libraries (`libOpenGL.so.0`,
-  `libasound.so.2`, `libpipewire-0.3.so.0`, `libjack.so.0`) that desktop
-  systems have.
-- **Planned for 0.2.0, not built for this candidate:** Fedora 45 RPMs, Ubuntu
-  26.04 DEBs and the Windows x86-64 ZIP (sound-only profile, Wine-qualified).
+Download the desired assets and `SHA256SUMS` into one directory. Run `sha256sum --ignore-missing -c SHA256SUMS` there to verify the downloaded files. [Release downloads](https://github.com/alukin/s7/releases/tag/v0.2.0)
 
-## Verified on this candidate
+## Verification
 
 - Linux native suites: GUI 29/29 and non-GUI 212/212 on `332a170`, which
   include the headless and Studio tests of all 48 labs; on the final tag
@@ -180,10 +160,6 @@ As in earlier releases, the general Linux build is a portable archive:
   The largest increase in median time per step was 1.80% (`gain512`), within
   the 5% per-case limit. [Measurements and reproduction command](RELEASE_0.2.0_WORKPLAN.md#candidate-scalar-performance-gate)
 
-## Still open before 0.2.0
-
-- Build the Fedora RPM, Ubuntu DEB and Windows ZIP artifacts with checksums.
-
 ## Limits
 
 Native Windows testing moved to 0.2.1; Windows results come from Wine, which
@@ -195,7 +171,7 @@ save or export results explicitly.
 
 ## Change review scope
 
-Written from the commit messages from `v0.1.2` to this candidate and the work
+Written from the commit messages from `v0.1.2` to this release and the work
 plan's gate records; changes later superseded by another commit are not listed
 separately.
-[Full comparison](https://github.com/alukin/s7/compare/v0.1.2...v0.2.0-rc1).
+[Full comparison](https://github.com/alukin/s7/compare/v0.1.2...v0.2.0).
