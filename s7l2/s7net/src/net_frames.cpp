@@ -91,7 +91,7 @@ void NetFrameSink::step() {
     const auto stride = signal_type_info(config_.descriptor.type).storage_bytes;
     for (std::size_t i = 0; i < input_count(); ++i)
         std::memcpy(reinterpret_cast<std::uint8_t*>(storage_.get()) + i * stride, input_binding(i), stride);
-    const auto result = endpoint_->publish_frames(handle_, storage_.get(), 1);
+    const auto result = endpoint_->publish_frames(handle_, storage_.get(), 1, block_deadline());
     if (result.frames != 1 || result.status != frames::Status::Ok) fail(result.status);
 }
 NetFrameSource::NetFrameSource(transport::FrameStreamConfig config)
@@ -103,7 +103,7 @@ NetFrameSource::NetFrameSource(transport::FrameStreamConfig config)
 }
 void NetFrameSource::step() {
     ensure_stream();
-    const auto result = endpoint_->receive_frames(handle_, storage_.get(), 1, receive_deadline());
+    const auto result = endpoint_->receive_frames(handle_, storage_.get(), 1, block_deadline());
     // A valid final frame precedes an ordered terminal; deliver that prefix.
     if (result.frames != 1) fail(result.status);
     last_info_ = result.info;

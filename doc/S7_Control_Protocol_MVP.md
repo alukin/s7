@@ -317,9 +317,10 @@ The OID above is a development placeholder (UUID-derived, under `2.25`) used by 
 
 `state` is `active`, `blocked` (a producer waiting on a full send log), `faulted`, or `closed` (no element of the running graph uses the stream; its state is kept for a redeployment); `fault` is `NONE` or a fault code of `S7_Net_Element_Contract.md`. `next_sequence` is the next sequence a producer assigns, or the next a consumer expects. `unauthorized` counts refused peers (a producer: `RESUME`s from nodes that are not consumers of the stream; a consumer: packets from a connection that is not to its producer node). `recent_faults` lists the latest 16 faults and refusals, oldest first, with what was refused in `detail` (for example `node <uuid>`); it is kept across `RECOVER_STREAM`, so a recovered fault stays reported. `latency` is the end-to-end latency of the packets a consumer stream received (wire protocol section 7.2); `late` counts those over the stream's `max_latency_ms`.
 
-For a capture-paced audio round trip, the return consumer reports
-`DEADLINE_MISSED` when its capture block deadline expires. A configured
-stream wait that expires first reports `UNDERRUN`. Frame consumers count
+For a capture-paced audio round trip, the uplink producer and return
+consumer share one capture block deadline. The boundary that misses it
+reports `DEADLINE_MISSED`. A shorter configured wait reports
+`SEND_LOG_OVERFLOW` at the producer or `UNDERRUN` at the consumer. Frame consumers count
 queued channel samples in `buffered_elements`. A downstream graph failure
 preserves the stream fault that stopped the step.
 

@@ -509,9 +509,12 @@ and physical audio loopback remain separate measurements.
 
 ### Strict return deadline
 
-After a capture read, the duplex runner gives the return boundary one
+After a capture read, the duplex runner gives both network boundaries one
 configured capture block period, measured on the host steady clock. Every
-sample in that block shares the same absolute deadline. A waiting or already
+sample in that block shares the same absolute deadline. An uplink blocked
+by a full send log stops at that deadline and reports the accepted prefix.
+The stalled-uplink fixture permits one sealed frame and one staged frame
+while the peer is idle, with a one-second configured backpressure timeout. A waiting or already
 queued late return faults the frame or scalar packet consumer with
 `DEADLINE_MISSED`. A shorter configured stream wait can still expire first
 with `UNDERRUN`. The playback write uses the remaining block budget.

@@ -140,8 +140,9 @@ private:
 
 int main(int argc, char** argv) try {
     const bool measure = (argc == 4 || argc == 5) && std::string_view(argv[2]) == "--measure";
-    const bool stall = argc == 3 && std::string_view(argv[2]) == "--stall-return";
-    require(argc == 2 || measure || stall, "expected diagram [--measure 64|128|256 [packet_frames] | --stall-return]");
+    const bool stall_uplink = argc == 3 && std::string_view(argv[2]) == "--stall-uplink";
+    const bool stall = stall_uplink || (argc == 3 && std::string_view(argv[2]) == "--stall-return");
+    require(argc == 2 || measure || stall, "expected diagram [--measure 64|128|256 [packet_frames] | --stall-return | --stall-uplink]");
     const std::string_view size = measure ? argv[3] : "64";
     require(size == "64" || size == "128" || size == "256", "unsupported block size");
     const int block = std::stoi(std::string(size));
@@ -170,6 +171,17 @@ int main(int argc, char** argv) try {
             const auto& type = item.as_object().at("type");
             if (params.contains("max_frames_per_packet") || (argc == 5 && (type == "NetFrameSource" || type == "NetFrameSink")))
                 params["max_frames_per_packet"] = packet_frames;
+        }
+    }
+    if (stall_uplink) {
+        for (auto& item : diagram.at("schema").as_object().at("elements").as_array()) {
+            auto& element = item.as_object();
+            if (element.at("id") == "uplink_send" || element.at("id") == "uplink_receive") {
+                auto& params = element.at("params").as_object();
+                params["max_frames_per_packet"] = 1;
+                params["window_packets"] = 1;
+                params["max_block_ms"] = 1000;
+            }
         }
     }
     const auto errors = deployment::plan_causal_schedule(diagram, registry);
@@ -259,13 +271,16 @@ int main(int argc, char** argv) try {
                     "run fault lost the captured prefix or the provider's final emergency-output count");
         }
         require(missed && std::chrono::steady_clock::now() - started < std::chrono::milliseconds(750),
-                "return waited for the one-second stream timeout instead of the capture block deadline");
+                "stalled boundary waited for its stream timeout instead of the capture block deadline");
         require(fixture.accepted.empty() && fixture.stopped == 2 && fixture.drains == 0,
                 "late return was played or duplex session failed to abort");
         const auto statuses = a->stream_statuses();
-        const auto rx = std::ranges::find(statuses, transport::StreamRole::Consumer, &transport::StreamStatus::role);
-        require(rx != statuses.end() && rx->fault == stream::FaultCode::DeadlineMissed && rx->elements == 0,
-                "missing strict receive fault on the return stream");
+        const auto role = stall_uplink ? transport::StreamRole::Producer : transport::StreamRole::Consumer;
+        const auto failed = std::ranges::find(statuses, role, &transport::StreamStatus::role);
+        require(failed != statuses.end() && failed->fault == stream::FaultCode::DeadlineMissed,
+                "missing block deadline fault on the stalled boundary");
+        require(stall_uplink ? failed->elements <= 2 : failed->elements == 0,
+                "stalled boundary moved samples beyond its available credit");
         return 0;
     }
     std::atomic<bool> stop{false};

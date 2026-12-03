@@ -257,6 +257,7 @@ private:
     std::unique_ptr<Stream> stream_, audio_stream_;
     Element* boundary_{};
     Boundary* audio_sink_{};
+    PacketBoundary* send_boundary_{};
     PacketBoundary* return_boundary_{};
     RoundTripTiming round_trip_timing_{RoundTripTiming::Strict};
     std::unique_ptr<NodeRuntime> runtime_;

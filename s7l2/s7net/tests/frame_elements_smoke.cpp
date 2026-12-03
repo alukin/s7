@@ -98,6 +98,30 @@ void expired_receive_keeps_queued_sample() {
           "a later read consumed the expired packet before recovery");
 }
 
+void publish_deadlines() {
+    transport::InMemoryRuntimeNetEndpoint endpoint;
+    transport::FrameStreamConfig frame;
+    frame.descriptor.stream_id = wire::parse_stream_id(id);
+    frame.descriptor.max_frames_per_packet = frame.descriptor.window_packets = frame.descriptor.window_frames = 1;
+    const auto tx = endpoint.open_frame_producer(frame);
+    float value = 7;
+    const auto expired = endpoint.publish_frames(tx, &value, 1, stream::Clock::now());
+    check(expired.frames == 0 && expired.status == frames::Status::DeadlineMissed &&
+          endpoint.publish_frames(tx, &value, 1).frames == 0, "an expired frame was admitted");
+
+    auto packet = net_stream_config("8a5e7c3b-1d2f-4a6b-9c8d-7e6f5a4b3c2e");
+    packet.max_elements_per_packet = packet.send_log_max_packets = 1;
+    packet.max_block = std::chrono::seconds(2);
+    const auto sender = endpoint.open_producer(packet);
+    const double input[]{4, 5, 6};
+    const auto partial = endpoint.publish(sender, input, 3, {}, stream::Clock::now() + std::chrono::milliseconds(25));
+    check(partial.fault == stream::FaultCode::DeadlineMissed && partial.accepted > 0 && partial.accepted < 3,
+          "blocked packet publication lost its accepted prefix or deadline");
+    const auto retry = endpoint.publish(sender, input, 1);
+    check(retry.accepted == 0 && retry.fault == stream::FaultCode::DeadlineMissed,
+          "faulted packet publication reported new admissions");
+}
+
 void endpoint_limits_and_close() {
     transport::InMemoryRuntimeNetEndpoint local;
     transport::FrameStreamConfig config;
@@ -184,7 +208,7 @@ int main()try {
         if(!frames::encoding_available(encoding))continue;
         local(name); socket(name,false); socket(name,true);
     }
-    failure(); expired_receive_keeps_queued_sample(); endpoint_limits_and_close();
+    failure(); publish_deadlines(); expired_receive_keeps_queued_sample(); endpoint_limits_and_close();
     for(auto update : {json::object{{"channels",json::array{"x","x"}}}, json::object{{"channels",json::array{}}},
                        json::object{{"frame_rate",json::array{0,1}}},json::object{{"type","I12"}},json::object{{"encoding","lossy"}},
                        json::object{{"max_frames_per_packet",4294967296ULL}}}) {

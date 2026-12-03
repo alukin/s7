@@ -199,7 +199,8 @@ public:
         { throw std::invalid_argument("Endpoint does not support frame streams"); }
     virtual auto open_frame_consumer(const FrameStreamConfig&) -> StreamHandle
         { throw std::invalid_argument("Endpoint does not support frame streams"); }
-    virtual auto publish_frames(StreamHandle, const void*, std::size_t) -> frames::PublishResult
+    virtual auto publish_frames(StreamHandle, const void*, std::size_t,
+                             stream::Clock::time_point = stream::Clock::time_point::max()) -> frames::PublishResult
         { throw std::invalid_argument("Endpoint does not support frame streams"); }
     virtual auto receive_frames(StreamHandle, void*, std::size_t,
                              stream::Clock::time_point = stream::Clock::time_point::max()) -> frames::ReceiveResult
@@ -208,10 +209,13 @@ public:
 
     // Elements are host storage of the stream's type. Blocks while the send
     // log is full; after max_block the stream faults (SEND_LOG_OVERFLOW).
+    // A capture block deadline that expires first stops admission with
+    // DEADLINE_MISSED and returns the accepted prefix.
     // A stream with explicit timestamps takes one element with its times
     // (StreamProducer::append).
     virtual auto publish(StreamHandle handle, const void* elements, std::size_t count,
-                         std::span<const wire::TimestampRecord> times = {}) -> PublishResult = 0;
+                         std::span<const wire::TimestampRecord> times = {},
+                         stream::Clock::time_point due = stream::Clock::time_point::max()) -> PublishResult = 0;
     // Waits until `count` elements are available, up to max_wait; then the
     // stream faults (UNDERRUN). An explicit block deadline faults with
     // DEADLINE_MISSED if the next return sample cannot be taken in time.
@@ -253,13 +257,15 @@ public:
     auto open_consumer(const stream::StreamConfig& config) -> StreamHandle override;
     auto open_frame_producer(const FrameStreamConfig&) -> StreamHandle override;
     auto open_frame_consumer(const FrameStreamConfig&) -> StreamHandle override;
-    auto publish_frames(StreamHandle, const void*, std::size_t) -> frames::PublishResult override;
+    auto publish_frames(StreamHandle, const void*, std::size_t,
+                             stream::Clock::time_point due = stream::Clock::time_point::max()) -> frames::PublishResult override;
     auto receive_frames(StreamHandle, void*, std::size_t,
                              stream::Clock::time_point due = stream::Clock::time_point::max()) -> frames::ReceiveResult override;
     void fault_frames(StreamHandle) override;
     void close_stream(StreamHandle handle) override;
     auto publish(StreamHandle handle, const void* elements, std::size_t count,
-                 std::span<const wire::TimestampRecord> times = {}) -> PublishResult override;
+                 std::span<const wire::TimestampRecord> times = {},
+                 stream::Clock::time_point due = stream::Clock::time_point::max()) -> PublishResult override;
     auto receive(StreamHandle handle, void* elements, std::size_t count,
                  stream::Clock::time_point due = stream::Clock::time_point::max()) -> ReceiveResult override;
     [[nodiscard]] auto stream_statuses() const -> std::vector<StreamStatus> override;
@@ -329,13 +335,15 @@ public:
     auto open_consumer(const stream::StreamConfig& config) -> StreamHandle override;
     auto open_frame_producer(const FrameStreamConfig&) -> StreamHandle override;
     auto open_frame_consumer(const FrameStreamConfig&) -> StreamHandle override;
-    auto publish_frames(StreamHandle, const void*, std::size_t) -> frames::PublishResult override;
+    auto publish_frames(StreamHandle, const void*, std::size_t,
+                             stream::Clock::time_point due = stream::Clock::time_point::max()) -> frames::PublishResult override;
     auto receive_frames(StreamHandle, void*, std::size_t,
                              stream::Clock::time_point due = stream::Clock::time_point::max()) -> frames::ReceiveResult override;
     void fault_frames(StreamHandle) override;
     void close_stream(StreamHandle handle) override;
     auto publish(StreamHandle handle, const void* elements, std::size_t count,
-                 std::span<const wire::TimestampRecord> times = {}) -> PublishResult override;
+                 std::span<const wire::TimestampRecord> times = {},
+                 stream::Clock::time_point due = stream::Clock::time_point::max()) -> PublishResult override;
     auto receive(StreamHandle handle, void* elements, std::size_t count,
                  stream::Clock::time_point due = stream::Clock::time_point::max()) -> ReceiveResult override;
     [[nodiscard]] auto stream_statuses() const -> std::vector<StreamStatus> override;

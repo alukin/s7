@@ -110,8 +110,8 @@ public:
         if (!ensure_stream()) {
             return; // no network endpoint: a local run without peers
         }
-        const auto result = config_.explicit_timestamps() ? endpoint_->publish(handle_, &value, 1, stamp(config_))
-                                                          : endpoint_->publish(handle_, &value, 1);
+        const auto result = config_.explicit_timestamps() ? endpoint_->publish(handle_, &value, 1, stamp(config_), block_deadline())
+                                                          : endpoint_->publish(handle_, &value, 1, {}, block_deadline());
         if (result.fault != stream::FaultCode::None) {
             raise_fault(result.fault);
         }
@@ -150,7 +150,7 @@ public:
         if (!ensure_stream()) {
             return;
         }
-        auto result = endpoint_->receive(handle_, &output_value_, 1, receive_deadline());
+        auto result = endpoint_->receive(handle_, &output_value_, 1, block_deadline());
         if (result.fault != stream::FaultCode::None) {
             raise_fault(result.fault);
         }

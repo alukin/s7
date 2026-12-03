@@ -17,3 +17,4 @@ for frame, (actual, reference) in enumerate(zip(received, expected)):
     assert actual == reference, (frame, actual, reference)
 
 subprocess.run([*sys.argv[1:], "--stall-return"], check=True)
+subprocess.run([*sys.argv[1:], "--stall-uplink"], check=True)

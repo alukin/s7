@@ -442,7 +442,7 @@ public:
         route.producer_node = config.producer_node; route.consumer_nodes = config.consumer_nodes;
         return open(route, role, &config);
     }
-    frames::PublishResult publish_frames(StreamHandle handle, const void* values, std::size_t count, bool flush_partial) {
+    frames::PublishResult publish_frames(StreamHandle handle, const void* values, std::size_t count, bool flush_partial, Clock::time_point due) {
         std::unique_lock lock(mutex);
         auto& entry = require(handle, StreamRole::Producer);
         if (!entry.frame) throw std::invalid_argument("Not a frame producer");
@@ -451,11 +451,15 @@ public:
         const auto stride = f.config.descriptor.channels.size() * signal_type_info(entry.config.type).storage_bytes;
         if ((count && !values) || count > SIZE_MAX / stride)
             throw std::invalid_argument("Invalid native frame input");
-        const auto deadline = Clock::now() + f.config.max_block;
+        const auto deadline = std::min(Clock::now() + f.config.max_block, due);
         std::size_t done = 0;
         while (done < count) {
             if (!entry.open) return {done, frames::Status::Closed};
             if (f.fault != frames::Status::Ok) return {done, f.fault};
+            if (due != Clock::time_point::max() && Clock::now() >= due) {
+                f.latch(frames::Status::DeadlineMissed);
+                return {done, f.fault};
+            }
             const bool sealed_before_append = f.flush();
             if (f.pending_frames < f.config.descriptor.max_frames_per_packet) {
                 if (!f.pending_frames) f.pending_since = Clock::now();
@@ -470,7 +474,7 @@ public:
                 continue;
             }
             if (changed.wait_until(lock, deadline) == std::cv_status::timeout) {
-                f.fault = frames::Status::Backpressure;
+                f.latch(deadline == due ? frames::Status::DeadlineMissed : frames::Status::Backpressure);
                 return {done, f.fault};
             }
         }
@@ -545,7 +549,7 @@ public:
     }
 
     PublishResult publish(const StreamHandle handle, const void* elements, const std::size_t count,
-                          const std::span<const wire::TimestampRecord> times)
+                          const std::span<const wire::TimestampRecord> times, Clock::time_point due)
     {
         std::unique_lock lock(mutex);
         auto& entry = require(handle, StreamRole::Producer);
@@ -558,19 +562,26 @@ public:
         std::optional<Clock::time_point> deadline;
         while (done < count) {
             if (producer.fault_code() != FaultCode::None) {
+                if (producer.fault_code() == FaultCode::DeadlineMissed) return {done, FaultCode::DeadlineMissed};
                 return {count, producer.fault_code()}; // a faulted stream drops data; the graph continues
             }
             const auto now = Clock::now();
-            done += producer.append(bytes + done * element_bytes, count - done, now, times);
+            if (due != Clock::time_point::max() && now >= due) {
+                producer.fault(FaultCode::DeadlineMissed);
+                return {done, FaultCode::DeadlineMissed};
+            }
+            auto batch = count - done;
+            if (due != Clock::time_point::max() && !entry.config.explicit_timestamps())
+                batch = std::min<std::size_t>(batch, entry.config.max_elements_per_packet);
+            const auto added = producer.append(bytes + done * element_bytes, batch, now, times);
+            done += added;
             if (on_producer_data) {
                 on_producer_data(entry);
             }
-            if (done == count) {
-                break;
-            }
+            if (added == batch) continue;
             // Backpressure: wait for acknowledgements, up to max_block.
             if (!deadline) {
-                deadline = now + entry.config.max_block;
+                deadline = std::min(now + entry.config.max_block, due);
             }
             const auto wait_start = Clock::now();
             const bool room = changed.wait_until(lock, *deadline, [&] {
@@ -581,8 +592,8 @@ public:
             }
             producer.add_blocked_time(std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - wait_start));
             if (!room) {
-                producer.fault(FaultCode::SendLogOverflow);
-                return {done, FaultCode::SendLogOverflow};
+                producer.fault(*deadline == due ? FaultCode::DeadlineMissed : FaultCode::SendLogOverflow);
+                return {done, producer.fault_code()};
             }
         }
         return {count, FaultCode::None};
@@ -871,7 +882,7 @@ auto InMemoryRuntimeNetEndpoint::open_consumer(const stream::StreamConfig& confi
 
 auto InMemoryRuntimeNetEndpoint::open_frame_producer(const FrameStreamConfig& config) -> StreamHandle { return impl_->table.open_frame(config, StreamRole::Producer); }
 auto InMemoryRuntimeNetEndpoint::open_frame_consumer(const FrameStreamConfig& config) -> StreamHandle { return impl_->table.open_frame(config, StreamRole::Consumer); }
-auto InMemoryRuntimeNetEndpoint::publish_frames(StreamHandle handle, const void* values, std::size_t count) -> frames::PublishResult { return impl_->table.publish_frames(handle, values, count, true); }
+auto InMemoryRuntimeNetEndpoint::publish_frames(StreamHandle handle, const void* values, std::size_t count, Clock::time_point due) -> frames::PublishResult { return impl_->table.publish_frames(handle, values, count, true, due); }
 auto InMemoryRuntimeNetEndpoint::receive_frames(StreamHandle handle, void* values, std::size_t count, Clock::time_point due) -> frames::ReceiveResult { return impl_->table.receive_frames(handle, values, count, due, [impl = impl_.get()](StreamEntry& entry) {
         if (auto* producer = impl->table.find_producer(entry.config.stream_id); producer && producer->frame) producer->frame->flush(true);
         impl->transfer(entry.config.stream_id);
@@ -884,9 +895,9 @@ void InMemoryRuntimeNetEndpoint::close_stream(const StreamHandle handle)
 }
 
 auto InMemoryRuntimeNetEndpoint::publish(const StreamHandle handle, const void* elements, const std::size_t count,
-                                   const std::span<const wire::TimestampRecord> times) -> PublishResult
+                                   const std::span<const wire::TimestampRecord> times, Clock::time_point due) -> PublishResult
 {
-    return impl_->table.publish(handle, elements, count, times);
+    return impl_->table.publish(handle, elements, count, times, due);
 }
 
 auto InMemoryRuntimeNetEndpoint::receive(const StreamHandle handle, void* elements, const std::size_t count, Clock::time_point due) -> ReceiveResult
@@ -2170,7 +2181,7 @@ auto BeastRuntimeNetEndpoint::open_consumer(const stream::StreamConfig& config) 
 
 auto BeastRuntimeNetEndpoint::open_frame_producer(const FrameStreamConfig& config) -> StreamHandle { return impl_->table.open_frame(config, StreamRole::Producer); }
 auto BeastRuntimeNetEndpoint::open_frame_consumer(const FrameStreamConfig& config) -> StreamHandle { return impl_->table.open_frame(config, StreamRole::Consumer); }
-auto BeastRuntimeNetEndpoint::publish_frames(StreamHandle handle, const void* values, std::size_t count) -> frames::PublishResult { return impl_->table.publish_frames(handle, values, count, false); }
+auto BeastRuntimeNetEndpoint::publish_frames(StreamHandle handle, const void* values, std::size_t count, Clock::time_point due) -> frames::PublishResult { return impl_->table.publish_frames(handle, values, count, false, due); }
 auto BeastRuntimeNetEndpoint::receive_frames(StreamHandle handle, void* values, std::size_t count, Clock::time_point due) -> frames::ReceiveResult { return impl_->table.receive_frames(handle, values, count, due, {}); }
 void BeastRuntimeNetEndpoint::fault_frames(StreamHandle handle) { impl_->table.fault_frames(handle); }
 
@@ -2180,9 +2191,9 @@ void BeastRuntimeNetEndpoint::close_stream(const StreamHandle handle)
 }
 
 auto BeastRuntimeNetEndpoint::publish(const StreamHandle handle, const void* elements, const std::size_t count,
-                                   const std::span<const wire::TimestampRecord> times) -> PublishResult
+                                   const std::span<const wire::TimestampRecord> times, Clock::time_point due) -> PublishResult
 {
-    return impl_->table.publish(handle, elements, count, times);
+    return impl_->table.publish(handle, elements, count, times, due);
 }
 
 auto BeastRuntimeNetEndpoint::receive(const StreamHandle handle, void* elements, const std::size_t count, Clock::time_point due) -> ReceiveResult
