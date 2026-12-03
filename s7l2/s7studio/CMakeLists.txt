@@ -408,6 +408,13 @@ target_link_libraries(s7studio_nodes_panel_test PRIVATE Qt6::Core Qt6::Gui Qt6::
 target_compile_definitions(s7studio_nodes_panel_test PRIVATE S7_TEST_CERT_DIR="${PROJECT_SOURCE_DIR}/s7runtime/examples/certs")
 set_target_properties(s7studio_nodes_panel_test PROPERTIES AUTOMOC ON)
 add_test(NAME s7studio_nodes_panel_trust COMMAND s7studio_nodes_panel_test)
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
+    add_test(NAME s7studio_tls_server_name COMMAND Python3::Interpreter
+        "${PROJECT_SOURCE_DIR}/tools/check_tls_server_name.py" $<TARGET_FILE:s7studio_nodes_panel_test>
+        "${PROJECT_SOURCE_DIR}/s7runtime/examples/certs" --studio)
+    set_tests_properties(s7studio_tls_server_name PROPERTIES TIMEOUT 30)
+endif()
 
 s7_add_test_executable(s7studio_node_discovery_test tests/node_discovery_test.cpp)
 target_link_libraries(s7studio_node_discovery_test PRIVATE s7studio_app)

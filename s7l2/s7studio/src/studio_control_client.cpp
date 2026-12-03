@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
 
 #include "studio_control_client.hpp"
+#include <s7/tls_server_name.hpp>
 
 #include <boost/asio/awaitable.hpp>
 #include <boost/asio/co_spawn.hpp>
@@ -85,6 +86,8 @@ auto requestAsync(RequestControl& control, s7::transport::ParsedWebSocketUrl par
 
     if (parsed.secure) {
         auto ws = std::make_shared<websocket::stream<boost::beast::ssl_stream<boost::beast::tcp_stream>>>(control.io, *tlsContext);
+        if (!s7::transport::set_tls_server_name(ws->next_layer().native_handle(), parsed.host))
+            throw std::runtime_error("Could not configure TLS server name.");
         control.abort = [resolver = control.resolver, ws] { abortStream(resolver, ws); };
         co_await boost::beast::get_lowest_layer(*ws).async_connect(endpoints, use_awaitable);
         co_await ws->next_layer().async_handshake(ssl::stream_base::client, use_awaitable);

@@ -23,6 +23,7 @@
 #include <thread>
 
 #include "headless_nodes_panel.hpp"
+#include "studio_control_client.hpp"
 
 namespace {
 
@@ -88,6 +89,18 @@ int fail(const std::string& what)
 
 int main(int argc, char** argv)
 {
+    if (argc == 3 && std::string_view(argv[1]) == "--probe-tls") {
+        const transport::TlsConfig tls{.enabled = true,
+                                       .cert_file = cert("s7_studio.cert.pem"),
+                                       .key_file = cert("s7_studio.key.pem"),
+                                       .ca_file = cert("s7_root_ca.cert.pem")};
+        try {
+            (void)s7studio::ui::requestStudioControl(argv[2], "{}", tls, std::atomic_bool{false}, std::chrono::seconds(5));
+        } catch (const std::exception& error) {
+            return fail(error.what());
+        }
+        return 0;
+    }
     qputenv("QT_QPA_PLATFORM", "offscreen");
     QApplication app(argc, argv);
 

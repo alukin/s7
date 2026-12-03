@@ -25,6 +25,10 @@ endforeach()
 # the same graph run in one process. Real-time paced: about a minute.
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
+    add_test(NAME s7ctl_tls_server_name COMMAND Python3::Interpreter
+        "${PROJECT_SOURCE_DIR}/tools/check_tls_server_name.py" $<TARGET_FILE:s7ctl>
+        "${PROJECT_SOURCE_DIR}/s7runtime/examples/certs")
+    set_tests_properties(s7ctl_tls_server_name PROPERTIES TIMEOUT 30)
     add_test(NAME s7_g2_audio_equalizer_local
         COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/run_g2_audio_demo.py local
                 --runtime $<TARGET_FILE:s7runtime> --ctl $<TARGET_FILE:s7ctl>)

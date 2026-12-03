@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 #include "s7/transport.hpp"
+#include "s7/tls_server_name.hpp"
 
 #include <algorithm>
 #include <array>
@@ -1809,6 +1810,8 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
             };
             if (link->tls) {
                 connection->tls = std::make_unique<TlsWs>(boost::beast::tcp_stream(self->io), *link->tls);
+                if (!set_tls_server_name(connection->tls->next_layer().native_handle(), link->url.host))
+                    return complete(std::make_exception_ptr(std::runtime_error("Could not configure TLS server name.")));
                 auto& tcp = boost::beast::get_lowest_layer(*connection->tls);
                 tcp.expires_after(self->limits.handshake_timeout);
                 tcp.async_connect(results, [connection, target, host, on_ws, fail, response](const boost::system::error_code& c_ec, const auto&) {
