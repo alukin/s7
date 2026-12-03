@@ -42,7 +42,7 @@ claimed, not assume numerically recorded samples match rendering.
 | --- | --- | --- | --- |
 | A: I/Q and RF fundamentals | SDR01–SDR07 | Seven saved labs exercised headlessly and in Studio on Fedora 45 | Qualify advertised RX modes and repeat on pinned release packages |
 | B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR15 exercised headlessly and in native Studio, including matched-filter timing and aligned BER/SER counters | Operator-qualified CABLE profiles and release-candidate tests |
-| C: Synchronization and OFDM | SDR16–SDR21 | SDR16–SDR19 synchronization, channel estimation and equalization exercised headlessly and in native Studio | SDR20 cyclic-prefix OFDM, followed by pilot tracking |
+| C: Synchronization and OFDM | SDR16–SDR21 | SDR16–SDR20 synchronization, channel estimation, equalization and cyclic-prefix OFDM exercised headlessly and in native Studio | SDR21 OFDM pilot tracking |
 | D: Physical receiver and advanced bench | SDR22–SDR24 | `proposed` | RX/device inventory and safety fixture; synthetic ADS-B parity; separate clock stress models |
 
 There are **24 planned lab IDs**, and **zero new qualified SDR diagrams**
@@ -337,3 +337,10 @@ Lowering the threshold from 13 to 11 recovered the damaged packet at 103, accept
 The [training graph and verifier](SDR19/README.md) recovered both clean real two-tap channels from 64 observations. An independent orthogonalized fit checked both normal equations. An explicit convolution with the geometric inverse impulse response matched every exported I/Q sample, including training handoff. For the saved channel (1, 0.625), the RMS axis error on the final 512 samples was zero at PCM resolution and 0.625 of the symbol amplitude in bypass.
 
 With the same seeded noise, the saved channel produced normalized RMS error 0.010006. A deep-notch channel (1, −127/128) produced 0.117026. Rank-deficient training and a stronger delayed path both produced an invalid status and raw passthrough. Native Studio saved and reopened the bypass edit and verified both amplitude traces. A relocated native runtime/SDK reproduced all seven cases. Evidence covers simulation and finite I/Q playback. Physical CABLE and release-candidate qualification remain open.
+
+
+## SDR20 · OFDM orthogonality and cyclic prefix
+
+The [saved transmitter, receiver and verifier](SDR20/README.md) exercised the installed SDK plugin's C32[4] inverse and forward FFTs, explicit prefix serialization and a continuous two-path channel. Every transmitted PCM pair matched direct inverse DFT synthesis. Every received bin matched a direct forward DFT of its linear-convolution window. The frame strobe qualified 191 complete symbols at the predicted sample indices. A separate single-tone sweep exercised all four basis vectors.
+
+With a one-sample echo the one-sample prefix preserved the circular-convolution response and zero leakage into all empty bins. A two-sample echo produced peak null leakage of 1448.2 PCM codes in the QPSK fixture and 512 codes in the basis sweep. Native Studio ran both diagrams, saved and reopened the excess-delay edit and verified the held null and occupied-bin traces. The relocated runtime, SDK and separately installed s7spectral plugin reproduced both profiles. Physical CABLE and release-candidate qualification remain open.

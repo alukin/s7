@@ -1,0 +1,1555 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "sdr20_transmit",
+  "description": "Buffer four frequency bins, inverse transform and serialize a one-sample cyclic prefix.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.02
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 1750,
+    "height_mm": 850
+  },
+  "schema": {
+    "name": "sdr20_transmit",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "in",
+        "type": "WavSource",
+        "params": {
+          "file_path": "bins.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000
+        }
+      },
+      {
+        "id": "i",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F32",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "q",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F32",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "iq",
+        "type": "ReImToComplex",
+        "params": {
+          "type": "C32"
+        }
+      },
+      {
+        "id": "bins_d1",
+        "type": "Delay",
+        "params": {
+          "type": "C32",
+          "samples": 1
+        }
+      },
+      {
+        "id": "bins_d2",
+        "type": "Delay",
+        "params": {
+          "type": "C32",
+          "samples": 2
+        }
+      },
+      {
+        "id": "bins_d3",
+        "type": "Delay",
+        "params": {
+          "type": "C32",
+          "samples": 3
+        }
+      },
+      {
+        "id": "bins",
+        "type": "PackVector",
+        "params": {
+          "type": "C32",
+          "components": 4
+        }
+      },
+      {
+        "id": "ifft",
+        "type": "VectorFFT",
+        "params": {
+          "components": 4,
+          "inverse": true
+        }
+      },
+      {
+        "id": "samples",
+        "type": "UnpackVector",
+        "params": {
+          "components": 4,
+          "type": "C32"
+        }
+      },
+      {
+        "id": "one",
+        "type": "Constant",
+        "params": {
+          "value": 1
+        }
+      },
+      {
+        "id": "index",
+        "type": "Accumulator",
+        "params": {
+          "initial_value": -1
+        }
+      },
+      {
+        "id": "slot",
+        "type": "PhaseWrap",
+        "params": {
+          "period": 5,
+          "lower": 0
+        }
+      },
+      {
+        "id": "last",
+        "type": "Constant",
+        "params": {
+          "value": 3
+        }
+      },
+      {
+        "id": "mark",
+        "type": "Comparator",
+        "params": {
+          "operation": "eq"
+        }
+      },
+      {
+        "id": "gate_r",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "F32",
+          "mode": "value"
+        }
+      },
+      {
+        "id": "zero",
+        "type": "Constant",
+        "params": {
+          "type": "F32",
+          "value": 0
+        }
+      },
+      {
+        "id": "gate",
+        "type": "ReImToComplex",
+        "params": {
+          "type": "C32"
+        }
+      },
+      {
+        "id": "x0",
+        "type": "Multiply",
+        "params": {
+          "type": "C32"
+        }
+      },
+      {
+        "id": "delay0",
+        "type": "Delay",
+        "params": {
+          "type": "C32",
+          "samples": 1
+        }
+      },
+      {
+        "id": "x1",
+        "type": "Multiply",
+        "params": {
+          "type": "C32"
+        }
+      },
+      {
+        "id": "delay1",
+        "type": "Delay",
+        "params": {
+          "type": "C32",
+          "samples": 2
+        }
+      },
+      {
+        "id": "x2",
+        "type": "Multiply",
+        "params": {
+          "type": "C32"
+        }
+      },
+      {
+        "id": "delay2",
+        "type": "Delay",
+        "params": {
+          "type": "C32",
+          "samples": 3
+        }
+      },
+      {
+        "id": "x3",
+        "type": "Multiply",
+        "params": {
+          "type": "C32"
+        }
+      },
+      {
+        "id": "delay3",
+        "type": "Delay",
+        "params": {
+          "type": "C32",
+          "samples": 4
+        }
+      },
+      {
+        "id": "serial",
+        "type": "Adder",
+        "params": {
+          "type": "C32",
+          "weights": [
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      },
+      {
+        "id": "tx_split",
+        "type": "ComplexToReIm",
+        "params": {
+          "type": "C32"
+        }
+      },
+      {
+        "id": "tx_i",
+        "type": "Convert",
+        "params": {
+          "from": "F32",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "tx_q",
+        "type": "Convert",
+        "params": {
+          "from": "F32",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "tx",
+        "type": "WavSink",
+        "params": {
+          "file_path": "transmitted.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000,
+          "frame_count": 960
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "in",
+        "from_port": 0,
+        "to_element": "i",
+        "to_port": 0
+      },
+      {
+        "from_element": "in",
+        "from_port": 1,
+        "to_element": "q",
+        "to_port": 0
+      },
+      {
+        "from_element": "i",
+        "from_port": 0,
+        "to_element": "iq",
+        "to_port": 0
+      },
+      {
+        "from_element": "q",
+        "from_port": 0,
+        "to_element": "iq",
+        "to_port": 1
+      },
+      {
+        "from_element": "iq",
+        "from_port": 0,
+        "to_element": "bins_d1",
+        "to_port": 0
+      },
+      {
+        "from_element": "iq",
+        "from_port": 0,
+        "to_element": "bins_d2",
+        "to_port": 0
+      },
+      {
+        "from_element": "iq",
+        "from_port": 0,
+        "to_element": "bins_d3",
+        "to_port": 0
+      },
+      {
+        "from_element": "bins_d3",
+        "from_port": 0,
+        "to_element": "bins",
+        "to_port": 0
+      },
+      {
+        "from_element": "bins_d2",
+        "from_port": 0,
+        "to_element": "bins",
+        "to_port": 1
+      },
+      {
+        "from_element": "bins_d1",
+        "from_port": 0,
+        "to_element": "bins",
+        "to_port": 2
+      },
+      {
+        "from_element": "iq",
+        "from_port": 0,
+        "to_element": "bins",
+        "to_port": 3
+      },
+      {
+        "from_element": "bins",
+        "from_port": 0,
+        "to_element": "ifft",
+        "to_port": 0
+      },
+      {
+        "from_element": "ifft",
+        "from_port": 0,
+        "to_element": "samples",
+        "to_port": 0
+      },
+      {
+        "from_element": "one",
+        "from_port": 0,
+        "to_element": "index",
+        "to_port": 0
+      },
+      {
+        "from_element": "index",
+        "from_port": 0,
+        "to_element": "slot",
+        "to_port": 0
+      },
+      {
+        "from_element": "slot",
+        "from_port": 0,
+        "to_element": "mark",
+        "to_port": 0
+      },
+      {
+        "from_element": "last",
+        "from_port": 0,
+        "to_element": "mark",
+        "to_port": 1
+      },
+      {
+        "from_element": "mark",
+        "from_port": 0,
+        "to_element": "gate_r",
+        "to_port": 0
+      },
+      {
+        "from_element": "gate_r",
+        "from_port": 0,
+        "to_element": "gate",
+        "to_port": 0
+      },
+      {
+        "from_element": "zero",
+        "from_port": 0,
+        "to_element": "gate",
+        "to_port": 1
+      },
+      {
+        "from_element": "samples",
+        "from_port": 0,
+        "to_element": "x0",
+        "to_port": 0
+      },
+      {
+        "from_element": "gate",
+        "from_port": 0,
+        "to_element": "x0",
+        "to_port": 1
+      },
+      {
+        "from_element": "x0",
+        "from_port": 0,
+        "to_element": "delay0",
+        "to_port": 0
+      },
+      {
+        "from_element": "samples",
+        "from_port": 1,
+        "to_element": "x1",
+        "to_port": 0
+      },
+      {
+        "from_element": "gate",
+        "from_port": 0,
+        "to_element": "x1",
+        "to_port": 1
+      },
+      {
+        "from_element": "x1",
+        "from_port": 0,
+        "to_element": "delay1",
+        "to_port": 0
+      },
+      {
+        "from_element": "samples",
+        "from_port": 2,
+        "to_element": "x2",
+        "to_port": 0
+      },
+      {
+        "from_element": "gate",
+        "from_port": 0,
+        "to_element": "x2",
+        "to_port": 1
+      },
+      {
+        "from_element": "x2",
+        "from_port": 0,
+        "to_element": "delay2",
+        "to_port": 0
+      },
+      {
+        "from_element": "samples",
+        "from_port": 3,
+        "to_element": "x3",
+        "to_port": 0
+      },
+      {
+        "from_element": "gate",
+        "from_port": 0,
+        "to_element": "x3",
+        "to_port": 1
+      },
+      {
+        "from_element": "x3",
+        "from_port": 0,
+        "to_element": "delay3",
+        "to_port": 0
+      },
+      {
+        "from_element": "x3",
+        "from_port": 0,
+        "to_element": "serial",
+        "to_port": 0
+      },
+      {
+        "from_element": "delay0",
+        "from_port": 0,
+        "to_element": "serial",
+        "to_port": 1
+      },
+      {
+        "from_element": "delay1",
+        "from_port": 0,
+        "to_element": "serial",
+        "to_port": 2
+      },
+      {
+        "from_element": "delay2",
+        "from_port": 0,
+        "to_element": "serial",
+        "to_port": 3
+      },
+      {
+        "from_element": "delay3",
+        "from_port": 0,
+        "to_element": "serial",
+        "to_port": 4
+      },
+      {
+        "from_element": "serial",
+        "from_port": 0,
+        "to_element": "tx_split",
+        "to_port": 0
+      },
+      {
+        "from_element": "tx_split",
+        "from_port": 0,
+        "to_element": "tx_i",
+        "to_port": 0
+      },
+      {
+        "from_element": "tx_split",
+        "from_port": 1,
+        "to_element": "tx_q",
+        "to_port": 0
+      },
+      {
+        "from_element": "tx_i",
+        "from_port": 0,
+        "to_element": "tx",
+        "to_port": 0
+      },
+      {
+        "from_element": "tx_q",
+        "from_port": 0,
+        "to_element": "tx",
+        "to_port": 1
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "in",
+        "title": "bins.wav",
+        "position": [
+          2,
+          22
+        ]
+      },
+      {
+        "id": "i",
+        "title": "i",
+        "position": [
+          25,
+          12
+        ]
+      },
+      {
+        "id": "q",
+        "title": "q",
+        "position": [
+          25,
+          32
+        ]
+      },
+      {
+        "id": "iq",
+        "title": "Complex samples",
+        "position": [
+          48,
+          22
+        ]
+      },
+      {
+        "id": "bins_d1",
+        "title": "Lag 1",
+        "position": [
+          73,
+          21
+        ]
+      },
+      {
+        "id": "bins_d2",
+        "title": "Lag 2",
+        "position": [
+          73,
+          36
+        ]
+      },
+      {
+        "id": "bins_d3",
+        "title": "Lag 3",
+        "position": [
+          73,
+          51
+        ]
+      },
+      {
+        "id": "bins",
+        "title": "Oldest to newest",
+        "position": [
+          97,
+          31
+        ]
+      },
+      {
+        "id": "ifft",
+        "title": "Inverse FFT",
+        "position": [
+          122,
+          31
+        ]
+      },
+      {
+        "id": "samples",
+        "title": "Useful samples",
+        "position": [
+          147,
+          31
+        ]
+      },
+      {
+        "id": "one",
+        "title": "One tick",
+        "position": [
+          2,
+          90
+        ]
+      },
+      {
+        "id": "index",
+        "title": "Input index",
+        "position": [
+          24,
+          90
+        ]
+      },
+      {
+        "id": "slot",
+        "title": "Slot in five ticks",
+        "position": [
+          46,
+          90
+        ]
+      },
+      {
+        "id": "last",
+        "title": "Frame marker slot",
+        "position": [
+          46,
+          105
+        ]
+      },
+      {
+        "id": "mark",
+        "title": "Frame strobe",
+        "position": [
+          69,
+          90
+        ]
+      },
+      {
+        "id": "gate_r",
+        "title": "gate_r",
+        "position": [
+          95,
+          90
+        ]
+      },
+      {
+        "id": "zero",
+        "title": "Zero imaginary part",
+        "position": [
+          95,
+          107
+        ]
+      },
+      {
+        "id": "gate",
+        "title": "Complex frame strobe",
+        "position": [
+          121,
+          90
+        ]
+      },
+      {
+        "id": "x0",
+        "title": "Latch impulse 0",
+        "position": [
+          172,
+          10
+        ]
+      },
+      {
+        "id": "delay0",
+        "title": "Useful slot 0",
+        "position": [
+          195,
+          10
+        ]
+      },
+      {
+        "id": "x1",
+        "title": "Latch impulse 1",
+        "position": [
+          172,
+          30
+        ]
+      },
+      {
+        "id": "delay1",
+        "title": "Useful slot 1",
+        "position": [
+          195,
+          30
+        ]
+      },
+      {
+        "id": "x2",
+        "title": "Latch impulse 2",
+        "position": [
+          172,
+          50
+        ]
+      },
+      {
+        "id": "delay2",
+        "title": "Useful slot 2",
+        "position": [
+          195,
+          50
+        ]
+      },
+      {
+        "id": "x3",
+        "title": "Latch impulse 3",
+        "position": [
+          172,
+          70
+        ]
+      },
+      {
+        "id": "delay3",
+        "title": "Useful slot 3",
+        "position": [
+          195,
+          70
+        ]
+      },
+      {
+        "id": "serial",
+        "title": "Prefix plus four useful samples",
+        "position": [
+          220,
+          38
+        ]
+      },
+      {
+        "id": "tx_split",
+        "title": "Separate I/Q",
+        "position": [
+          243,
+          32
+        ]
+      },
+      {
+        "id": "tx_i",
+        "title": "tx_i",
+        "position": [
+          266,
+          32
+        ]
+      },
+      {
+        "id": "tx_q",
+        "title": "tx_q",
+        "position": [
+          266,
+          46
+        ]
+      },
+      {
+        "id": "tx",
+        "title": "transmitted.wav",
+        "position": [
+          291,
+          39
+        ]
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "in",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "in",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "iq",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "iq",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "iq",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "bins_d1",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "iq",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "bins_d2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "iq",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "bins_d3",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "bins_d3",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "bins",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "bins_d2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "bins",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "bins_d1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "bins",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "iq",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "bins",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "bins",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "ifft",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "ifft",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "samples",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "one",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "index",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "index",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "slot",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "slot",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mark",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "last",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mark",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "mark",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gate_r",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "gate_r",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gate",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "zero",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gate",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "port": [
+            "samples",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "x0",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "port": [
+            "gate",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "x0",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w22",
+        "from": {
+          "port": [
+            "x0",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "delay0",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w23",
+        "from": {
+          "port": [
+            "samples",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "x1",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w24",
+        "from": {
+          "port": [
+            "gate",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "x1",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w25",
+        "from": {
+          "port": [
+            "x1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "delay1",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w26",
+        "from": {
+          "port": [
+            "samples",
+            "out",
+            2
+          ]
+        },
+        "to": {
+          "port": [
+            "x2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w27",
+        "from": {
+          "port": [
+            "gate",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "x2",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w28",
+        "from": {
+          "port": [
+            "x2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "delay2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w29",
+        "from": {
+          "port": [
+            "samples",
+            "out",
+            3
+          ]
+        },
+        "to": {
+          "port": [
+            "x3",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w30",
+        "from": {
+          "port": [
+            "gate",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "x3",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w31",
+        "from": {
+          "port": [
+            "x3",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "delay3",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w32",
+        "from": {
+          "port": [
+            "x3",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "serial",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w33",
+        "from": {
+          "port": [
+            "delay0",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "serial",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w34",
+        "from": {
+          "port": [
+            "delay1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "serial",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w35",
+        "from": {
+          "port": [
+            "delay2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "serial",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w36",
+        "from": {
+          "port": [
+            "delay3",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "serial",
+            "in",
+            4
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w37",
+        "from": {
+          "port": [
+            "serial",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tx_split",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w38",
+        "from": {
+          "port": [
+            "tx_split",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tx_i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w39",
+        "from": {
+          "port": [
+            "tx_split",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "tx_q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w40",
+        "from": {
+          "port": [
+            "tx_i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tx",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w41",
+        "from": {
+          "port": [
+            "tx_q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tx",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}

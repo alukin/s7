@@ -3227,6 +3227,64 @@ private slots:
             capture(scope, shifted ? "SDR15-shifted" : "SDR15-aligned", true);
         }
     }
+    void educationSdrOfdm() {
+        const auto plugin = qEnvironmentVariable("S7_EDUCATION_SPECTRAL_PLUGIN");
+        if (!QFileInfo::exists(plugin)) QSKIP("SDR20 requires the optional s7spectral SDK plugin");
+        const auto priorPath = qgetenv("S7_PLUGIN_PATH");
+        const auto previous = QDir::currentPath();
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto restore = qScopeGuard([&] {
+            QDir::setCurrent(previous);
+            if (priorPath.isNull()) qunsetenv("S7_PLUGIN_PATH");
+            else qputenv("S7_PLUGIN_PATH", priorPath);
+        });
+        qputenv("S7_PLUGIN_PATH", QFileInfo(plugin).absolutePath().toLocal8Bit());
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR20"));
+        QVERIFY(QDir::setCurrent(work.path()));
+        QVERIFY(QFile::copy(lab.filePath("bins.wav"), "bins.wav"));
+        QVERIFY(fileAction("action.open", lab.filePath("transmit.s7diagram")));
+        runTeachingProfile(.020, 48000);
+        QVERIFY(!QTest::currentTestFailed());
+        QVERIFY(QFile::rename("transmitted.wav", "prefix.wav"));
+        QVERIFY(fileAction("action.open", lab.filePath("receive.s7diagram")));
+        for (bool excess : {false,true}) {
+            if (excess) {
+                editTeachingNumber("long", "value", 1);
+                QVERIFY(!QTest::currentTestFailed());
+                const auto edited = work.filePath("short-prefix.s7diagram");
+                QVERIFY(fileAction("action.saveAs", edited));
+                QVERIFY(fileAction("action.open", edited));
+            }
+            TeachingScopes scopes;
+            openTeachingScopes({"scope"}, scopes);
+            QVERIFY(!QTest::currentTestFailed());
+            runTeachingProfile(.020, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            auto* scope = scopes.value("scope").data();
+            QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            const auto& traces = scope->recording().series();
+            QCOMPARE(traces.size(), 2);
+            for (const auto& trace : traces) {
+                const bool occupied = trace.channelName == "active bin 1";
+                QVERIFY(occupied || trace.channelName == "null bin 0");
+                QCOMPARE(trace.channelUnit, QString("FS"));
+                QCOMPARE(trace.value.size(), 960);
+                double peak = 0.;
+                for (int n = 7; n < 960; ++n) {
+                    peak = std::max(peak, trace.value[n]);
+                    if ((n-7)%5) QCOMPARE(trace.value[n], trace.value[n-1]);
+                    if (!excess) {
+                        const double expected = occupied ? std::sqrt(2.5)/16. : 0.;
+                        QVERIFY(std::abs(trace.value[n]-expected) < 1e-6);
+                    }
+                }
+                if (excess && !occupied) QVERIFY(std::abs(peak-std::sqrt(2.)/32.) < 1e-6);
+            }
+            capture(scope, excess ? "SDR20-short-prefix" : "SDR20-sufficient-prefix", true);
+        }
+    }
     void educationSdrEqualization() {
         const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR19"));
         QTemporaryDir work;

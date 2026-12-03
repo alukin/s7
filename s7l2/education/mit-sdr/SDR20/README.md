@@ -1,0 +1,18 @@
+# SDR20 · When does an OFDM cyclic prefix preserve orthogonality?
+
+Send two independent QPSK streams on bins 1 and 3 of a four-point OFDM symbol. Bins 0 and 2 are empty. Compare the received spectrum with a one-sample echo and a two-sample echo while keeping the cyclic prefix fixed at one sample.
+
+1. Install the **s7spectral** plugin in the runtime and Studio plugin search path. Copy the lab directory to a writable location and start Studio there. Run [the transmitter](transmit.s7diagram) for the saved 20 ms. It packs four complex bins in natural order, applies the inverse FFT, copies the final time sample to the front and writes **transmitted.wav** as stereo I/Q.
+2. Run [the receiver](receive.s7diagram). The supplied **prefix.wav** matches the clean transmitter output. To replay a changed transmission, point the input source to **transmitted.wav**. The receiver adds an echo of half the direct-path amplitude. Open **OFDM frame bins**. With the one-sample echo, bin 0 stays empty and bin 1 has magnitude √2.5/16 FS after the first complete symbol.
+3. Set **Excess path enabled** to 1, save a copy, reopen it and rerun. The echo is now two samples late. The prefix covers only one of those samples, so the first useful sample can contain part of the preceding OFDM symbol. Bin 0 reaches approximately 0.04419 FS. The active-bin magnitude also varies from symbol to symbol.
+4. Inspect **events.wav** and **bin0.wav** through **bin3.wav**. A marker of one identifies the end of a complete useful window. Read the four bin values at the same marked input index. Between markers the FFT sees a sliding four-sample window, which can cross a prefix or a symbol boundary. The scope holds each qualified magnitude until the next marker.
+
+**Clocks and framing.** At 48 ksample/s the four useful samples span 83.33 µs and subcarrier spacing is 12 kHz. The prefix adds 20.83 µs, giving 9,600 OFDM symbols/s. The input file **bins.wav** serializes the four bins in its first four slots and reserves a fifth slot. The transmitter waits for all four bins before emitting the prefix. On zero-based tick 3 the first prefix appears, followed by useful samples on ticks 4–7. Thereafter windows end every five input ticks. The finite recording contains 191 data frames, three leading pipeline-fill samples and two final zero samples. Each FFT operates on a complete C32[4] value. All external PCM recordings use signed 16-bit I/Q on the same 48 kHz clock.
+
+**Numerical check.** The inverse transform includes a factor of 1/4. The forward transform has unit scaling and uses a negative angle. For echo gain 0.5 and delay d, circular convolution predicts Y[k] = X[k] × (1 + 0.5 exp(−j2πkd/4)). The verifier computes both transforms by direct complex sums, checks the serialized prefix and every output window, then compares qualified frames with that prediction. In a second run it excites one bin at a time, covering all four basis vectors. The short-prefix case is scored against ordinary linear convolution across frame boundaries.
+
+```sh
+python3 check_ofdm.py /path/to/s7runtime --plugin-dir /path/to/s7/plugins
+```
+
+The diagrams, fixtures and verifier are original work by Oleksiy Lukin and S7 contributors under GPL-3.0-or-later. This guide uses CC-BY-4.0. The exercise draws on multitone systems and FFT architecture in MIT 6.973, Spring 2006, lectures 3–4 and 8–10, and the signal-space model in MIT 6.450, Fall 2006. [MIT 6.973 lecture index](https://ocw.mit.edu/courses/6-973-communication-system-design-spring-2006/pages/lecture-notes/) · [MIT 6.450 lecture notes](https://ocw.mit.edu/courses/6-450-principles-of-digital-communications-i-fall-2006/pages/lecture-notes/).
