@@ -201,7 +201,8 @@ public:
         { throw std::invalid_argument("Endpoint does not support frame streams"); }
     virtual auto publish_frames(StreamHandle, const void*, std::size_t) -> frames::PublishResult
         { throw std::invalid_argument("Endpoint does not support frame streams"); }
-    virtual auto receive_frames(StreamHandle, void*, std::size_t) -> frames::ReceiveResult
+    virtual auto receive_frames(StreamHandle, void*, std::size_t,
+                             stream::Clock::time_point = stream::Clock::time_point::max()) -> frames::ReceiveResult
         { throw std::invalid_argument("Endpoint does not support frame streams"); }
     virtual void fault_frames(StreamHandle) {}
 
@@ -212,8 +213,10 @@ public:
     virtual auto publish(StreamHandle handle, const void* elements, std::size_t count,
                          std::span<const wire::TimestampRecord> times = {}) -> PublishResult = 0;
     // Waits until `count` elements are available, up to max_wait; then the
-    // stream faults (UNDERRUN). A faulted stream returns immediately.
-    virtual auto receive(StreamHandle handle, void* elements, std::size_t count) -> ReceiveResult = 0;
+    // stream faults (UNDERRUN). An explicit block deadline faults with
+    // DEADLINE_MISSED if the next return sample cannot be taken in time.
+    virtual auto receive(StreamHandle handle, void* elements, std::size_t count,
+                 stream::Clock::time_point due = stream::Clock::time_point::max()) -> ReceiveResult = 0;
 
     [[nodiscard]] virtual auto stream_statuses() const -> std::vector<StreamStatus> = 0;
     // Clears a stream's fault (RECOVER_STREAM). A consumer accepts the next
@@ -251,12 +254,14 @@ public:
     auto open_frame_producer(const FrameStreamConfig&) -> StreamHandle override;
     auto open_frame_consumer(const FrameStreamConfig&) -> StreamHandle override;
     auto publish_frames(StreamHandle, const void*, std::size_t) -> frames::PublishResult override;
-    auto receive_frames(StreamHandle, void*, std::size_t) -> frames::ReceiveResult override;
+    auto receive_frames(StreamHandle, void*, std::size_t,
+                             stream::Clock::time_point due = stream::Clock::time_point::max()) -> frames::ReceiveResult override;
     void fault_frames(StreamHandle) override;
     void close_stream(StreamHandle handle) override;
     auto publish(StreamHandle handle, const void* elements, std::size_t count,
                  std::span<const wire::TimestampRecord> times = {}) -> PublishResult override;
-    auto receive(StreamHandle handle, void* elements, std::size_t count) -> ReceiveResult override;
+    auto receive(StreamHandle handle, void* elements, std::size_t count,
+                 stream::Clock::time_point due = stream::Clock::time_point::max()) -> ReceiveResult override;
     [[nodiscard]] auto stream_statuses() const -> std::vector<StreamStatus> override;
     auto recover_stream(const wire::StreamId& stream_id) -> bool override;
     void note_on_all_streams(stream::FaultCode code, const std::string& detail) override;
@@ -325,12 +330,14 @@ public:
     auto open_frame_producer(const FrameStreamConfig&) -> StreamHandle override;
     auto open_frame_consumer(const FrameStreamConfig&) -> StreamHandle override;
     auto publish_frames(StreamHandle, const void*, std::size_t) -> frames::PublishResult override;
-    auto receive_frames(StreamHandle, void*, std::size_t) -> frames::ReceiveResult override;
+    auto receive_frames(StreamHandle, void*, std::size_t,
+                             stream::Clock::time_point due = stream::Clock::time_point::max()) -> frames::ReceiveResult override;
     void fault_frames(StreamHandle) override;
     void close_stream(StreamHandle handle) override;
     auto publish(StreamHandle handle, const void* elements, std::size_t count,
                  std::span<const wire::TimestampRecord> times = {}) -> PublishResult override;
-    auto receive(StreamHandle handle, void* elements, std::size_t count) -> ReceiveResult override;
+    auto receive(StreamHandle handle, void* elements, std::size_t count,
+                 stream::Clock::time_point due = stream::Clock::time_point::max()) -> ReceiveResult override;
     [[nodiscard]] auto stream_statuses() const -> std::vector<StreamStatus> override;
     auto recover_stream(const wire::StreamId& stream_id) -> bool override;
     void note_on_all_streams(stream::FaultCode code, const std::string& detail) override;

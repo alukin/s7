@@ -28,6 +28,7 @@ std::string to_string(Status status) {
     case Status::SinkUnderflow: return "SINK_UNDERFLOW";
     case Status::Malformed: return "MALFORMED";
     case Status::SequenceGap: return "SEQUENCE_GAP";
+    case Status::DeadlineMissed: return "DEADLINE_MISSED";
     case Status::StateLost: return "STATE_LOST";
     }
     return "UNKNOWN";

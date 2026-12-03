@@ -6,6 +6,7 @@
 #include <s7/element.hpp>
 #include <s7/element_registry.hpp>
 #include <s7/runtime.hpp>
+#include <s7/packet_boundary.hpp>
 #include <atomic>
 #include <chrono>
 #include <functional>
@@ -207,6 +208,7 @@ struct DeadlineStats {
     std::chrono::nanoseconds maximum_lateness{};
     void record(Deadline, Status) noexcept;
 };
+enum class RoundTripTiming { Strict, MeasureOverruns }; // measure only on a synthetic duplex session
 struct RunDeadlines {
     DeadlineStats capture, playback, drain;
 };
@@ -229,7 +231,7 @@ public:
     using StepObserver = std::function<void(std::uint64_t)>;
     // Offline construction. The execution owner prepares and releases streams.
     explicit Run(ExecutableGraph);
-    Run(ExecutableGraph, Resolve);
+    Run(ExecutableGraph, Resolve, RoundTripTiming = RoundTripTiming::Strict);
     ~Run();
     void prepare(Resolve);
     // Steps count committed graph evaluations. Transfer counts use hardware frames.
@@ -254,6 +256,8 @@ private:
     std::unique_ptr<Stream> stream_, audio_stream_;
     Element* boundary_{};
     Boundary* audio_sink_{};
+    PacketBoundary* return_boundary_{};
+    RoundTripTiming round_trip_timing_{RoundTripTiming::Strict};
     std::unique_ptr<NodeRuntime> runtime_;
     Buffer block_, audio_block_{0};
     std::uint64_t audio_divisor_{};

@@ -50,6 +50,7 @@ enum class FaultCode : std::uint8_t {
     UnauthorizedConsumer, // a RESUME from a peer that is not one of the stream's consumer nodes
     ClockUnsynchronized,  // the node's clock lost synchronization: its UTC times are not comparable
     Late,                 // a packet arrived later than the stream's max_latency
+    DeadlineMissed,    // the capture block expired before its return sample could be consumed
 };
 
 [[nodiscard]] std::string to_string(FaultCode code);

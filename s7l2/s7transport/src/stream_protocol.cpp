@@ -31,6 +31,7 @@ std::string to_string(const FaultCode code)
         case FaultCode::UnauthorizedProducer: return "UNAUTHORIZED_PRODUCER";
         case FaultCode::UnauthorizedConsumer: return "UNAUTHORIZED_CONSUMER";
         case FaultCode::ClockUnsynchronized: return "CLOCK_UNSYNCHRONIZED";
+        case FaultCode::DeadlineMissed: return "DEADLINE_MISSED";
         case FaultCode::Late: return "LATE";
     }
     return "UNKNOWN";

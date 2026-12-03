@@ -133,7 +133,8 @@ private:
 
 int main(int argc, char** argv) try {
     const bool measure = argc == 4 && std::string_view(argv[2]) == "--measure";
-    require(argc == 2 || measure, "expected diagram [--measure 64|128|256]");
+    const bool stall = argc == 3 && std::string_view(argv[2]) == "--stall-return";
+    require(argc == 2 || measure || stall, "expected diagram [--measure 64|128|256 | --stall-return]");
     const std::string_view size = measure ? argv[3] : "64";
     require(size == "64" || size == "128" || size == "256", "unsupported block size");
     const int block = std::stoi(std::string(size));
@@ -213,7 +214,27 @@ int main(int argc, char** argv) try {
         fixture.input[0] = 16384;
         fixture.input[511] = -8192;
     }
-    hardware::Run owner(std::move(host), [&](auto) { return std::make_unique<AudioDevice>(fixture); });
+    hardware::Run owner(std::move(host), [&](auto) { return std::make_unique<AudioDevice>(fixture); },
+                        stall ? hardware::RoundTripTiming::Strict : hardware::RoundTripTiming::MeasureOverruns);
+    if (stall) {
+        // The peer is connected but never stepped. Its return stream remains empty.
+        const auto started = std::chrono::steady_clock::now();
+        bool missed = false;
+        try {
+            static_cast<void>(owner.execute(fixture.input.size(), std::chrono::seconds(1)));
+        } catch (const std::runtime_error& error) {
+            missed = std::string_view(error.what()).contains("DEADLINE_MISSED");
+        }
+        require(missed && std::chrono::steady_clock::now() - started < std::chrono::milliseconds(750),
+                "return waited for the one-second stream timeout instead of the capture block deadline");
+        require(fixture.accepted.empty() && fixture.stopped == 2 && fixture.drains == 0,
+                "late return was played or duplex session failed to abort");
+        const auto statuses = a->stream_statuses();
+        const auto rx = std::ranges::find(statuses, transport::StreamRole::Consumer, &transport::StreamStatus::role);
+        require(rx != statuses.end() && rx->fault == stream::FaultCode::DeadlineMissed && rx->elements == 0,
+                "missing strict receive fault on the return stream");
+        return 0;
+    }
     std::atomic<bool> stop{false};
     std::ostringstream log, errors_log;
     auto processing = std::async(std::launch::async, [&] {

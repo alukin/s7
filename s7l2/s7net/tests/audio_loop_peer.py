@@ -15,3 +15,5 @@ expected = [left for left, right in struct.iter_unpack("<hh", reference_pcm(-9))
 assert len(received) == len(expected), (len(received), len(expected))
 for frame, (actual, reference) in enumerate(zip(received, expected)):
     assert actual == reference, (frame, actual, reference)
+
+subprocess.run([*sys.argv[1:], "--stall-return"], check=True)

@@ -150,7 +150,7 @@ public:
         if (!ensure_stream()) {
             return;
         }
-        auto result = endpoint_->receive(handle_, &output_value_, 1);
+        auto result = endpoint_->receive(handle_, &output_value_, 1, receive_deadline());
         if (result.fault != stream::FaultCode::None) {
             raise_fault(result.fault);
         }

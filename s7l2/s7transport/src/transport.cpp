@@ -319,6 +319,7 @@ struct StreamEntry {
         if (status == frames::Status::Backpressure) return FaultCode::SendLogOverflow;
         if (status == frames::Status::SourceOverflow || status == frames::Status::ContinuityLost) return FaultCode::StreamStateLost;
         if (status == frames::Status::SequenceGap) return FaultCode::SequenceGap;
+        if (status == frames::Status::DeadlineMissed) return FaultCode::DeadlineMissed;
         if (status == frames::Status::SinkUnderflow) return FaultCode::Underrun;
         if (status == frames::Status::StateLost) return FaultCode::StreamStateLost;
         return FaultCode::MalformedPacket; }
@@ -475,23 +476,28 @@ public:
         }
         return {done, frames::Status::Ok};
     }
-    frames::ReceiveResult receive_frames(StreamHandle handle, void* values, std::size_t count,
+    frames::ReceiveResult receive_frames(StreamHandle handle, void* values, std::size_t count, Clock::time_point due,
                                          const std::function<void(StreamEntry&)>& starving = {}) {
         std::unique_lock lock(mutex);
         auto& entry = require(handle, StreamRole::Consumer);
         if (!entry.frame) throw std::invalid_argument("Not a frame consumer");
         auto& f = *entry.frame;
-        const auto deadline = Clock::now() + f.config.max_wait;
+        const auto deadline = std::min(Clock::now() + f.config.max_wait, due);
         while (true) {
             if (!entry.open) return {0, frames::Status::Closed, {}, {}};
             if (f.fault != frames::Status::Ok) return {0, f.fault, {}, {}};
             if (starving) starving(entry);
+            if (due != Clock::time_point::max() && Clock::now() >= due) {
+                f.latch(frames::Status::DeadlineMissed);
+                return {0, f.fault, {}, {}};
+            }
             auto result = f.source->receive_copy(values, count);
             f.received += result.frames;
             if (on_consumed) on_consumed(entry);
             if (result.frames || (result.status != frames::Status::Ok && result.status != frames::Status::Backpressure) || count == 0)
                 return result;
             if (changed.wait_until(lock, deadline) == std::cv_status::timeout) {
+                if (deadline == due) continue; // latch the block fault before consuming any late frame
                 f.source->sink_underflow();
                 return {0, frames::Status::SinkUnderflow, {}, {}};
             }
@@ -572,7 +578,7 @@ public:
 
     // `starving` is called (lock held) when a receive has to wait: the in-memory
     // endpoint flushes partial batches there.
-    ReceiveResult receive(const StreamHandle handle, void* elements, const std::size_t count,
+    ReceiveResult receive(const StreamHandle handle, void* elements, const std::size_t count, Clock::time_point due,
                           const std::function<void(StreamEntry&)>& starving = {})
     {
         std::unique_lock lock(mutex);
@@ -582,9 +588,14 @@ public:
         const auto element_bytes = signal_type_info(entry.config.type).storage_bytes;
         auto* bytes = static_cast<std::uint8_t*>(elements);
         std::size_t taken = 0;
-        const auto deadline = Clock::now() + entry.config.max_wait;
+        const auto deadline = std::min(Clock::now() + entry.config.max_wait, due);
         std::vector<wire::TimestampRecord> first_times;
         while (true) {
+            if (consumer.fault_code() == FaultCode::DeadlineMissed) break;
+            if (due != Clock::time_point::max() && Clock::now() >= due) {
+                consumer.fault(FaultCode::DeadlineMissed);
+                break;
+            }
             const auto before = taken;
             taken += consumer.take(bytes + taken * element_bytes, count - taken, taken == 0 ? &first_times : nullptr);
             if (taken > before && on_consumed) {
@@ -595,14 +606,7 @@ public:
             }
             if (starving) {
                 starving(entry);
-                const auto before_retry = taken;
-                taken += consumer.take(bytes + taken * element_bytes, count - taken, taken == 0 ? &first_times : nullptr);
-                if (taken > before_retry && on_consumed) {
-                    on_consumed(entry);
-                }
-                if (taken == count) {
-                    break;
-                }
+                if (consumer.available()) continue; // recheck the deadline before taking the newly delivered sample
             }
             const bool data = changed.wait_until(lock, deadline, [&] {
                 return !entries_.contains(handle.value) || consumer.available() > 0 || consumer.fault_code() != FaultCode::None;
@@ -611,7 +615,7 @@ public:
                 return {taken, FaultCode::None, std::move(first_times)};
             }
             if (!data) {
-                consumer.fault(FaultCode::Underrun);
+                consumer.fault(deadline == due ? FaultCode::DeadlineMissed : FaultCode::Underrun);
                 break;
             }
         }
@@ -857,7 +861,7 @@ auto InMemoryRuntimeNetEndpoint::open_consumer(const stream::StreamConfig& confi
 auto InMemoryRuntimeNetEndpoint::open_frame_producer(const FrameStreamConfig& config) -> StreamHandle { return impl_->table.open_frame(config, StreamRole::Producer); }
 auto InMemoryRuntimeNetEndpoint::open_frame_consumer(const FrameStreamConfig& config) -> StreamHandle { return impl_->table.open_frame(config, StreamRole::Consumer); }
 auto InMemoryRuntimeNetEndpoint::publish_frames(StreamHandle handle, const void* values, std::size_t count) -> frames::PublishResult { return impl_->table.publish_frames(handle, values, count); }
-auto InMemoryRuntimeNetEndpoint::receive_frames(StreamHandle handle, void* values, std::size_t count) -> frames::ReceiveResult { return impl_->table.receive_frames(handle, values, count, [impl = impl_.get()](StreamEntry& entry) {
+auto InMemoryRuntimeNetEndpoint::receive_frames(StreamHandle handle, void* values, std::size_t count, Clock::time_point due) -> frames::ReceiveResult { return impl_->table.receive_frames(handle, values, count, due, [impl = impl_.get()](StreamEntry& entry) {
         if (auto* producer = impl->table.find_producer(entry.config.stream_id); producer && producer->frame) producer->frame->flush(true);
         impl->transfer(entry.config.stream_id);
     }); }
@@ -874,10 +878,10 @@ auto InMemoryRuntimeNetEndpoint::publish(const StreamHandle handle, const void* 
     return impl_->table.publish(handle, elements, count, times);
 }
 
-auto InMemoryRuntimeNetEndpoint::receive(const StreamHandle handle, void* elements, const std::size_t count) -> ReceiveResult
+auto InMemoryRuntimeNetEndpoint::receive(const StreamHandle handle, void* elements, const std::size_t count, Clock::time_point due) -> ReceiveResult
 {
     auto* impl = impl_.get();
-    return impl->table.receive(handle, elements, count, [impl](StreamEntry& entry) {
+    return impl->table.receive(handle, elements, count, due, [impl](StreamEntry& entry) {
         // A waiting consumer: flush the producer's partial batch now and acknowledge.
         if (auto* producer = impl->table.find_producer(entry.config.stream_id); producer && producer->producer) {
             producer->producer->flush(Clock::now(), true);
@@ -2156,7 +2160,7 @@ auto BeastRuntimeNetEndpoint::open_consumer(const stream::StreamConfig& config) 
 auto BeastRuntimeNetEndpoint::open_frame_producer(const FrameStreamConfig& config) -> StreamHandle { return impl_->table.open_frame(config, StreamRole::Producer); }
 auto BeastRuntimeNetEndpoint::open_frame_consumer(const FrameStreamConfig& config) -> StreamHandle { return impl_->table.open_frame(config, StreamRole::Consumer); }
 auto BeastRuntimeNetEndpoint::publish_frames(StreamHandle handle, const void* values, std::size_t count) -> frames::PublishResult { return impl_->table.publish_frames(handle, values, count); }
-auto BeastRuntimeNetEndpoint::receive_frames(StreamHandle handle, void* values, std::size_t count) -> frames::ReceiveResult { return impl_->table.receive_frames(handle, values, count, {}); }
+auto BeastRuntimeNetEndpoint::receive_frames(StreamHandle handle, void* values, std::size_t count, Clock::time_point due) -> frames::ReceiveResult { return impl_->table.receive_frames(handle, values, count, due, {}); }
 void BeastRuntimeNetEndpoint::fault_frames(StreamHandle handle) { impl_->table.fault_frames(handle); }
 
 void BeastRuntimeNetEndpoint::close_stream(const StreamHandle handle)
@@ -2170,9 +2174,9 @@ auto BeastRuntimeNetEndpoint::publish(const StreamHandle handle, const void* ele
     return impl_->table.publish(handle, elements, count, times);
 }
 
-auto BeastRuntimeNetEndpoint::receive(const StreamHandle handle, void* elements, const std::size_t count) -> ReceiveResult
+auto BeastRuntimeNetEndpoint::receive(const StreamHandle handle, void* elements, const std::size_t count, Clock::time_point due) -> ReceiveResult
 {
-    return impl_->table.receive(handle, elements, count);
+    return impl_->table.receive(handle, elements, count, due);
 }
 
 auto BeastRuntimeNetEndpoint::stream_statuses() const -> std::vector<StreamStatus>

@@ -103,7 +103,7 @@ NetFrameSource::NetFrameSource(transport::FrameStreamConfig config)
 }
 void NetFrameSource::step() {
     ensure_stream();
-    const auto result = endpoint_->receive_frames(handle_, storage_.get(), 1);
+    const auto result = endpoint_->receive_frames(handle_, storage_.get(), 1, receive_deadline());
     // A valid final frame precedes an ordered terminal; deliver that prefix.
     if (result.frames != 1) fail(result.status);
     last_info_ = result.info;

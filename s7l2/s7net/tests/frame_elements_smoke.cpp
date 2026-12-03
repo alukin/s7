@@ -69,6 +69,35 @@ void failure() {
     try {runtime.step();}catch(const std::runtime_error& e){latched=std::string(e.what()).find("latched")!=std::string::npos;}
     check(latched,"retry consumed another frame after graph failure");RuntimeNetContext::set_endpoint(nullptr);
 }
+void expired_receive_keeps_queued_sample() {
+    transport::InMemoryRuntimeNetEndpoint endpoint;
+    transport::FrameStreamConfig frame;
+    frame.descriptor.stream_id = wire::parse_stream_id(id);
+    frame.descriptor.max_frames_per_packet = frame.descriptor.window_packets = frame.descriptor.window_frames = 1;
+    const auto tx = endpoint.open_frame_producer(frame);
+    const auto rx = endpoint.open_frame_consumer(frame);
+    float value = 1, output = 0;
+    check(endpoint.publish_frames(tx, &value, 1).frames == 1, "frame queue setup failed");
+    const auto expired = stream::Clock::now();
+    auto result = endpoint.receive_frames(rx, &output, 1, expired);
+    check(result.frames == 0 && result.status == frames::Status::DeadlineMissed && output == 0,
+          "late queued frame reached the graph");
+    check(endpoint.receive_frames(rx, &output, 1).status == frames::Status::DeadlineMissed,
+          "expired frame deadline was not latched");
+
+    stream::StreamConfig packet = net_stream_config("8a5e7c3b-1d2f-4a6b-9c8d-7e6f5a4b3c2e");
+    const auto sender = endpoint.open_producer(packet);
+    const auto consumer = endpoint.open_consumer(packet);
+    double input = 23, received = 0;
+    check(endpoint.publish(sender, &input, 1).accepted == 1, "packet queue setup failed");
+    const auto late = endpoint.receive(consumer, &received, 1, expired);
+    check(late.received == 0 && late.fault == stream::FaultCode::DeadlineMissed && received == 0,
+          "late queued packet sample reached the graph");
+    const auto retry = endpoint.receive(consumer, &received, 1);
+    check(retry.received == 0 && retry.fault == stream::FaultCode::DeadlineMissed && received == 0,
+          "a later read consumed the expired packet before recovery");
+}
+
 void endpoint_limits_and_close() {
     transport::InMemoryRuntimeNetEndpoint local;
     transport::FrameStreamConfig config;
@@ -136,7 +165,7 @@ int main()try {
         if(!frames::encoding_available(encoding))continue;
         local(name); socket(name,false); socket(name,true);
     }
-    failure(); endpoint_limits_and_close();
+    failure(); expired_receive_keeps_queued_sample(); endpoint_limits_and_close();
     for(auto update : {json::object{{"channels",json::array{"x","x"}}}, json::object{{"channels",json::array{}}},
                        json::object{{"frame_rate",json::array{0,1}}},json::object{{"type","I12"}},json::object{{"encoding","lossy"}},
                        json::object{{"max_frames_per_packet",4294967296ULL}}}) {

@@ -267,6 +267,10 @@ void submit_playback(Stream& stream, std::span<const std::byte> block, Deadline 
     const auto stride = stream.descriptor().actual.frame_bytes();
     const auto prefill = stream.descriptor().startup_prefill_frames;
     while (!block.empty()) {
+        if (std::chrono::steady_clock::now() >= deadline) {
+            stats.status = Status::Timeout;
+            return;
+        }
         auto pending = block.size() / stride;
         if (stream.state() == State::Prepared && accepted < prefill) pending = std::min<std::uint64_t>(pending, prefill - accepted);
         const auto out = stream.write(block, pending, deadline, stop);
@@ -315,6 +319,7 @@ Run::Run(ExecutableGraph g) : block_(0) {
     runtime_=std::make_unique<NodeRuntime>(std::move(g));
     runtime_->set_model_time_rate(graph_rate);
     if (config.send && config.receive) {
+        return_boundary_ = &dynamic_cast<PacketBoundary&>(*config.receive);
         runtime_->configure_round_trip(*boundary_, *config.send, *config.receive, *audio_sink_,
                                        std::min(r.block_frames, audio_sink_->request().block_frames));
     }
@@ -325,7 +330,10 @@ Run::Run(ExecutableGraph g) : block_(0) {
     }
 }
 
-Run::Run(ExecutableGraph g, Resolve resolve) : Run(std::move(g)) { prepare(std::move(resolve)); }
+Run::Run(ExecutableGraph g, Resolve resolve, RoundTripTiming timing) : Run(std::move(g)) {
+    round_trip_timing_ = timing;
+    prepare(std::move(resolve));
+}
 
 void Run::prepare(Resolve resolve) {
     if (stream_) throw std::logic_error("hardware run already prepared");
@@ -426,6 +434,12 @@ RunStats Run::execute_capture(std::uint64_t frames, std::chrono::milliseconds ti
             const auto limit=static_cast<std::size_t>(std::min<std::uint64_t>(block_limit, frames-stats.graph_frames));
             const auto capture_deadline = std::chrono::steady_clock::now() + timeout;
             const auto input=stream_->read(block_.bytes(),limit,capture_deadline,st);
+            auto return_due = Deadline::max();
+            if (input.frames && return_boundary_ && round_trip_timing_ == RoundTripTiming::Strict) {
+                const auto period = std::chrono::nanoseconds(boundary.request().rate.step_time_ns(block_limit));
+                return_due = std::chrono::steady_clock::now() + period;
+                return_boundary_->set_receive_deadline(return_due);
+            }
             timing.capture.record(capture_deadline, input.status);
             stats.transferred_frames+=input.frames;
             if (input.frames) {
@@ -437,7 +451,8 @@ RunStats Run::execute_capture(std::uint64_t frames, std::chrono::milliseconds ti
                 boundary.unstage();
                 if (count) {
                     audio_sink_->unstage();
-                    const auto deadline=std::chrono::steady_clock::now()+timeout;
+                    const auto now = std::chrono::steady_clock::now();
+                    const auto deadline = std::min(now + timeout, return_due);
                     submit_playback(*audio_stream_, audio_block_.bytes().first(count * audio_stride),
                                     deadline, st, stats.playback_frames, stats, timing.playback);
                 }

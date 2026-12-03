@@ -507,6 +507,24 @@ runner checks the capture observation at every commit and the sent prefix
 at the first commit of each block. Host/VM timing under load, concealment
 and physical audio loopback remain separate measurements.
 
+### Strict return deadline
+
+After a capture read, the duplex runner gives the return boundary one
+configured capture block period, measured on the host steady clock. Every
+sample in that block shares the same absolute deadline. A waiting or already
+queued late return faults the frame or scalar packet consumer with
+`DEADLINE_MISSED`. A shorter configured stream wait can still expire first
+with `UNDERRUN`. The playback write uses the remaining block budget.
+A fault stops both device directions and skips the final drain. Physical
+underrun counters depend on the provider.
+
+The loopback regression connects the peer and deliberately leaves it idle.
+It checks the return stream fault, zero accepted playback frames and both
+device stops. The PCM comparison and benchmark use an explicit measurement
+mode on the synthetic device so overruns can be observed across the whole
+run. The headless live runner uses strict timing. Frame-stream recovery into
+a fresh segment and explicit concealment remain open.
+
 ### One-host block timing, 2026-12-03
 
 None of the three block sizes met L5's p99.9 target on the development host.
@@ -531,7 +549,7 @@ Read-to-playback starts when capture returns a block and ends when playback
 accepts its last frame. Scheduled capture uses the nominal capture instant
 on the same steady clock, so a lagging graph accumulates lateness. The
 fixture continues through timing overruns to collect the distribution. Counts
-above the period are measured overruns. Strict fault/recovery, physical
+above the period are measured overruns. Recovery after a strict fault, physical
 playback, jitter-buffer sizing and the Fedora VM still need qualification.
 No block size was selected as a release default.
 

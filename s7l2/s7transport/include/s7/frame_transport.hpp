@@ -22,7 +22,7 @@ enum class Encoding : std::uint16_t { Raw = 0, Lz4 = 1, Zstd = 2 };
 [[nodiscard]] bool encoding_available(Encoding encoding);
 
 enum class Status { Ok, Backpressure, Cancelled, Closed, SourceOverflow,
-                    ContinuityLost, SinkUnderflow, Malformed, SequenceGap, StateLost };
+                    ContinuityLost, SinkUnderflow, Malformed, SequenceGap, StateLost, DeadlineMissed };
 [[nodiscard]] std::string to_string(Status status);
 enum class SourceState { Active, DrainingFault, Faulted, Closed };
 

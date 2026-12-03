@@ -85,7 +85,7 @@ public:
     }
     void close_stream(transport::StreamHandle h) override { backend_->close_stream(h); }
     transport::PublishResult publish(transport::StreamHandle h,const void* p,std::size_t n,std::span<const wire::TimestampRecord> t={}) override { return backend_->publish(h,p,n,t); }
-    transport::ReceiveResult receive(transport::StreamHandle h,void* p,std::size_t n) override { return backend_->receive(h,p,n); }
+    transport::ReceiveResult receive(transport::StreamHandle h,void* p,std::size_t n, stream::Clock::time_point due) override { return backend_->receive(h,p,n,due); }
     std::vector<transport::StreamStatus> stream_statuses() const override { return backend_->stream_statuses(); }
     bool recover_stream(const wire::StreamId& id) override { return backend_->recover_stream(id); }
     void note_on_all_streams(stream::FaultCode c,const std::string& s) override { backend_->note_on_all_streams(c,s); }
