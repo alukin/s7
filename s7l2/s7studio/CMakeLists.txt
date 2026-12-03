@@ -649,7 +649,7 @@ if(S7_BUILD_GUI_REGRESSION_TESTS)
         COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/run_gui_test.py"
             --artifacts "${CMAKE_CURRENT_BINARY_DIR}/gui-artifacts/sdr-ofdm"
             --capture $<TARGET_FILE:s7studio_gui_capture> --timeout 90
-            -- $<TARGET_FILE:s7studio_gui_workflows_test> educationSdrOfdm)
+            -- $<TARGET_FILE:s7studio_gui_workflows_test> educationSdrOfdm educationSdrPilots)
     set_tests_properties(s7studio_gui_sdr_ofdm PROPERTIES LABELS "gui;qt-regression"
         FIXTURES_REQUIRED s7spectral_plugin SKIP_RETURN_CODE 77 TIMEOUT 120
         ENVIRONMENT "S7_EDUCATION_SPECTRAL_PLUGIN=${PROJECT_BINARY_DIR}/s7runtime/plugin_sdk_test/build/libs7spectral${CMAKE_SHARED_MODULE_SUFFIX}")

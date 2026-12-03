@@ -52,7 +52,10 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME s7io_sdr_ofdm
         COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/education/mit-sdr/SDR20/check_ofdm.py"
                 ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
-    set_tests_properties(s7io_sdr_ofdm PROPERTIES FIXTURES_REQUIRED s7spectral_plugin SKIP_RETURN_CODE 77
+    add_test(NAME s7io_sdr_pilots
+        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/education/mit-sdr/SDR21/check_pilots.py"
+                ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
+    set_tests_properties(s7io_sdr_ofdm s7io_sdr_pilots PROPERTIES FIXTURES_REQUIRED s7spectral_plugin SKIP_RETURN_CODE 77
         ENVIRONMENT "S7_EDUCATION_SPECTRAL_PLUGIN=${PROJECT_BINARY_DIR}/s7runtime/plugin_sdk_test/build/libs7spectral${CMAKE_SHARED_MODULE_SUFFIX}")
     add_test(NAME s7io_sdr_channel_estimation
         COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/education/mit-sdr/SDR19/check_channel.py"

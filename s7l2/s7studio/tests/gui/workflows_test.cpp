@@ -3227,6 +3227,60 @@ private slots:
             capture(scope, shifted ? "SDR15-shifted" : "SDR15-aligned", true);
         }
     }
+    void educationSdrPilots() {
+        const auto plugin = qEnvironmentVariable("S7_EDUCATION_SPECTRAL_PLUGIN");
+        if (!QFileInfo::exists(plugin)) QSKIP("SDR21 requires the optional s7spectral SDK plugin");
+        const auto priorPath = qgetenv("S7_PLUGIN_PATH");
+        const auto previous = QDir::currentPath();
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto restore = qScopeGuard([&] {
+            QDir::setCurrent(previous);
+            if (priorPath.isNull()) qunsetenv("S7_PLUGIN_PATH");
+            else qputenv("S7_PLUGIN_PATH", priorPath);
+        });
+        qputenv("S7_PLUGIN_PATH", QFileInfo(plugin).absolutePath().toLocal8Bit());
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR21"));
+        QVERIFY(QDir::setCurrent(work.path()));
+        for (const auto name : {"received.wav","reference1.wav"})
+            QVERIFY(QFile::copy(lab.filePath(name), name));
+        QVERIFY(fileAction("action.open", lab.filePath("track.s7diagram")));
+        for (bool swapped : {false,true}) {
+            if (swapped) {
+                editTeachingNumber("swap", "value", 1);
+                QVERIFY(!QTest::currentTestFailed());
+                const auto edited = work.filePath("pilot-swap.s7diagram");
+                QVERIFY(fileAction("action.saveAs", edited));
+                QVERIFY(fileAction("action.open", edited));
+            }
+            TeachingScopes scopes;
+            openTeachingScopes({"scope"}, scopes);
+            QVERIFY(!QTest::currentTestFailed());
+            runTeachingProfile(.020, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            auto* scope = scopes.value("scope").data();
+            QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            const auto& traces = scope->recording().series();
+            QCOMPARE(traces.size(), 2);
+            for (const auto& trace : traces) {
+                const bool valid = trace.channelName == "valid";
+                QVERIFY(valid || trace.channelName == "bin 1 EVM");
+                QCOMPARE(trace.channelUnit, valid ? QString("1") : QString("ratio"));
+                QCOMPARE(trace.value.size(), 960);
+                int frames = 0;
+                for (int n = 0; n < 960; ++n) {
+                    const bool event = n >= 14 && (n-14)%6 == 0;
+                    frames += event;
+                    if (valid) QCOMPARE(trace.value[n], double(event));
+                    else if (event) QVERIFY(std::abs(trace.value[n] - (swapped ? 2. : 0.)) < .002);
+                    else if (n > 0) QCOMPARE(trace.value[n], trace.value[n-1]);
+                }
+                QCOMPARE(frames, 158);
+            }
+            capture(scope, swapped ? "SDR21-swapped" : "SDR21-tracking", true);
+        }
+    }
     void educationSdrOfdm() {
         const auto plugin = qEnvironmentVariable("S7_EDUCATION_SPECTRAL_PLUGIN");
         if (!QFileInfo::exists(plugin)) QSKIP("SDR20 requires the optional s7spectral SDK plugin");
