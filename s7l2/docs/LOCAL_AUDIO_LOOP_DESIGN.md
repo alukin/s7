@@ -467,3 +467,24 @@ uses the original write deadline across the whole block.
 These checks exercise the transport used by the proposed capture-paced loop.
 Measuring the distributed equalizer round trip requires the two execution
 phases on node A with arriving frames pacing node B.
+
+### Equalizer peer on a local mTLS connection
+
+The [saved two-node fixture](../s7net/tests/fixtures/local_audio_loop.s7diagram)
+places mono I16 capture and playback on node A and the AU03 equalizer on node B.
+Both directions have explicit frame source and sink elements. Each packet can
+carry 64 simultaneous frames at 48 kHz. The diagram selects a fixture device.
+
+`s7net_audio_loop_peer_smoke` runs the production planner, extracts both node
+schemas and binds B's compiled graph to its own runtime network endpoint.
+A fixture on A sends a block, then reads all processed frames before sending
+the next. B runs on a separate thread and its receive boundary waits for
+input. The two endpoints use loopback WebSocket with the two node test
+certificates and the expected server UUID.
+
+The test sends 513 frames in eight 64-frame blocks and a one-frame tail.
+Impulses at indices 0 and 511 exercise the filter state across blocks and
+into the tail. It compares all 513 returned PCM codes with AU03's independent
+direct-form filter calculation. The remaining host integration is to execute
+A's capture and playback graph phases from one duplex session. The fixture
+supplies those endpoints directly and makes no device-latency measurement.
