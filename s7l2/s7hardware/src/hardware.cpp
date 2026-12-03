@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 #include <s7/hardware.hpp>
 #include <s7/hardware_backend.hpp>
+#include <s7/packet_boundary.hpp>
 #include <algorithm>
 #include <cstring>
 #include <limits>
@@ -148,6 +149,8 @@ struct Profile {
     Boundary* primary{};
     Boundary* audio{};
     CaptureBlockSource* block_source{};
+    Element* send{};
+    Element* receive{};
     std::uint64_t audio_divisor{};
 
     GraphProfile graph_profile() const {
@@ -213,6 +216,28 @@ Profile profile(const ExecutableGraph& g) {
             throw std::invalid_argument("capture can feed one AudioSink at an integer divisor of the capture rate");
         result.audio=playback;
         result.audio_divisor=rate.numerator/audio_rate.numerator;
+    }
+    if (result.audio_divisor == 1) {
+        std::size_t sends = 0, receives = 0;
+        auto largest = std::max(result.primary->request().block_frames, result.audio->request().block_frames);
+        for (const auto& [id, element] : g.elements) {
+            const auto* packet = dynamic_cast<const PacketBoundary*>(element.get());
+            if (!packet) continue;
+            largest = std::max(largest, packet->max_packet_frames());
+            if (packet->sends_frames()) {
+                result.send = element.get();
+                ++sends;
+            } else {
+                result.receive = element.get();
+                ++receives;
+            }
+        }
+        if (sends && receives) {
+            if (sends != 1 || receives != 1)
+                throw std::invalid_argument("Audio round trip requires one explicit frame send and one return");
+            if (static_cast<uint128_t>(largest) * 100 * rate.denominator > rate.numerator)
+                throw std::invalid_argument("Interactive audio blocks and network packets must fit in 10 ms");
+        }
     }
     return result;
 }
@@ -289,6 +314,10 @@ Run::Run(ExecutableGraph g) : block_(0) {
     const auto graph_rate=config.graph_profile().graph_rate;
     runtime_=std::make_unique<NodeRuntime>(std::move(g));
     runtime_->set_model_time_rate(graph_rate);
+    if (config.send && config.receive) {
+        runtime_->configure_round_trip(*boundary_, *config.send, *config.receive, *audio_sink_,
+                                       std::min(r.block_frames, audio_sink_->request().block_frames));
+    }
     if (!config.block_source || r.channels.size()>1) block_=Buffer(r.block_frames*r.frame_bytes());
     if (audio_sink_) {
         const auto& audio=audio_sink_->request();
@@ -351,11 +380,10 @@ Run::~Run() {
 }
 
 void Run::step_to(RunStats& stats, std::uint64_t end, const StepObserver& observe) {
-    while (stats.graph_frames<end) {
-        runtime_->step();
+    runtime_->step_block(end - stats.graph_frames, [&](std::uint64_t) {
         ++stats.graph_frames;
         if (observe) observe(stats.graph_frames);
-    }
+    });
 }
 
 RunStats Run::execute_capture(std::uint64_t frames, std::chrono::milliseconds timeout, RunDeadlines& timing,

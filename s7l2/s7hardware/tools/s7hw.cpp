@@ -155,7 +155,11 @@ int main(int argc,char** argv) {
                                    !s7::sdr::can_keep_sdr_active(config.request.device)))
                 throw std::invalid_argument("--keep-sdr-active requires PlutoSDR with libiio support");
 #endif
-            if (mode=="--check") { std::cout<<"Graph and hardware execution profile valid; no hardware activated.\n"; return 0; }
+            if (mode=="--check") {
+                s7::hardware::Run checked(std::move(*graph));
+                std::cout<<"Graph and hardware execution profile valid; no hardware activated.\n";
+                return 0;
+            }
         }
         std::vector<s7::hardware::ProviderModule> modules;
         for (const auto& path:paths) modules.emplace_back(path);

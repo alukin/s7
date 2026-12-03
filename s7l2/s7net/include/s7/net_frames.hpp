@@ -9,9 +9,11 @@ namespace s7 {
 // One graph evaluation transfers one frame across all declared channel ports.
 // Packet batching never changes the logical sample rate. A failed domain sample
 // latches this boundary; restarting it requires a new graph/stream identity.
-class NetFrameElement : public Element {
+class NetFrameElement : public Element, public PacketBoundary {
 public:
     ~NetFrameElement() override;
+    bool sends_frames() const noexcept override { return role_ == transport::StreamRole::Producer; }
+    std::size_t max_packet_frames() const noexcept override { return config_.descriptor.max_frames_per_packet; }
     [[nodiscard]] std::optional<Rate> declared_rate() const override;
     [[nodiscard]] const transport::FrameStreamConfig& frame_config() const { return config_; }
     // The node's endpoint, bound before the first step (bind_network_endpoint);

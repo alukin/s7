@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <functional>
 #include <expected>
 #include <optional>
 #include <string>
@@ -51,8 +52,15 @@ public:
     };
 
     explicit NodeRuntime(ExecutableGraph executable_graph);
+    ~NodeRuntime();
 
     void step();
+    // Configure a single-rate scalar round trip before its first step. All
+    // ancestors of send run first, including their causal memory. A dependency
+    // from receive back into send makes block scheduling invalid.
+    void configure_round_trip(const Element& capture, const Element& send,
+                              const Element& receive, const Element& playback, std::size_t block_frames);
+    void step_block(std::size_t frames, const std::function<void(std::uint64_t)>& committed = {});
     // The thread that last called step() (default-constructed before the first step).
     [[nodiscard]] std::thread::id stepping_thread() const;
 
@@ -197,7 +205,9 @@ private:
     };
     // Everything one rate domain needs to step (doc/S7_Sample_Rate_Model.md
     // section 8.3). A single-rate graph has one; its step is the whole step.
+    struct RoundTrip;
     struct DomainState {
+        std::shared_ptr<RoundTrip> round_trip;
         Rate rate{};
         std::vector<Element*> causal;
         std::vector<Element*> memory;

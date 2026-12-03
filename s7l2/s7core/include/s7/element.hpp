@@ -225,6 +225,7 @@ protected:
     }
 
 private:
+    friend class NodeRuntime;
     std::string_view type_name_;
     bool has_state_;
     Feedthrough feedthrough_;

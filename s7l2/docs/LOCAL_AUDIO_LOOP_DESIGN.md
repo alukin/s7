@@ -464,10 +464,6 @@ stalled reader, the endpoint admits 64 frames to its send log and 64 to
 staging, then reports backpressure with that 128-frame prefix. The producer
 uses the original write deadline across the whole block.
 
-These checks exercise the transport used by the proposed capture-paced loop.
-Measuring the distributed equalizer round trip requires the two execution
-phases on node A with arriving frames pacing node B.
-
 ### Equalizer peer on a local mTLS connection
 
 The [saved two-node fixture](../s7net/tests/fixtures/local_audio_loop.s7diagram)
@@ -476,15 +472,26 @@ Both directions have explicit frame source and sink elements. Each packet can
 carry 64 simultaneous frames at 48 kHz. The diagram selects a fixture device.
 
 `s7net_audio_loop_peer_smoke` runs the production planner, extracts both node
-schemas and binds B's compiled graph to its own runtime network endpoint.
-A fixture on A sends a block, then reads all processed frames before sending
-the next. B runs on a separate thread and its receive boundary waits for
-input. The two endpoints use loopback WebSocket with the two node test
-certificates and the expected server UUID.
+schemas and binds each graph to its own network endpoint. A single fixture
+duplex session on A drives the production hardware runner. B runs on a
+separate thread and its receive boundary waits for input. The two endpoints
+use loopback WebSocket with the two node test certificates and the expected
+server UUID.
 
-The test sends 513 frames in eight 64-frame blocks and a one-frame tail.
-Impulses at indices 0 and 511 exercise the filter state across blocks and
-into the tail. It compares all 513 returned PCM codes with AU03's independent
-direct-form filter calculation. The remaining host integration is to execute
-A's capture and playback graph phases from one duplex session. The fixture
-supplies those endpoints directly and makes no device-latency measurement.
+A's runner identifies the capture-to-send dependencies, including causal
+memory, before opening a provider. It admits a single scalar rate domain
+with one send and one return. Device and network blocks must fit in 10 ms at
+the model rate. A return-to-send path through any element, including a delay,
+prevents the split. For each capture read the owner executes every send-side
+sample, then executes the return-side samples in order. Bounded history
+(32 MiB maximum) preserves the published send-side outputs for downstream
+wires and per-step observations. A failure restores the last coherent
+publication and faults the run. Recovery requires a new segment.
+
+The fixture sends 513 frames in eight 64-frame blocks and a one-frame tail.
+Impulses at indices 0 and 511 exercise filter state across blocks. The
+provider accepts at most 17 playback frames per write. All 513 drained PCM
+codes are compared with AU03's independent direct-form calculation. The
+runner checks the capture observation at every commit and the sent prefix
+at the first commit of each block. Host/VM timing under load, concealment
+and physical audio loopback remain separate measurements.

@@ -99,6 +99,8 @@ NodeRuntime::NodeRuntime(ExecutableGraph executable_graph) : graph_(std::move(ex
     for (auto& domain : domains_) build_domain(domain);
 }
 
+NodeRuntime::~NodeRuntime() = default;
+
 void NodeRuntime::build_domain(DomainState& domain)
 {
     const auto add_array_output = [&domain](Element& element, const Port& port, bool memory) {
@@ -529,6 +531,10 @@ std::thread::id NodeRuntime::stepping_thread() const {
 }
 
 void NodeRuntime::step() {
+    if (domains_.size() == 1 && domains_.front().round_trip) {
+        step_block(1);
+        return;
+    }
     if (step_count_ == std::numeric_limits<std::size_t>::max())
         throw std::overflow_error("Runtime step count exhausted.");
     if (model_time_rate_) static_cast<void>(timestamp_ns(step_count_ + 1, *model_time_rate_));

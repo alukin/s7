@@ -21,6 +21,7 @@ add_library(s7core SHARED
     src/compiler.cpp
     src/convolution.cpp
     src/runtime.cpp
+    src/round_trip.cpp
     src/elements.cpp
     src/element_registry.cpp
     src/element_catalog.cpp
@@ -345,3 +346,8 @@ endif()
 s7_add_test_executable(s7core_grid_scan_smoke tests/grid_scan_smoke.cpp)
 target_link_libraries(s7core_grid_scan_smoke PRIVATE s7core)
 add_test(NAME s7core_grid_scan_smoke COMMAND s7core_grid_scan_smoke)
+
+s7_add_test_executable(s7core_round_trip_smoke tests/round_trip_smoke.cpp)
+target_link_libraries(s7core_round_trip_smoke PRIVATE s7core)
+s7_enable_project_warnings(s7core_round_trip_smoke)
+add_test(NAME s7core_round_trip_smoke COMMAND s7core_round_trip_smoke)

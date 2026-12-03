@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstring>
 #include <fstream>
 #include <future>
 #include <iostream>
@@ -31,6 +32,72 @@ transport::TlsConfig credentials(const std::string& name)
     tls.ca_file = dir + "/s7_root_ca.cert.pem";
     return tls;
 }
+
+struct AudioFixture {
+    std::array<std::int16_t, 513> input{};
+    std::vector<std::int16_t> accepted, rendered;
+    std::size_t captured{};
+    unsigned opened{}, stopped{}, drains{};
+    bool armed{}, active{};
+};
+
+class AudioStream final : public hardware::Stream {
+public:
+    AudioStream(const hardware::Request& request, AudioFixture& fixture)
+        : Stream([&] {
+            hardware::Descriptor d;
+            d.actual = request;
+            d.session_id = "loop-session";
+            d.clock_id = "fixture-clock";
+            return d;
+        }()), fixture_(fixture) {}
+    ~AudioStream() override { stop(); }
+private:
+    void do_start() override {
+        if (descriptor().actual.direction == hardware::Direction::Playback) fixture_.armed = true;
+        else {
+            require(fixture_.armed, "duplex capture started before playback was armed");
+            fixture_.active = true;
+        }
+    }
+    void do_stop() noexcept override { ++fixture_.stopped; }
+    hardware::Transfer do_read(std::span<std::byte> buffer, std::size_t frames, hardware::Deadline,
+                               std::stop_token) override {
+        require(fixture_.active && frames <= fixture_.input.size() - fixture_.captured, "invalid capture request");
+        std::memcpy(buffer.data(), fixture_.input.data() + fixture_.captured, frames * sizeof(std::int16_t));
+        fixture_.captured += frames;
+        return {frames};
+    }
+    hardware::Transfer do_write(std::span<const std::byte> buffer, std::size_t frames, hardware::Deadline,
+                                std::stop_token) override {
+        require(fixture_.active, "playback write outside active session");
+        frames = std::min<std::size_t>(frames, 17);
+        auto offset = fixture_.accepted.size();
+        fixture_.accepted.resize(offset + frames);
+        std::memcpy(fixture_.accepted.data() + offset, buffer.data(), frames * sizeof(std::int16_t));
+        return {frames};
+    }
+    AudioFixture& fixture_;
+};
+
+class AudioDevice final : public hardware::Provider, public hardware::DuplexProvider {
+public:
+    explicit AudioDevice(AudioFixture& fixture) : fixture_(fixture) {}
+    std::string_view id() const noexcept override { return "fixture"; }
+    std::vector<hardware::DeviceInfo> devices() override { throw std::logic_error("unexpected discovery"); }
+    std::unique_ptr<hardware::Stream> prepare(const hardware::Request&) override { throw std::logic_error("unexpected simplex open"); }
+    hardware::DuplexStreams prepare_duplex(const hardware::Request& in, const hardware::Request& out) override {
+        ++fixture_.opened;
+        return {std::make_unique<AudioStream>(in, fixture_), std::make_unique<AudioStream>(out, fixture_)};
+    }
+    hardware::DrainResult drain_playback(hardware::Deadline, std::stop_token) override {
+        ++fixture_.drains;
+        fixture_.rendered = fixture_.accepted;
+        return {};
+    }
+private:
+    AudioFixture& fixture_;
+};
 }
 
 int main(int argc, char** argv) try {
@@ -48,6 +115,19 @@ int main(int argc, char** argv) try {
     auto compile = [&](const std::string& node) {
         return Compiler::compile(SchemaLibraryLoader::build_schema(deployment::extract_node_schema(diagram, node)));
     };
+    auto oversized = deployment::extract_node_schema(diagram, nodes[0].node_uuid);
+    for (auto& value : oversized.at("elements").as_array()) {
+        auto& e = value.as_object();
+        if (e.at("id") == "uplink_send") e.at("params").as_object()["max_frames_per_packet"] = 481;
+    }
+    bool refused = false;
+    try {
+        hardware::Run invalid(Compiler::compile(SchemaLibraryLoader::build_schema(oversized)), [](auto)
+            -> std::unique_ptr<hardware::Provider> { throw std::logic_error("provider resolved before admission"); });
+    } catch (const std::invalid_argument& error) {
+        refused = std::string_view(error.what()).contains("10 ms");
+    }
+    require(refused, "oversized interactive packet passed offline admission");
     auto host = compile(nodes[0].node_uuid);
     auto graph = compile(nodes[1].node_uuid);
     auto a = std::make_shared<transport::BeastRuntimeNetEndpoint>();
@@ -57,38 +137,35 @@ int main(int argc, char** argv) try {
     const auto port = a->configure_server(0, credentials("s7_runtime_node"));
     b->configure_client("wss://127.0.0.1:" + std::to_string(port), credentials("s7_runtime_node_b"),
                         true, nodes[0].node_uuid);
-    const auto& send = dynamic_cast<const NetFrameSink&>(*host.elements.at("uplink_send")).frame_config();
-    const auto& receive = dynamic_cast<const NetFrameSource&>(*host.elements.at("return_receive")).frame_config();
-    const auto tx = a->open_frame_producer(send);
-    const auto rx = a->open_frame_consumer(receive);
-    require(bind_network_endpoint(graph, b) == 2, "both explicit peer boundaries must bind to node B");
+    require(bind_network_endpoint(host, a) == 2 && bind_network_endpoint(graph, b) == 2,
+            "both nodes must use their own two explicit boundaries");
+    AudioFixture fixture;
+    fixture.input[0] = 16384;
+    fixture.input[511] = -8192;
+    hardware::Run owner(std::move(host), [&](auto) { return std::make_unique<AudioDevice>(fixture); });
     NodeRuntime peer(std::move(graph));
-
-    // Node A supplies a finite capture block and waits for its return. Node B
-    // uses the actual saved scalar graph and keeps its filter state across blocks.
-    constexpr std::size_t frames = 513;
-    std::array<std::int16_t, frames> input{}, output{};
-    input[0] = 16384;
-    input[511] = -8192;
-    const auto block = send.descriptor.max_frames_per_packet;
-    require(block == 64 && receive.descriptor.max_frames_per_packet == block, "unexpected loop packet size");
     auto processing = std::async(std::launch::async, [&] {
-        for (std::size_t frame = 0; frame < frames; ++frame) peer.step();
+        for (std::size_t i = 0; i < fixture.input.size(); ++i) peer.step();
         return peer.step_count();
     });
-    for (std::size_t start = 0; start < frames; start += block) {
-        const auto count = std::min<std::size_t>(block, frames - start);
-        const auto sent = a->publish_frames(tx, input.data() + start, count);
-        require(sent.frames == count && sent.status == frames::Status::Ok, "capture publish failed");
-        std::size_t done = 0;
-        while (done < count) {
-            const auto got = a->receive_frames(rx, output.data() + start + done, count - done);
-            require(got.frames && got.status == frames::Status::Ok, "equalizer return incomplete");
-            done += got.frames;
+    hardware::RunDeadlines timing;
+    const auto result = owner.execute(fixture.input.size(), std::chrono::seconds(1), timing, {}, [&](auto step) {
+        require(owner.runtime().output_of<SignalType::I16>("capture") == fixture.input[step - 1],
+                "capture observation did not match the committed return step");
+        if ((step - 1) % 64 == 0) {
+            const auto statuses = a->stream_statuses();
+            const auto sender = std::ranges::find(statuses, transport::StreamRole::Producer, &transport::StreamStatus::role);
+            require(sender != statuses.end() && sender->elements == fixture.captured,
+                    "playback began before all captured frames were sent");
         }
-    }
-    require(processing.get() == frames, "peer committed the wrong number of steps");
-    for (auto sample : output) std::cout << sample << '\n';
+    });
+    require(processing.get() == fixture.input.size() && result.status == hardware::Status::Ok &&
+            result.graph_frames == fixture.input.size() && result.transferred_frames == result.graph_frames &&
+            result.playback_frames == result.graph_frames, "end-to-end frame count mismatch");
+    require(fixture.opened == 1 && fixture.stopped == 2 && fixture.drains == 1 &&
+            timing.capture.calls == 9 && timing.playback.calls == 33 && timing.drain.calls == 1,
+            "duplex ownership, partial writes or final drain differed");
+    for (auto sample : fixture.rendered) std::cout << sample << '\n';
     return 0;
 } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

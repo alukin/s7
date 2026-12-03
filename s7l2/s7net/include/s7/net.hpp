@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "s7/core.hpp"
+#include "s7/packet_boundary.hpp"
 #include "s7/transport.hpp"
 
 namespace s7 {
@@ -44,9 +45,11 @@ private:
 // endpoint (RuntimeNetContext) at the first step. A stream fault (send log
 // overflow, underrun, gap, ...) makes step() throw: the node stops stepping
 // rather than run on missing or invented values.
-class NetStreamElement : public Element {
+class NetStreamElement : public Element, public PacketBoundary {
 public:
     ~NetStreamElement() override;
+    bool sends_frames() const noexcept override { return role_ == transport::StreamRole::Producer; }
+    std::size_t max_packet_frames() const noexcept override { return config_.max_elements_per_packet; }
 
     [[nodiscard]] const stream::StreamConfig& stream_config() const { return config_; }
     // The node's endpoint, bound before the first step (bind_network_endpoint);
