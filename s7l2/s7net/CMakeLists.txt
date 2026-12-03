@@ -52,7 +52,7 @@ if(Python3_Interpreter_FOUND)
     target_link_libraries(s7net_audio_loop_peer_smoke PRIVATE s7net s7audio)
     target_compile_definitions(s7net_audio_loop_peer_smoke PRIVATE S7_TEST_CERT_DIR="${PROJECT_SOURCE_DIR}/s7runtime/examples/certs")
     s7_enable_project_warnings(s7net_audio_loop_peer_smoke)
-    add_test(NAME s7net_audio_loop_peer_smoke COMMAND Python3::Interpreter -B
+    add_test(NAME s7net_audio_loop_peer_smoke COMMAND "${Python3_EXECUTABLE}" -B
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/audio_loop_peer.py"
         ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7net_audio_loop_peer_smoke>
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/local_audio_loop.s7diagram")
