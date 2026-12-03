@@ -88,6 +88,16 @@ cancellation. Transfers have a one-second deadline in this runner; driver
 shutdown is not a hard real-time guarantee. The final report separates graph
 frames, accepted/delivered frames, terminal status and emergency output frames.
 
+The `s7hw --run` report includes one row each for capture reads, playback
+writes and the final drain. Each returned call increments `calls`, including
+short transfers. `timeouts` counts the provider's timeout status.
+`late_returns` counts calls for which the owner regained control after the
+supplied monotonic deadline, including a successful late return.
+`max_lateness_ns` is the largest positive difference, or zero if none was
+observed. Partial writes and reads filling one array block share their
+original deadline. Replay measures host scheduling during the current run.
+A physical latency or device-period deadline requires its own measurement.
+
 Studio's **Run** action uses the same device-paced runner for capture and audio
 playback when the S7 hardware plugins are installed. Use the hardware's nominal
 rate in **Run Configuration**. Use **Stop** to release the devices and **Run**

@@ -77,7 +77,7 @@ void CaptureBlockSource::step()
 }
 
 RunStats Run::execute_block_capture(std::uint64_t steps, std::chrono::milliseconds timeout,
-                                    std::stop_token stop, const StepObserver& observe)
+                                    RunDeadlines& timing, std::stop_token stop, const StepObserver& observe)
 {
     RunStats stats;
     auto& source = static_cast<CaptureBlockSource&>(*boundary_);
@@ -101,6 +101,7 @@ RunStats Run::execute_block_capture(std::uint64_t steps, std::chrono::millisecon
             while (filled < frame_count) {
                 const auto input = stream_->read(capture.subspan(filled * frame_size),
                                                  frame_count - filled, deadline, stop);
+                timing.capture.record(deadline, input.status);
                 if (!filled) first_frame = input.first_frame;
                 filled += input.frames;
                 stats.transferred_frames += input.frames;

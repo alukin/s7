@@ -199,13 +199,22 @@ int main(int argc,char** argv) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(5));
             }
         });
-        const auto result=run.execute(steps,std::chrono::milliseconds(1000),stop.get_token());
+        s7::hardware::RunDeadlines timing;
+        const auto result=run.execute(steps,std::chrono::milliseconds(1000),timing,stop.get_token());
         controller.request_stop();
         if (destination) captured.save(*destination, result);
         std::cout<<"status="<<s7::hardware::to_string(result.status)<<" graph_frames="<<result.graph_frames
                  <<" transferred_frames="<<result.transferred_frames<<" playback_frames="<<result.playback_frames
                  <<" emergency_output_frames="<<result.emergency_output_frames
                  <<" native_error="<<result.native_error<<'\n';
+        const auto report = [](const char* operation, const s7::hardware::DeadlineStats& t) {
+            std::cout << "operation=" << operation << " calls=" << t.calls
+                      << " timeouts=" << t.timeouts << " late_returns=" << t.late_returns
+                      << " max_lateness_ns=" << t.maximum_lateness.count() << '\n';
+        };
+        report("capture", timing.capture);
+        report("playback", timing.playback);
+        report("drain", timing.drain);
         return result.status==s7::hardware::Status::Ok?0:2;
     } catch (const std::exception& e) { std::cerr<<"s7hw: "<<e.what()<<'\n'; return 1; }
 }

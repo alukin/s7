@@ -1487,8 +1487,8 @@ contradicted this:
 
 **Proposed for review, 2026-12-03.** This extends ADR-026's initial
 single-boundary scope. The scalar audio and slower-monitor profiles below
-already run in the headless host. The release still requires deadline
-reporting and device qualification.
+already run in the headless host. The host reports transfer deadlines.
+Physical qualification remains open.
 
 | Saved graph | Pacing and ownership |
 | --- | --- |

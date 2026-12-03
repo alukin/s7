@@ -120,7 +120,8 @@ void check_complete_blocks(bool spectral)
             "sample cadence and graph block cadence were conflated");
     Run run(std::move(graph), resolve(3 * block_size));
     ArrayPool::Retention input_reader, psd_reader;
-    const auto stats = run.execute(2, 100ms, {}, [&](std::uint64_t step) {
+    RunDeadlines timing;
+    const auto stats = run.execute(2, 100ms, timing, {}, [&](std::uint64_t step) {
         auto input = retain(run.runtime(), "rx", input_reader);
         const auto samples = input.value.lease.values<SignalType::C32>();
         require(samples.size() == block_size && std::ranges::equal(samples.first(4), tone) &&
@@ -139,6 +140,8 @@ void check_complete_blocks(bool spectral)
                     "VectorPSD peak or physical sample rate differs from the independent expectation");
         }
     });
+    require(timing.capture.calls == 6 && !timing.playback.calls && !timing.drain.calls,
+            "two eight-frame blocks with three-frame read limits require six capture calls");
     require(stats.status == Status::Ok && stats.graph_frames == 2 && stats.transferred_frames == 2 * block_size,
             "run counts did not distinguish graph steps from RF samples");
 }

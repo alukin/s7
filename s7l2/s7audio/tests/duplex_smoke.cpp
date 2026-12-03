@@ -213,7 +213,10 @@ int main(int argc, char** argv) {
             Run run(load(dir / (delayed ? "delay.s7diagram" : "identity.s7diagram")));
             assert(fixture.opens == 0);
             run.prepare([&](auto) { return std::make_unique<Device>(fixture); });
-            const auto result = run.execute(samples.size(), 100ms);
+            RunDeadlines timing;
+            const auto result = run.execute(samples.size(), 100ms, timing);
+            assert(timing.capture.calls == (samples.size()+read_limit-1)/read_limit);
+            assert(timing.playback.calls >= timing.capture.calls && timing.drain.calls == 1);
             assert(result.status == Status::Ok && result.graph_frames == samples.size());
             assert(result.transferred_frames == samples.size() && result.playback_frames == samples.size());
             assert(fixture.opens == 1 && fixture.stops == 2 && fixture.drains == 1);

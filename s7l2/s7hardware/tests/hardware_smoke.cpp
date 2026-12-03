@@ -6,11 +6,12 @@
 #include <cassert>
 #include <cstring>
 #include <iostream>
+#include <thread>
 using namespace s7;
 using namespace s7::hardware;
 namespace {
 template<class F> void rejects(F f) { bool threw=false; try { f(); } catch (const std::exception&) { threw=true; } assert(threw); }
-struct Trace { int prepare{},start{},stop{}; std::size_t limit=100,prefill{},accepted_at_start{}; Status last=Status::Ok, drain_status=Status::Ok; std::uint64_t frame_limit{}; std::vector<float> accepted, presented; bool mismatch{}; };
+struct Trace { int prepare{},start{},stop{}; std::size_t limit=100,prefill{},accepted_at_start{}; Status last=Status::Ok, drain_status=Status::Ok; std::uint64_t frame_limit{}; std::vector<float> accepted, presented; bool mismatch{}, late_drain{}; };
 Request request(Direction d=Direction::Capture) {
     Request r; r.backend="mock"; r.direction=d; r.channels={"0","1"}; r.block_frames=7; r.queue_frames=32; return r;
 }
@@ -19,7 +20,8 @@ public:
     MockStream(Request r,std::shared_ptr<Trace> t) : Stream([&] { Descriptor d; d.actual=r;d.startup_prefill_frames=t->prefill; if (t->mismatch) d.actual.rate={96000,1}; return d; }()),trace(t) {}
     ~MockStream() override { stop(); }
     void set_frame_limit(std::uint64_t frames) override { trace->frame_limit=frames; }
-    DrainResult drain_playback(Deadline, std::stop_token) override {
+    DrainResult drain_playback(Deadline deadline, std::stop_token) override {
+        if (trace->late_drain) std::this_thread::sleep_until(deadline + std::chrono::milliseconds(2));
         assert(state()==State::Running && trace->accepted.size()==2*trace->frame_limit);
         if (trace->drain_status!=Status::Ok) return {trace->drain_status, 17};
         trace->presented=trace->accepted;
@@ -98,8 +100,16 @@ int main() {
         auto trace = std::make_shared<Trace>();
         trace->prefill = 7;
         trace->drain_status = status;
+        trace->late_drain = status == Status::Ok;
         Run run(graph(request(Direction::Playback)), resolve(trace));
-        auto result = run.execute(17, std::chrono::milliseconds(10));
+        RunDeadlines timing;
+        auto result = run.execute(17, std::chrono::milliseconds(10), timing);
+        assert(timing.capture.calls == 0 && timing.playback.calls == 7);
+        assert(timing.drain.calls == 1 && timing.drain.timeouts == (status == Status::Timeout));
+        if (trace->late_drain) {
+            assert(timing.drain.late_returns == 1);
+            assert(timing.drain.maximum_lateness >= std::chrono::milliseconds(2));
+        }
         assert(result.status == status && result.transferred_frames == 17 && trace->stop == 1);
         if (status == Status::Ok) {
             assert(trace->presented.size() == 34);

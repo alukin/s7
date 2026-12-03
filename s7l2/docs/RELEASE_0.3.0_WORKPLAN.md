@@ -292,7 +292,7 @@ Contract and exit criteria:
 | VID03–VID04 | Open | Camera and GStreamer bridge checks |
 | GStreamer audio and video | **Mandatory H6; not implemented/qualified** | Production appsrc/appsink S7 paths with GS-A1/A2, GS-V1/V2 and GS-X evidence |
 | H8 hardware/model boundary and replay | BR-A F32 stereo and BR-S C32 I/Q models verified against independent sample oracles with SDK-provider capture and file replay. [Audio/radio evidence](HARDWARE_IO.md#h8-br-a--single-model-f32-capture-and-replay). [BR-V packed-frame replay and SDK reader](VIDEO_IO_FRAME_DESIGN.md#br-v-packed-frame-replay) verified offline | Physical BR-A and BR-S inputs, GStreamer webcam BR-V profile and pinned candidate qualification |
-| Hardware-oriented runtime | [Proposed ADR-031](../../doc/S7_Architectural_Decisions.md#adr-031) records same-clock duplex and independent slower playback. Fake duplex tests cover clock/session admission and partial progress | Review ADR-031, add host deadline reporting and qualify physical profiles |
+| Hardware-oriented runtime | [Proposed ADR-031](../../doc/S7_Architectural_Decisions.md#adr-031) records same-clock duplex and independent slower playback. Fake duplex tests cover clock/session admission and partial progress | Read/write/drain host deadline measurements are available in `s7hw`. Review ADR-031 and qualify physical profiles |
 | Candidate release artifacts | Not prepared | Gate-specific evidence pinned to the same source and package revision |
 
 The [native compiler (0.4.0)](RELEASE_0.4.0.md),

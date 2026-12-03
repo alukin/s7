@@ -43,6 +43,9 @@ def verify(command, lab, work):
     log = run("--run", graph, "--frames", 11, "--replay-audio", source, "--record-audio", rec)
     assert "backend=audio-replay" in log and "recorded_segment=3 recorded_clock=synthetic-clock" in log
     assert "status=ok graph_frames=11 transferred_frames=11 playback_frames=0" in log
+    assert "operation=capture calls=4 timeouts=0 " in log
+    assert "operation=playback calls=0 timeouts=0 late_returns=0 max_lateness_ns=0" in log
+    assert "operation=drain calls=0 timeouts=0 late_returns=0 max_lateness_ns=0" in log
     output(11)
     produced = json.loads(rec.read_text())
     assert {k: v for k, v in produced.items() if k != "chunks"} == {k: v for k, v in record.items() if k != "chunks"}
@@ -84,6 +87,7 @@ def verify(command, lab, work):
         log = run("--run", graph, "--frames", 11, "--replay-audio", bad, "--record-audio", archive,
                   error=f"status={status} graph_frames=2 transferred_frames=2 playback_frames=0")
         assert "recorded_clock=unknown" in log and "native_error=17" in log
+        assert f"operation=capture calls=1 timeouts={int(status == 'timeout')} " in log
         output(2)
         assert json.loads(archive.read_text()) == failed
         archive.unlink()

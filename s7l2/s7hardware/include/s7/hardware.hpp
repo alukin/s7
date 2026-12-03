@@ -202,6 +202,14 @@ struct GraphProfile {
 };
 bool has_hardware_boundary(const ExecutableGraph&);
 
+struct DeadlineStats {
+    std::uint64_t calls{}, timeouts{}, late_returns{};
+    std::chrono::nanoseconds maximum_lateness{};
+    void record(Deadline, Status) noexcept;
+};
+struct RunDeadlines {
+    DeadlineStats capture, playback, drain;
+};
 struct RunStats {
     std::uint64_t graph_frames{}, transferred_frames{}, playback_frames{}, emergency_output_frames{};
     Status status{Status::Ok};
@@ -227,6 +235,8 @@ public:
     // Steps count committed graph evaluations. Transfer counts use hardware frames.
     RunStats execute(std::uint64_t steps, std::chrono::milliseconds transfer_timeout,
                      std::stop_token = {}, const StepObserver& = {});
+    RunStats execute(std::uint64_t steps, std::chrono::milliseconds transfer_timeout,
+                     RunDeadlines&, std::stop_token = {}, const StepObserver& = {});
     const Descriptor& descriptor() const;
     NodeRuntime& runtime() noexcept { return *runtime_; }
     void cancel() noexcept {
@@ -234,9 +244,9 @@ public:
         if (audio_stream_) audio_stream_->cancel();
     }
 private:
-    RunStats execute_capture(std::uint64_t frames, std::chrono::milliseconds timeout, std::stop_token,
+    RunStats execute_capture(std::uint64_t frames, std::chrono::milliseconds timeout, RunDeadlines&, std::stop_token,
                              const StepObserver&);
-    RunStats execute_block_capture(std::uint64_t steps, std::chrono::milliseconds timeout, std::stop_token,
+    RunStats execute_block_capture(std::uint64_t steps, std::chrono::milliseconds timeout, RunDeadlines&, std::stop_token,
                                    const StepObserver&);
     const Request& request() const noexcept;
     void step_to(RunStats&, std::uint64_t end, const StepObserver&);
