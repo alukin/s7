@@ -41,7 +41,7 @@ claimed, not assume numerically recorded samples match rendering.
 | Batch | Lab IDs | Status | Next independently checkable milestone |
 | --- | --- | --- | --- |
 | A: I/Q and RF fundamentals | SDR01–SDR07 | Seven saved labs exercised headlessly and in Studio on Fedora 45 | Qualify advertised RX modes and repeat on pinned release packages |
-| B: Waveforms/detectors | SDR08–SDR15 | `proposed` | Reference modulation, signal-space and matched-filter recurrences; seeded BER tests |
+| B: Waveforms/detectors | SDR08–SDR15 | SDR08 AM diagrams exercised headlessly and in Studio | SDR09 FM phase and deviation, followed by the remaining waveform and detector labs |
 | C: Synchronization and OFDM | SDR16–SDR21 | `proposed` | Declare frame/rate/clock contracts; independently verify timing/CFO and small-size DFT |
 | D: Physical receiver and advanced bench | SDR22–SDR24 | `proposed` | RX/device inventory and safety fixture; synthetic ADS-B parity; separate clock stress models |
 
@@ -213,4 +213,22 @@ On Fedora 45, the same checks passed in the build tree and from a relocated Linu
 
 ```sh
 ctest --test-dir build-release -R '^(s7io_sdr_gain_control|s7studio_gui_education_media)$' --output-on-failure
+```
+
+## SDR08 · AM envelope and coherent detection
+
+The [finite modulator and two-branch receiver](SDR08/README.md) run at 48 kHz. The independent oracle checks the generated and supplied I/Q against the analytic three-line signal at every index and measures the complex coefficients at 5.25, 6 and 6.75 kHz. Each recording drives the same receiver at three local oscillator phases. Both detector outputs matched the eight-sample moving-average reference within half a PCM code, including startup. The table gives the settled amplitude at 750 Hz.
+
+| Phase error | Envelope detector (FS) | Coherent detector (FS) |
+| ---: | ---: | ---: |
+| 0° | 0.243726 | 0.243726 |
+| 60° | 0.243726 | 0.121864 |
+| 90° | 0.243726 | 0.000000 |
+
+Studio ran the saved modulator and replayed its WAV in the receiver. The 0° and 60° scope traces matched the independent finite-window response at all 768 sample indices within 0.000025 FS. The 60° run used a saved and reopened phase edit.
+
+Both recordings and all six receiver profiles passed on Fedora 45 from the build tree and a relocated install containing the runtime, SDK and hardware plugin components. The modulator wrote a finite WAV. Coax qualification requires an operator-controlled physical run and remains open, as does release-candidate verification.
+
+```sh
+ctest --test-dir build-release -R '^(s7radio_sdr_am_detectors|s7studio_gui_education_media)$' --output-on-failure
 ```

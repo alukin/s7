@@ -2988,6 +2988,57 @@ private slots:
                 return std::array{envelope, gain, gain * amplitude * (n % 48 < 24 ? 1 : -1)};
             });
     }
+    void educationSdrAm() {
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR08"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto originalDir = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(originalDir); });
+        QVERIFY(QDir::setCurrent(work.path()));
+#if S7_GUI_HAS_RADIO
+        QVERIFY(fileAction("action.open", lab.filePath("modulate.s7diagram")));
+        runTeachingProfile(.016, 48000);
+        QVERIFY(!QTest::currentTestFailed());
+        QVERIFY(QFile::rename("generated.wav", "carrier.wav"));
+#else
+        QVERIFY(QFile::copy(lab.filePath("carrier.wav"), work.filePath("carrier.wav")));
+#endif
+        QVERIFY(fileAction("action.open", lab.filePath("detect.s7diagram")));
+        auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>();
+        QVERIFY(runner);
+        for (double phase : {0., std::numbers::pi / 3}) {
+            if (phase != 0) {
+                editTeachingNumber("lo", "phase", phase);
+                QVERIFY(!QTest::currentTestFailed());
+                const auto edited = work.filePath("edited.s7diagram");
+                QVERIFY(fileAction("action.saveAs", edited));
+                QVERIFY(fileAction("action.open", edited));
+            }
+            TeachingScopes scopes;
+            openTeachingScopes({"scope"}, scopes);
+            QVERIFY(!QTest::currentTestFailed());
+            auto* scope = scopes.value("scope").data();
+            runTeachingProfile(.016, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            QTRY_VERIFY(scope->source() && scope->source() == runner->recordedSource() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            QCOMPARE(scope->recording().series().size(), 2);
+            for (const auto& trace : scope->recording().series()) {
+                const bool coherent = trace.channelName == "coherent";
+                QVERIFY(coherent || trace.channelName == "envelope");
+                QCOMPARE(trace.value.size(), 768);
+                QCOMPARE(trace.channelUnit, QString("FS"));
+                for (int n = 0; n < 768; ++n) {
+                    double sum = 0;
+                    for (int k = 0; k < 8 && k <= n; ++k)
+                        sum += (1 + .375 * std::cos(2 * std::numbers::pi * (n-k) / 64)) / 1.5;
+                    const double expected = sum / 8 * (coherent ? std::cos(phase) : 1.);
+                    QVERIFY(std::abs(trace.value[n] - expected) < .000025);
+                }
+            }
+            capture(scope, phase == 0 ? "SDR08-aligned" : "SDR08-phase-error", true);
+        }
+    }
     void educationSdrGainControl() {
         const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR07"));
         QTemporaryDir work;

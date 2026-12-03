@@ -1,0 +1,325 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "sdr08_modulate",
+  "description": "Generate finite full-carrier AM and export its complex IF.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.016
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 840,
+    "height_mm": 300
+  },
+  "schema": {
+    "name": "sdr08_modulate",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "msg",
+        "type": "AnalogOscillator",
+        "params": {
+          "amplitude": 0.75,
+          "frequency_hz": 750,
+          "phase": 1.5707963267948966
+        }
+      },
+      {
+        "id": "mod",
+        "type": "AmModulator",
+        "params": {
+          "depth": 0.5
+        }
+      },
+      {
+        "id": "if",
+        "type": "FrequencyShifter",
+        "params": {
+          "type": "C32",
+          "shift_hz": 6000
+        }
+      },
+      {
+        "id": "iq",
+        "type": "ComplexToReIm",
+        "params": {
+          "type": "C32"
+        }
+      },
+      {
+        "id": "i",
+        "type": "Convert",
+        "params": {
+          "from": "F32",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "q",
+        "type": "Convert",
+        "params": {
+          "from": "F32",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "out",
+        "type": "WavSink",
+        "params": {
+          "file_path": "generated.wav",
+          "sample_rate_hz": 48000,
+          "channels": 2,
+          "frame_count": 768
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "msg",
+        "from_port": 0,
+        "to_element": "mod",
+        "to_port": 0
+      },
+      {
+        "from_element": "mod",
+        "from_port": 0,
+        "to_element": "if",
+        "to_port": 0
+      },
+      {
+        "from_element": "if",
+        "from_port": 0,
+        "to_element": "iq",
+        "to_port": 0
+      },
+      {
+        "from_element": "iq",
+        "from_port": 0,
+        "to_element": "i",
+        "to_port": 0
+      },
+      {
+        "from_element": "iq",
+        "from_port": 1,
+        "to_element": "q",
+        "to_port": 0
+      },
+      {
+        "from_element": "i",
+        "from_port": 0,
+        "to_element": "out",
+        "to_port": 0
+      },
+      {
+        "from_element": "q",
+        "from_port": 0,
+        "to_element": "out",
+        "to_port": 1
+      }
+    ],
+    "requires": [
+      {
+        "plugin": "s7radio",
+        "version": "1.0.0",
+        "elements": [
+          "AmModulator"
+        ]
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "msg",
+        "title": "750 Hz message",
+        "position": [
+          2,
+          15
+        ]
+      },
+      {
+        "id": "mod",
+        "title": "AM modulator",
+        "position": [
+          22,
+          15
+        ]
+      },
+      {
+        "id": "if",
+        "title": "Place at +6 kHz",
+        "position": [
+          42,
+          15
+        ]
+      },
+      {
+        "id": "iq",
+        "title": "Separate I/Q",
+        "position": [
+          62,
+          15
+        ]
+      },
+      {
+        "id": "i",
+        "title": "I to PCM",
+        "position": [
+          82,
+          8
+        ]
+      },
+      {
+        "id": "q",
+        "title": "Q to PCM",
+        "position": [
+          82,
+          22
+        ]
+      },
+      {
+        "id": "out",
+        "title": "Generated IF",
+        "position": [
+          102,
+          15
+        ]
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "msg",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mod",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "mod",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "if",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "if",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "iq",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "iq",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "iq",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}

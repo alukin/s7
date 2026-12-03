@@ -27,6 +27,9 @@ add_test(NAME s7radio_channel_select_smoke COMMAND s7radio_channel_select_smoke)
 # The offline channel-selection example matches its generator.
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
+    add_test(NAME s7radio_sdr_am_detectors
+        COMMAND ${Python3_EXECUTABLE} -B "${PROJECT_SOURCE_DIR}/education/mit-sdr/SDR08/check_am.py"
+                ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime> --plugin-dir $<TARGET_FILE_DIR:s7radio_plugin>)
     add_test(NAME s7radio_fm_channel_example_current
         COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/generate_fm_channel_example.py --check)
 endif()
