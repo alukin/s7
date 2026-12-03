@@ -3026,20 +3026,38 @@ private slots:
             capture(viewer->widget(), QString("SDR03-%1").arg(rate), true);
         }
     }
+    void educationSdrReceiver_data() {
+        QTest::addColumn<QString>("labId");
+        QTest::addColumn<QString>("fixture");
+        QTest::addColumn<QString>("diagram");
+        QTest::addColumn<QString>("control");
+        QTest::addColumn<QString>("parameter");
+        QTest::addColumn<int>("initial");
+        QTest::addColumn<int>("changed");
+        QTest::addColumn<double>("duration");
+        QTest::addColumn<QString>("script");
+        QTest::newRow("SDR04") << "SDR04" << "receiver.wav" << "receiver.s7diagram" << "gain" << "factor"
+            << 2 << 8 << 0.021333334 << "check_receiver.py";
+        QTest::newRow("SDR05") << "SDR05" << "two_tone.wav" << "heterodyne.s7diagram" << "lo" << "shift_hz"
+            << -9000 << 9000 << 0.016 << "check_heterodyne.py";
+    }
     void educationSdrReceiver() {
-        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR04"));
+        QFETCH(QString, labId); QFETCH(QString, fixture); QFETCH(QString, diagram);
+        QFETCH(QString, control); QFETCH(QString, parameter); QFETCH(int, initial);
+        QFETCH(int, changed); QFETCH(double, duration); QFETCH(QString, script);
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/") + labId);
         QTemporaryDir work;
         QVERIFY(work.isValid());
         const auto originalDir = QDir::currentPath();
         const auto restore = qScopeGuard([&] { QDir::setCurrent(originalDir); });
-        QVERIFY(QFile::copy(lab.filePath("receiver.wav"), work.filePath("receiver.wav")));
+        QVERIFY(QFile::copy(lab.filePath(fixture), work.filePath(fixture)));
         QVERIFY(QDir::setCurrent(work.path()));
-        QVERIFY(fileAction("action.open", lab.filePath("receiver.s7diagram")));
-        for (const int gain : {2, 8}) {
-            if (gain == 8) {
-                editTeachingNumber("gain", "factor", gain);
+        QVERIFY(fileAction("action.open", lab.filePath(diagram)));
+        for (const int setting : {initial, changed}) {
+            if (setting == changed) {
+                editTeachingNumber(control.toStdString(), parameter, setting);
                 QVERIFY(!QTest::currentTestFailed());
-                const auto file = work.filePath("clipped.s7diagram");
+                const auto file = work.filePath("edited.s7diagram");
                 QVERIFY(fileAction("action.saveAs", file));
                 QVERIFY(fileAction("action.open", file));
             }
@@ -3047,7 +3065,7 @@ private slots:
             QVERIFY(manager);
             auto* viewer = dynamic_cast<s7studio::viewers::LiveSpectrumWindow*>(manager->openObserver("LiveSpectrum", "spectrum"));
             QVERIFY(viewer && viewer->isVisible());
-            runTeachingProfile(0.021333334, 48000);
+            runTeachingProfile(duration, 48000);
             QVERIFY(!QTest::currentTestFailed());
             viewer->updateSpectrum();
             const auto& display = viewer->display();
@@ -3055,15 +3073,23 @@ private slots:
             const auto& spectrum = display.spectrum;
             QCOMPARE(spectrum.frequencies.size(), std::size_t(512));
             QCOMPARE(spectrum.decibels.size(), spectrum.frequencies.size());
-            QCOMPARE(spectrum.frequencies[192], -6000.0);
-            QCOMPARE(spectrum.frequencies[320], 6000.0);
-            const double expected = gain == 2 ? 9.54 : 3.65;
-            QVERIFY(std::abs(spectrum.decibels[320] - spectrum.decibels[192] - expected) < .03);
-            capture(viewer, QString("SDR04-gain-%1").arg(gain), true);
+            if (labId == "SDR04") {
+                QCOMPARE(spectrum.frequencies[192], -6000.0);
+                QCOMPARE(spectrum.frequencies[320], 6000.0);
+                const double expected = setting == 2 ? 9.54 : 3.65;
+                QVERIFY(std::abs(spectrum.decibels[320] - spectrum.decibels[192] - expected) < .03);
+            } else {
+                const int carrier = setting == initial ? 256 : 448;
+                QCOMPARE(spectrum.frequencies[carrier], double(9000 + setting));
+                QCOMPARE(spectrum.frequencies[carrier + 16], double(10500 + setting));
+                QVERIFY(std::abs(spectrum.decibels[carrier] - 20 * std::log10(std::hypot(6144., 4096.) / 32768)) < .015);
+                QVERIFY(std::abs(spectrum.decibels[carrier + 16] - 20 * std::log10(.0625)) < .015);
+            }
+            capture(viewer, QString("%1-%2-%3").arg(labId, parameter).arg(setting), true);
             QProcess oracle;
             oracle.setProcessChannelMode(QProcess::MergedChannels);
-            oracle.start(QStringLiteral(S7_GUI_PYTHON), {"-B", lab.filePath("check_receiver.py"),
-                "--check-output", work.filePath("output.wav"), QString::number(gain)});
+            oracle.start(QStringLiteral(S7_GUI_PYTHON), {"-B", lab.filePath(script),
+                "--check-output", work.filePath("output.wav"), QString::number(setting)});
             QVERIFY(oracle.waitForFinished(10000));
             QVERIFY2(oracle.exitStatus() == QProcess::NormalExit && oracle.exitCode() == 0, oracle.readAll().constData());
         }

@@ -170,3 +170,15 @@ ctest --test-dir build-release -R '^s7io_sdr_receiver$' -V
 The Studio workflow `educationSdrReceiver` ran the saved diagram, changed I gain to 8, saved and reopened the edited diagram, and checked both spectra and all exported codes. The 512-bin display measured the ±6 kHz lines within 0.03 dB of the expected separation. The gain-8 capture also shows distortion at ±18 kHz. The initial run exposed a duration precision mismatch. The saved profile now uses 0.021333334 seconds so the nine-decimal run dialog includes all 1,024 steps. Repeat with `ctest --test-dir build-release -R s7studio_gui_education_media --output-on-failure`.
 
 Live RX still needs a named radio, a known input, gain and rate readback, and a continuity record. Release-candidate qualification remains open.
+
+## SDR05 · Heterodyne frequency translation
+
+The [saved mixer and two-tone recording](SDR05/README.md) run for 768 steps at 48 kHz. On Fedora 45 the headless test reconstructed each output from two analytic tones at their translated frequencies. Every complex sample stayed within the two-quantizer bound of √2 PCM codes. At −9 kHz oscillator frequency, the measured DC carrier was 6143.938 + j4096.125 codes and the +1.5 kHz sideband was 0.089 + j2047.935 codes. Reversing the oscillator moved the lines to +18 and +19.5 kHz with less than half a code of residual DC. The installed runtime and lab reproduced both profiles from a temporary Linux prefix with the SDK libraries on the loader path.
+
+```sh
+ctest --test-dir build-release -R '^s7io_sdr_heterodyne$' --output-on-failure
+```
+
+The Studio case `educationSdrReceiver:SDR05` ran the saved diagram, edited the oscillator sign, saved and reopened it, then verified both output WAVs. Its signed 512-bin spectrum measured both tone levels within 0.015 dB of −12.94 and −24.08 dBFS at the four predicted frequencies. Repeat with `ctest --test-dir build-release -R s7studio_gui_education_media --output-on-failure`.
+
+Live receiver gain, tuning and sample-rate readback, capture continuity, and pinned release-candidate evidence remain open.
