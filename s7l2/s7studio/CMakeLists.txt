@@ -626,7 +626,7 @@ if(S7_BUILD_GUI_REGRESSION_TESTS)
             --capture $<TARGET_FILE:s7studio_gui_capture> --timeout 120
             -- $<TARGET_FILE:s7studio_gui_workflows_test>
                 educationAudioToneEq educationAudioEcho educationAudioNoiseGate
-                educationAudioCompressor educationAudioLimiter educationSdrIqRotation)
+                educationAudioCompressor educationAudioLimiter educationSdrSpectrum)
     set_tests_properties(s7studio_gui_education_media PROPERTIES
         LABELS "gui;qt-regression" SKIP_RETURN_CODE 77 TIMEOUT 150)
     add_test(NAME s7studio_gui_education_sp06

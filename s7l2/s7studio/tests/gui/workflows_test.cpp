@@ -2987,25 +2987,40 @@ private slots:
                 return std::array{envelope, gain, gain * amplitude * (n % 48 < 24 ? 1 : -1)};
             });
     }
-    void educationSdrIqRotation() {
-        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR01"));
+    void educationSdrSpectrum_data() {
+        QTest::addColumn<QString>("labId");
+        QTest::addColumn<int>("rate");
+        QTest::newRow("SDR01") << QString("SDR01") << 48000;
+        QTest::newRow("SDR02-high") << QString("SDR02") << 48000;
+        QTest::newRow("SDR02-low") << QString("SDR02") << 24000;
+    }
+    void educationSdrSpectrum() {
+        QFETCH(QString, labId);
+        QFETCH(int, rate);
+        const bool rotation = labId == "SDR01";
+        const auto fixture = rotation ? QString("iq.wav") : QString("iq_%1.wav").arg(rate);
+        const auto diagram = rotation ? QString("iq_rotation.s7diagram") : QString("sampling_%1.s7diagram").arg(rate);
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/") + labId);
         QTemporaryDir work;
         QVERIFY(work.isValid());
         const auto originalDir = QDir::currentPath();
         const auto restore = qScopeGuard([&] { QDir::setCurrent(originalDir); });
-        QVERIFY(QFile::copy(lab.filePath("iq.wav"), work.filePath("iq.wav")));
+        QVERIFY(QFile::copy(lab.filePath(fixture), work.filePath(fixture)));
         QVERIFY(QDir::setCurrent(work.path()));
-        QVERIFY(fileAction("action.open", lab.filePath("iq_rotation.s7diagram")));
+        QVERIFY(fileAction("action.open", lab.filePath(diagram)));
         auto* manager = window_->findChild<s7studio::viewers::ViewerManager*>();
         QVERIFY(manager);
         auto* viewer = dynamic_cast<s7studio::viewers::LiveSpectrumWindow*>(manager->openObserver("LiveSpectrum", "spectrum"));
         QVERIFY(viewer && viewer->isVisible());
-        for (int sign : {1, -1}) {
-            if (sign < 0) {
-                editTeachingNumber("q_sign", "factor", sign);
+        for (const bool edited : {false, true}) {
+            const int sign = edited ? -1 : 1;
+            const int shift = edited ? 0 : -3000;
+            if (edited) {
+                if (rotation) editTeachingNumber("q_sign", "factor", sign);
+                else editTeachingNumber("rotate", "shift_hz", shift);
                 QVERIFY(!QTest::currentTestFailed());
             }
-            runTeachingProfile(.016, 48000);
+            runTeachingProfile(768.0 / rate, rate);
             QVERIFY(!QTest::currentTestFailed());
             viewer->updateSpectrum();
             const auto& display = viewer->display();
@@ -3014,14 +3029,17 @@ private slots:
             QCOMPARE(spectrum.frequencies.size(), std::size_t(512));
             QCOMPARE(spectrum.decibels.size(), spectrum.frequencies.size());
             const auto peak = std::max_element(spectrum.decibels.begin(), spectrum.decibels.end());
-            QCOMPARE(spectrum.frequencies[peak - spectrum.decibels.begin()], double(3000 + sign * 6000));
+            QCOMPARE(spectrum.frequencies[peak - spectrum.decibels.begin()], double(rotation ? 3000 + sign * 6000 : (rate == 48000 ? 18000 : -6000) + shift));
             QVERIFY(std::abs(*peak - 20 * std::log10(.25)) < .001);
-            capture(viewer, sign > 0 ? "SDR01-positive" : "SDR01-conjugated", true);
+            capture(viewer, QString("%1-%2-%3").arg(labId).arg(rate).arg(edited ? "edited" : "saved"), true);
             QProcess oracle;
             oracle.setProcessChannelMode(QProcess::MergedChannels);
-            oracle.start(QStringLiteral(S7_GUI_PYTHON), {QStringLiteral("-B"),
-                lab.filePath("../../../s7io/tests/sdr_iq_rotation.py"), QStringLiteral("--check-output"),
-                work.filePath("output.wav"), QString::number(sign)});
+            const auto script = rotation ? "sdr_iq_rotation.py" : "sdr_sampling.py";
+            QStringList args{"-B", lab.filePath(QString("../../../s7io/tests/") + script),
+                             "--check-output", work.filePath("output.wav")};
+            if (rotation) args << QString::number(sign);
+            else args << QString::number(rate) << QString::number(shift);
+            oracle.start(QStringLiteral(S7_GUI_PYTHON), args);
             QVERIFY(oracle.waitForFinished(10000));
             QVERIFY2(oracle.exitStatus() == QProcess::NormalExit && oracle.exitCode() == 0,
                      oracle.readAll().constData());

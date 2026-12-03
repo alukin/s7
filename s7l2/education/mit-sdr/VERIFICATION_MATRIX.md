@@ -114,9 +114,24 @@ The [saved rotation diagram](SDR01/iq_rotation.s7diagram) and its
 48 kHz. On Fedora 45, `s7io_sdr_iq_rotation` compared all 768 output
 pairs with direct complex multiplication. A separate DFT found peaks at
 +9 kHz and −3 kHz after reversing Q. The Studio workflow
-`educationSdrIqRotation` opened the actual signed spectrum and edited
+`educationSdrSpectrum:SDR01` opened the actual signed spectrum and edited
 Q polarity. Both 512-bin plots and their PCM exports agreed with the
 predictions. The nominal peak was −12.0412 dBFS, with a 0.001 dB tolerance.
 Run the two checks with
 `ctest --test-dir build-release -R 's7io_sdr_iq_rotation|s7studio_gui_education_media' --output-on-failure`.
 Controlled RF reception and relocated package checks remain open.
+
+## SDR02 · Sampling and aliasing
+
+The [two saved acquisition profiles](SDR02/README.md) sample the same
+synthetic 18 kHz carrier at 48 kHz and 24 kHz. The headless test
+`s7io_sdr_sampling` verifies all 768 complex PCM pairs for each rate with
+the −3 kHz mixer enabled and again at zero shift. The phase advance of
+the exported samples independently gives +15 and −9 kHz with the mixer,
+and +18 and −6 kHz with zero shift, within 0.02 Hz of each prediction.
+
+The `educationSdrSpectrum:SDR02-high` and `SDR02-low` Studio cases
+opened the signed spectrum, ran each saved profile, edited the mixer
+to zero and verified the new peak and the exported PCM pairs on rerun.
+The displayed bin widths were 93.75 and 46.875 Hz respectively.
+Run `ctest --test-dir build-release -R 's7io_sdr_|s7studio_gui_education_media' --output-on-failure`.
