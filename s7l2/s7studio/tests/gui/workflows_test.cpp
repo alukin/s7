@@ -3182,6 +3182,51 @@ private slots:
             viewer->close();
         }
     }
+    void educationSdrErrorRates() {
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR15"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto previous = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
+        QVERIFY(QDir::setCurrent(work.path()));
+        for (const auto name : {"symbols.wav", "noise.wav"})
+            QVERIFY(QFile::copy(lab.filePath(name), name));
+        QVERIFY(fileAction("action.open", lab.filePath("count.s7diagram")));
+        for (int shifted : {0, 1}) {
+            if (shifted) {
+                editTeachingNumber("shift", "value", 1);
+                QVERIFY(!QTest::currentTestFailed());
+                const auto saved = work.filePath("shifted.s7diagram");
+                QVERIFY(fileAction("action.saveAs", saved));
+                QVERIFY(fileAction("action.open", saved));
+            }
+            TeachingScopes scopes;
+            openTeachingScopes({"scope"}, scopes);
+            QVERIFY(!QTest::currentTestFailed());
+            runTeachingProfile(.016, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            auto* scope = scopes.value("scope").data();
+            QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            const auto& traces = scope->recording().series();
+            QCOMPARE(traces.size(), 2);
+            const int bitErrors[2][3] = {{11,38,56}, {271,525,788}};
+            const int symbolErrors[2][3] = {{11,36,54}, {202,398,591}};
+            for (const auto& trace : traces) {
+                const bool bits = trace.channelName == "BER";
+                QVERIFY(bits || trace.channelName == "SER");
+                QCOMPARE(trace.channelUnit, QString("ratio"));
+                QCOMPARE(trace.value.size(), 768);
+                for (int j = 0; j < 3; ++j) {
+                    const int symbols = 256*(j+1);
+                    const double expected = bits ? double(bitErrors[shifted][j])/(2*symbols)
+                                                 : double(symbolErrors[shifted][j])/symbols;
+                    QVERIFY(std::abs(trace.value[symbols-1] - expected) < 1e-12);
+                }
+            }
+            capture(scope, shifted ? "SDR15-shifted" : "SDR15-aligned", true);
+        }
+    }
     void educationSdrRrc() {
         checkRadioDetector("SDR14", "clock", "phase", 0., .5, [](const auto& trace, double phase) {
             QCOMPARE(trace.channelUnit, QString("FS"));

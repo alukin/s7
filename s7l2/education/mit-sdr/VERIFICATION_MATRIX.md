@@ -41,7 +41,7 @@ claimed, not assume numerically recorded samples match rendering.
 | Batch | Lab IDs | Status | Next independently checkable milestone |
 | --- | --- | --- | --- |
 | A: I/Q and RF fundamentals | SDR01–SDR07 | Seven saved labs exercised headlessly and in Studio on Fedora 45 | Qualify advertised RX modes and repeat on pinned release packages |
-| B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR14 exercised headlessly and in Studio, including QPSK/QAM decisions and the RRC matched-filter timing experiment | SDR15 BER/SER counters and alignment |
+| B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR15 exercised headlessly and in native Studio, including matched-filter timing and aligned BER/SER counters | Operator-qualified CABLE profiles and release-candidate tests |
 | C: Synchronization and OFDM | SDR16–SDR21 | `proposed` | Declare frame/rate/clock contracts; independently verify timing/CFO and small-size DFT |
 | D: Physical receiver and advanced bench | SDR22–SDR24 | `proposed` | RX/device inventory and safety fixture; synthetic ADS-B parity; separate clock stress models |
 
@@ -302,3 +302,10 @@ At each operating point the headless receiver processed eight independent 2,048-
 The [graphs and verifier](SDR14/README.md) reproduced the original stereo recording and matched direct convolution on both PCM axes for every sample. Two unit-energy 65-tap filters centered the isolated impulse at sample 64. For rolloffs 0.25 and 0.5 the finite symbol-spaced interference bounds were 0.017169 and 0.004031 per unit symbol amplitude. With the saved rolloff, sampling on time gave normalized RMS error 0.007073. Sampling four ticks late raised it to 0.886582. Native Studio saved and reopened the half-symbol clock edit and verified both held traces.
 
 Matched-filter BER at 2, 4 and 6 dB measured 0.037354, 0.013062 and 0.002075 over eight independent trials of 4,096 bits per setting. Each 99% interval for measured minus predicted BER included zero. The local verifier and relocated runtime/SDK exercised simulated symbols and finite I/Q replay. Physical CABLE and release-candidate qualification remain open.
+
+
+## SDR15 · Aligned bit and symbol error rates
+
+The [counter graph and independent verifier](SDR15/README.md) checked every running count and rate for BPSK and QPSK. The 768-symbol 2 dB QPSK recording produced 56 wrong bits and 54 wrong symbols. Delaying the reference by one symbol gave 788 wrong bits and 591 wrong symbols. A four-symbol fixture verified the two-bit error, single-bit error and decision tie. Studio ran both alignments, saved and reopened the edit, and checked the BER and SER traces at 256, 512 and 768 symbols.
+
+At each of 2, 4 and 6 dB, eight trials of 2,048 symbols per alphabet placed both theoretical rates inside their 99.9% Wilson intervals. At 4 dB QPSK measured BER 0.012848 and SER 0.025452 against predictions 0.012501 and 0.024845. BPSK measured 0.013367 for both rates. The relocated native install reproduced all cases. Evidence covers simulation and finite I/Q playback. Physical CABLE and release-candidate qualification remain open.
