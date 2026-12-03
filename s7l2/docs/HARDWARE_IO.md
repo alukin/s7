@@ -382,3 +382,26 @@ The host accepts bounded JSON captures up to 4 MiB. Recording serializes on the 
 ```sh
 ctest --test-dir build-release -R '^s7hardware_audio_(capture_replay|sdk_capture)$' --output-on-failure
 ```
+
+## H8 BR-S · Recorded complex I/Q
+
+The [saved receiver](../examples/hardware/br-s/receive.s7diagram) computes y[n] = x[n] − 0.5 x[n−1], starting with zero history. It exports sample index, real component and imaginary component to `received.dat`. File replay and external receive providers use the same graph and initial conditions. The host accepts a single C32 `SdrSource` in this profile. Playback and TX boundaries fail validation before device resolution.
+
+The [eleven-frame recording](../examples/hardware/br-s/received.json) uses signed 12-bit reference codes divided by 2048. Its first complex input and output are (0.99951171875, −1). The second output is (−0.498291015625, 0.50537109375). All components, including the final partial read, are compared with independent complex arithmetic. The SDK regression captures a second sequence from a separately built receive provider, preserves its requested settings and reported values, then replays it without loading the provider. Both exports must match byte for byte.
+
+Run the file check in a writable directory with absolute paths for `graph` and `recording`.
+
+```sh
+s7hw --check "$graph" --replay-iq "$recording"
+s7hw --run "$graph" --replay-iq "$recording" --frames 11
+```
+
+The finite `s7.iq_capture` version 1 format shares BR-A's 4 MiB bound and transfer status rules. Each hardware frame contains one float I followed by one float Q per channel, in the listed channel order. Values are stored at application scale. The header records the amplitude convention, provider-reported native format, requested options and available per-channel readbacks. Empty native-format or clock fields mean unknown. A device's actual tuning, sample rate or gain may differ from the requested value. Missing readbacks remain absent. A timestamp preserves its original domain and origin on the corresponding first frame. A partial read never invents a new timestamp. Software position counts delivered frames. Reported continuity loss stops the segment after its valid prefix.
+
+For an explicitly selected physical receiver, `s7hw --check "$graph" --iq-input soapy "$device_selector"` validates the graph offline. The finite capture form is `s7hw --run "$graph" --iq-input soapy "$device_selector" --frames 4096 --record-iq capture.json`. The saved example requests 100 MHz center frequency and 1.5 MHz bandwidth at a nominal 2.4 MS/s. Use the recorded transfer status, channel readbacks, timing provenance and accepted frame count when assessing a physical run.
+
+The Linux development checks exercise C32 file replay, SDK-provider capture, synthetic SoapySDR readbacks, settings and channel mismatches, truncated I/Q pairs, continuity loss, end of segment and attempted output endpoints.
+
+```sh
+ctest --test-dir build-release -R '^s7(hardware_iq_(capture_replay|sdk_capture)|sdr_soapy_smoke)$' --output-on-failure
+```

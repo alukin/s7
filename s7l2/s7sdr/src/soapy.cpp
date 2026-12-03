@@ -382,12 +382,19 @@ public:
                     const auto option=r.options.find(key);
                     if (option==r.options.end()) continue;
                     const auto& [name,value]=*option;
-                    if (name=="antenna") { device->setAntenna(direction,channel,value); if (device->getAntenna(direction,channel)!=value) throw std::invalid_argument("antenna readback mismatch"); }
+                    if (name=="antenna") {
+                        device->setAntenna(direction,channel,value);
+                        const auto actual = device->getAntenna(direction,channel);
+                        if (actual != value) throw std::invalid_argument("antenna readback mismatch");
+                        d.backend_details[prefix+"antenna"] = actual;
+                    }
                     else if (name=="gain_mode") {
                         const bool automatic=value=="auto";
                         if (!device->hasGainMode(direction,channel)) throw std::invalid_argument("SoapySDR selectable gain mode unsupported");
                         device->setGainMode(direction,channel,automatic);
-                        if (device->getGainMode(direction,channel)!=automatic) throw std::invalid_argument("SoapySDR gain mode readback mismatch");
+                        const bool actual = device->getGainMode(direction,channel);
+                        if (actual != automatic) throw std::invalid_argument("SoapySDR gain mode readback mismatch");
+                        d.backend_details[prefix+"gain_mode"] = actual ? "auto" : "manual";
                     }
                     else {
                         // Continuous: the device realizes the closest value it can.

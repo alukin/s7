@@ -6,7 +6,14 @@
 namespace hw=s7::hardware;
 class Stream final : public hw::Stream, public hw::FinitePlayback {
 public:
-    explicit Stream(hw::Request r):hw::Stream([&]{hw::Descriptor d;d.actual=std::move(r);d.session_id="sdk-session";d.clock_id="sdk-clock";return d;}()){}
+    explicit Stream(hw::Request r):hw::Stream([&]{hw::Descriptor d;d.actual=std::move(r);d.session_id="sdk-session";d.clock_id="sdk-clock";
+        if (d.actual.device == "br-s-iq") {
+            d.amplitude = "signed code divided by 2048";
+            d.native_format = "fixture CI12";
+            d.backend_details["channel.0.frequency_hz"] = "99999999";
+            d.backend_details["channel.0.sample_rate_hz"] = "2400000.5";
+        }
+        return d;}()){}
     void set_frame_limit(std::uint64_t frames) override { limit_ = frames; }
     hw::DrainResult drain_playback(hw::Deadline, std::stop_token) override {
         return limit_ == 17 ? hw::DrainResult{} : hw::DrainResult{hw::Status::InvalidConfiguration};
@@ -17,8 +24,11 @@ public:
     void do_stop() noexcept override {}
     std::size_t position_{};
     hw::Transfer do_read(std::span<std::byte> buffer,std::size_t requested,hw::Deadline d,std::stop_token st) override {
-        if (descriptor().actual.device == "br-a-stereo") {
-            if (descriptor().actual.type != s7::SignalType::F32 || descriptor().actual.channels.size() != 2)
+        const auto& r = descriptor().actual;
+        const bool iq = r.device == "br-s-iq";
+        if (r.device == "br-a-stereo" || iq) {
+            if (r.direction != hw::Direction::Capture ||
+                r.type != (iq ? s7::SignalType::C32 : s7::SignalType::F32) || r.channels.size() != (iq ? 1u : 2u))
                 return {0,hw::Status::InvalidConfiguration};
             const auto count = std::min(requested, std::size_t{3});
             const auto first = position_;

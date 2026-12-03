@@ -326,6 +326,8 @@ The BR-A hardware example processes two F32 channels through the same saved grap
 
 ## Software-defined radio
 
+The [BR-S receive diagram](hardware/br-s/receive.s7diagram) processes a finite complex I/Q recording with a two-tap filter. The headless host supports replay and explicitly selected receiver inputs. [Capture and replay instructions](../docs/HARDWARE_IO.md#h8-br-s--recorded-complex-iq)
+
 See the [SDR examples](sdr/README.md).
 
 - [SoapySDR stereo FM receiver diagram](sdr/fm_receiver.s7diagram) and

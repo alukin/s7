@@ -1,0 +1,244 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "br_s_receive",
+  "dt": 4.1666666666666667e-07,
+  "description": "Complex receive samples minus one half of the previous sample.",
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 550,
+    "height_mm": 150
+  },
+  "schema": {
+    "name": "br_s_receive",
+    "dt": 4.1666666666666667e-07,
+    "elements": [
+      {
+        "id": "capture",
+        "type": "SdrSource",
+        "params": {
+          "backend": "unbound",
+          "device": "br-s-rx",
+          "type": "C32",
+          "channels": [
+            "0"
+          ],
+          "frame_rate": [
+            2400000,
+            1
+          ],
+          "block_frames": 4,
+          "queue_frames": 16,
+          "options": "{\"frequency_hz\":\"100000000\",\"bandwidth_hz\":\"1500000\"}"
+        }
+      },
+      {
+        "id": "memory",
+        "type": "Delay",
+        "params": {
+          "type": "C32",
+          "samples": 1,
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "difference",
+        "type": "Adder",
+        "params": {
+          "type": "C32",
+          "weights": [
+            -0.5,
+            1
+          ]
+        }
+      },
+      {
+        "id": "export",
+        "type": "Convert",
+        "params": {
+          "from": "C32",
+          "to": "C64",
+          "mode": "value"
+        }
+      },
+      {
+        "id": "output",
+        "type": "RecordingSink",
+        "params": {
+          "type": "C64",
+          "format": "gnuplot-text",
+          "file_path": "received.dat",
+          "sample_rate_hz": 2400000,
+          "description": "BR-S complex two-tap output"
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "capture",
+        "from_port": 0,
+        "to_element": "memory",
+        "to_port": 0
+      },
+      {
+        "from_element": "memory",
+        "from_port": 0,
+        "to_element": "difference",
+        "to_port": 0
+      },
+      {
+        "from_element": "capture",
+        "from_port": 0,
+        "to_element": "difference",
+        "to_port": 1
+      },
+      {
+        "from_element": "difference",
+        "from_port": 0,
+        "to_element": "export",
+        "to_port": 0
+      },
+      {
+        "from_element": "export",
+        "from_port": 0,
+        "to_element": "output",
+        "to_port": 0
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "capture",
+        "position": [
+          2,
+          10
+        ]
+      },
+      {
+        "id": "memory",
+        "position": [
+          21,
+          2
+        ]
+      },
+      {
+        "id": "difference",
+        "position": [
+          40,
+          10
+        ]
+      },
+      {
+        "id": "export",
+        "position": [
+          61,
+          10
+        ]
+      },
+      {
+        "id": "output",
+        "position": [
+          80,
+          10
+        ]
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "memory",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "memory",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "difference",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "difference",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "difference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "export",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "export",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "output",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}

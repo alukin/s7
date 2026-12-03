@@ -56,7 +56,7 @@ def verify(command, lab, work):
         output(count)
     run("--run", graph, "--frames", 12, "--replay-audio", rec, error="end of segment")
     output(11)
-    run("--run", graph, "--frames", 11, "--replay-audio", "absent", error="cannot open audio recording")
+    run("--run", graph, "--frames", 11, "--replay-audio", "absent", error="cannot open capture recording")
     run("--run", graph, "--frames", 11, "--replay-audio", source, "--record-audio", rec, error="new recording path")
     run("--run", graph, "--frames", 11, "--replay-audio", source, "--provider-library", "unavailable",
         error="excludes device discovery and provider modules")
@@ -65,7 +65,7 @@ def verify(command, lab, work):
     bad = work/"bad.json"
     for key, value, message in [("frame_rate", [44100, 1], "rate mismatch"),
                                 ("channels", ["1", "0"], "channel layout mismatch"),
-                                ("sample_type", "F64", "unsupported audio recording format")]:
+                                ("sample_type", "F64", "unsupported capture recording format")]:
         bad.write_text(json.dumps({**record, key: value}))
         run("--check", graph, "--replay-audio", bad, error=message)
     for key, value, message in [("first_frame", 3, "frame position mismatch"), ("samples", [0], "interleaved frames"),

@@ -282,10 +282,13 @@ int main(){
         r.options["frequency_hz"]="100100000";
         r.options["bandwidth_hz"]="2000400";
         r.options["gain_db"]="15.4";
+        r.options["antenna"]="RX2";
+        r.options["gain_mode"]="manual";
         auto stream=provider->prepare(r);
         const auto& details=stream->descriptor().backend_details;
         for (const char* channel : {"channel.0.", "channel.1."}) {
             const std::string c=channel;
+            assert(details.at(c+"antenna")=="RX2" && details.at(c+"gain_mode")=="manual");
             assert(details.at(c+"requested_frequency_hz")=="100100000" && details.at(c+"frequency_hz")=="100099998");
             assert(details.at(c+"requested_bandwidth_hz")=="2000400" && details.at(c+"bandwidth_hz")=="2000000");
             assert(details.at(c+"requested_gain_db")=="15.4" && details.at(c+"gain_db")=="15");
