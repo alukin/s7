@@ -3480,6 +3480,54 @@ private slots:
             capture(scope, threshold == 13 ? "SDR18-exact" : "SDR18-relaxed", true);
         }
     }
+    void educationSdrClocks() {
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR24"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto previous = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
+        QVERIFY(QDir::setCurrent(work.path()));
+        for (const auto name : {"a.wav", "b.wav"})
+            QVERIFY(QFile::copy(lab.filePath(name), name));
+        QVERIFY(fileAction("action.open", lab.filePath("compare.s7diagram")));
+        double alignedRms = 0;
+        for (int delay : {12, 32}) {
+            if (delay == 32) {
+                editTeachingNumber("align", "samples", delay);
+                QVERIFY(!QTest::currentTestFailed());
+                const auto edited = work.filePath("misaligned.s7diagram");
+                QVERIFY(fileAction("action.saveAs", edited));
+                QVERIFY(fileAction("action.open", edited));
+            }
+            TeachingScopes scopes;
+            openTeachingScopes({"scope"}, scopes);
+            QVERIFY(!QTest::currentTestFailed());
+            runTeachingProfile(.2, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            auto* scope = scopes.value("scope").data();
+            QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            const auto& traces = scope->recording().series();
+            QCOMPARE(traces.size(), 2);
+            bool sawError = false;
+            for (const auto& trace : traces) {
+                QCOMPARE(trace.value.size(), 9600);
+                if (trace.channelName != "power error") continue;
+                sawError = true;
+                double energy = 0;
+                for (int n = 40; n < 9600; ++n) energy += trace.value[n] * trace.value[n];
+                const double rms = std::sqrt(energy / 9560);
+                if (delay == 12) {
+                    QVERIFY(rms > 0 && rms < .04);
+                    alignedRms = rms;
+                } else {
+                    QVERIFY(rms > 3 * alignedRms);
+                }
+            }
+            QVERIFY(sawError);
+            capture(scope, delay == 12 ? "SDR24-aligned" : "SDR24-misaligned", true);
+        }
+    }
     void educationSdrSymbolTiming() {
         const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR17"));
         QTemporaryDir work;

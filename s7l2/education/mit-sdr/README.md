@@ -1,9 +1,6 @@
 # S7 SDR and Digital Communications — MIT-aligned laboratory track
 
-**Status: 2026-11-20 planning proposal. The 24 SDR labs are not yet implemented,
-numerically verified, hardware-qualified or release-qualified.** This is an
-independent S7 teaching track, **not an MIT course, official MIT laboratory,
-or MIT-endorsed software**.
+**SDR01–SDR24 have saved graphs, headless numerical checks and native Studio evidence.** Physical RF and release-candidate qualification remain open. Each lab directory includes its guide, and the verification matrix records the measurements and remaining gates. This is an independent S7 teaching track aligned with MIT subject topics. [Course map](COURSE_MAP.md) · [Verification matrix](VERIFICATION_MATRIX.md).
 
 ## Scope and audience
 
@@ -85,13 +82,7 @@ gate. **No FPGA programming in this curriculum phase.**
 - [VERIFICATION_MATRIX.md](VERIFICATION_MATRIX.md) — numeric, backend, Studio
   and physical qualifications; no unearned completion claims.
 
-When implementation starts, add one independently authored diagram and guide
-under `education/sdr/labs/SDRxx-slug/` for each delivered lab. Do **not**
-create 24 empty directories or claim that existing DSP diagrams are complete
-SDR labs. Reuse existing libraries, generators and test infrastructure rather
-than copying old examples verbatim. A lab may deliberately compare two
-independently configured processing diagrams if its mathematical objective
-requires it. Source and test evidence must be pinned to a commit.
+Each lab has its own directory under this track, from [SDR01](SDR01/README.md) through [SDR24](SDR24/README.md). The course map links each ID to its guide. Some labs use separate transmitter and receiver diagrams so their settings and outputs can be checked independently.
 
 ## Release boundary
 

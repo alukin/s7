@@ -57,6 +57,9 @@ if(Python3_Interpreter_FOUND)
                 ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
     set_tests_properties(s7io_sdr_ofdm s7io_sdr_pilots PROPERTIES FIXTURES_REQUIRED s7spectral_plugin SKIP_RETURN_CODE 77
         ENVIRONMENT "S7_EDUCATION_SPECTRAL_PLUGIN=${PROJECT_BINARY_DIR}/s7runtime/plugin_sdk_test/build/libs7spectral${CMAKE_SHARED_MODULE_SUFFIX}")
+    add_test(NAME s7io_sdr_clocks
+        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/education/mit-sdr/SDR24/check_clocks.py"
+                ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
     add_test(NAME s7io_sdr_link_bench
         COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/education/mit-sdr/SDR22/check_bench.py"
                 ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)

@@ -1,0 +1,16 @@
+{
+  "a": {
+    "kind": "synthetic_reference",
+    "domain": "SDR24 generated reference",
+    "frame_zero_ns": 1000000000000000,
+    "error_bound_ns": 250,
+    "contiguous_frames": 9600
+  },
+  "b": {
+    "kind": "synthetic_reference",
+    "domain": "SDR24 generated reference",
+    "frame_zero_ns": 1000000002000000,
+    "error_bound_ns": 250,
+    "contiguous_frames": 9600
+  }
+}

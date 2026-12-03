@@ -43,7 +43,7 @@ claimed, not assume numerically recorded samples match rendering.
 | A: I/Q and RF fundamentals | SDR01–SDR07 | Seven saved labs exercised headlessly and in Studio on Fedora 45 | Qualify advertised RX modes and repeat on pinned release packages |
 | B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR15 exercised headlessly and in native Studio, including matched-filter timing and aligned BER/SER counters | Operator-qualified CABLE profiles and release-candidate tests |
 | C: Synchronization and OFDM | SDR16–SDR21 | SDR16–SDR21 synchronization, channel estimation, equalization and pilot-aided OFDM exercised headlessly and in native Studio | Physical and release-candidate qualification |
-| D: Physical receiver and advanced bench | SDR22–SDR24 | SDR22 finite link and SDR23 DF17 decoding verified offline and in native Studio | Calibrated cable measurements, independently recorded and live RX, separate clock models |
+| D: Physical receiver and advanced bench | SDR22–SDR24 | Finite link, DF17 decoding and independent clock comparison verified offline and in native Studio | Calibrated cable measurements, independent RF recordings, live RX and measured two-radio timing |
 
 There are **24 planned lab IDs**, and **zero new qualified SDR diagrams**
 as of creation. Existing MIT-EE and generic hardware examples are
@@ -362,3 +362,9 @@ The comparator read the same bursts from prefixed capture files using an indepen
 The [receiver and oracle](SDR23/README.md) checked all 2,000 event and octet pairs of an original synthetic I/Q recording. The published DF17 example and an independently generated test frame passed at samples 247 and 487, with a third acceptance at 1719. A bit flip failed parity at 739. A 56-bit DF11 frame completed at 877 as unsupported. A malformed pulse pair and a discontinuity aborted their respective frames. A malformed preamble produced no start and a truncated tail produced no acceptance.
 
 A second record with a correctly checksummed 112-bit DF18 frame confirmed that long format and zero remainder alone do not qualify a frame as DF17. Noise-only input produced no events. The compiler rejected a 1 MHz graph against the decoder's 2 MHz requirement. A relocated runtime and radio plugin reproduced the offline results. Native Studio ran the saved receiver, reopened the edited threshold and verified the accepted and suppressed event traces. Independently recorded RF I/Q, live antenna RX and release-candidate qualification remain pending.
+
+## SDR24 · Independent receiver clocks
+
+The [clock comparison](SDR24/README.md) exercised five pairs of independently sampled synthetic records. All 9,600 pairs of power and complex cross-product values per run matched direct I/Q arithmetic within one final PCM rounding. For injected rates of +400 and −650 ppm, the estimates were +397.7 ± 15.4 and −648.3 ± 11.0 ppm (one fit standard error). Carrier offsets were +24.992 and −47.995 Hz. The zero-offset control produced +0.025 ppm. The saved run had 0.1905 samples of residual timing jitter.
+
+Independent pilot envelopes failed the correlation gate. Independent per-block phase resets retained the envelope-based rate estimate while reducing corrected phase consistency from 0.99999 to 0.39707. With only frame indices, arrival-time difference remained unknown. Synthetic frame-zero epochs with a shared reference yielded 2,209.44 µs, with 1.78 µs fit standard error and a separate 0.50 µs epoch error bound. The comparator rejected unshared clock domains, host arrival provenance and incomplete continuity. Native Studio verified increased power error after editing and reopening the delay. The relocated runtime/SDK reproduced the estimates. Physical two-radio drift, RF phase, latency and release-candidate qualification remain open.
