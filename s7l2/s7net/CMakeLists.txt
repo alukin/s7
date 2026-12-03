@@ -49,7 +49,7 @@ set_tests_properties(s7net_causal_schedule_smoke PROPERTIES TIMEOUT 20)
 
 if(Python3_Interpreter_FOUND)
     s7_add_test_executable(s7net_audio_loop_peer_smoke tests/audio_loop_peer_smoke.cpp)
-    target_link_libraries(s7net_audio_loop_peer_smoke PRIVATE s7net s7audio)
+    target_link_libraries(s7net_audio_loop_peer_smoke PRIVATE s7node s7audio)
     target_compile_definitions(s7net_audio_loop_peer_smoke PRIVATE S7_TEST_CERT_DIR="${PROJECT_SOURCE_DIR}/s7runtime/examples/certs")
     s7_enable_project_warnings(s7net_audio_loop_peer_smoke)
     add_test(NAME s7net_audio_loop_peer_smoke COMMAND "${Python3_EXECUTABLE}" -B

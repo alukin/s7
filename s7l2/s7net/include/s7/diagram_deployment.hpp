@@ -45,6 +45,7 @@ struct RuntimeNode {
     std::string endpoint; // control URL; also data URL in shared-listener mode
     std::string data_endpoint{}; // optional independent data listener
     std::string data_security{}; // with data_endpoint: "mtls" or "trusted_plaintext"
+    std::string receive_from{}; // frame source that paces this node, when selected
 };
 
 struct StreamEndpoint {
@@ -169,6 +170,8 @@ struct BoundaryPair {
 // deployment neither connects nor schedules it). Throws std::invalid_argument
 // for an inconsistent pairing, naming the elements.
 [[nodiscard]] auto explicit_boundaries(const boost::json::object& diagram) -> std::vector<BoundaryPair>;
+
+void validate_receive_input(const RuntimeNode& node, const std::vector<BoundaryPair>& pairs);
 
 // The nodes producing the streams this node consumes through its explicit
 // boundaries (endpoint and expected identity): the data peers it connects to.

@@ -474,7 +474,13 @@ carry 64 simultaneous frames at 48 kHz. The diagram selects a fixture device.
 `s7net_audio_loop_peer_smoke` runs the production planner, extracts both node
 schemas and binds each graph to its own network endpoint. A single fixture
 duplex session on A drives the production hardware runner. B runs on a
-separate thread and its receive boundary waits for input. The two endpoints
+separate thread in the headless runtime service. Its runtime node entry selects
+`"receive_from": "uplink_receive"`. The deployment checks that this is a
+paired frame source on B and that B advertises `frame_receive_pacing`.
+The service keeps the model rate and advances one step per received frame.
+The deployment smoke restores that selection after restart and checks that
+three queued frames run within the first slot of a one-second model grid.
+Exhausting the bounded input wait faults the graph after the received prefix. The two endpoints
 use loopback WebSocket with the two node test certificates and the expected
 server UUID.
 

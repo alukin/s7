@@ -219,6 +219,10 @@ auto parse_runtime_nodes(const json::object& diagram) -> std::vector<RuntimeNode
                     throw std::invalid_argument("runtime node data_endpoint scheme conflicts with data_security.");
                 }
             }
+            if (node.contains("receive_from")) {
+                entry.receive_from = string_field(node, "receive_from", "runtime node");
+                if (entry.receive_from.empty()) throw std::invalid_argument("receive_from requires a frame source ID.");
+            }
             nodes.push_back(std::move(entry));
         }
     }
@@ -377,6 +381,18 @@ auto placed_nodes(const json::object& diagram) -> std::vector<std::string>
     return nodes;
 }
 
+void validate_receive_input(const RuntimeNode& node, const std::vector<BoundaryPair>& pairs)
+{
+    if (node.receive_from.empty()) return;
+    for (const auto& pair : pairs) {
+        if (pair.kind != BoundaryKind::Frame) continue;
+        if (std::ranges::any_of(pair.consumers, [&](const auto& end) {
+            return end.node_uuid == node.node_uuid && end.element == node.receive_from;
+        })) return;
+    }
+    throw std::invalid_argument("receive_from must identify a paired NetFrameSource on node " + node.node_uuid + ".");
+}
+
 auto check_network_boundaries(const json::object& diagram) -> std::vector<std::string>
 {
     std::vector<std::string> errors;
@@ -421,7 +437,8 @@ auto check_network_boundaries(const json::object& diagram) -> std::vector<std::s
         }
     }
     try {
-        static_cast<void>(explicit_boundaries(diagram));
+        const auto pairs = explicit_boundaries(diagram);
+        for (const auto& node : parse_runtime_nodes(diagram)) validate_receive_input(node, pairs);
     } catch (const std::exception& ex) {
         errors.push_back(ex.what());
     }

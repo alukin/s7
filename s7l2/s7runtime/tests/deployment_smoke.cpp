@@ -1164,6 +1164,78 @@ void test_clock_loss()
 }
 
 // Deployed graphs with a model-time step run on a real-time UTC grid.
+void test_receive_pacing()
+{
+    const auto state = make_temp_state_dir("receive");
+    auto definition = s7::JsonSchemaLoader::load_from_json(constant_gain_fragment(1.0));
+    definition.control = studio_authorization();
+    definition.clock.assume_synchronized = true;
+    definition.execution.step_rate_hz = 0.1;
+    constexpr auto stream = "8a5e7c3b-1d2f-4a6b-9c8d-7e6f5a4b3c2d";
+    {
+        s7::RuntimeService peer{definition, state};
+        peer.initialize_graph();
+        const auto id = peer.runtime_instance_uuid();
+        auto host = std::make_shared<RecordingHost>();
+        s7::ControlPlane sender{s7::ControlNodeDescriptor{.node_uuid = kNodeUuid},
+            s7::ControlPlaneOptions{.authorization = studio_authorization(), .deployment_host = host, .clock_sync = assumed_clock}};
+        const auto studio = verified_peer("s7_studio.cert.pem");
+        const json::object params{{"type","I16"}, {"channels",json::array{"mono"}}, {"frame_rate",json::array{1,1}},
+            {"stream_id",stream}, {"max_frames_per_packet",1}, {"window_packets",8}, {"max_wait_ms",50}};
+        const json::object diagram{
+            {"dt",1.0}, {"document_kind","s7.diagram"},
+            {"runtime_nodes",json::array{json::object{{"node_uuid",kNodeUuid},{"endpoint","wss://a"}},
+                json::object{{"node_uuid",id},{"endpoint","wss://b"},{"receive_from","rx"}}}},
+            {"schema",json::object{{"name","receive"}, {"elements",json::array{
+                json::object{{"id","c"},{"type","Constant"},{"node",kNodeUuid},{"params",json::object{{"type","I16"},{"value",1}}}},
+                json::object{{"id","tx"},{"type","NetFrameSink"},{"node",kNodeUuid},{"params",params}},
+                json::object{{"id","rx"},{"type","NetFrameSource"},{"node",id},{"params",params}}}},
+                {"connections",json::array{json::object{{"from_element","c"},{"from_port",0},{"to_element","tx"},{"to_port",0}}}}}}};
+        bool legacy = true;
+        auto deploy = [&](const json::object& d) {
+            return s7::deployment::deploy_diagram(d, {}, [&](const s7::deployment::RuntimeNode& node, const json::object& msg) {
+                if (node.node_uuid == kNodeUuid) return Client(sender, studio).send(msg);
+                auto reply = s7::parse_json_precise(peer.handle_control_request_json(studio, json::serialize(msg))).as_object();
+                if (legacy) reply.erase("frame_receive_pacing");
+                return reply;
+            }, s7::deployment::DeployOptions{.activation_delay = std::chrono::milliseconds(0)});
+        };
+        auto result = deploy(diagram);
+        expect(!result.committed && !result.errors.empty() && result.errors.front().contains("frame receive pacing"),
+               "an older runtime must reject the pacing requirement before prepare");
+        legacy = false;
+        auto invalid = diagram;
+        invalid.at("runtime_nodes").as_array()[1].as_object()["receive_from"] = "tx";
+        expect(!deploy(invalid).committed, "a remote sink cannot pace the consumer");
+        result = deploy(diagram);
+        expect(result.committed, "deploy receive-paced graph: " + (result.errors.empty() ? std::string{} : result.errors.front()));
+    }
+    {
+        s7::RuntimeService peer{definition, state};
+        peer.initialize_graph();
+        expect(peer.execution_timing().at("pacing") == "receive", "restore receive pacing from the saved deployment");
+        s7::transport::FrameStreamConfig config;
+        auto& descriptor = config.descriptor;
+        descriptor.stream_id = s7::wire::parse_stream_id(stream);
+        descriptor.type = s7::SignalType::I16;
+        descriptor.channels = {"mono"};
+        descriptor.frame_rate = {1,1};
+        descriptor.max_frames_per_packet = 1;
+        descriptor.window_packets = descriptor.window_frames = 8;
+        const auto endpoint = peer.network_endpoint();
+        const auto tx = endpoint->open_frame_producer(config);
+        const std::int16_t samples[]{123,456,789};
+        expect(endpoint->publish_frames(tx, samples, 3).frames == 3, "queue three received frames");
+        std::atomic<bool> stop{false};
+        std::ostringstream out, err;
+        const auto stats = peer.serve(stop, std::chrono::steady_clock::now() + std::chrono::milliseconds(300), out, err);
+        expect(stats.steps == 3 && peer.step_count() == 3 && out.str().contains("runtime.execution.stopped=error"),
+               "consume all available frames before the second clock slot and fault on empty input: " + out.str() + err.str());
+        endpoint->close_stream(tx);
+    }
+    std::filesystem::remove_all(state);
+}
+
 void test_grid_pacing()
 {
     auto definition = s7::JsonSchemaLoader::load_from_json(constant_gain_fragment(1.0));
@@ -1465,7 +1537,9 @@ void test_node_core_api()
         s7::NodePart device;
         device.schema = json::parse(R"({"name":"dev","elements":[{"id":"device","type":"Constant","params":{"value":1}}],"connections":[]})").as_object();
         device.model_time_rate = s7::Rate{100, 1};
+        device.model_time_step_ns = 10'000'000;
         node.deploy(device);
+        expect(node.execution_timing().at("pacing") == "device", "report device pacing on a deployed graph with dt");
         std::atomic<bool> stop{false};
         std::ostringstream out;
         std::ostringstream err;
@@ -1544,6 +1618,7 @@ try {
     test_plaintext_data_requires_policy();
     test_large_deployment_over_mtls();
     test_clock_loss();
+    test_receive_pacing();
     test_grid_pacing();
     test_control_answers_while_a_step_waits();
     test_node_core_api();

@@ -691,6 +691,7 @@ public:
         std::vector<transport::DataPeer> data_peers;
         std::optional<std::int64_t> model_time_step_ns;
         std::optional<Rate> model_time_rate;
+        PacingSource pacing_source{PacingSource::Clock};
     };
 
     auto stage(const NodePart& part) -> std::unique_ptr<StagedConfiguration> override
@@ -744,6 +745,14 @@ public:
             return type == "AudioSource" || type == "AudioBlockSource" || type == "AudioSink" || type == "SdrSource" ||
                    type == "SdrSink" || type == "SdrBlockSource";
         });
+        if (!part.receive_from.empty()) {
+            const auto input = graph.elements.find(part.receive_from);
+            if (input == graph.elements.end() || input->second->type_name() != "NetFrameSource")
+                throw std::invalid_argument("Frame receive pacing requires the selected NetFrameSource.");
+            if (hardware || graph.domains.size() != 1 || graph.domains.front().rate != part.model_time_rate)
+                throw std::invalid_argument("Frame receive pacing requires one model-rate domain and no device pacing master.");
+            staged->pacing_source = PacingSource::Receive;
+        }
         // The plugin decides: it returns nothing for a graph without hardware.
         if (service_.live_run_factory_ && part.model_time_rate) {
             staged->runtime.live.reset(service_.live_run_factory_(graph, *part.model_time_rate));
@@ -756,7 +765,11 @@ public:
             staged->runtime.owned = std::make_unique<NodeRuntime>(std::move(graph));
             staged->runtime->set_model_time_rate(part.model_time_rate);
         }
-        staged->model_time_step_ns = part.model_time_step_ns;
+        if (staged->runtime.live) {
+            if (!part.receive_from.empty()) throw std::invalid_argument("A device run cannot select frame receive pacing.");
+            staged->pacing_source = PacingSource::Device;
+        }
+        if (staged->pacing_source == PacingSource::Clock) staged->model_time_step_ns = part.model_time_step_ns;
         staged->model_time_rate = part.model_time_rate;
         staged->data_peers = part.data_peers;
         return staged;
@@ -769,8 +782,8 @@ public:
             throw std::logic_error("Staged graph was already activated.");
         }
         const auto now = clock::utc_now_ns();
-        // With a model-time step the graph steps in real time from its activation.
-        const GraphPacing pacing{graph.model_time_step_ns, activate_at_ns.value_or(now), graph.model_time_rate};
+        // All pacing sources honor the activation time before their first step.
+        const GraphPacing pacing{graph.model_time_step_ns, activate_at_ns.value_or(now), graph.model_time_rate, graph.pacing_source};
         if (activate_at_ns && *activate_at_ns > now) {
             // The serving loop installs it at that time; the current graph runs until then.
             std::lock_guard<std::mutex> lock(service_.state_mutex_);
@@ -942,6 +955,8 @@ auto RuntimeService::pacing() const -> GraphPacing
 auto RuntimeService::execution_timing() const -> boost::json::object
 {
     const auto current = pacing();
+    if (current.source != PacingSource::Clock)
+        return {{"pacing", current.source == PacingSource::Device ? "device" : "receive"}, {"steps", step_count()}};
     if (current.period_ns) {
         return boost::json::object{
             {"pacing", "grid"},
@@ -1101,6 +1116,7 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
                     faulted = false;
                     out << "runtime.execution=resumed (new graph)\n";
                 }
+                if (current.source == PacingSource::Receive) out << "runtime.execution=receive\n";
                 if (current.period_ns) {
                     out << "runtime.execution=grid period_ns=" << *current.period_ns << " origin_utc_ns=" << current.origin_utc_ns << '\n';
                 }
@@ -1109,12 +1125,7 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
         // A graph with hardware elements is paced by its device (ADR-030); a
         // device run ends with its graph, or when stopped, replaced or failed.
         destroy_retired_live();
-        bool device_graph = false;
-        {
-            std::lock_guard<std::mutex> lock(graph_mutex_);
-            device_graph = static_cast<bool>(graph_.live);
-        }
-        if (device_graph) {
+        if (current.source == PacingSource::Device) {
             if (device_done_generation != generation) {
                 serve_device(generation, stop_requested, deadline, out, err, stats);
                 device_done_generation = generation;
@@ -1161,12 +1172,12 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
                 continue;
             }
             lag = utc - due;
-        } else if (definition_.execution.step_rate_hz > 0.0) {
+        } else if (current.source == PacingSource::Clock && definition_.execution.step_rate_hz > 0.0) {
             if (now < next_rate_step) {
                 sleep_until(next_rate_step);
                 continue;
             }
-        } else {
+        } else if (current.source == PacingSource::Clock) {
             sleep_until(now + housekeeping_interval);
             continue;
         }
@@ -1209,7 +1220,7 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
                 err << "runtime.execution.behind lag_ms=" << lag / 1'000'000 << '\n';
                 last_behind_report = steady::now();
             }
-        } else {
+        } else if (current.source == PacingSource::Clock) {
             const auto period = std::chrono::duration_cast<steady::duration>(std::chrono::duration<double>(1.0 / definition_.execution.step_rate_hz));
             next_rate_step += period;
             // Falling further behind than this drops the backlog instead of bursting.

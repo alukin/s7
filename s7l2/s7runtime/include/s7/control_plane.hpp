@@ -84,6 +84,7 @@ struct NodePart {
     std::string data_security{};
     std::optional<Rate> model_time_rate{}; // the same `dt` as an exact rate: the node's model-time base
     bool paired_boundaries{}; // the node takes part in an explicit boundary pair: needs the causal schedule
+    std::string receive_from{}; // a paired NetFrameSource selected as the pacing input
 };
 
 // Runs deployed configurations on behalf of the control plane.

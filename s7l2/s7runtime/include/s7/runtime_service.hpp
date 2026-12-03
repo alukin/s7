@@ -117,16 +117,19 @@ struct RuntimeSchemaDefinition {
 };
 
 // How the active graph is stepped while the node serves (RuntimeService::serve).
-// grid: a deployed graph with a model-time step steps in real time on a UTC
+// Device and Receive advance on device transfers and incoming frames respectively.
+// Clock uses a deployed model-time step to run in real time on a UTC
 // grid, step n due at origin_utc_ns + n / rate seconds (rounded once to ns, so
 // a step that is not a whole number of ns does not drift from model time);
 // when it falls behind it catches up (every step runs; the lag is reported).
 // period_ns is that step rounded to ns, for reporting. Otherwise the node's
 // execution.step_rate_hz paces it on its own clock (0: not stepped).
+enum class PacingSource { Clock, Device, Receive };
 struct GraphPacing {
     std::optional<std::int64_t> period_ns;
     std::int64_t origin_utc_ns{};
     std::optional<Rate> rate{};
+    PacingSource source{PacingSource::Clock};
 };
 
 struct ServeStats {

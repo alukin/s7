@@ -649,6 +649,7 @@
     {
       "node_uuid": "33333333-4444-5555-6666-777777777777",
       "name": "equalizer",
+      "receive_from": "uplink_receive",
       "endpoint": "wss://127.0.0.1:9202"
     }
   ]

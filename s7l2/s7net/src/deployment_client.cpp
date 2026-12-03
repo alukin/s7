@@ -283,6 +283,11 @@ auto deploy_diagram(json::object diagram, const OutputTypeLookup& output_types, 
             const auto info = request(targets[i], request_object("GET_NODE_INFO", "info-" + std::to_string(i)));
             round_trips += std::chrono::steady_clock::now() - asked;
             limits[i] = control_limits_of(info);
+            if (!targets[i].receive_from.empty()) {
+                const auto* supported = info.if_contains("frame_receive_pacing");
+                if (!supported || !supported->is_bool() || !supported->as_bool())
+                    result.errors.push_back("Node " + targets[i].node_uuid + " does not support frame receive pacing.");
+            }
             if (diagram.contains("causal_schedule")) {
                 const auto* versions = info.if_contains("causal_schedule_versions");
                 const bool supported = versions && versions->is_array() && std::ranges::any_of(versions->as_array(), [](const auto& v) {

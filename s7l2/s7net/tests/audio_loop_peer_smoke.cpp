@@ -5,6 +5,7 @@
 #include <s7/diagram_deployment.hpp>
 #include <s7/json_parse.hpp>
 #include <s7/net_frames.hpp>
+#include <s7/runtime_service.hpp>
 #include <s7/schema_library.hpp>
 
 #include <algorithm>
@@ -129,24 +130,39 @@ int main(int argc, char** argv) try {
     }
     require(refused, "oversized interactive packet passed offline admission");
     auto host = compile(nodes[0].node_uuid);
-    auto graph = compile(nodes[1].node_uuid);
     auto a = std::make_shared<transport::BeastRuntimeNetEndpoint>();
-    auto b = std::make_shared<transport::BeastRuntimeNetEndpoint>();
     a->set_node_uuid(nodes[0].node_uuid);
-    b->set_node_uuid(nodes[1].node_uuid);
     const auto port = a->configure_server(0, credentials("s7_runtime_node"));
-    b->configure_client("wss://127.0.0.1:" + std::to_string(port), credentials("s7_runtime_node_b"),
-                        true, nodes[0].node_uuid);
-    require(bind_network_endpoint(host, a) == 2 && bind_network_endpoint(graph, b) == 2,
-            "both nodes must use their own two explicit boundaries");
+    struct StateDirectory {
+        std::filesystem::path path = std::filesystem::temp_directory_path() / RuntimeService::create_schema_instance_uuid();
+        ~StateDirectory() { std::error_code ec; std::filesystem::remove_all(path, ec); }
+    } state;
+    RuntimeSchemaDefinition definition;
+    definition.clock.assume_synchronized = true;
+    definition.client.enabled = true;
+    definition.client.url = "wss://127.0.0.1:" + std::to_string(port);
+    definition.client.tls = credentials("s7_runtime_node_b");
+    definition.client.node_uuid = nodes[0].node_uuid;
+    RuntimeService peer{definition, state.path};
+    require(peer.runtime_instance_uuid() == nodes[1].node_uuid, "unexpected peer certificate identity");
+    NodePart part;
+    part.schema = deployment::extract_node_schema(diagram, nodes[1].node_uuid);
+    part.model_time_rate = deployment::model_time_rate(diagram);
+    part.model_time_step_ns = deployment::model_time_step_ns(diagram);
+    part.receive_from = nodes[1].receive_from;
+    part.paired_boundaries = true;
+    peer.deploy(part);
+    peer.connect_websocket_client();
+    require(peer.execution_timing().at("pacing") == "receive", "saved peer must be paced by its frame source");
+    require(bind_network_endpoint(host, a) == 2, "host must use both explicit boundaries");
     AudioFixture fixture;
     fixture.input[0] = 16384;
     fixture.input[511] = -8192;
     hardware::Run owner(std::move(host), [&](auto) { return std::make_unique<AudioDevice>(fixture); });
-    NodeRuntime peer(std::move(graph));
+    std::atomic<bool> stop{false};
+    std::ostringstream log, errors_log;
     auto processing = std::async(std::launch::async, [&] {
-        for (std::size_t i = 0; i < fixture.input.size(); ++i) peer.step();
-        return peer.step_count();
+        return peer.serve(stop, std::chrono::steady_clock::now() + std::chrono::seconds(5), log, errors_log);
     });
     hardware::RunDeadlines timing;
     const auto result = owner.execute(fixture.input.size(), std::chrono::seconds(1), timing, {}, [&](auto step) {
@@ -159,7 +175,8 @@ int main(int argc, char** argv) try {
                     "playback began before all captured frames were sent");
         }
     });
-    require(processing.get() == fixture.input.size() && result.status == hardware::Status::Ok &&
+    stop = true;
+    require(processing.get().steps == fixture.input.size() && result.status == hardware::Status::Ok &&
             result.graph_frames == fixture.input.size() && result.transferred_frames == result.graph_frames &&
             result.playback_frames == result.graph_frames, "end-to-end frame count mismatch");
     require(fixture.opened == 1 && fixture.stopped == 2 && fixture.drains == 1 &&
