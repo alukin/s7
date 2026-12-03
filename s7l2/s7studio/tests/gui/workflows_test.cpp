@@ -3227,6 +3227,57 @@ private slots:
             capture(scope, shifted ? "SDR15-shifted" : "SDR15-aligned", true);
         }
     }
+    void educationSdrFrameAcquisition() {
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR18"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto previous = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
+        QVERIFY(QDir::setCurrent(work.path()));
+        for (const auto name : {"capture.wav","valid.wav"})
+            QVERIFY(QFile::copy(lab.filePath(name), name));
+        QVERIFY(fileAction("action.open", lab.filePath("acquire.s7diagram")));
+        for (int threshold : {13,11}) {
+            if (threshold == 11) {
+                editTeachingNumber("threshold", "value", threshold);
+                QVERIFY(!QTest::currentTestFailed());
+                const auto edited = work.filePath("relaxed.s7diagram");
+                QVERIFY(fileAction("action.saveAs", edited));
+                QVERIFY(fileAction("action.open", edited));
+            }
+            TeachingScopes scopes;
+            openTeachingScopes({"scope"}, scopes);
+            QVERIFY(!QTest::currentTestFailed());
+            runTeachingProfile(.016, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            auto* scope = scopes.value("scope").data();
+            QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            const auto& traces = scope->recording().series();
+            QCOMPARE(traces.size(), 3);
+            const QList<int> origins = threshold == 13 ? QList<int>{42,188,399,547,751}
+                : QList<int>{16,42,103,188,399,475,547,627,656,693,751};
+            for (const auto& trace : traces) {
+                QCOMPARE(trace.value.size(), 768);
+                if (trace.channelName == "score") {
+                    QCOMPARE(trace.channelUnit, QString("chips"));
+                    QCOMPARE(trace.value[54], 13.);
+                    QCOMPARE(trace.value[115], 11.);
+                    QCOMPARE(trace.value[487], 11.);
+                } else {
+                    const bool start = trace.channelName == "start";
+                    QVERIFY(start || trace.channelName == "status");
+                    QCOMPARE(trace.channelUnit, QString("1"));
+                    for (int n = 0; n < 768; ++n) {
+                        const bool complete = origins.contains(n-20) && n-20 != 188;
+                        const int expected = start ? int(origins.contains(n-12)) : int(complete) - int(n==203);
+                        QCOMPARE(trace.value[n], double(expected));
+                    }
+                }
+            }
+            capture(scope, threshold == 13 ? "SDR18-exact" : "SDR18-relaxed", true);
+        }
+    }
     void educationSdrSymbolTiming() {
         const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR17"));
         QTemporaryDir work;

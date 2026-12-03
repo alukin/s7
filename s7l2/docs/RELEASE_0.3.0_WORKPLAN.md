@@ -285,7 +285,7 @@ Contract and exit criteria:
 
 | Item | Recorded status | Next test milestone |
 | --- | --- | --- |
-| SDR01–SDR24 | SDR01–SDR17 have headless and Studio evidence for receiver fundamentals, AM/FM, OOK/ASK, continuous-phase FSK, coherent BPSK/PAM, Gray QPSK/16-QAM with EVM, RRC pulse shaping, aligned BER/SER counters, BPSK carrier recovery and fractional symbol timing recovery. [SDR evidence](../education/mit-sdr/VERIFICATION_MATRIX.md#sdr17--fractional-symbol-timing-recovery) | SDR18 frame synchronization and preamble acquisition, plus separate hardware and candidate qualification |
+| SDR01–SDR24 | SDR01–SDR18 have headless and Studio evidence for receiver fundamentals, AM/FM, OOK/ASK, continuous-phase FSK, coherent BPSK/PAM, Gray QPSK/16-QAM with EVM, RRC pulse shaping, aligned BER/SER counters, BPSK carrier recovery, fractional symbol timing recovery and frame acquisition. [SDR evidence](../education/mit-sdr/VERIFICATION_MATRIX.md#sdr18--preamble-correlation-and-frame-acquisition) | SDR19 channel estimation and equalization, plus separate hardware and candidate qualification |
 | AU01–AU12 | Curriculum documented; **12 release targets, not qualified** | Common-clock fake duplex, then physical identity loopback |
 | VID01 | Exact RGB24 and YUY2 grayscale crops verified on Fedora 45 with the installed plugin and saved schema. [Fixture and evidence](VIDEO_IO_FRAME_DESIGN.md#vid01-packed-frame-fidelity) | Repeat on release candidate |
 | VID02 | Finite replay, timestamps, bounded observation, early stop, final drain, truncation and rate conflict verified on Fedora 45. [Evidence](VIDEO_IO_FRAME_DESIGN.md#vid02-finite-frame-lifecycle) | Repeat on release candidate |

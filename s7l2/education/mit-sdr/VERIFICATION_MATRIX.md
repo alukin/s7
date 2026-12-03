@@ -42,7 +42,7 @@ claimed, not assume numerically recorded samples match rendering.
 | --- | --- | --- | --- |
 | A: I/Q and RF fundamentals | SDR01–SDR07 | Seven saved labs exercised headlessly and in Studio on Fedora 45 | Qualify advertised RX modes and repeat on pinned release packages |
 | B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR15 exercised headlessly and in native Studio, including matched-filter timing and aligned BER/SER counters | Operator-qualified CABLE profiles and release-candidate tests |
-| C: Synchronization and OFDM | SDR16–SDR21 | SDR16 carrier and SDR17 symbol timing recovery exercised headlessly and in native Studio | SDR18 frame synchronization, followed by equalization and OFDM |
+| C: Synchronization and OFDM | SDR16–SDR21 | SDR16–SDR18 carrier, symbol timing and frame acquisition exercised headlessly and in native Studio | SDR19 channel estimation and equalization, followed by OFDM |
 | D: Physical receiver and advanced bench | SDR22–SDR24 | `proposed` | RX/device inventory and safety fixture; synthetic ADS-B parity; separate clock stress models |
 
 There are **24 planned lab IDs**, and **zero new qualified SDR diagrams**
@@ -323,3 +323,10 @@ At +2500 Hz the 16 ms run ended with an estimate of +83 Hz, a measured residual 
 The [receiver and verifier](SDR17/README.md) compared every symbol strobe with the causal input tick and fractional time from an independent interpolating receiver. Both held I/Q values matched linear interpolation at every decision. For a source period of 8.04 samples and initial center 1.8, the graph emitted 191 decisions, with 0.1087 sample RMS timing error and zero symbol errors over the final 48. Disabling feedback on the identical recording produced one slip, 3.4458 samples RMS error and eight wrong tail symbols. Separate source periods of 7.96 and 8.00 acquired with zero slips. At 8.50 the loop slipped eleven times in the finite run.
 
 Native Studio ran the graph, saved and reopened the feedback edit, and verified the period trace and symbol strobes in both modes. A relocated native runtime/SDK reproduced all five numeric cases. Evidence covers simulation and finite I/Q playback. Physical CABLE and release-candidate qualification remain open.
+
+
+## SDR18 · Preamble correlation and frame acquisition
+
+The [acquisition graph and verifier](SDR18/README.md) checked every correlation score, preamble end, payload count, completion, abort, origin and decoded byte. The exact threshold decoded three complete packets. A payload gap at index 203 aborted the packet starting at 188, a preamble gap suppressed the candidate at 279 and EOF left four missing payload symbols for origin 751. Moving a gap through each of the 21 positions of a frame preserved acquisition of the immediately following intact packet.
+
+Lowering the threshold from 13 to 11 recovered the damaged packet at 103, accepted the decoy at 475 and admitted four background windows. Exhaustive isolated-word replay accepted exactly 1 and 14 of the 8,192 possible words respectively. Native Studio verified the score and event traces after saving and reopening the threshold edit. A relocated native runtime/SDK reproduced the numeric cases. Physical CABLE and release-candidate qualification remain open.

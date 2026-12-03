@@ -49,6 +49,9 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME s7io_sdr_iq_rotation
         COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/sdr_iq_rotation.py"
                 ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
+    add_test(NAME s7io_sdr_frame_acquisition
+        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/education/mit-sdr/SDR18/check_frames.py"
+                ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
     add_test(NAME s7io_sdr_symbol_timing
         COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/education/mit-sdr/SDR17/check_timing.py"
                 ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
