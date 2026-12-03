@@ -51,7 +51,7 @@ def measure(path, gain):
 
 def main(command):
     diagram = json.loads((LAB / "receiver.s7diagram").read_text())
-    assert diagram["dt"] == 1 / 48000 and diagram["studio_run"]["runtime_seconds"] == N / 48000
+    assert diagram["dt"] == 1 / 48000 and int(diagram["studio_run"]["runtime_seconds"] * 48000) == N
     schema = diagram["schema"]
     schema["simulation"] = {"sample_rate_hz": 48000, "frequency_hz": 48000, "periods": N}
     front = next(e for e in schema["elements"] if e["id"] == "gain")

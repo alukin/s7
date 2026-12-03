@@ -167,4 +167,6 @@ The [receiver diagram and guide](SDR04/README.md) replay 1,024 indexed stereo PC
 ctest --test-dir build-release -R '^s7io_sdr_receiver$' -V
 ```
 
+The Studio workflow `educationSdrReceiver` ran the saved diagram, changed I gain to 8, saved and reopened the edited diagram, and checked both spectra and all exported codes. The 512-bin display measured the ±6 kHz lines within 0.03 dB of the expected separation. The gain-8 capture also shows distortion at ±18 kHz. The initial run exposed a duration precision mismatch. The saved profile now uses 0.021333334 seconds so the nine-decimal run dialog includes all 1,024 steps. Repeat with `ctest --test-dir build-release -R s7studio_gui_education_media --output-on-failure`.
+
 Live RX still needs a named radio, a known input, gain and rate readback, and a continuity record. Release-candidate qualification remains open.

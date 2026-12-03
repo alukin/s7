@@ -4,7 +4,7 @@
   "description": "Model receiver I-channel gain, DC offset and ADC saturation on a synthetic noisy quadrature recording.",
   "dt": 2.0833333333333333e-05,
   "studio_run": {
-    "runtime_seconds": 0.021333333333333333
+    "runtime_seconds": 0.021333334
   },
   "sheet": {
     "orientation": "landscape",
