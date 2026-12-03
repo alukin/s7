@@ -283,6 +283,13 @@ if((UNIX AND NOT APPLE AND NOT CMAKE_CROSSCOMPILING) OR (WIN32 AND CMAKE_CROSSCO
     endif()
 endif()
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING AND Python3_Interpreter_FOUND)
+    add_test(NAME s7video_sdk_smoke COMMAND "${PROJECT_SOURCE_DIR}/tools/test_video_sdk.sh"
+        "${CMAKE_BINARY_DIR}" "${PROJECT_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/s7video-sdk-test")
+    set_tests_properties(s7video_sdk_smoke PROPERTIES SKIP_RETURN_CODE 77
+        ENVIRONMENT "CXX=${CMAKE_CXX_COMPILER};S7_SANITIZE=${S7_SANITIZE};PYTHON=${Python3_EXECUTABLE}")
+endif()
+
 add_subdirectory(s7transport)
 add_subdirectory(s7net)
 add_subdirectory(s7observe)

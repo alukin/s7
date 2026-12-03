@@ -322,3 +322,28 @@ sender used about 2.41 CPU seconds over 6.28 wall seconds, and its bulk/staged
 short-run ordering varied. Profile waits, flow control and transport along with
 compute. Whole-frame evaluation removes a known source of repeated work; its
 actual end-to-end benefit still requires these experiments.
+
+## BR-V packed frame replay
+
+The [saved BR-V graph](../s7video/examples/br_v.s7diagram) feeds a packed
+source into a 3×2 Gray8 crop at (1, 1). The [recording manifest](../s7video/examples/br_v_capture.json)
+describes five 5×3 RGB24 frames at 25 frames/s with 16 bytes per row. Each
+row ends in one padding byte. The manifest pairs the [raw payload](../s7video/examples/br_v.rgb)
+with source and segment identity, per-frame sequence and optional presentation time.
+Sequence 104 reports a gap after 101. Presentation times include a negative
+value and a missing value, expressed when present in ticks of 1/1000 s.
+
+Run the following from the installed SDK's `share/s7/examples/video` directory,
+supplying the installed recorder and video plugin paths. The destination must
+be new. The five frames produce 30 contiguous Gray8 bytes in row-major order.
+
+```sh
+"$recorder" "$plugin" br_v.s7diagram crop 5 out.gray --gray8
+```
+
+The SDK tests compare every crop pixel with a separate calculation, using a
+host-bound reader and file replay through the same graph. They check padded
+RGB24 and limited-range YUY2, a stalled observer, the final-frame flag and
+failure on reads past the end. Layout/rate disagreements, unreported gaps and
+incorrect payload lengths reject the export. Webcam negotiation, physical FPS
+and latency, and qualification on the pinned release candidate remain open.

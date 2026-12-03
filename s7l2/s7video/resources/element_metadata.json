@@ -459,6 +459,117 @@
         "type_rule": "",
         "count_parameter": ""
       }
+    },
+    {
+      "type_name": "PackedFrameSource",
+      "stateless": false,
+      "display_name": "Packed Frame Source",
+      "description": "Reads a finite packed video capture or receives frames from a host-bound reader. Opens the recording on the first step.",
+      "category": "video",
+      "version": "0.1.0",
+      "tags": [
+        "video",
+        "capture",
+        "replay"
+      ],
+      "input_ports": [],
+      "output_ports": [
+        {
+          "name": "out",
+          "description": "Packed frame bytes including stride padding.",
+          "type": "U8",
+          "optional": false,
+          "type_rule": "",
+          "shape": [
+            48
+          ]
+        },
+        {
+          "name": "eof",
+          "description": "U8 flag set on the last complete frame.",
+          "type": "U8",
+          "optional": false,
+          "type_rule": ""
+        }
+      ],
+      "parameters": [
+        {
+          "name": "manifest",
+          "type": "string",
+          "description": "Path to the packed frame recording manifest.",
+          "default": "capture.json",
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "description": "RGB24 full range or packed Y0 U Y1 V with studio-range luma.",
+          "default": "rgb24",
+          "required": false,
+          "enum_values": [
+            "rgb24",
+            "yuy2_limited"
+          ]
+        },
+        {
+          "name": "width",
+          "type": "int",
+          "description": "Source width in pixels.",
+          "default": 5,
+          "required": false,
+          "enum_values": [],
+          "min": 1,
+          "max": 4096
+        },
+        {
+          "name": "height",
+          "type": "int",
+          "description": "Source height in rows.",
+          "default": 3,
+          "required": false,
+          "enum_values": [],
+          "min": 1,
+          "max": 4096
+        },
+        {
+          "name": "stride",
+          "type": "int",
+          "description": "Distance between row starts in bytes.",
+          "default": 16,
+          "required": false,
+          "enum_values": [],
+          "min": 1,
+          "max": 33554432
+        },
+        {
+          "name": "frame_rate",
+          "type": "real",
+          "description": "Expected frame rate in frames per second. The reader supplies presentation timestamps separately.",
+          "default": 25.0,
+          "required": false,
+          "min": 0.001,
+          "max": 1000,
+          "enum_values": []
+        }
+      ],
+      "type_variables": [],
+      "visual": {
+        "shape": "box",
+        "color": "#42A5F5",
+        "max_width": 120,
+        "max_height": 60,
+        "icon_name": ""
+      },
+      "variadic_inputs": {
+        "enabled": false,
+        "min_count": 0,
+        "max_count": 0,
+        "port_name_template": "",
+        "signal_type": "C32",
+        "type_rule": "",
+        "count_parameter": ""
+      }
     }
   ]
 }

@@ -1,0 +1,46 @@
+{
+  "document_kind": "s7.packed_video_capture",
+  "format_version": 1,
+  "width": 5,
+  "height": 3,
+  "stride": 16,
+  "format": "rgb24",
+  "stream_id": 52,
+  "segment": 3,
+  "frame_rate": [
+    25,
+    1
+  ],
+  "pts_ticks_per_second": [
+    1000,
+    1
+  ],
+  "payload": "br_v.rgb",
+  "frames": [
+    {
+      "sequence": 100,
+      "pts": -40,
+      "discontinuity_before": false
+    },
+    {
+      "sequence": 101,
+      "pts": 0,
+      "discontinuity_before": false
+    },
+    {
+      "sequence": 104,
+      "pts": 120,
+      "discontinuity_before": true
+    },
+    {
+      "sequence": 105,
+      "pts": null,
+      "discontinuity_before": false
+    },
+    {
+      "sequence": 106,
+      "pts": 205,
+      "discontinuity_before": false
+    }
+  ]
+}

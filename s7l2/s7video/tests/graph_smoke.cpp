@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
 
 #include <s7/array_port.hpp>
+#include <s7video/packed_frame.hpp>
 #include <s7/array_mailbox.hpp>
 #include <s7/builtin_element_registry.hpp>
 #include <s7/compiler.hpp>
@@ -37,6 +38,85 @@ s7::CommittedArraySample sample(s7::NodeRuntime& runtime, const std::string& id,
     require(descriptor && runtime.admit_array_output(id, 0, retention, 1, descriptor->byte_size()),
             "array output did not admit an observation");
     return runtime.try_retain_array_output(id, 0, retention).value();
+}
+
+// Stand-in for a negotiated reader bound by the execution host. It deliberately
+// uses a nonexistent manifest when running through the same saved model.
+class FixtureReader final : public s7video::PackedFrameReader {
+public:
+    const s7video::PackedLayout& layout() const override { return layout_; }
+    s7::Rate rate() const override { return {25, 1}; }
+    s7video::FramePosition read(std::span<std::byte> bytes) override {
+        for (int y = 0; y < 3; ++y) {
+            for (int x = 0; x < 5; ++x) {
+                auto pixel = bytes.subspan(16*y+3*x, 3);
+                pixel[0] = std::byte((37*x+23*y+11*n_)%256);
+                pixel[1] = std::byte((17*x+31*y+29*n_)%256);
+                pixel[2] = std::byte((53*x+7*y+19*n_)%256);
+            }
+            bytes[16*y+15] = std::byte{0xff};
+        }
+        const auto n = n_++;
+        constexpr std::array pts{-40, 0, 120, 0, 205};
+        s7::ArrayMediaTiming timing{{}, n == 2};
+        if (n != 3) timing.presentation_time = s7::MediaPresentationTime{pts.at(n), {1000, 1}};
+        return {{52, 3, std::uint64_t(100+n+(n>=2 ? 2 : 0))}, timing, n == 4};
+    }
+private:
+    s7video::PackedLayout layout_{s7::PackedPixelFormat::RGB24, 5, 3, 16};
+    int n_{};
+};
+
+void checkBrV(boost::json::object model, bool bound) {
+    if (bound) model.at("elements").as_array()[0].at("params").as_object()["manifest"] = "missing.json";
+    auto graph = s7::Compiler::compile(s7::SchemaLibraryLoader::build_schema(model));
+    if (bound) {
+        auto& input = dynamic_cast<s7video::PackedFrameBinding&>(*graph.elements.at("file"));
+        input.bind(std::make_unique<FixtureReader>());
+    }
+    s7::NodeRuntime runtime(std::move(graph));
+    s7::ArrayPool::Retention retention;
+    s7::ArrayPool::Retention sourceRetention;
+    std::optional<s7::CommittedArraySample> first;
+    std::vector<std::uint8_t> firstPixels;
+    constexpr std::array pts{-40, 0, 120, 0, 205};
+    for (int n = 0; n < 5; ++n) {
+        runtime.step();
+        if (!first) {
+            first = sample(runtime, "file", sourceRetention);
+            auto bytes = first->value.lease.values<s7::SignalType::U8>();
+            firstPixels.assign(bytes.begin(), bytes.end());
+        } else {
+            auto next = runtime.try_retain_array_output("file", 0, sourceRetention);
+            require(!next && next.error() == s7::ArrayPoolError::Exhausted,
+                    "BR-V exceeded a stalled reader's observation slot");
+            require(std::ranges::equal(firstPixels, first->value.lease.values<s7::SignalType::U8>()),
+                    "BR-V overwrote the retained source frame");
+        }
+        auto frame = sample(runtime, "crop", retention);
+        const auto& value = frame.value;
+        require(frame.domain_step == std::uint64_t(n+1) && value.origin &&
+                *value.origin == s7::ArraySourceOccurrence{52, 3, std::uint64_t(100+n+(n>=2 ? 2 : 0))},
+                "BR-V commit lost source, segment or sequence");
+        require(value.media_timing && value.media_timing->discontinuity_before == (n == 2),
+                "BR-V discontinuity flag differs");
+        const auto& t = value.media_timing->presentation_time;
+        require(n == 3 ? !t : (t && *t == s7::MediaPresentationTime{pts[n], {1000, 1}}), "BR-V PTS differs");
+        require(value.image && value.image->pixel_format == s7::ImagePixelFormat::Gray8, "BR-V missing Gray8 image");
+        auto pixels = value.lease.values<s7::SignalType::U8>();
+        for (int y=1; y<=2; ++y) for (int x=1; x<=3; ++x) {
+            const double gray = .299*((37*x+23*y+11*n)%256) + .587*((17*x+31*y+29*n)%256)
+                              + .114*((53*x+7*y+19*n)%256);
+            require(pixels[(y-1)*3+x-1] == std::lround(gray), "BR-V pixel differs from independent calculation");
+        }
+        require(runtime.output_of<s7::SignalType::U8>("file",1) == (n == 4), "BR-V final frame flag differs");
+    }
+    try { runtime.step(); }
+    catch (const std::runtime_error&) {
+        require(runtime.step_count() == 5, "BR-V EOF advanced the graph");
+        return;
+    }
+    throw std::runtime_error("BR-V repeated last frame");
 }
 
 void checkVid01(const boost::json::object& model)
@@ -363,6 +443,11 @@ int main(int argc, char** argv) try {
     require(loader.load_plugin(argv[1], registry), "cannot load the codec plugin");
     const auto models = readFixture(argv[2]);
     if (argc == 4) {
+        if (std::string_view(argv[3]) == "BR-V") {
+            checkBrV(models.at("schema").as_object(), false);
+            checkBrV(models.at("schema").as_object(), true);
+            return 0;
+        }
         require(std::string_view(argv[3]) == "VID01", "unknown test case");
         checkVid01(models);
         return 0;

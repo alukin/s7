@@ -3,6 +3,8 @@
 
 #include "s7video/mjpeg.hpp"
 #include "jpeg_packet.hpp"
+#include "packed_source.hpp"
+#include "s7video/packed_frame.hpp"
 #include "video_metadata.hpp"
 
 #include <s7/array_port.hpp>
@@ -52,13 +54,8 @@ public:
               x(ctx.get_int("x")), y(ctx.get_int("y")), cropWidth(ctx.get_int("crop_width")),
               cropHeight(ctx.get_int("crop_height")), rgb(ctx.get_string("format") == "rgb24")
         {
-            if (!rgb && ctx.get_string("format") != "yuy2_limited")
-                throw std::invalid_argument("PackedFrameGrayRoi format must be rgb24 or yuy2_limited.");
-            if (width < 1 || height < 1 || width > 4096 || height > 4096)
-                throw std::invalid_argument("Packed frame width and height must be between 1 and 4096 pixels.");
-            const auto rowBytes = rgb ? 3 * width : 4 * ((width + 1) / 2);
-            if (stride < rowBytes || stride > (32 * 1024 * 1024) / height)
-                throw std::invalid_argument("Invalid packed frame stride or frame exceeds 32 MiB.");
+            const s7video::PackedLayout packed{s7video::packed_format(ctx.get_string("format")), width, height, stride};
+            static_cast<void>(packed.frame_bytes());
             if (x < 0 || y < 0 || x >= width || y >= height || cropWidth < 1 || cropHeight < 1 ||
                 cropWidth > width - x || cropHeight > height - y)
                 throw std::invalid_argument("Gray ROI must lie inside the packed frame.");
@@ -78,6 +75,10 @@ public:
     void step() override
     {
         const auto input = array_input(0).share();
+        if (input.packed_image && *input.packed_image != s7video::PackedLayout{
+                layout_.rgb ? s7::PackedPixelFormat::RGB24 : s7::PackedPixelFormat::Yuy2Limited,
+                layout_.width, layout_.height, layout_.stride})
+            throw std::invalid_argument("Packed frame metadata differs from the crop layout.");
         const auto bytes = input.lease.values<s7::SignalType::U8>();
         auto writer = pool_.try_acquire();
         if (!writer) throw std::runtime_error("PackedFrameGrayRoi output pool exhausted.");
@@ -242,14 +243,14 @@ FrameFormat formatFrom(const s7::ElementCreationContext& context)
             context.get_string("format") == "gray8" ? s7::ImagePixelFormat::Gray8 : s7::ImagePixelFormat::RGB8};
 }
 
-const S7PluginInfo pluginInfo{S7_PLUGIN_API_VERSION, 4, "s7video", "0.1.0", "S7 Project"};
+const S7PluginInfo pluginInfo{S7_PLUGIN_API_VERSION, 5, "s7video", "0.1.0", "S7 Project"};
 constexpr char manifest[] = R"json({
   "plugin_name": "s7video",
   "plugin_version": "0.1.0",
   "author": "S7 Project",
   "description": "Whole-frame grayscale cropping and MJPEG encoding, decoding and replay.",
-  "element_count": 4,
-  "elements": ["VideoEncoder", "VideoDecoder", "MjpegFileSource", "PackedFrameGrayRoi"]
+  "element_count": 5,
+  "elements": ["VideoEncoder", "VideoDecoder", "MjpegFileSource", "PackedFrameGrayRoi", "PackedFrameSource"]
 })json";
 
 } // namespace
@@ -263,6 +264,9 @@ void s7_register_elements(void* registryPtr)
 {
     auto& registry = *static_cast<s7::ElementRegistry*>(registryPtr);
     static const s7::ElementMetadataLibrary metadata(s7::resources::video_metadata);
+    if (!registry.find("PackedFrameSource"))
+        registry.register_element(s7::ElementDescriptor("PackedFrameSource", s7video::make_packed_source,
+                                                        metadata.at("PackedFrameSource"), true));
     if (!registry.find("PackedFrameGrayRoi")) {
         registry.register_element(s7::ElementDescriptor("PackedFrameGrayRoi", [](const s7::ElementCreationContext& context) {
             return std::make_unique<PackedFrameGrayRoi>(PackedFrameGrayRoi::Layout(context));

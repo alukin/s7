@@ -217,6 +217,26 @@ void check_mixed_ports()
     require(consumer.result == 17, "consumer follows slot replacement without rebinding");
 }
 
+void check_packed_image() {
+    const ArrayDescriptor plane(SignalType::U8, std::array<std::int64_t, 1>{32});
+    ArrayPool pool(plane, 2, 1, std::make_shared<ArrayMemoryBudget>(96));
+    ArrayOutputSlot out(plane);
+    auto writer = pool.try_acquire().value();
+    s7::ArrayValue value{std::move(writer).seal()};
+    value.media_timing = s7::ArrayMediaTiming{std::nullopt, true};
+    rejects<std::invalid_argument>([&] { (void)out.exchange(std::move(value)); }, "untagged vector with media timing");
+    const s7::PackedImageLayout layout{s7::PackedPixelFormat::Yuy2Limited, 5, 2, 16};
+    value.packed_image = layout;
+    value.packed_image->stride = 10;
+    rejects<std::invalid_argument>([&] { (void)out.exchange(std::move(value)); }, "odd YUY2 row needs a complete pair");
+    value.packed_image = layout;
+    (void)out.exchange(std::move(value));
+    auto admission = pool.make_retention(1, 32);
+    const auto sample = out.try_retain(admission).value();
+    require(sample.packed_image == layout && sample.media_timing->discontinuity_before,
+            "retained packed image lost layout or timing");
+}
+
 void check_packet_port()
 {
     const auto signature = ArrayDescriptor::mjpeg_packet(32, {7, 5});
@@ -318,6 +338,7 @@ int main() try {
     check_compiled_fanout();
     check_compiled_shape_validation();
     check_packet_port();
+    check_packed_image();
     return 0;
 } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

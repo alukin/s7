@@ -291,7 +291,7 @@ Contract and exit criteria:
 | VID02 | Finite replay, timestamps, bounded observation, early stop, final drain, truncation and rate conflict verified on Fedora 45. [Evidence](VIDEO_IO_FRAME_DESIGN.md#vid02-finite-frame-lifecycle) | Repeat on release candidate |
 | VID03–VID04 | Open | Camera and GStreamer bridge checks |
 | GStreamer audio and video | **Mandatory H6; not implemented/qualified** | Production appsrc/appsink S7 paths with GS-A1/A2, GS-V1/V2 and GS-X evidence |
-| H8 hardware/model boundary and replay | BR-A F32 stereo and BR-S C32 I/Q models verified against independent sample oracles with SDK-provider capture and file replay. [Capture/replay evidence](HARDWARE_IO.md#h8-br-a--single-model-f32-capture-and-replay) | Physical BR-A and BR-S inputs, BR-V profile and pinned candidate qualification |
+| H8 hardware/model boundary and replay | BR-A F32 stereo and BR-S C32 I/Q models verified against independent sample oracles with SDK-provider capture and file replay. [Audio/radio evidence](HARDWARE_IO.md#h8-br-a--single-model-f32-capture-and-replay). [BR-V packed-frame replay and SDK reader](VIDEO_IO_FRAME_DESIGN.md#br-v-packed-frame-replay) verified offline | Physical BR-A and BR-S inputs, GStreamer webcam BR-V profile and pinned candidate qualification |
 | Hardware-oriented runtime | Capture, playback and slower-rate AudioSink baseline; **new contracts open** | ADR + fake two-boundary / duplex conformance and deadline reporting |
 | Candidate release artifacts | Not prepared | Gate-specific evidence pinned to the same source and package revision |
 

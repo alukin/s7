@@ -49,6 +49,14 @@ struct ArrayImage {
     ImagePixelFormat pixel_format;
 };
 
+enum class PackedPixelFormat { RGB24, Yuy2Limited };
+struct PackedImageLayout {
+    PackedPixelFormat format;
+    std::int64_t width, height, stride;
+    [[nodiscard]] std::size_t frame_bytes() const;
+    bool operator==(const PackedImageLayout&) const = default;
+};
+
 struct MediaPresentationTime {
     std::int64_t ticks;
     Rate ticks_per_second;
@@ -69,6 +77,7 @@ struct ArrayValue {
     std::optional<ArrayImage> image{};
     std::optional<std::size_t> packet_bytes{};
     std::optional<ArrayMediaTiming> media_timing{};
+    std::optional<PackedImageLayout> packed_image{};
 
     explicit operator bool() const noexcept { return static_cast<bool>(lease); }
     [[nodiscard]] std::span<const std::byte> encoded_bytes() const &;

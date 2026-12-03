@@ -7,6 +7,17 @@
 
 namespace s7 {
 
+std::size_t PackedImageLayout::frame_bytes() const {
+    if (width < 1 || height < 1 || width > 4096 || height > 4096)
+        throw std::invalid_argument("Packed frame width and height must be between 1 and 4096 pixels.");
+    if (format != PackedPixelFormat::RGB24 && format != PackedPixelFormat::Yuy2Limited)
+        throw std::invalid_argument("Unsupported packed pixel format.");
+    const auto row = format == PackedPixelFormat::RGB24 ? 3*width : 4*((width+1)/2);
+    if (stride < row || stride > (32*1024*1024)/height)
+        throw std::invalid_argument("Invalid packed frame stride or frame exceeds 32 MiB.");
+    return static_cast<std::size_t>(height*stride);
+}
+
 std::span<const std::byte> ArrayValue::encoded_bytes() const &
 {
     const auto view = lease.view();
@@ -31,7 +42,7 @@ DenseCpuArrayView ArrayOutputSlot::view() const & { return graph_value().lease.v
 
 ArrayValue ArrayOutputSlot::exchange(ArrayValue&& next)
 {
-    if (!next && (next.origin || next.sample_window || next.spectrum || next.image || next.packet_bytes || next.media_timing)) {
+    if (!next && (next.origin || next.sample_window || next.spectrum || next.image || next.packet_bytes || next.media_timing || next.packed_image)) {
         throw std::invalid_argument("An empty array value cannot carry metadata.");
     }
     if (next.lease.retention_) {
@@ -47,8 +58,12 @@ ArrayValue ArrayOutputSlot::exchange(ArrayValue&& next)
     } else if (next.packet_bytes) {
         throw std::invalid_argument("Packet payload length requires an encoded port.");
     }
+    if (next.packed_image && (next.image || next.spectrum || next.sample_window || descriptor_.mjpeg() ||
+        descriptor_.rank() != 1 || descriptor_.type() != SignalType::U8 ||
+        descriptor_.byte_size() != next.packed_image->frame_bytes()))
+        throw std::invalid_argument("Packed image layout does not match the U8 frame plane.");
     if (next.media_timing) {
-        if (!next.image && !descriptor_.mjpeg())
+        if (!next.image && !next.packed_image && !descriptor_.mjpeg())
             throw std::invalid_argument("Media timing requires an image or encoded packet.");
         if (const auto& time = next.media_timing->presentation_time;
             time && (!time->ticks_per_second.numerator || !time->ticks_per_second.denominator))
@@ -100,7 +115,7 @@ std::expected<ArrayValue, ArrayPoolError> ArrayOutputSlot::try_retain(
     auto lease = retention.try_retain(published_.lease);
     if (!lease) return std::unexpected(lease.error());
     return ArrayValue{std::move(*lease), published_.origin, published_.sample_window, published_.spectrum,
-                      published_.image, published_.packet_bytes, published_.media_timing};
+                      published_.image, published_.packet_bytes, published_.media_timing, published_.packed_image};
 }
 
 ArrayInputBinding::ArrayInputBinding(ArrayDescriptor descriptor) : descriptor_(std::move(descriptor))

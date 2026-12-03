@@ -58,8 +58,9 @@ private:
 } // namespace
 
 int main(int argc, char** argv) try {
-    if (argc != 6) {
-        std::cerr << "Usage: s7video_record PLUGIN SCHEMA OUTPUT_ELEMENT FRAME_COUNT DESTINATION.mjpeg\n";
+    const bool gray = argc == 7 && std::string_view(argv[6]) == "--gray8";
+    if (argc != 6 && !gray) {
+        std::cerr << "Usage: s7video_record PLUGIN SCHEMA OUTPUT_ELEMENT FRAME_COUNT DESTINATION [--gray8]\n";
         return 2;
     }
 
@@ -79,13 +80,17 @@ int main(int argc, char** argv) try {
     std::ifstream input(fs::path(argv[2]), std::ios::binary);
     if (!input) throw std::runtime_error("Cannot open the recording schema.");
     const auto model = s7::parse_json(std::string(std::istreambuf_iterator<char>(input), {}));
-    auto schema = s7::SchemaLibraryLoader::build_schema(model.as_object());
+    const auto& root = model.as_object();
+    const auto* kind = root.if_contains("document_kind");
+    auto schema = s7::SchemaLibraryLoader::build_schema(kind && *kind == "s7.diagram" ? root.at("schema").as_object() : root);
     s7::NodeRuntime runtime(s7::Compiler::compile(schema));
 
     const std::string element(argv[3]);
     const auto* descriptor = runtime.array_output_descriptor(element, 0);
     s7::ArrayPool::Retention reader;
-    if (!descriptor || !descriptor->mjpeg()) {
+    if (gray && (!descriptor || descriptor->rank() != 2 || descriptor->type() != s7::SignalType::U8))
+        throw std::invalid_argument("--gray8 requires a rank-two U8 image output.");
+    if (!gray && (!descriptor || !descriptor->mjpeg())) {
         throw std::invalid_argument("OUTPUT_ELEMENT port 0 must expose an MJPEG packet.");
     }
 
@@ -101,7 +106,9 @@ int main(int argc, char** argv) try {
         if (!sample || sample->domain_step != runtime.step_count()) {
             throw std::runtime_error("Graph step did not commit a new recording packet.");
         }
-        const auto payload = sample->value.encoded_bytes();
+        if (gray && (!sample->value.image || sample->value.image->pixel_format != s7::ImagePixelFormat::Gray8))
+            throw std::runtime_error("--gray8 output has no Gray8 image metadata.");
+        const auto payload = gray ? sample->value.lease.view().bytes() : sample->value.encoded_bytes();
         output.write(reinterpret_cast<const char*>(payload.data()), static_cast<std::streamsize>(payload.size()));
     }
     output.close();
