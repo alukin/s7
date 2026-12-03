@@ -94,17 +94,24 @@ rate in **Run Configuration**. Use **Stop** to release the devices and **Run**
 to start a new stream. SDR transmission requires the explicit `s7hw` command.
 
 A capture run steps once per received frame and can feed slower graph domains
-through explicit resamplers. It may also feed one `AudioSink` at an integer
-divisor of the capture rate. The audio provider buffers complete playback frames.
+through explicit resamplers. It may also feed one `AudioSink` at the capture
+rate divided by an integer greater than one. The audio provider buffers complete playback frames.
 Capture and playback remain independent hardware clocks.
 The runner does not correct for clock drift. Its report includes the separate
 number of frames accepted by the audio provider.
+
+An equal-rate AudioSource and AudioSink select one backend and device and
+require a provider with the single-session duplex capability. Capture drives
+the graph, and a successful finite run drains the accepted output through
+the backend. The offline AU02 fixture implements this capability. Live
+PortAudio and PipeWire integration is pending. See the
+[duplex ownership contract](LOCAL_AUDIO_LOOP_DESIGN.md#10-au02-single-node-duplex-contract).
 
 A playback-only run uses a single rate domain. Playback stages scalar graph
 frames into bounded blocks and waits for device queue capacity. The graph
 runs on its owning thread, paced by device input or playback capacity.
 
-Audio playback prefills its configured `queue_frames` before activation; SDR
+Standalone audio playback prefills its configured `queue_frames` before activation; SDR
 providers prefill one block. A queue bound not divisible by `block_frames` uses
 a shortened final prefill block. A finite run shorter than prefill activates
 with its shorter available prefix. **Completion aborts** pending output; it

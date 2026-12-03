@@ -108,6 +108,23 @@ public:
     virtual std::unique_ptr<Stream> prepare(const Request&) = 0; // No activation/TX.
 };
 
+// Optional single-clock capability. Both endpoints belong to one prepared
+// session. Starting playback arms it; starting capture activates the device.
+// A successful drain accounts for every accepted frame at the backend boundary.
+struct DuplexStreams {
+    std::unique_ptr<Stream> capture, playback;
+};
+struct DrainResult {
+    Status status{Status::Ok};
+    int native_error{};
+};
+class DuplexProvider {
+public:
+    virtual ~DuplexProvider() = default;
+    virtual DuplexStreams prepare_duplex(const Request& capture, const Request& playback) = 0;
+    virtual DrainResult drain_playback(Deadline, std::stop_token) = 0;
+};
+
 // Aligned caller-owned storage. Allocation happens before transfers, never in
 // an audio callback. Byte views do not imply a serialized/wire representation.
 class Buffer {
@@ -185,6 +202,7 @@ struct RunStats {
 GraphProfile graph_profile(const ExecutableGraph&);
 // The scalar hardware boundary of a scalar hardware graph.
 Boundary& validate_graph(const ExecutableGraph&);
+// AudioSource and AudioSink at equal rates require a common duplex session.
 // A capture-driven run may also feed one lower-rate AudioSink. The audio
 // provider buffers complete frames and reports underruns/other device faults.
 // The graph uses nominal rates; it does not synchronize physical clocks.

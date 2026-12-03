@@ -13,12 +13,24 @@ int main(int argc,char** argv) {
 #if defined(S7_WITH_SDR)
     s7::sdr::register_elements(s7::ElementRegistry::instance());
 #endif
+    hw::DuplexStreams endpoints;
     std::unique_ptr<hw::Stream> stream;
     {
         hw::ProviderModule module(argv[1]);assert(!module.create("unknown"));
         auto provider=module.create("sdk-test");assert(provider && provider->id()=="sdk-test");
         hw::Request r;r.backend="sdk-test";stream=provider->prepare(r);
+        auto* duplex = dynamic_cast<hw::DuplexProvider*>(provider.get());
+        assert(duplex);
+        auto sink = r;
+        sink.direction = hw::Direction::Playback;
+        endpoints = duplex->prepare_duplex(r, sink);
+        assert(endpoints.capture->descriptor().session_id == endpoints.playback->descriptor().session_id);
+        const auto drained = duplex->drain_playback(hw::Deadline::max(), {});
+        assert(drained.status == hw::Status::Timeout && drained.native_error == 23);
     } // Stream must retain executable code after its provider/module goes away.
+    endpoints.playback->start();
+    endpoints.capture->start();
+    endpoints = {};
     stream->start();hw::Buffer buffer(1024);
     std::jthread controller([&]{std::this_thread::sleep_for(std::chrono::milliseconds(10));stream->cancel();});
     const auto result=stream->read(buffer.bytes(),256,std::chrono::steady_clock::now()+std::chrono::seconds(2));

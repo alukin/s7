@@ -57,3 +57,10 @@ if(S7_HAVE_PORTAUDIO)
     s7_enable_project_warnings(s7audio_portaudio_smoke)
     add_test(NAME s7audio_portaudio_smoke COMMAND s7audio_portaudio_smoke)
 endif()
+
+s7_add_test_executable(s7audio_duplex_smoke tests/duplex_smoke.cpp)
+target_link_libraries(s7audio_duplex_smoke PRIVATE s7audio)
+s7_enable_project_warnings(s7audio_duplex_smoke)
+add_test(NAME s7audio_duplex_smoke COMMAND s7audio_duplex_smoke .)
+set_tests_properties(s7audio_duplex_smoke PROPERTIES
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/education/mit-audio/AU02")

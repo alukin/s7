@@ -1,7 +1,6 @@
 # MIT Audio — independent numerical and real-time verification
 
-**Baseline: planning only (2026-11-20). AU01–AU12 are proposed; zero
-new audio labs are qualified by this document.**
+**AU02 has an offline duplex regression. Physical and student qualification remain open for AU01–AU12.**
 
 All qualification follows the shared [LAB_STANDARD](../LAB_STANDARD.md).
 A saved graph is the object under test, not a hand-coded substitute.
@@ -64,7 +63,7 @@ does not replace objective correctness.
 
 | Labs | Status | Initial qualified milestone |
 | --- | --- | --- |
-| AU02 | Proposed | Fake and physical identity full-duplex; independently measured analog loopback |
+| AU02 | Offline identity and delay regression implemented | Physical duplex, analog loopback latency and student workflow open |
 | AU01 | Proposed | Exact synthetic WAV read/write, dry run and output drain |
 | AU03, AU04, AU06, AU07 | Proposed | Independent DSP recurrences and safe live variants |
 | AU05, AU08–AU11 | Proposed | Reference interpolation, time-varying state, feedback and frame tests |
@@ -75,3 +74,28 @@ device, buffer size, effective sample rate, fixture, expected result,
 measured result, failure case and operator approval for each promotion.
 **Do not mark any AU lab qualified until both required tests and evidence
 exist.** This course is designed to expose S7 runtime defects, not hide them.
+
+## AU02 offline evidence
+
+Build and run the saved-diagram regression from the s7l2 directory.
+
+```sh
+cmake --build build --target s7audio_duplex_smoke
+ctest --test-dir build -R '^s7audio_duplex_smoke$' --output-on-failure
+```
+
+The [identity diagram](AU02/identity.s7diagram) wires both signed 16-bit
+input channels directly to playback. The [delay diagram](AU02/delay.s7diagram)
+adds one zero-initialized Delay per channel. Both use an explicitly selected
+test provider at 48 kHz. Each line of the [PCM fixture](AU02/stereo.pcm16.txt)
+contains one left/right sample pair. The final silent input frame exposes
+the last nonzero pair in the delay output. Identity has zero model delay,
+and Delay has one sample of model delay (about 20.83 µs).
+
+The runner processes the same 17 frames with read limits of 1, 4 and 7
+and a write limit of 2. The fixture checks the drained frames on both
+channels against the input and its exact one-sample shift. Additional
+cases exercise mismatched clock and negotiated rate, a partial disconnect,
+a short write with underrun, cancellation and an expired drain. This
+evidence covers digital sample mapping. Analog latency and WAV decoding
+require separate tests.

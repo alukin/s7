@@ -46,7 +46,7 @@ int main(int argc,char** argv) {
 #if defined(S7_WITH_SDR)
                     <<"--keep-sdr-active leaves PlutoSDR RF active after --run.\n"
 #endif
-                    <<"Completion aborts the stream; playback counts mean accepted frames, not DAC presentation.\n"; return 0;
+                    <<"Same-rate audio monitoring requires one duplex session and drains on success. Other runs abort on completion.\nPlayback counts report accepted frames.\n"; return 0;
             } else if (arg=="--check" || arg=="--run" || arg=="--devices") {
                 if (!mode.empty()) throw std::invalid_argument("choose one mode");
                 mode=arg;

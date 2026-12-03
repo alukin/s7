@@ -27,7 +27,7 @@ private:
     std::shared_ptr<void> code_; // Destroy stream before unloading its code.
     std::unique_ptr<Stream> stream_;
 };
-class ModuleProvider final : public Provider {
+class ModuleProvider : public Provider {
 public:
     ModuleProvider(std::shared_ptr<void> code,std::unique_ptr<Provider> p) : code_(std::move(code)),provider_(std::move(p)) {}
     std::string_view id() const noexcept override { return provider_->id(); }
@@ -37,9 +37,22 @@ public:
         if (!stream) throw std::runtime_error("external provider returned no stream");
         return std::make_unique<ModuleStream>(code_,std::move(stream));
     }
-private:
+protected:
     std::shared_ptr<void> code_;
     std::unique_ptr<Provider> provider_;
+};
+class ModuleDuplexProvider final : public ModuleProvider, public DuplexProvider {
+public:
+    using ModuleProvider::ModuleProvider;
+    DuplexStreams prepare_duplex(const Request& capture, const Request& playback) override {
+        auto pair = dynamic_cast<DuplexProvider&>(*provider_).prepare_duplex(capture, playback);
+        if (!pair.capture || !pair.playback) throw std::runtime_error("external duplex provider returned incomplete endpoints");
+        return {std::make_unique<ModuleStream>(code_, std::move(pair.capture)),
+                std::make_unique<ModuleStream>(code_, std::move(pair.playback))};
+    }
+    DrainResult drain_playback(Deadline deadline, std::stop_token stop) override {
+        return dynamic_cast<DuplexProvider&>(*provider_).drain_playback(deadline, stop);
+    }
 };
 }
 ProviderModule::ProviderModule(const std::filesystem::path& path) : impl_(std::make_shared<Impl>()) {
@@ -51,6 +64,7 @@ ProviderModule::ProviderModule(const std::filesystem::path& path) : impl_(std::m
 std::unique_ptr<Provider> ProviderModule::create(std::string_view backend) const {
     auto p=std::unique_ptr<Provider>(impl_->factory(std::string(backend).c_str()));
     if (!p) return {};
+    if (dynamic_cast<DuplexProvider*>(p.get())) return std::make_unique<ModuleDuplexProvider>(impl_,std::move(p));
     return std::make_unique<ModuleProvider>(impl_,std::move(p));
 }
 } // namespace s7::hardware

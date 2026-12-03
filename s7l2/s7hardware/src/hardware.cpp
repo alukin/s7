@@ -191,8 +191,14 @@ Profile profile(const ExecutableGraph& g) {
     }
     if (playback) {
         const auto audio_rate=playback->request().rate;
-        if (playback->type_name()!="AudioSink" || rate.denominator!=1 || audio_rate.denominator!=1 ||
-            rate.numerator % audio_rate.numerator || rate==audio_rate)
+        if (rate == audio_rate) {
+            const auto& capture = result.primary->request();
+            const auto& sink = playback->request();
+            if (result.primary->type_name() != "AudioSource" || playback->type_name() != "AudioSink" ||
+                capture.backend != sink.backend || capture.device != sink.device)
+                throw std::invalid_argument("same-rate monitoring requires AudioSource and AudioSink on one backend and device");
+        } else if (playback->type_name()!="AudioSink" || rate.denominator!=1 || audio_rate.denominator!=1 ||
+            rate.numerator % audio_rate.numerator)
             throw std::invalid_argument("capture can feed one AudioSink at an integer divisor of the capture rate");
         result.audio=playback;
         result.audio_divisor=rate.numerator/audio_rate.numerator;
@@ -200,16 +206,21 @@ Profile profile(const ExecutableGraph& g) {
     return result;
 }
 
-std::unique_ptr<Stream> prepare_stream(Provider* provider, const Request& r) {
-    if (!provider || provider->id()!=r.backend) throw std::invalid_argument("requested hardware provider is unavailable: "+r.backend);
-    BackendCallGuard guard;
-    auto stream=provider->prepare(r);
+void validate_stream(const std::unique_ptr<Stream>& stream, const Request& r) {
     if (!stream) throw std::runtime_error("hardware provider returned no stream");
     const auto& a=stream->descriptor().actual;
     if (a.backend!=r.backend || a.device!=r.device || a.direction!=r.direction || a.type!=r.type ||
         a.rate!=r.rate || a.channels!=r.channels || a.block_frames!=r.block_frames || a.queue_frames!=r.queue_frames) {
-        stream->stop(); throw std::invalid_argument("hardware negotiated descriptor differs from graph request");
+        throw std::invalid_argument("hardware negotiated descriptor differs from graph request");
     }
+}
+
+std::unique_ptr<Stream> prepare_stream(Provider* provider, const Request& r) {
+    if (!provider || provider->id()!=r.backend) throw std::invalid_argument("requested hardware provider is unavailable: "+r.backend);
+    BackendCallGuard guard;
+    auto stream=provider->prepare(r);
+    try { validate_stream(stream, r); }
+    catch (...) { if (stream) stream->stop(); throw; }
     return stream;
 }
 
@@ -221,7 +232,7 @@ void submit_playback(Stream& stream, std::span<const std::byte> block, Deadline 
     const auto prefill = stream.descriptor().startup_prefill_frames;
     while (!block.empty()) {
         auto pending = block.size() / stride;
-        if (accepted < prefill) pending = std::min<std::uint64_t>(pending, prefill - accepted);
+        if (stream.state() == State::Prepared && accepted < prefill) pending = std::min<std::uint64_t>(pending, prefill - accepted);
         const auto out = stream.write(block, pending, deadline, stop);
         accepted += out.frames;
         if (out.status != Status::Ok || !out.frames) {
@@ -279,12 +290,37 @@ void Run::prepare(Resolve resolve) {
     if (stream_) throw std::logic_error("hardware run already prepared");
     std::unique_ptr<Provider> audio_provider;
     std::unique_ptr<Stream> audio_stream;
+    const auto& r=request();
+    if (audio_divisor_ == 1) {
+        auto provider = resolve(r.backend);
+        auto* duplex = dynamic_cast<DuplexProvider*>(provider.get());
+        if (!duplex || provider->id() != r.backend)
+            throw std::invalid_argument("requested backend does not support single-session audio monitoring: " + r.backend);
+        BackendCallGuard guard;
+        const auto& audio = audio_sink_->request();
+        auto pair = duplex->prepare_duplex(r, audio);
+        try {
+            validate_stream(pair.capture, r);
+            validate_stream(pair.playback, audio);
+            const auto& input = pair.capture->descriptor();
+            const auto& output = pair.playback->descriptor();
+            if (input.session_id != output.session_id || input.clock_id.empty() || input.clock_id != output.clock_id)
+                throw std::invalid_argument("duplex endpoints must share a session and a known clock");
+        } catch (...) {
+            if (pair.capture) pair.capture->stop();
+            if (pair.playback) pair.playback->stop();
+            throw;
+        }
+        stream_ = std::move(pair.capture);
+        audio_stream_ = std::move(pair.playback);
+        provider_ = std::move(provider);
+        return;
+    }
     if (audio_sink_) {
         const auto& audio=audio_sink_->request();
         audio_provider=resolve(audio.backend);
         audio_stream=prepare_stream(audio_provider.get(), audio);
     }
-    const auto& r=request();
     auto provider=resolve(r.backend);
     stream_=prepare_stream(provider.get(), r);
     provider_=std::move(provider);
@@ -338,7 +374,10 @@ RunStats Run::execute_capture(std::uint64_t frames, std::chrono::milliseconds ti
         block_limit=audio_sink_->request().block_frames*audio_divisor_;
 
     try {
-        if (!interrupted()) stream_->start();
+        if (!interrupted()) {
+            if (audio_divisor_ == 1) audio_stream_->start();
+            if (!interrupted()) stream_->start();
+        }
         while (stats.graph_frames<frames && !interrupted()) {
             const auto limit=static_cast<std::size_t>(std::min<std::uint64_t>(block_limit, frames-stats.graph_frames));
             const auto input=stream_->read(block_.bytes(),limit,std::chrono::steady_clock::now()+timeout,st);
@@ -364,7 +403,12 @@ RunStats Run::execute_capture(std::uint64_t frames, std::chrono::milliseconds ti
             if (stats.status!=Status::Ok) break;
         }
         if (interrupted()) stats.status=Status::Cancelled;
-        else if (stats.status==Status::Ok && audio_stream_ && audio_stream_->state()==State::Prepared)
+        else if (stats.status == Status::Ok && audio_divisor_ == 1) {
+            BackendCallGuard guard;
+            const auto result = dynamic_cast<DuplexProvider&>(*provider_).drain_playback(std::chrono::steady_clock::now()+timeout, st);
+            stats.status = interrupted() ? Status::Cancelled : result.status;
+            stats.native_error = result.native_error;
+        } else if (stats.status==Status::Ok && audio_stream_ && audio_stream_->state()==State::Prepared)
             audio_stream_->start();
     } catch (...) {
         finish();

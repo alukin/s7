@@ -35,6 +35,11 @@ before effects or a network round trip complicate diagnosis.
 | 2 | Build the offline portion of AU01 and AU02 together. Use a small known PCM fixture with distinguishable channels, a saved identity diagram, and a fake full-duplex provider. Exercise a delayed signal as a regression for state across block boundaries. | The production runner reproduces the expected samples, channel order, delay and final tail across different transfer sizes. Mismatched rates and interrupted transfers produce the specified outcomes. Replay and validation open zero devices. Record the diagram, fixture and command in the [audio verification matrix](../education/mit-audio/VERIFICATION_MATRIX.md). |
 | 3 | Connect the same AU02 processing diagram to one explicitly selected full-duplex audio interface. Keep the device callback bounded and execute the causal graph on its host. | Record the negotiated rate, buffer sizes, xruns and analog loopback latency distribution using the [audio measurement profile](../education/mit-audio/REALTIME_PROFILE.md). The 10 ms target is evaluated against measurements. Until a physical run is recorded, report only the offline result. |
 
+The [single-session contract](LOCAL_AUDIO_LOOP_DESIGN.md#10-au02-single-node-duplex-contract)
+and [offline AU02 regression](../education/mit-audio/VERIFICATION_MATRIX.md#au02-offline-evidence)
+are implemented. The next AU02 work item is a live duplex provider with
+measured startup, drain and analog loopback latency.
+
 **Work that can start alongside AU02.** Use SDR01–SDR03 to exercise
 recorded complex-IQ fixtures and independent numerical references. Start
 VID01 from the [existing video graph tests](../s7video/tests/graph_smoke.cpp)

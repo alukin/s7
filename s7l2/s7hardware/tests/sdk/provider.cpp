@@ -5,7 +5,7 @@
 namespace hw=s7::hardware;
 class Stream final : public hw::Stream {
 public:
-    explicit Stream(hw::Request r):hw::Stream([&]{hw::Descriptor d;d.actual=std::move(r);return d;}()){}
+    explicit Stream(hw::Request r):hw::Stream([&]{hw::Descriptor d;d.actual=std::move(r);d.session_id="sdk-session";d.clock_id="sdk-clock";return d;}()){}
     ~Stream() override {stop();}
     void do_start() override {}
     void do_stop() noexcept override {}
@@ -15,8 +15,12 @@ public:
         return {0,cancelled()||st.stop_requested()?hw::Status::Cancelled:hw::Status::Timeout,0,{}};
     }
 };
-class Provider final : public hw::Provider {
+class Provider final : public hw::Provider, public hw::DuplexProvider {
 public:
+    hw::DuplexStreams prepare_duplex(const hw::Request& capture, const hw::Request& playback) override {
+        return {std::make_unique<Stream>(capture), std::make_unique<Stream>(playback)};
+    }
+    hw::DrainResult drain_playback(hw::Deadline, std::stop_token) override { return {hw::Status::Timeout, 23}; }
     std::string_view id() const noexcept override {return "sdk-test";}
     std::vector<hw::DeviceInfo> devices() override {return {};}
     std::unique_ptr<hw::Stream> prepare(const hw::Request& r) override {return std::make_unique<Stream>(r);}

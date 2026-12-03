@@ -416,3 +416,28 @@ counted):
     loop needs H0's device-paced runs and session ownership.
   - **Reopen when** the maintainer moves a loop item into an earlier
     release.
+
+## 10. AU02 single-node duplex contract
+
+The offline AU02 runner implements the local device boundary that precedes
+the network loop. One provider instance prepares both endpoints in a single
+call. Equal-rate AudioSource and AudioSink must select the same backend and
+device. Preparation checks each negotiated format, channel order, rate and
+buffer size, plus a shared session ID and a shared, nonempty clock ID.
+
+| Owner | Responsibility |
+| --- | --- |
+| Duplex provider | Reserve the session without starting it. Arming playback precedes capture activation. The device clock drives both directions. The provider owns bounded device queues and must account for any startup silence separately from graph output. |
+| Graph execution thread | Advance one causal step per delivered input frame. Preserve state across reads, submit complete output frames in channel order, and retry only the unaccepted suffix of a short write. Graph execution takes place outside the device callback. |
+| Run owner | Bound each transfer and the final drain by a deadline. After a successful finite run, drain all accepted output through the backend before stopping the endpoints. A drain failure is a run failure. |
+| Cancellation or device fault | Wake blocked transfers or drain on cancellation. Account for a reported valid prefix and stop the session. Queued output may be discarded. Counters describe accepted frames. Physical presentation time requires separate measurement. |
+
+The provider must allow both endpoints to stop safely during partial startup
+and release the shared device once. Conventional single-direction providers
+can continue implementing the existing provider interface. Same-rate runs
+require the optional duplex capability. The previous slower-rate AudioSink
+path retains independent device clocks.
+
+The [AU02 fixture and checks](../education/mit-audio/VERIFICATION_MATRIX.md#au02-offline-evidence)
+exercise this contract without opening a device. Live provider integration
+and analog loopback measurements are the next qualification steps.
