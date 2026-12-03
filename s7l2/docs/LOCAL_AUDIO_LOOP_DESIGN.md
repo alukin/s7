@@ -606,3 +606,28 @@ before the change and 0.52–0.53 million after it. Read-to-playback p99.9
 was 5.653 and 4.864 ms before, and 4.688 and 4.764 ms after. Median
 latency rose from 3.79 to 4.16 ms. Both new runs missed the 2.667 ms
 half-period target.
+
+The benchmark also accepts an explicit packet limit after the block size.
+For example, `--measure 256 64` uses the original fixture with 256-frame
+capture blocks and at most 64 frames per network packet. Its JSON reports
+each direction's compiled packet limit, batch timeout, window and observed
+packet count. Packet counts include warmup. Timing percentiles exclude it.
+
+With the original 1 ms timeout and four packets of credit, an idle sweep
+gave the following results. Each run sent 1,081,344 frames in each direction,
+including warmup. The 128-frame return used more packets than its uplink,
+so its timing cannot be interpreted as two full packets per block both ways.
+
+| Packet limit (frames) | Uplink packets | Return packets | Read to playback p99.9 (ms) | Blocks over full period |
+| ---: | ---: | ---: | ---: | ---: |
+| 32 | 33,792 | 33,792 | 5.800 | 209 |
+| 64 | 16,896 | 16,897 | 4.615 | 1 |
+| 128 | 8,448 | 12,599 | 5.743 | 345 |
+
+All three exceeded the 2.667 ms half-period target.
+
+Under a concurrent 36 s G2 run, the 64-frame packet configuration reached
+5.580 ms read-to-playback p99.9 and missed seven full periods. The two
+streams counted 16,906 uplink and 16,919 return packets. The measurement
+ran from 0.21 s to 23.80 s after activation, and G2 passed its recording
+and reference checks.

@@ -9,6 +9,7 @@
 #include <s7/schema_library.hpp>
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <numbers>
 #include <cstring>
@@ -138,12 +139,20 @@ private:
 }
 
 int main(int argc, char** argv) try {
-    const bool measure = argc == 4 && std::string_view(argv[2]) == "--measure";
+    const bool measure = (argc == 4 || argc == 5) && std::string_view(argv[2]) == "--measure";
     const bool stall = argc == 3 && std::string_view(argv[2]) == "--stall-return";
-    require(argc == 2 || measure || stall, "expected diagram [--measure 64|128|256 | --stall-return]");
+    require(argc == 2 || measure || stall, "expected diagram [--measure 64|128|256 [packet_frames] | --stall-return]");
     const std::string_view size = measure ? argv[3] : "64";
     require(size == "64" || size == "128" || size == "256", "unsupported block size");
     const int block = std::stoi(std::string(size));
+    int packet_frames = block;
+    if (measure && argc == 5) {
+        const std::string_view value = argv[4];
+        const auto end = value.data() + value.size();
+        const auto parsed = std::from_chars(value.data(), end, packet_frames);
+        require(parsed.ec == std::errc{} && parsed.ptr == end && packet_frames > 0 && packet_frames <= 480,
+                "packet size must be 1 to 480 frames at 48 kHz");
+    }
     constexpr std::size_t warmup = 128, measured_blocks = 4096;
     auto& registry = ElementRegistry::instance();
     register_builtin_elements(registry);
@@ -158,7 +167,9 @@ int main(int argc, char** argv) try {
                 params["block_frames"] = block;
                 params["queue_frames"] = 4 * block;
             }
-            if (params.contains("max_frames_per_packet")) params["max_frames_per_packet"] = block;
+            const auto& type = item.as_object().at("type");
+            if (params.contains("max_frames_per_packet") || (argc == 5 && (type == "NetFrameSource" || type == "NetFrameSink")))
+                params["max_frames_per_packet"] = packet_frames;
         }
     }
     const auto errors = deployment::plan_causal_schedule(diagram, registry);
@@ -182,6 +193,18 @@ int main(int argc, char** argv) try {
     }
     require(refused, "oversized interactive packet passed offline admission");
     auto host = compile(nodes[0].node_uuid);
+    boost::json::object measured_streams;
+    if (measure) {
+        for (const auto& [id, element] : host.elements) {
+            if (const auto* boundary = dynamic_cast<const NetFrameElement*>(element.get())) {
+                const auto& config = boundary->frame_config();
+                measured_streams[boundary->sends_frames() ? "uplink" : "return"] = boost::json::object{
+                    {"max_frames_per_packet", config.descriptor.max_frames_per_packet},
+                    {"max_batch_latency_ms", config.max_batch_latency.count()},
+                    {"window_packets", config.descriptor.window_packets}};
+            }
+        }
+    }
     auto a = std::make_shared<transport::BeastRuntimeNetEndpoint>();
     a->set_node_uuid(nodes[0].node_uuid);
     const auto port = a->configure_server(0, credentials("s7_runtime_node"));
@@ -269,7 +292,13 @@ int main(int argc, char** argv) try {
     if (measure) {
         require(fixture.round_trip_ns.size() == warmup + measured_blocks && fixture.rendered.size() == fixture.input.size(),
                 "incomplete timing run");
+        for (const auto& stream : a->stream_statuses()) {
+            require(stream.elements == fixture.input.size() && stream.packets > 0, "incomplete measured mono stream");
+            auto& config = measured_streams.at(stream.role == transport::StreamRole::Producer ? "uplink" : "return").as_object();
+            config["packets_including_warmup"] = stream.packets;
+        }
         std::cout << boost::json::object{{"block_frames", block}, {"warmup_blocks", warmup}, {"measured_blocks", measured_blocks},
+            {"streams", std::move(measured_streams)},
             {"read_to_playback", distribution(fixture.round_trip_ns, warmup, block)}, {"scheduled_to_playback", distribution(fixture.completion_ns, warmup, block)}} << '\n';
         return 0;
     }
