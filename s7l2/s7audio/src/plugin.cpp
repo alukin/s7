@@ -42,7 +42,7 @@ public:
         if (stats.status == Status::Ok || (stats.status == Status::Cancelled && stop.stop_requested())) return;
         auto error = std::string("Hardware run: ") + to_string(stats.status);
         if (stats.native_error) error += " (driver code " + std::to_string(stats.native_error) + ")";
-        throw std::runtime_error(error);
+        throw std::runtime_error(error + " " + stats.frame_counts());
     }
 private:
     Run run_;

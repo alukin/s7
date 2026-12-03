@@ -216,6 +216,7 @@ struct RunStats {
     std::uint64_t graph_frames{}, transferred_frames{}, playback_frames{}, emergency_output_frames{};
     Status status{Status::Ok};
     int native_error{};
+    [[nodiscard]] std::string frame_counts() const;
 };
 // Offline profile validation; does not resolve providers or open devices.
 GraphProfile graph_profile(const ExecutableGraph&);

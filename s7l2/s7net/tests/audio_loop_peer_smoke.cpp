@@ -39,6 +39,7 @@ struct AudioFixture {
     std::vector<std::int16_t> input = std::vector<std::int16_t>(513);
     using Clock = std::chrono::steady_clock;
     bool measure{};
+    std::uint64_t emergency_at_stop{};
     Clock::time_point origin, capture_due, read_done;
     std::vector<std::int64_t> round_trip_ns, completion_ns;
     std::vector<std::int16_t> accepted, rendered;
@@ -72,6 +73,7 @@ public:
             return d;
         }()), fixture_(fixture) {}
     ~AudioStream() override { stop(); }
+    std::uint64_t emergency_output_frames() const noexcept override { return emergency_; }
 private:
     void do_start() override {
         if (descriptor().actual.direction == hardware::Direction::Playback) fixture_.armed = true;
@@ -80,7 +82,10 @@ private:
             fixture_.active = true;
         }
     }
-    void do_stop() noexcept override { ++fixture_.stopped; }
+    void do_stop() noexcept override {
+        ++fixture_.stopped;
+        if (descriptor().actual.direction == hardware::Direction::Playback) emergency_ = fixture_.emergency_at_stop;
+    }
     hardware::Transfer do_read(std::span<std::byte> buffer, std::size_t frames, hardware::Deadline,
                                std::stop_token) override {
         require(fixture_.active && frames <= fixture_.input.size() - fixture_.captured, "invalid capture request");
@@ -109,6 +114,7 @@ private:
         return {frames};
     }
     AudioFixture& fixture_;
+    std::uint64_t emergency_{};
 };
 
 class AudioDevice final : public hardware::Provider, public hardware::DuplexProvider {
@@ -218,12 +224,16 @@ int main(int argc, char** argv) try {
                         stall ? hardware::RoundTripTiming::Strict : hardware::RoundTripTiming::MeasureOverruns);
     if (stall) {
         // The peer is connected but never stepped. Its return stream remains empty.
+        fixture.emergency_at_stop = 17; // synthetic provider reports the final callback after stopping
         const auto started = std::chrono::steady_clock::now();
         bool missed = false;
         try {
             static_cast<void>(owner.execute(fixture.input.size(), std::chrono::seconds(1)));
         } catch (const std::runtime_error& error) {
-            missed = std::string_view(error.what()).contains("DEADLINE_MISSED");
+            const std::string_view message = error.what();
+            missed = message.contains("DEADLINE_MISSED");
+            require(message.contains("graph_frames=0 transferred_frames=64 playback_frames=0 emergency_output_frames=17"),
+                    "run fault lost the captured prefix or the provider's final emergency-output count");
         }
         require(missed && std::chrono::steady_clock::now() - started < std::chrono::milliseconds(750),
                 "return waited for the one-second stream timeout instead of the capture block deadline");

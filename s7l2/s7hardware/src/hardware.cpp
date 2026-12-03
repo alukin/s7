@@ -5,12 +5,20 @@
 #include <s7/packet_boundary.hpp>
 #include <algorithm>
 #include <cstring>
+#include <exception>
 #include <limits>
 #include <set>
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 
 namespace s7::hardware {
+std::string RunStats::frame_counts() const {
+    return "graph_frames=" + std::to_string(graph_frames) +
+           " transferred_frames=" + std::to_string(transferred_frames) +
+           " playback_frames=" + std::to_string(playback_frames) +
+           " emergency_output_frames=" + std::to_string(emergency_output_frames);
+}
+
 void DeadlineStats::record(Deadline deadline, Status status) noexcept {
     const auto returned = std::chrono::steady_clock::now();
     ++calls;
@@ -473,6 +481,11 @@ RunStats Run::execute_capture(std::uint64_t frames, std::chrono::milliseconds ti
             stats.native_error = result.native_error;
         } else if (stats.status==Status::Ok && audio_stream_ && audio_stream_->state()==State::Prepared)
             audio_stream_->start();
+    } catch (const std::runtime_error& error) {
+        finish();
+        if (audio_sink_)
+            std::throw_with_nested(std::runtime_error(std::string(error.what()) + " " + stats.frame_counts()));
+        throw;
     } catch (...) {
         finish();
         throw;

@@ -515,8 +515,12 @@ sample in that block shares the same absolute deadline. A waiting or already
 queued late return faults the frame or scalar packet consumer with
 `DEADLINE_MISSED`. A shorter configured stream wait can still expire first
 with `UNDERRUN`. The playback write uses the remaining block budget.
-A fault stops both device directions and skips the final drain. Physical
-underrun counters depend on the provider.
+A fault stops both device directions and skips the final drain. The runtime
+error carries the original stream cause and four counts: graph commits,
+captured frames, accepted playback frames and emergency output reported by
+the playback provider after stop. The stalled-peer test injects 17 emergency
+frames at shutdown and verifies that all 17 are reported alongside zero
+accepted playback frames.
 
 The loopback regression connects the peer and deliberately leaves it idle.
 It checks the return stream fault, zero accepted playback frames and both

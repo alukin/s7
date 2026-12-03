@@ -207,9 +207,7 @@ int main(int argc,char** argv) {
         const auto result=run.execute(steps,std::chrono::milliseconds(1000),timing,stop.get_token());
         controller.request_stop();
         if (destination) captured.save(*destination, result);
-        std::cout<<"status="<<s7::hardware::to_string(result.status)<<" graph_frames="<<result.graph_frames
-                 <<" transferred_frames="<<result.transferred_frames<<" playback_frames="<<result.playback_frames
-                 <<" emergency_output_frames="<<result.emergency_output_frames
+        std::cout<<"status="<<s7::hardware::to_string(result.status)<<" "<<result.frame_counts()
                  <<" native_error="<<result.native_error<<'\n';
         const auto report = [](const char* operation, const s7::hardware::DeadlineStats& t) {
             std::cout << "operation=" << operation << " calls=" << t.calls
