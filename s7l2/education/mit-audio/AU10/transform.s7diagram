@@ -1,0 +1,1597 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "au10_pitch_time",
+  "description": "Compare linear playback resampling with overlapping triangular grains at independent pitch and time ratios.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.25
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 1340,
+    "height_mm": 465
+  },
+  "schema": {
+    "name": "au10_pitch_time",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "source",
+        "type": "WavSource",
+        "params": {
+          "file_path": "input.wav",
+          "channels": 1,
+          "sample_rate_hz": 48000
+        }
+      },
+      {
+        "id": "input",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "one",
+        "type": "Constant",
+        "params": {
+          "value": 1
+        }
+      },
+      {
+        "id": "index",
+        "type": "Accumulator",
+        "params": {
+          "initial_value": -1,
+          "type": "F64"
+        }
+      },
+      {
+        "id": "latency",
+        "type": "Constant",
+        "params": {
+          "value": 576
+        }
+      },
+      {
+        "id": "time",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "speed",
+        "type": "Constant",
+        "params": {
+          "value": 0.5
+        }
+      },
+      {
+        "id": "pitch",
+        "type": "Constant",
+        "params": {
+          "value": 1
+        }
+      },
+      {
+        "id": "read",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "lag",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "left",
+        "type": "FractionalDelay",
+        "params": {
+          "max_samples": 8192
+        }
+      },
+      {
+        "id": "hop",
+        "type": "Constant",
+        "params": {
+          "value": 192
+        }
+      },
+      {
+        "id": "frame",
+        "type": "Divider",
+        "params": {}
+      },
+      {
+        "id": "weight",
+        "type": "PhaseWrap",
+        "params": {
+          "period": 1,
+          "lower": 0
+        }
+      },
+      {
+        "id": "complement",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "offset",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "older",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "delta",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "newshift",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "newlag",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "newtap",
+        "type": "FractionalDelay",
+        "params": {
+          "max_samples": 8192
+        }
+      },
+      {
+        "id": "neww",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "oldshift",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "oldlag",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "oldtap",
+        "type": "FractionalDelay",
+        "params": {
+          "max_samples": 8192
+        }
+      },
+      {
+        "id": "oldw",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "right",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "left_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        }
+      },
+      {
+        "id": "right_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        }
+      },
+      {
+        "id": "sink",
+        "type": "WavSink",
+        "params": {
+          "file_path": "output.wav",
+          "sample_rate_hz": 48000,
+          "channels": 2,
+          "frame_count": 12000
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "source",
+        "from_port": 0,
+        "to_element": "input",
+        "to_port": 0
+      },
+      {
+        "from_element": "one",
+        "from_port": 0,
+        "to_element": "index",
+        "to_port": 0
+      },
+      {
+        "from_element": "index",
+        "from_port": 0,
+        "to_element": "time",
+        "to_port": 0
+      },
+      {
+        "from_element": "latency",
+        "from_port": 0,
+        "to_element": "time",
+        "to_port": 1
+      },
+      {
+        "from_element": "time",
+        "from_port": 0,
+        "to_element": "read",
+        "to_port": 0
+      },
+      {
+        "from_element": "speed",
+        "from_port": 0,
+        "to_element": "read",
+        "to_port": 1
+      },
+      {
+        "from_element": "index",
+        "from_port": 0,
+        "to_element": "lag",
+        "to_port": 0
+      },
+      {
+        "from_element": "read",
+        "from_port": 0,
+        "to_element": "lag",
+        "to_port": 1
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "left",
+        "to_port": 0
+      },
+      {
+        "from_element": "lag",
+        "from_port": 0,
+        "to_element": "left",
+        "to_port": 1
+      },
+      {
+        "from_element": "index",
+        "from_port": 0,
+        "to_element": "frame",
+        "to_port": 0
+      },
+      {
+        "from_element": "hop",
+        "from_port": 0,
+        "to_element": "frame",
+        "to_port": 1
+      },
+      {
+        "from_element": "frame",
+        "from_port": 0,
+        "to_element": "weight",
+        "to_port": 0
+      },
+      {
+        "from_element": "one",
+        "from_port": 0,
+        "to_element": "complement",
+        "to_port": 0
+      },
+      {
+        "from_element": "weight",
+        "from_port": 0,
+        "to_element": "complement",
+        "to_port": 1
+      },
+      {
+        "from_element": "weight",
+        "from_port": 0,
+        "to_element": "offset",
+        "to_port": 0
+      },
+      {
+        "from_element": "hop",
+        "from_port": 0,
+        "to_element": "offset",
+        "to_port": 1
+      },
+      {
+        "from_element": "offset",
+        "from_port": 0,
+        "to_element": "older",
+        "to_port": 0
+      },
+      {
+        "from_element": "hop",
+        "from_port": 0,
+        "to_element": "older",
+        "to_port": 1
+      },
+      {
+        "from_element": "pitch",
+        "from_port": 0,
+        "to_element": "delta",
+        "to_port": 0
+      },
+      {
+        "from_element": "speed",
+        "from_port": 0,
+        "to_element": "delta",
+        "to_port": 1
+      },
+      {
+        "from_element": "delta",
+        "from_port": 0,
+        "to_element": "newshift",
+        "to_port": 0
+      },
+      {
+        "from_element": "offset",
+        "from_port": 0,
+        "to_element": "newshift",
+        "to_port": 1
+      },
+      {
+        "from_element": "lag",
+        "from_port": 0,
+        "to_element": "newlag",
+        "to_port": 0
+      },
+      {
+        "from_element": "newshift",
+        "from_port": 0,
+        "to_element": "newlag",
+        "to_port": 1
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "newtap",
+        "to_port": 0
+      },
+      {
+        "from_element": "newlag",
+        "from_port": 0,
+        "to_element": "newtap",
+        "to_port": 1
+      },
+      {
+        "from_element": "newtap",
+        "from_port": 0,
+        "to_element": "neww",
+        "to_port": 0
+      },
+      {
+        "from_element": "weight",
+        "from_port": 0,
+        "to_element": "neww",
+        "to_port": 1
+      },
+      {
+        "from_element": "delta",
+        "from_port": 0,
+        "to_element": "oldshift",
+        "to_port": 0
+      },
+      {
+        "from_element": "older",
+        "from_port": 0,
+        "to_element": "oldshift",
+        "to_port": 1
+      },
+      {
+        "from_element": "lag",
+        "from_port": 0,
+        "to_element": "oldlag",
+        "to_port": 0
+      },
+      {
+        "from_element": "oldshift",
+        "from_port": 0,
+        "to_element": "oldlag",
+        "to_port": 1
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "oldtap",
+        "to_port": 0
+      },
+      {
+        "from_element": "oldlag",
+        "from_port": 0,
+        "to_element": "oldtap",
+        "to_port": 1
+      },
+      {
+        "from_element": "oldtap",
+        "from_port": 0,
+        "to_element": "oldw",
+        "to_port": 0
+      },
+      {
+        "from_element": "complement",
+        "from_port": 0,
+        "to_element": "oldw",
+        "to_port": 1
+      },
+      {
+        "from_element": "neww",
+        "from_port": 0,
+        "to_element": "right",
+        "to_port": 0
+      },
+      {
+        "from_element": "oldw",
+        "from_port": 0,
+        "to_element": "right",
+        "to_port": 1
+      },
+      {
+        "from_element": "left",
+        "from_port": 0,
+        "to_element": "left_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "right",
+        "from_port": 0,
+        "to_element": "right_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "left_pcm",
+        "from_port": 0,
+        "to_element": "sink",
+        "to_port": 0
+      },
+      {
+        "from_element": "right_pcm",
+        "from_port": 0,
+        "to_element": "sink",
+        "to_port": 1
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "source",
+        "title": "Tone, chirp, impulse",
+        "position": [
+          2,
+          2
+        ]
+      },
+      {
+        "id": "input",
+        "title": "Input amplitude",
+        "position": [
+          20,
+          2
+        ]
+      },
+      {
+        "id": "one",
+        "title": "One sample",
+        "position": [
+          2,
+          13
+        ]
+      },
+      {
+        "id": "index",
+        "title": "Output sample n",
+        "position": [
+          18,
+          14
+        ]
+      },
+      {
+        "id": "latency",
+        "title": "Output latency",
+        "position": [
+          17,
+          25
+        ]
+      },
+      {
+        "id": "time",
+        "title": "Relative output index",
+        "position": [
+          34,
+          18
+        ]
+      },
+      {
+        "id": "speed",
+        "title": "Source advance",
+        "position": [
+          33,
+          29
+        ]
+      },
+      {
+        "id": "pitch",
+        "title": "Grain pitch ratio",
+        "position": [
+          33,
+          42
+        ]
+      },
+      {
+        "id": "read",
+        "title": "Source position",
+        "position": [
+          52,
+          17
+        ]
+      },
+      {
+        "id": "lag",
+        "title": "Playback delay",
+        "position": [
+          70,
+          10
+        ]
+      },
+      {
+        "id": "left",
+        "title": "Linear playback",
+        "position": [
+          92,
+          3
+        ]
+      },
+      {
+        "id": "hop",
+        "title": "Synthesis hop",
+        "position": [
+          17,
+          55
+        ]
+      },
+      {
+        "id": "frame",
+        "title": "Frame coordinate",
+        "position": [
+          35,
+          57
+        ]
+      },
+      {
+        "id": "weight",
+        "title": "Rising window",
+        "position": [
+          52,
+          59
+        ]
+      },
+      {
+        "id": "complement",
+        "title": "Falling window",
+        "position": [
+          71,
+          70
+        ]
+      },
+      {
+        "id": "offset",
+        "title": "Age of newer grain",
+        "position": [
+          72,
+          48
+        ]
+      },
+      {
+        "id": "older",
+        "title": "Age of older grain",
+        "position": [
+          91,
+          59
+        ]
+      },
+      {
+        "id": "delta",
+        "title": "Read speed difference",
+        "position": [
+          52,
+          38
+        ]
+      },
+      {
+        "id": "newshift",
+        "title": "Position offset",
+        "position": [
+          109,
+          25
+        ]
+      },
+      {
+        "id": "newlag",
+        "title": "Delay for new grain",
+        "position": [
+          126,
+          25
+        ]
+      },
+      {
+        "id": "newtap",
+        "title": "New grain",
+        "position": [
+          144,
+          25
+        ]
+      },
+      {
+        "id": "neww",
+        "title": "Windowed new grain",
+        "position": [
+          162,
+          25
+        ]
+      },
+      {
+        "id": "oldshift",
+        "title": "Position offset",
+        "position": [
+          109,
+          45
+        ]
+      },
+      {
+        "id": "oldlag",
+        "title": "Delay for old grain",
+        "position": [
+          126,
+          45
+        ]
+      },
+      {
+        "id": "oldtap",
+        "title": "Old grain",
+        "position": [
+          144,
+          45
+        ]
+      },
+      {
+        "id": "oldw",
+        "title": "Windowed old grain",
+        "position": [
+          162,
+          45
+        ]
+      },
+      {
+        "id": "right",
+        "title": "Overlap and add",
+        "position": [
+          181,
+          34
+        ]
+      },
+      {
+        "id": "left_pcm",
+        "title": "Left PCM",
+        "position": [
+          199,
+          5
+        ]
+      },
+      {
+        "id": "right_pcm",
+        "title": "Right PCM",
+        "position": [
+          199,
+          34
+        ]
+      },
+      {
+        "id": "sink",
+        "title": "Playback and overlap-add",
+        "position": [
+          217,
+          20
+        ]
+      },
+      {
+        "id": "scope",
+        "type": "Scope",
+        "observer": true,
+        "title": "Playback and overlap-add",
+        "position": [
+          200,
+          49
+        ],
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "playback",
+            "overlap-add"
+          ],
+          "channel_units": [
+            "FS",
+            "FS"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "source",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "input",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "one",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "index",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "index",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "time",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "latency",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "time",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "time",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "read",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "speed",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "read",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "index",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "lag",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "read",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "lag",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "left",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "lag",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "left",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "index",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "frame",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "hop",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "frame",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "frame",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "weight",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "one",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "complement",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "weight",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "complement",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "weight",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "offset",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "hop",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "offset",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "offset",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "older",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "hop",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "older",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "pitch",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "delta",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "port": [
+            "speed",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "delta",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "port": [
+            "delta",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "newshift",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w22",
+        "from": {
+          "port": [
+            "offset",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "newshift",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w23",
+        "from": {
+          "port": [
+            "lag",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "newlag",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w24",
+        "from": {
+          "port": [
+            "newshift",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "newlag",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w25",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "newtap",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w26",
+        "from": {
+          "port": [
+            "newlag",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "newtap",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w27",
+        "from": {
+          "port": [
+            "newtap",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "neww",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w28",
+        "from": {
+          "port": [
+            "weight",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "neww",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w29",
+        "from": {
+          "port": [
+            "delta",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "oldshift",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w30",
+        "from": {
+          "port": [
+            "older",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "oldshift",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w31",
+        "from": {
+          "port": [
+            "lag",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "oldlag",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w32",
+        "from": {
+          "port": [
+            "oldshift",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "oldlag",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w33",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "oldtap",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w34",
+        "from": {
+          "port": [
+            "oldlag",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "oldtap",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w35",
+        "from": {
+          "port": [
+            "oldtap",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "oldw",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w36",
+        "from": {
+          "port": [
+            "complement",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "oldw",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w37",
+        "from": {
+          "port": [
+            "neww",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "right",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w38",
+        "from": {
+          "port": [
+            "oldw",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "right",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w39",
+        "from": {
+          "port": [
+            "left",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "left_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w40",
+        "from": {
+          "port": [
+            "right",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "right_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w41",
+        "from": {
+          "port": [
+            "left_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sink",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w42",
+        "from": {
+          "port": [
+            "right_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sink",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w43",
+        "from": {
+          "port": [
+            "left",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w44",
+        "from": {
+          "port": [
+            "right",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}

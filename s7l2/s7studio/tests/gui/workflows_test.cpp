@@ -3111,6 +3111,52 @@ private slots:
             {8, "AU09-fast", {{"tremolo gain", "1", .625, .375, 8}, {"vibrato delay", "samples", 96, 48, 8}}}
         });
     }
+    void educationAudioPitchTime() {
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-audio/AU10"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto previous = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
+        QVERIFY(QDir::setCurrent(work.path()));
+        QVERIFY(QFile::copy(lab.filePath("input.wav"), "input.wav"));
+        QVERIFY(fileAction("action.open", lab.filePath("transform.s7diagram")));
+        for (double pitch : {1., 1.5}) {
+            if (pitch == 1.5) {
+                editTeachingNumber("pitch", "value", pitch);
+                QVERIFY(!QTest::currentTestFailed());
+                const auto edited = work.filePath("higher-pitch.s7diagram");
+                QVERIFY(fileAction("action.saveAs", edited));
+                QVERIFY(fileAction("action.open", edited));
+            }
+            TeachingScopes scopes;
+            openTeachingScopes({"scope"}, scopes);
+            QVERIFY(!QTest::currentTestFailed());
+            runTeachingProfile(.25, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            auto* scope = scopes.value("scope").data();
+            QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            const auto& traces = scope->recording().series();
+            QCOMPARE(traces.size(), 2);
+            for (const auto& trace : traces) {
+                const bool playback = trace.channelName == "playback";
+                QVERIFY(playback || trace.channelName == "overlap-add");
+                QCOMPARE(trace.channelUnit, QString("FS"));
+                QCOMPARE(trace.value.size(), 12000);
+                int crossings = 0;
+                for (int n = 2304; n < 4224; ++n)
+                    if (trace.value[n] <= 0 && trace.value[n+1] > 0) ++crossings;
+                QCOMPARE(crossings, playback ? 30 : int(60*pitch));
+            }
+            QProcess oracle;
+            oracle.setProcessChannelMode(QProcess::MergedChannels);
+            oracle.start(QStringLiteral(S7_GUI_PYTHON), {"-B", lab.filePath("check_transform.py"),
+                "--check-output", work.filePath("output.wav"), QString::number(pitch)});
+            QVERIFY(oracle.waitForFinished(10000));
+            QVERIFY2(oracle.exitStatus() == QProcess::NormalExit && oracle.exitCode() == 0, oracle.readAll().constData());
+            capture(scope, pitch == 1. ? "AU10-stretched" : "AU10-higher", true);
+        }
+    }
     void educationAudioNoiseGate() {
         checkAudioDynamics("noise_gate.s7diagram", "wav_noise_gate.py", "release", "factor", .99, .995,
             [](int n, double release) {

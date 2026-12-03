@@ -77,6 +77,10 @@ if(Python3_Interpreter_FOUND)
         COMMAND Python3::Interpreter -B "${PROJECT_SOURCE_DIR}/education/mit-audio/AU09/check_effects.py"
                 ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime> --duplex
                 ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7audio_duplex_smoke>)
+    add_test(NAME s7audio_pitch_time_duplex
+        COMMAND Python3::Interpreter -B "${PROJECT_SOURCE_DIR}/education/mit-audio/AU10/check_transform.py"
+                ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime> --duplex
+                ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7audio_duplex_smoke>)
     add_test(NAME s7audio_reverb_duplex
         COMMAND Python3::Interpreter -B "${PROJECT_SOURCE_DIR}/education/mit-audio/AU05/check_reverb.py"
                 ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime> --duplex

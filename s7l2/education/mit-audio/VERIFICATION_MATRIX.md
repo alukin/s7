@@ -72,7 +72,8 @@ does not replace objective correctness.
 | AU05 | Stereo comb/all-pass impulse and decay verified in files, native Studio and fake duplex | Real-device behavior and candidate qualification open |
 | AU08 | Modulated chorus and feedback flanger verified with file, native Studio and fake duplex runs | Physical audio and candidate qualification open |
 | AU09 | Tremolo sidebands and vibrato pitch verified in finite files, Studio and fake duplex | Physical audio and candidate qualification open |
-| AU10–AU11 | Proposed | Reference interpolation, time-varying state, feedback and frame tests |
+| AU10 | Linear resampling and short-time overlap-add checked with tones, chirps and transients in files, Studio and fake duplex | Physical audio and candidate qualification open |
+| AU11 | Proposed | Reference interpolation, time-varying state, feedback and frame tests |
 | AU12 | Proposed | Combined pedalboard and cross-backend load/latency report |
 
 Log exact code commit, test command, machine/toolchain, tested backend,
@@ -275,3 +276,9 @@ Native Studio checked both LFO traces and output files before and after reopenin
 The [saved graph](AU09/README.md) uses one oscillator to control gain on the left and fractional sample delay on the right. Seven successful profiles matched every sample of both 12,000-frame PCM renders within final rounding. At 4 Hz, the 1 kHz carrier acquired tremolo sidebands at 996 and 1,004 Hz with 1,536 codes peak each. The right channel's rising zero crossings gave a pitch range of 974.876–1,025.137 Hz. At 8 Hz the sideband spacing doubled and pitch ranged from 949.763 to 1,050.269 Hz. Negative starting phase, reduced depths and independent zero-depth controls passed. The eighth case rejected a negative delay.
 
 Native Studio checked both control traces and both rendered channels before and after reopening the 8 Hz edit. The relocated native runtime/SDK reproduced the file results. The saved, fast and negative-phase runs matched all drained samples of the fake stereo duplex device at three capture chunk sizes. Physical performance and release-candidate qualification remain open.
+
+## AU10 · Pitch shifting and time stretching
+
+The [saved lab](AU10/README.md) compared causal delayed reads with independent whole-record resampling and triangular frame synthesis. Seven successful profiles matched all 12,000 stereo samples within PCM rounding. The linear path measured 750 Hz at double duration. Overlap-add retained the 1,500 Hz tone at double duration or shifted it to 2,250 Hz at either double or original duration. Compressing marker spacing from 20 to 16 ms preserved the 1,500 Hz granular tone while resampling raised it to 1,875 Hz. Playback chirp frequency error stayed below 0.86 Hz in the measured interior.
+
+The saved granular impulse occupied a 193-sample span, falling to 65 samples with a shorter hop. An incompatible hop produced cancellation at equal-weight crossovers. Identity reproduced both delayed channels exactly. A forward read without sufficient buffered input faulted the graph. Native Studio verified the saved and reopened pitch edit. A relocated native installation reproduced the file checks. Three fake duplex chunk sizes reproduced the stretch, pitch-edited and compression renders through final drain. Physical and release-candidate qualification remain open.
