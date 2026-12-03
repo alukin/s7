@@ -1,0 +1,599 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "sdr23_extended_squitter",
+  "description": "Replay a finite 2 MHz I/Q record and check the parity and pulse timing of extended squitters.",
+  "dt": 5e-07,
+  "studio_run": {
+    "runtime_seconds": 0.001
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 700,
+    "height_mm": 250
+  },
+  "schema": {
+    "name": "sdr23_extended_squitter",
+    "dt": 5e-07,
+    "elements": [
+      {
+        "id": "capture",
+        "type": "WavSource",
+        "params": {
+          "file_path": "capture.wav",
+          "sample_rate_hz": 2000000,
+          "channels": 2
+        }
+      },
+      {
+        "id": "i",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "i2",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "q",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "q2",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "power",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "threshold",
+        "type": "Constant",
+        "params": {
+          "value": 0.0625
+        }
+      },
+      {
+        "id": "pulse",
+        "type": "Comparator",
+        "params": {
+          "operation": "gt"
+        }
+      },
+      {
+        "id": "valid",
+        "type": "WavSource",
+        "params": {
+          "file_path": "valid.wav",
+          "sample_rate_hz": 2000000,
+          "channels": 1
+        }
+      },
+      {
+        "id": "decoder",
+        "type": "ModeSFrameDecoder",
+        "params": {}
+      },
+      {
+        "id": "log",
+        "type": "WavSink",
+        "params": {
+          "file_path": "events.wav",
+          "sample_rate_hz": 2000000,
+          "channels": 2,
+          "frame_count": 2000
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "capture",
+        "from_port": 0,
+        "to_element": "i",
+        "to_port": 0
+      },
+      {
+        "from_element": "i",
+        "from_port": 0,
+        "to_element": "i2",
+        "to_port": 0
+      },
+      {
+        "from_element": "i",
+        "from_port": 0,
+        "to_element": "i2",
+        "to_port": 1
+      },
+      {
+        "from_element": "capture",
+        "from_port": 1,
+        "to_element": "q",
+        "to_port": 0
+      },
+      {
+        "from_element": "q",
+        "from_port": 0,
+        "to_element": "q2",
+        "to_port": 0
+      },
+      {
+        "from_element": "q",
+        "from_port": 0,
+        "to_element": "q2",
+        "to_port": 1
+      },
+      {
+        "from_element": "i2",
+        "from_port": 0,
+        "to_element": "power",
+        "to_port": 0
+      },
+      {
+        "from_element": "q2",
+        "from_port": 0,
+        "to_element": "power",
+        "to_port": 1
+      },
+      {
+        "from_element": "power",
+        "from_port": 0,
+        "to_element": "pulse",
+        "to_port": 0
+      },
+      {
+        "from_element": "threshold",
+        "from_port": 0,
+        "to_element": "pulse",
+        "to_port": 1
+      },
+      {
+        "from_element": "pulse",
+        "from_port": 0,
+        "to_element": "decoder",
+        "to_port": 0
+      },
+      {
+        "from_element": "valid",
+        "from_port": 0,
+        "to_element": "decoder",
+        "to_port": 1
+      },
+      {
+        "from_element": "decoder",
+        "from_port": 0,
+        "to_element": "log",
+        "to_port": 0
+      },
+      {
+        "from_element": "decoder",
+        "from_port": 1,
+        "to_element": "log",
+        "to_port": 1
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "capture",
+        "title": "Recorded I/Q",
+        "position": [
+          2,
+          10
+        ]
+      },
+      {
+        "id": "i",
+        "title": "I amplitude",
+        "position": [
+          17,
+          4
+        ]
+      },
+      {
+        "id": "i2",
+        "title": "I squared",
+        "position": [
+          31,
+          4
+        ]
+      },
+      {
+        "id": "q",
+        "title": "Q amplitude",
+        "position": [
+          17,
+          17
+        ]
+      },
+      {
+        "id": "q2",
+        "title": "Q squared",
+        "position": [
+          31,
+          17
+        ]
+      },
+      {
+        "id": "power",
+        "title": "Pulse power",
+        "position": [
+          45,
+          9
+        ]
+      },
+      {
+        "id": "threshold",
+        "title": "Power threshold",
+        "position": [
+          44,
+          23
+        ]
+      },
+      {
+        "id": "pulse",
+        "title": "Half-bit decision",
+        "position": [
+          61,
+          13
+        ]
+      },
+      {
+        "id": "valid",
+        "title": "Capture continuity",
+        "position": [
+          60,
+          28
+        ]
+      },
+      {
+        "id": "decoder",
+        "title": "Mode S frame",
+        "position": [
+          79,
+          17
+        ]
+      },
+      {
+        "id": "log",
+        "title": "Event and octet",
+        "position": [
+          99,
+          7
+        ]
+      },
+      {
+        "id": "scope",
+        "title": "Pulse and frame events",
+        "position": [
+          99,
+          26
+        ],
+        "type": "Scope",
+        "observer": true,
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "pulse",
+            "event"
+          ],
+          "channel_units": [
+            "1",
+            "code"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i2",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q2",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "i2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "power",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "q2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "power",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "power",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "pulse",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "threshold",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "pulse",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "pulse",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "decoder",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "valid",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "decoder",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "decoder",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "log",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "decoder",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "log",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "pulse",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "decoder",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}

@@ -4,6 +4,7 @@
 namespace s7 {
 class ElementRegistry;
 namespace radio {
+void register_mode_s_decoder(ElementRegistry& registry);
 void register_elements(ElementRegistry& registry);
 }
 }

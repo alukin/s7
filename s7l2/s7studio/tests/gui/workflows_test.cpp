@@ -3380,6 +3380,55 @@ private slots:
             capture(scope, enabled ? "SDR19-equalized" : "SDR19-bypassed", true);
         }
     }
+    void educationSdrAdsb() {
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR23"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto previous = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
+        QVERIFY(QDir::setCurrent(work.path()));
+        for (const auto name : {"capture.wav", "valid.wav"})
+            QVERIFY(QFile::copy(lab.filePath(name), name));
+        QVERIFY(fileAction("action.open", lab.filePath("receive.s7diagram")));
+        for (const bool suppress : {false, true}) {
+            if (suppress) {
+                editTeachingNumber("threshold", "value", 1);
+                QVERIFY(!QTest::currentTestFailed());
+                const auto copy = work.filePath("high-threshold.s7diagram");
+                QVERIFY(fileAction("action.saveAs", copy));
+                QVERIFY(fileAction("action.open", copy));
+            }
+            TeachingScopes scopes;
+            openTeachingScopes({"scope"}, scopes);
+            QVERIFY(!QTest::currentTestFailed());
+            runTeachingProfile(.001, 2000000);
+            QVERIFY(!QTest::currentTestFailed());
+            auto* scope = scopes.value("scope").data();
+            QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            const auto& traces = scope->recording().series();
+            QCOMPARE(traces.size(), 2);
+            bool sawEvent = false;
+            for (const auto& trace : traces) {
+                QCOMPARE(trace.value.size(), 2000);
+                if (trace.channelName == "event") {
+                    sawEvent = true;
+                    QCOMPARE(trace.channelUnit, QString("code"));
+                    QList<int> accepted;
+                    for (int i = 0; i < 2000; ++i) {
+                        if (trace.value[i] == 2) accepted.append(i);
+                        if (suppress) QCOMPARE(trace.value[i], 0.);
+                    }
+                    QCOMPARE(accepted, suppress ? QList<int>{} : QList<int>({247, 487, 1719}));
+                } else {
+                    QCOMPARE(trace.channelName, QString("pulse"));
+                    QCOMPARE(trace.value[8], suppress ? 0. : 1.);
+                }
+            }
+            QVERIFY(sawEvent);
+            capture(scope, suppress ? "SDR23-suppressed" : "SDR23-frames", true);
+        }
+    }
     void educationSdrFrameAcquisition() {
         const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR18"));
         QTemporaryDir work;

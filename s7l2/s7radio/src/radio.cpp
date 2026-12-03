@@ -237,6 +237,7 @@ ElementMetadata demodulator_metadata(const ElementMetadata& modulator, std::stri
 
 void register_elements(ElementRegistry& registry) {
     if (registry.find("FmDiscriminator")) return;
+    register_mode_s_decoder(registry);
     ElementMetadata metadata;
     metadata.type_name = "FmDiscriminator";
     metadata.display_name = "FM Discriminator";

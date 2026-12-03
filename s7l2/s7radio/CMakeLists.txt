@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 # SPDX-License-Identifier: LGPL-3.0-or-later
-add_library(s7radio STATIC src/radio.cpp)
+add_library(s7radio STATIC src/radio.cpp src/mode_s.cpp)
 set_target_properties(s7radio PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(s7radio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(s7radio PUBLIC s7core)
@@ -27,6 +27,9 @@ add_test(NAME s7radio_channel_select_smoke COMMAND s7radio_channel_select_smoke)
 # The offline channel-selection example matches its generator.
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
+    add_test(NAME s7radio_sdr_adsb
+        COMMAND ${Python3_EXECUTABLE} -B "${PROJECT_SOURCE_DIR}/education/mit-sdr/SDR23/check_frames.py"
+                ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime> --plugin-dir $<TARGET_FILE_DIR:s7radio_plugin>)
     add_test(NAME s7radio_sdr_fm_deviation
         COMMAND ${Python3_EXECUTABLE} -B "${PROJECT_SOURCE_DIR}/education/mit-sdr/SDR09/check_fm.py"
                 ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime> --plugin-dir $<TARGET_FILE_DIR:s7radio_plugin>)

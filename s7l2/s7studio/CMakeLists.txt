@@ -628,13 +628,16 @@ if(S7_BUILD_GUI_REGRESSION_TESTS)
     endforeach()
     set_property(TEST s7studio_gui_trajectory APPEND PROPERTY LABELS "rendering;quick3d")
     set_tests_properties(s7studio_gui_workflows PROPERTIES RUN_SERIAL TRUE)
+    if(TARGET s7radio_plugin)
+        set(adsb_gui_test educationSdrAdsb)
+    endif()
     add_test(NAME s7studio_gui_education_media
         COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/run_gui_test.py"
             --artifacts "${CMAKE_CURRENT_BINARY_DIR}/gui-artifacts/education-media"
             --capture $<TARGET_FILE:s7studio_gui_capture> --timeout 120
             -- $<TARGET_FILE:s7studio_gui_workflows_test>
                 educationAudioToneEq educationAudioEcho educationAudioNoiseGate
-                educationAudioCompressor educationAudioLimiter educationSdrSpectrum educationSdrReceiver educationSdrGainControl educationSdrAm educationSdrFm educationSdrOok educationSdrFsk educationSdrPam educationSdrQam educationSdrRrc educationSdrErrorRates educationSdrCarrierRecovery educationSdrSymbolTiming educationSdrFrameAcquisition educationSdrEqualization)
+                educationAudioCompressor educationAudioLimiter educationSdrSpectrum educationSdrReceiver educationSdrGainControl educationSdrAm educationSdrFm educationSdrOok educationSdrFsk educationSdrPam educationSdrQam educationSdrRrc educationSdrErrorRates educationSdrCarrierRecovery educationSdrSymbolTiming educationSdrFrameAcquisition educationSdrEqualization ${adsb_gui_test})
     set_tests_properties(s7studio_gui_education_media PROPERTIES
         LABELS "gui;qt-regression" SKIP_RETURN_CODE 77 TIMEOUT 150)
     add_test(NAME s7studio_gui_sdr_psd
