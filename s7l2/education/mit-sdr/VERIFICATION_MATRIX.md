@@ -41,7 +41,7 @@ claimed, not assume numerically recorded samples match rendering.
 | Batch | Lab IDs | Status | Next independently checkable milestone |
 | --- | --- | --- | --- |
 | A: I/Q and RF fundamentals | SDR01–SDR07 | Seven saved labs exercised headlessly and in Studio on Fedora 45 | Qualify advertised RX modes and repeat on pinned release packages |
-| B: Waveforms/detectors | SDR08–SDR15 | SDR08 AM diagrams exercised headlessly and in Studio | SDR09 FM phase and deviation, followed by the remaining waveform and detector labs |
+| B: Waveforms/detectors | SDR08–SDR15 | SDR08 AM and SDR09 FM diagrams exercised headlessly and in Studio | SDR10 OOK/ASK preamble and threshold detection, followed by the remaining waveform and detector labs |
 | C: Synchronization and OFDM | SDR16–SDR21 | `proposed` | Declare frame/rate/clock contracts; independently verify timing/CFO and small-size DFT |
 | D: Physical receiver and advanced bench | SDR22–SDR24 | `proposed` | RX/device inventory and safety fixture; synthetic ADS-B parity; separate clock stress models |
 
@@ -231,4 +231,19 @@ Both recordings and all six receiver profiles passed on Fedora 45 from the build
 
 ```sh
 ctest --test-dir build-release -R '^(s7radio_sdr_am_detectors|s7studio_gui_education_media)$' --output-on-failure
+```
+
+## SDR09 · FM discrimination and deviation
+
+The [modulator, receiver, fixture and verifier](SDR09/README.md) exercise the production FM elements at 48 kHz. The analytic fixture and the independently generated modulator output each crossed the phase wrap 96 times in 768 I/Q samples. Unwrapping recovered −7499.79 to +10499.87 Hz. The verifier compared both quantized receiver outputs against the measured increments and causal FIR at every sample, including the first zero and the filter startup.
+
+| Receiver deviation | Settled 750 Hz message amplitude |
+| ---: | ---: |
+| 12 kHz | 0.748197 |
+| 18 kHz | 0.498793 |
+
+Studio generated and replayed the finite FM recording, edited the receiver deviation, saved and reopened the diagram, and verified both scope traces and their units at all 768 positions. The raw phase channel in the exported WAV was byte-identical at the two calibrations. A modulator run with an ambiguous phase advance failed before publishing a recording. The same checks passed on Fedora 45 in the build tree and a relocated install with the runtime, SDK and hardware plugin components. Coax measurements and pinned release-candidate verification remain open.
+
+```sh
+ctest --test-dir build-release -R '^(s7radio_sdr_fm_deviation|s7studio_gui_education_media)$' --output-on-failure
 ```

@@ -1,0 +1,568 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "sdr09_detect",
+  "description": "Recover the signed phase increment and low-pass filtered FM message.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.016
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 840,
+    "height_mm": 300
+  },
+  "schema": {
+    "name": "sdr09_detect",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "in",
+        "type": "WavSource",
+        "params": {
+          "file_path": "carrier.wav",
+          "sample_rate_hz": 48000,
+          "channels": 2
+        }
+      },
+      {
+        "id": "i",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F32",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "q",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F32",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "iq",
+        "type": "ReImToComplex",
+        "params": {
+          "type": "C32"
+        }
+      },
+      {
+        "id": "delta",
+        "type": "FmDiscriminator",
+        "params": {}
+      },
+      {
+        "id": "rx",
+        "type": "FmDemodulator",
+        "params": {
+          "deviation_hz": 12000
+        }
+      },
+      {
+        "id": "norm",
+        "type": "Gain",
+        "params": {
+          "factor": 0.3183098861837907
+        }
+      },
+      {
+        "id": "fir",
+        "type": "FirFilter",
+        "params": {
+          "taps": [
+            0.25,
+            0.5,
+            0.25
+          ]
+        }
+      },
+      {
+        "id": "phase_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "msg_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "out",
+        "type": "WavSink",
+        "params": {
+          "file_path": "output.wav",
+          "sample_rate_hz": 48000,
+          "channels": 2,
+          "frame_count": 768
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "in",
+        "from_port": 0,
+        "to_element": "i",
+        "to_port": 0
+      },
+      {
+        "from_element": "in",
+        "from_port": 1,
+        "to_element": "q",
+        "to_port": 0
+      },
+      {
+        "from_element": "i",
+        "from_port": 0,
+        "to_element": "iq",
+        "to_port": 0
+      },
+      {
+        "from_element": "q",
+        "from_port": 0,
+        "to_element": "iq",
+        "to_port": 1
+      },
+      {
+        "from_element": "iq",
+        "from_port": 0,
+        "to_element": "delta",
+        "to_port": 0
+      },
+      {
+        "from_element": "iq",
+        "from_port": 0,
+        "to_element": "rx",
+        "to_port": 0
+      },
+      {
+        "from_element": "delta",
+        "from_port": 0,
+        "to_element": "norm",
+        "to_port": 0
+      },
+      {
+        "from_element": "rx",
+        "from_port": 0,
+        "to_element": "fir",
+        "to_port": 0
+      },
+      {
+        "from_element": "norm",
+        "from_port": 0,
+        "to_element": "phase_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "fir",
+        "from_port": 0,
+        "to_element": "msg_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "phase_pcm",
+        "from_port": 0,
+        "to_element": "out",
+        "to_port": 0
+      },
+      {
+        "from_element": "msg_pcm",
+        "from_port": 0,
+        "to_element": "out",
+        "to_port": 1
+      }
+    ],
+    "requires": [
+      {
+        "plugin": "s7radio",
+        "version": "1.0.0",
+        "elements": [
+          "FmDiscriminator",
+          "FmDemodulator"
+        ]
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "in",
+        "title": "FM recording",
+        "position": [
+          2,
+          18
+        ]
+      },
+      {
+        "id": "i",
+        "title": "I in FS",
+        "position": [
+          19,
+          11
+        ]
+      },
+      {
+        "id": "q",
+        "title": "Q in FS",
+        "position": [
+          19,
+          25
+        ]
+      },
+      {
+        "id": "iq",
+        "title": "Complex FM",
+        "position": [
+          37,
+          18
+        ]
+      },
+      {
+        "id": "delta",
+        "title": "Phase increment",
+        "position": [
+          57,
+          9
+        ]
+      },
+      {
+        "id": "rx",
+        "title": "Receiver deviation",
+        "position": [
+          57,
+          27
+        ]
+      },
+      {
+        "id": "norm",
+        "title": "Radians / \u03c0",
+        "position": [
+          77,
+          9
+        ]
+      },
+      {
+        "id": "fir",
+        "title": "Message low-pass",
+        "position": [
+          77,
+          27
+        ]
+      },
+      {
+        "id": "phase_pcm",
+        "title": "Phase to PCM",
+        "position": [
+          96,
+          9
+        ]
+      },
+      {
+        "id": "msg_pcm",
+        "title": "Message to PCM",
+        "position": [
+          96,
+          27
+        ]
+      },
+      {
+        "id": "out",
+        "title": "Phase and message",
+        "position": [
+          114,
+          18
+        ]
+      },
+      {
+        "id": "scope",
+        "title": "FM phase and message",
+        "type": "Scope",
+        "position": [
+          89,
+          41
+        ],
+        "observer": true,
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "phase increment",
+            "filtered message"
+          ],
+          "channel_units": [
+            "rad/sample",
+            "1"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "in",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "in",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "iq",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "iq",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "iq",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "delta",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "iq",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "rx",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "delta",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "norm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "rx",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "fir",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "norm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "phase_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "fir",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "msg_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "phase_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "msg_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "delta",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "fir",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}
