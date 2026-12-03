@@ -794,6 +794,33 @@ int main() try
     }
 
     {
+        s7::FractionalDelay delay(3, -2);
+        double signal = 4, lag = .5;
+        const std::array bindings{s7::bind_input<s7::SignalType::F64>(signal),
+                                  s7::bind_input<s7::SignalType::F64>(lag)};
+        delay.bind_inputs(bindings);
+        const auto sample = [&] { delay.step(); return delay.output_ports()[0].as<double>(); };
+        assert(sample() == 1);
+        lag = 0; signal = 9;
+        assert(sample() == 9);
+        delay.on_step_repeats();
+        lag = 1;
+        assert(sample() == 4);
+        for (double invalid : {-1., 3.1, std::numeric_limits<double>::quiet_NaN(),
+                               std::numeric_limits<double>::infinity()}) {
+            lag = invalid;
+            try { delay.step(); throw std::runtime_error("Invalid fractional delay accepted"); }
+            catch (const std::domain_error&) { delay.on_step_repeats(); }
+        }
+        for (int n = 2; n < 20; ++n) {
+            signal = n;
+            lag = 3;
+            const double expected = n == 2 ? -2. : n == 3 ? 4. : n == 4 ? 9. : n-3.;
+            assert(sample() == expected);
+        }
+    }
+
+    {
         // FirFilter's ring buffer computes y[n] = sum_k taps[k] * x[n-k] with
         // the same products in the same order as shifting the history.
         for (const std::size_t count : {1u, 2u, 3u, 7u, 16u}) {

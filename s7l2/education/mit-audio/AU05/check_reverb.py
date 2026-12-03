@@ -57,26 +57,13 @@ def verify_output(path, pulses, gain, initial=0):
     return actual
 
 
-def compare_duplex(work, doc, pulses, pairs, command):
-    # Replace only file boundaries in the exact graph just rendered.
-    model = json.loads(json.dumps(doc))
-    for e in model["schema"]["elements"]:
-        if e["type"] in ("WavSource", "WavSink"):
-            e["type"] = "AudioSource" if e["type"] == "WavSource" else "AudioSink"
-            e["params"] = dict(type="I16", backend="fixture", device="stereo-loop", channels=["0","1"],
-                               frame_rate=[RATE,1], block_frames=64, queue_frames=256)
-    (work/"device.s7diagram").write_text(json.dumps(model))
-    (work/"capture.txt").write_text("".join(f"{pulses.get(n, 0)} 0\n" for n in range(COUNT)))
-    (work/"expected.txt").write_text("".join(f"{left} {right}\n" for left, right in pairs))
-    subprocess.run([*command, "--compare-render", "device.s7diagram", "capture.txt", "expected.txt"],
-                   cwd=work, check=True, timeout=45)
-
-
 def main(command):
     duplex = []
     if "--duplex" in command:
         separator = command.index("--duplex")
         command, duplex = command[:separator], command[separator+1:]
+        sys.path.insert(0, str(LAB.parent))
+        from duplex_reference import compare_duplex
     assert read(LAB/"impulse.wav", 1) == [(IMPULSE.get(n, 0),) for n in range(COUNT)]
     doc = json.loads((LAB/"reverb.s7diagram").read_text())
     assert doc["dt"] == 1/RATE and doc["studio_run"]["runtime_seconds"] == COUNT/RATE
@@ -99,7 +86,7 @@ def main(command):
             assert run.returncode == 0, run.stderr
             pairs = verify_output(work/"output.wav", pulses, gain, initial)
             if duplex and name in ("saved", "signed input"):
-                compare_duplex(work, doc, pulses, pairs, duplex)
+                compare_duplex(work, doc, (pulses.get(n, 0) for n in range(COUNT)), pairs, duplex, RATE)
             rails = sum(v in (-32768,32767) for pair in pairs for v in pair)
             if name == "unstable":
                 assert rails and pairs[COUNT//149*149][1] == 32767

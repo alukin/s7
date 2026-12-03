@@ -636,7 +636,7 @@ if(S7_BUILD_GUI_REGRESSION_TESTS)
             --artifacts "${CMAKE_CURRENT_BINARY_DIR}/gui-artifacts/education-media"
             --capture $<TARGET_FILE:s7studio_gui_capture> --timeout 120
             -- $<TARGET_FILE:s7studio_gui_workflows_test>
-                educationAudioToneEq educationAudioEcho educationAudioReverb educationAudioNoiseGate
+                educationAudioToneEq educationAudioEcho educationAudioReverb educationAudioModulatedDelay educationAudioNoiseGate
                 educationAudioCompressor educationAudioLimiter educationSdrSpectrum educationSdrReceiver educationSdrGainControl educationSdrAm educationSdrFm educationSdrOok educationSdrFsk educationSdrPam educationSdrQam educationSdrRrc educationSdrErrorRates educationSdrCarrierRecovery educationSdrSymbolTiming educationSdrFrameAcquisition educationSdrEqualization educationSdrClocks ${adsb_gui_test})
     set_tests_properties(s7studio_gui_education_media PROPERTIES
         LABELS "gui;qt-regression" SKIP_RETURN_CODE 77 TIMEOUT 150)

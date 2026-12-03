@@ -1129,6 +1129,78 @@
       }
     },
     {
+      "type_name": "FractionalDelay",
+      "display_name": "Fractional Delay",
+      "description": "Interpolates between adjacent F64 samples at a continuously controlled delay.",
+      "category": "memory_integration",
+      "version": "1.0.0",
+      "tags": [
+        "interpolation"
+      ],
+      "input_ports": [
+        {
+          "name": "in",
+          "description": "Signal",
+          "type": "F64",
+          "optional": false,
+          "type_rule": ""
+        },
+        {
+          "name": "delay",
+          "description": "Delay in local samples from zero through max_samples",
+          "type": "F64",
+          "optional": false,
+          "type_rule": ""
+        }
+      ],
+      "output_ports": [
+        {
+          "name": "out",
+          "description": "Delayed signal",
+          "type": "F64",
+          "optional": false,
+          "type_rule": ""
+        }
+      ],
+      "parameters": [
+        {
+          "name": "max_samples",
+          "type": "int",
+          "description": "Maximum delay in samples",
+          "default": 1024,
+          "min": 1,
+          "max": 16777216,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "initial_value",
+          "type": "real",
+          "description": "Signal before sample zero",
+          "default": 0,
+          "required": false,
+          "enum_values": []
+        }
+      ],
+      "type_variables": [],
+      "visual": {
+        "shape": "box",
+        "color": "#4CAF50",
+        "max_width": 110,
+        "max_height": 52,
+        "icon_name": ""
+      },
+      "variadic_inputs": {
+        "enabled": false,
+        "min_count": 0,
+        "max_count": 0,
+        "port_name_template": "",
+        "signal_type": "F64",
+        "type_rule": "",
+        "count_parameter": ""
+      }
+    },
+    {
       "type_name": "Delay",
       "display_name": "Delay",
       "description": "Delays its input by an integer number of causal steps. Outputs initial_value for the first samples steps.",

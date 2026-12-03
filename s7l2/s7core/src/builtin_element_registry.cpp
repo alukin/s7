@@ -7,6 +7,7 @@
 #include "s7/elements.hpp"
 #include "s7/filter_design.hpp"
 #include "s7/frequency_shifter.hpp"
+#include "s7/fractional_delay.hpp"
 #include "s7/resampler.hpp"
 #include "s7/sampling_elements.hpp"
 #include "s7/state_space.hpp"
@@ -301,6 +302,13 @@ void register_builtin_elements(ElementRegistry& registry)
             });
         },
         metadata.at("Multiply")));
+
+    registry.register_element(ElementDescriptor(
+        "FractionalDelay",
+        [](const ElementCreationContext& ctx) {
+            return std::make_unique<FractionalDelay>(ctx.get_int("max_samples"), ctx.get_real("initial_value"));
+        },
+        metadata.at("FractionalDelay")));
 
     for (const auto* name : {"Delay", "PreviousValue"}) {
         registry.register_element(ElementDescriptor(

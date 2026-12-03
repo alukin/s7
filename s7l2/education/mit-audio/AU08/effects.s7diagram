@@ -1,0 +1,780 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "au08_chorus_flanger",
+  "description": "Compare a long modulated chorus tap with a short feedback flanger driven by continuous sine oscillators.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.25
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 900,
+    "height_mm": 390
+  },
+  "schema": {
+    "name": "au08_chorus_flanger",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "source",
+        "type": "WavSource",
+        "params": {
+          "file_path": "input.wav",
+          "channels": 1,
+          "sample_rate_hz": 48000
+        }
+      },
+      {
+        "id": "input",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "chorus_lfo",
+        "type": "AnalogOscillator",
+        "params": {
+          "amplitude": 180,
+          "offset": 720,
+          "frequency_hz": 2,
+          "phase": 0,
+          "type": "F64"
+        }
+      },
+      {
+        "id": "chorus",
+        "type": "FractionalDelay",
+        "params": {
+          "max_samples": 1024,
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "flanger_lfo",
+        "type": "AnalogOscillator",
+        "params": {
+          "amplitude": 24,
+          "offset": 48,
+          "frequency_hz": 4,
+          "phase": 0,
+          "type": "F64"
+        }
+      },
+      {
+        "id": "flanger",
+        "type": "FractionalDelay",
+        "params": {
+          "max_samples": 128,
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "sum",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "memory",
+        "type": "Delay",
+        "params": {
+          "samples": 1,
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "feedback",
+        "type": "Gain",
+        "params": {
+          "factor": 0.4
+        }
+      },
+      {
+        "id": "polarity",
+        "type": "Gain",
+        "params": {
+          "factor": 1
+        }
+      },
+      {
+        "id": "left",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            0.5,
+            0.5
+          ]
+        }
+      },
+      {
+        "id": "left_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        }
+      },
+      {
+        "id": "right",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            0.5,
+            0.5
+          ]
+        }
+      },
+      {
+        "id": "right_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        }
+      },
+      {
+        "id": "sink",
+        "type": "WavSink",
+        "params": {
+          "file_path": "output.wav",
+          "sample_rate_hz": 48000,
+          "channels": 2,
+          "frame_count": 12000
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "source",
+        "from_port": 0,
+        "to_element": "input",
+        "to_port": 0
+      },
+      {
+        "from_element": "chorus_lfo",
+        "from_port": 0,
+        "to_element": "chorus",
+        "to_port": 1
+      },
+      {
+        "from_element": "flanger_lfo",
+        "from_port": 0,
+        "to_element": "flanger",
+        "to_port": 1
+      },
+      {
+        "from_element": "flanger",
+        "from_port": 0,
+        "to_element": "memory",
+        "to_port": 0
+      },
+      {
+        "from_element": "memory",
+        "from_port": 0,
+        "to_element": "feedback",
+        "to_port": 0
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "sum",
+        "to_port": 0
+      },
+      {
+        "from_element": "feedback",
+        "from_port": 0,
+        "to_element": "sum",
+        "to_port": 1
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "chorus",
+        "to_port": 0
+      },
+      {
+        "from_element": "sum",
+        "from_port": 0,
+        "to_element": "flanger",
+        "to_port": 0
+      },
+      {
+        "from_element": "flanger",
+        "from_port": 0,
+        "to_element": "polarity",
+        "to_port": 0
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "left",
+        "to_port": 0
+      },
+      {
+        "from_element": "chorus",
+        "from_port": 0,
+        "to_element": "left",
+        "to_port": 1
+      },
+      {
+        "from_element": "left",
+        "from_port": 0,
+        "to_element": "left_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "right",
+        "to_port": 0
+      },
+      {
+        "from_element": "polarity",
+        "from_port": 0,
+        "to_element": "right",
+        "to_port": 1
+      },
+      {
+        "from_element": "right",
+        "from_port": 0,
+        "to_element": "right_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "left_pcm",
+        "from_port": 0,
+        "to_element": "sink",
+        "to_port": 0
+      },
+      {
+        "from_element": "right_pcm",
+        "from_port": 0,
+        "to_element": "sink",
+        "to_port": 1
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "source",
+        "title": "Test signal",
+        "position": [
+          2,
+          18
+        ]
+      },
+      {
+        "id": "input",
+        "title": "Input amplitude",
+        "position": [
+          17,
+          18
+        ]
+      },
+      {
+        "id": "chorus_lfo",
+        "title": "Chorus delay (samples)",
+        "position": [
+          36,
+          4
+        ]
+      },
+      {
+        "id": "chorus",
+        "title": "Chorus tap",
+        "position": [
+          73,
+          8
+        ]
+      },
+      {
+        "id": "flanger_lfo",
+        "title": "Flanger delay (samples)",
+        "position": [
+          36,
+          30
+        ]
+      },
+      {
+        "id": "flanger",
+        "title": "Flanger tap",
+        "position": [
+          73,
+          34
+        ]
+      },
+      {
+        "id": "sum",
+        "title": "Flanger input sum",
+        "position": [
+          53,
+          43
+        ]
+      },
+      {
+        "id": "memory",
+        "title": "Feedback memory",
+        "position": [
+          90,
+          48
+        ]
+      },
+      {
+        "id": "feedback",
+        "title": "Feedback gain",
+        "position": [
+          71,
+          54
+        ]
+      },
+      {
+        "id": "polarity",
+        "title": "Flanger polarity",
+        "position": [
+          92,
+          28
+        ]
+      },
+      {
+        "id": "left",
+        "title": "Left dry + wet",
+        "position": [
+          110,
+          11
+        ]
+      },
+      {
+        "id": "left_pcm",
+        "title": "Left PCM",
+        "position": [
+          127,
+          11
+        ]
+      },
+      {
+        "id": "right",
+        "title": "Right dry + wet",
+        "position": [
+          110,
+          34
+        ]
+      },
+      {
+        "id": "right_pcm",
+        "title": "Right PCM",
+        "position": [
+          127,
+          34
+        ]
+      },
+      {
+        "id": "sink",
+        "title": "Stereo effects",
+        "position": [
+          145,
+          21
+        ]
+      },
+      {
+        "id": "scope",
+        "type": "Scope",
+        "observer": true,
+        "title": "Delay sweep",
+        "position": [
+          87,
+          7
+        ],
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "chorus delay",
+            "flanger delay"
+          ],
+          "channel_units": [
+            "samples",
+            "samples"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "source",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "input",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "chorus_lfo",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "chorus",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "flanger_lfo",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "flanger",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "flanger",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "memory",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "memory",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "feedback",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "feedback",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sum",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "chorus",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "flanger",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "flanger",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "polarity",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "left",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "chorus",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "left",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "left",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "left_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "right",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "polarity",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "right",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "right",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "right_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "left_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sink",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "right_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sink",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "chorus_lfo",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "flanger_lfo",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}

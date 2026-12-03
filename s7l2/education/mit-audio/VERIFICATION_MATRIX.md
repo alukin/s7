@@ -70,7 +70,8 @@ does not replace objective correctness.
 | AU07 | Offline gate, compressor and sample-peak limiter verified at 48 kHz, including Studio parameter edits | Live behavior open |
 | AU06 | Proposed | Independent DSP recurrences and safe live variants |
 | AU05 | Stereo comb/all-pass impulse and decay verified in files, native Studio and fake duplex | Real-device behavior and candidate qualification open |
-| AU08–AU11 | Proposed | Reference interpolation, time-varying state, feedback and frame tests |
+| AU08 | Modulated chorus and feedback flanger verified with file, native Studio and fake duplex runs | Physical audio and candidate qualification open |
+| AU09–AU11 | Proposed | Reference interpolation, time-varying state, feedback and frame tests |
 | AU12 | Proposed | Combined pedalboard and cross-backend load/latency report |
 
 Log exact code commit, test command, machine/toolchain, tested backend,
@@ -261,3 +262,9 @@ response within 1e-12. Both exported channels matched the reference exactly.
 The [saved lab](AU05/README.md) exercised five bounded 48 kHz profiles, each with 9,600 stereo frames. Every PCM sample matched the independent convolution within final rounding. Comb A's measured gain per round trip gave 74.537 ms to fall 60 dB at gain 0.75 and 15.468 ms at gain 0.25. The finite diffused/undiffused wet energy ratios were 1.000000 and 0.999987. Signed overlapping impulses and nonzero delay history verified feedback polarity and initial state. Unstable feedback at 1.125 produced 289 clipped channel samples in a file-only run.
 
 Native Studio checked both wet traces and the rendered stereo WAV before and after saving and reopening the gain edit. The relocated native runtime/SDK reproduced all five renders. The fake duplex comparison ran the same DSP graph for the saved and signed inputs, checked all 9,600 delivered and drained frames across three chunk sizes, and matched the offline render exactly. Physical duplex performance and candidate qualification remain open.
+
+## AU08 · Modulated fractional delay
+
+The [chorus and flanger lab](AU08/README.md) checks a long moving chorus tap and a short feedback flanger at 48 kHz. All 12,000 stereo frames in each of eight successful profiles matched absolute-index interpolation and the explicit feedback recurrence within final PCM rounding. The ninth profile rejected an out-of-range delay. The fractional impulse split 3:1 at samples 24 and 25. A 333⅓ Hz tone measured 6,928 peak PCM codes at delay 24 and zero at delay 72. A 1 kHz tone canceled at delay 24. An abrupt 24-to-72 sample switch produced a 3,199-code discontinuity.
+
+Native Studio checked both LFO traces and output files before and after reopening the fixed-delay edit. A relocated native runtime/SDK reproduced the file checks. The saved and polarity-inverted profiles matched the fake duplex device at all three capture chunk sizes, including the final drained sample. Physical sound-card performance and release-candidate qualification remain open.

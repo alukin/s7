@@ -69,8 +69,12 @@ set_tests_properties(s7audio_duplex_smoke PROPERTIES
 
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
+    add_test(NAME s7audio_modulated_delay_duplex
+        COMMAND Python3::Interpreter -B "${PROJECT_SOURCE_DIR}/education/mit-audio/AU08/check_effects.py"
+                ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime> --duplex
+                ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7audio_duplex_smoke>)
     add_test(NAME s7audio_reverb_duplex
-        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/education/mit-audio/AU05/check_reverb.py"
+        COMMAND Python3::Interpreter -B "${PROJECT_SOURCE_DIR}/education/mit-audio/AU05/check_reverb.py"
                 ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime> --duplex
                 ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7audio_duplex_smoke>)
 endif()

@@ -37,6 +37,9 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME s7io_wav_echo
         COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/wav_echo.py"
                 ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
+    add_test(NAME s7io_audio_modulated_delay
+        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/education/mit-audio/AU08/check_effects.py"
+                ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
     add_test(NAME s7io_audio_reverb
         COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/education/mit-audio/AU05/check_reverb.py"
                 ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)

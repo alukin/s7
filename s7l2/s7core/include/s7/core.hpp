@@ -15,6 +15,7 @@
 #include "s7/element_registry.hpp"
 #include "s7/elements.hpp"
 #include "s7/filter_design.hpp"
+#include "s7/fractional_delay.hpp"
 #include "s7/frequency_shifter.hpp"
 #include "s7/graph.hpp"
 #include "s7/hardware_converters.hpp"
