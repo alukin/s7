@@ -71,7 +71,8 @@ does not replace objective correctness.
 | AU06 | Proposed | Independent DSP recurrences and safe live variants |
 | AU05 | Stereo comb/all-pass impulse and decay verified in files, native Studio and fake duplex | Real-device behavior and candidate qualification open |
 | AU08 | Modulated chorus and feedback flanger verified with file, native Studio and fake duplex runs | Physical audio and candidate qualification open |
-| AU09–AU11 | Proposed | Reference interpolation, time-varying state, feedback and frame tests |
+| AU09 | Tremolo sidebands and vibrato pitch verified in finite files, Studio and fake duplex | Physical audio and candidate qualification open |
+| AU10–AU11 | Proposed | Reference interpolation, time-varying state, feedback and frame tests |
 | AU12 | Proposed | Combined pedalboard and cross-backend load/latency report |
 
 Log exact code commit, test command, machine/toolchain, tested backend,
@@ -268,3 +269,9 @@ Native Studio checked both wet traces and the rendered stereo WAV before and aft
 The [chorus and flanger lab](AU08/README.md) checks a long moving chorus tap and a short feedback flanger at 48 kHz. All 12,000 stereo frames in each of eight successful profiles matched absolute-index interpolation and the explicit feedback recurrence within final PCM rounding. The ninth profile rejected an out-of-range delay. The fractional impulse split 3:1 at samples 24 and 25. A 333⅓ Hz tone measured 6,928 peak PCM codes at delay 24 and zero at delay 72. A 1 kHz tone canceled at delay 24. An abrupt 24-to-72 sample switch produced a 3,199-code discontinuity.
 
 Native Studio checked both LFO traces and output files before and after reopening the fixed-delay edit. A relocated native runtime/SDK reproduced the file checks. The saved and polarity-inverted profiles matched the fake duplex device at all three capture chunk sizes, including the final drained sample. Physical sound-card performance and release-candidate qualification remain open.
+
+## AU09 · Tremolo and vibrato
+
+The [saved graph](AU09/README.md) uses one oscillator to control gain on the left and fractional sample delay on the right. Seven successful profiles matched every sample of both 12,000-frame PCM renders within final rounding. At 4 Hz, the 1 kHz carrier acquired tremolo sidebands at 996 and 1,004 Hz with 1,536 codes peak each. The right channel's rising zero crossings gave a pitch range of 974.876–1,025.137 Hz. At 8 Hz the sideband spacing doubled and pitch ranged from 949.763 to 1,050.269 Hz. Negative starting phase, reduced depths and independent zero-depth controls passed. The eighth case rejected a negative delay.
+
+Native Studio checked both control traces and both rendered channels before and after reopening the 8 Hz edit. The relocated native runtime/SDK reproduced the file results. The saved, fast and negative-phase runs matched all drained samples of the fake stereo duplex device at three capture chunk sizes. Physical performance and release-candidate qualification remain open.

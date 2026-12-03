@@ -389,6 +389,63 @@ class Workflows : public QObject {
             if(!field || !buttons) return false;field->setText(QString::number(value,'g',17));QTest::mouseClick(buttons->button(QDialogButtonBox::Ok),Qt::LeftButton);return true;
         }));
     }
+    struct ControlWave {
+        QString name, unit;
+        double offset, amplitude, hz;
+    };
+    struct ModulationProfile {
+        int setting;
+        QString label;
+        ControlWave waves[2];
+    };
+    void checkAudioModulation(const QString& labId, const std::string& control, const QString& parameter,
+                              std::initializer_list<ModulationProfile> profiles) {
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-audio/") + labId);
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto previous = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
+        QVERIFY(QDir::setCurrent(work.path()));
+        QVERIFY(QFile::copy(lab.filePath("input.wav"), "input.wav"));
+        QVERIFY(fileAction("action.open", lab.filePath("effects.s7diagram")));
+        for (const auto& profile : profiles) {
+            if (&profile != profiles.begin()) {
+                editTeachingNumber(control, parameter, profile.setting);
+                QVERIFY(!QTest::currentTestFailed());
+                const auto edited = work.filePath("edited.s7diagram");
+                QVERIFY(fileAction("action.saveAs", edited));
+                QVERIFY(fileAction("action.open", edited));
+            }
+            TeachingScopes scopes;
+            openTeachingScopes({"scope"}, scopes);
+            QVERIFY(!QTest::currentTestFailed());
+            runTeachingProfile(.25, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            auto* scope = scopes.value("scope").data();
+            QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            const auto& traces = scope->recording().series();
+            QCOMPARE(traces.size(), 2);
+            for (const auto& wave : profile.waves) {
+                const auto trace = std::ranges::find_if(traces, [&](const auto& t) { return t.channelName == wave.name; });
+                QVERIFY(trace != traces.end());
+                QCOMPARE(trace->channelUnit, wave.unit);
+                QCOMPARE(trace->value.size(), 12000);
+                for (int n = 0; n < 12000; ++n) {
+                    const double phase = 2 * std::numbers::pi * wave.hz * n / 48000;
+                    const double expected = wave.offset + wave.amplitude * std::sin(phase);
+                    QVERIFY(std::abs(trace->value[n] - expected) < 1e-8);
+                }
+            }
+            QProcess oracle;
+            oracle.setProcessChannelMode(QProcess::MergedChannels);
+            oracle.start(QStringLiteral(S7_GUI_PYTHON), {"-B", lab.filePath("check_effects.py"),
+                "--check-output", work.filePath("output.wav"), QString::number(profile.setting)});
+            QVERIFY(oracle.waitForFinished(10000));
+            QVERIFY2(oracle.exitStatus() == QProcess::NormalExit && oracle.exitCode() == 0, oracle.readAll().constData());
+            capture(scope, profile.label, true);
+        }
+    }
     template<class Reference>
     void checkAudioDynamics(const QString& diagram, const QString& oracleFile,
                            const std::string& element, const QString& parameter,
@@ -3043,51 +3100,16 @@ private slots:
         }
     }
     void educationAudioModulatedDelay() {
-        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-audio/AU08"));
-        QTemporaryDir work;
-        QVERIFY(work.isValid());
-        const auto previous = QDir::currentPath();
-        const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
-        QVERIFY(QDir::setCurrent(work.path()));
-        QVERIFY(QFile::copy(lab.filePath("input.wav"), "input.wav"));
-        QVERIFY(fileAction("action.open", lab.filePath("effects.s7diagram")));
-        for (int depth : {24, 0}) {
-            if (depth == 0) {
-                editTeachingNumber("flanger_lfo", "amplitude", 0);
-                QVERIFY(!QTest::currentTestFailed());
-                const auto edited = work.filePath("fixed-flanger.s7diagram");
-                QVERIFY(fileAction("action.saveAs", edited));
-                QVERIFY(fileAction("action.open", edited));
-            }
-            TeachingScopes scopes;
-            openTeachingScopes({"scope"}, scopes);
-            QVERIFY(!QTest::currentTestFailed());
-            runTeachingProfile(.25, 48000);
-            QVERIFY(!QTest::currentTestFailed());
-            auto* scope = scopes.value("scope").data();
-            QTRY_VERIFY(scope->source() && scope->source()->status().finished);
-            while (scope->refreshSource()) {}
-            const auto& traces = scope->recording().series();
-            QCOMPARE(traces.size(), 2);
-            for (const auto& trace : traces) {
-                const bool chorus = trace.channelName == "chorus delay";
-                QVERIFY(chorus || trace.channelName == "flanger delay");
-                QCOMPARE(trace.channelUnit, QString("samples"));
-                QCOMPARE(trace.value.size(), 12000);
-                for (int n = 0; n < 12000; ++n) {
-                    const double phase = 2 * std::numbers::pi * (chorus ? 2 : 4) * n / 48000;
-                    const double expected = (chorus ? 720 : 48) + (chorus ? 180 : depth) * std::sin(phase);
-                    QVERIFY(std::abs(trace.value[n] - expected) < 1e-8);
-                }
-            }
-            QProcess oracle;
-            oracle.setProcessChannelMode(QProcess::MergedChannels);
-            oracle.start(QStringLiteral(S7_GUI_PYTHON), {"-B", lab.filePath("check_effects.py"),
-                "--check-output", work.filePath("output.wav"), QString::number(depth)});
-            QVERIFY(oracle.waitForFinished(10000));
-            QVERIFY2(oracle.exitStatus() == QProcess::NormalExit && oracle.exitCode() == 0, oracle.readAll().constData());
-            capture(scope, depth ? "AU08-swept" : "AU08-fixed", true);
-        }
+        checkAudioModulation("AU08", "flanger_lfo", "amplitude", {
+            {24, "AU08-swept", {{"chorus delay", "samples", 720, 180, 2}, {"flanger delay", "samples", 48, 24, 4}}},
+            {0, "AU08-fixed", {{"chorus delay", "samples", 720, 180, 2}, {"flanger delay", "samples", 48, 0, 4}}}
+        });
+    }
+    void educationAudioTremoloVibrato() {
+        checkAudioModulation("AU09", "lfo", "frequency_hz", {
+            {4, "AU09-saved", {{"tremolo gain", "1", .625, .375, 4}, {"vibrato delay", "samples", 96, 48, 4}}},
+            {8, "AU09-fast", {{"tremolo gain", "1", .625, .375, 8}, {"vibrato delay", "samples", 96, 48, 8}}}
+        });
     }
     void educationAudioNoiseGate() {
         checkAudioDynamics("noise_gate.s7diagram", "wav_noise_gate.py", "release", "factor", .99, .995,

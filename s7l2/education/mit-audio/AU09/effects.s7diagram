@@ -1,0 +1,748 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "au09_tremolo_vibrato",
+  "description": "Compare amplitude and pitch modulation of a known tone using one shared oscillator.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.25
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 660,
+    "height_mm": 340
+  },
+  "schema": {
+    "name": "au09_tremolo_vibrato",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "source",
+        "type": "WavSource",
+        "params": {
+          "file_path": "input.wav",
+          "channels": 1,
+          "sample_rate_hz": 48000
+        }
+      },
+      {
+        "id": "input",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "lfo",
+        "type": "AnalogOscillator",
+        "params": {
+          "amplitude": 1,
+          "offset": 0,
+          "frequency_hz": 4,
+          "phase": 0,
+          "type": "F64"
+        }
+      },
+      {
+        "id": "one",
+        "type": "Constant",
+        "params": {
+          "value": 1
+        }
+      },
+      {
+        "id": "difference",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "depth",
+        "type": "Gain",
+        "params": {
+          "factor": 0.375
+        }
+      },
+      {
+        "id": "gain",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "left",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "excursion",
+        "type": "Gain",
+        "params": {
+          "factor": 48
+        }
+      },
+      {
+        "id": "base",
+        "type": "Constant",
+        "params": {
+          "value": 96
+        }
+      },
+      {
+        "id": "lag",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "right",
+        "type": "FractionalDelay",
+        "params": {
+          "max_samples": 192,
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "left_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        }
+      },
+      {
+        "id": "right_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        }
+      },
+      {
+        "id": "sink",
+        "type": "WavSink",
+        "params": {
+          "file_path": "output.wav",
+          "sample_rate_hz": 48000,
+          "channels": 2,
+          "frame_count": 12000
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "source",
+        "from_port": 0,
+        "to_element": "input",
+        "to_port": 0
+      },
+      {
+        "from_element": "lfo",
+        "from_port": 0,
+        "to_element": "difference",
+        "to_port": 0
+      },
+      {
+        "from_element": "one",
+        "from_port": 0,
+        "to_element": "difference",
+        "to_port": 1
+      },
+      {
+        "from_element": "difference",
+        "from_port": 0,
+        "to_element": "depth",
+        "to_port": 0
+      },
+      {
+        "from_element": "one",
+        "from_port": 0,
+        "to_element": "gain",
+        "to_port": 0
+      },
+      {
+        "from_element": "depth",
+        "from_port": 0,
+        "to_element": "gain",
+        "to_port": 1
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "left",
+        "to_port": 0
+      },
+      {
+        "from_element": "gain",
+        "from_port": 0,
+        "to_element": "left",
+        "to_port": 1
+      },
+      {
+        "from_element": "lfo",
+        "from_port": 0,
+        "to_element": "excursion",
+        "to_port": 0
+      },
+      {
+        "from_element": "base",
+        "from_port": 0,
+        "to_element": "lag",
+        "to_port": 0
+      },
+      {
+        "from_element": "excursion",
+        "from_port": 0,
+        "to_element": "lag",
+        "to_port": 1
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "right",
+        "to_port": 0
+      },
+      {
+        "from_element": "lag",
+        "from_port": 0,
+        "to_element": "right",
+        "to_port": 1
+      },
+      {
+        "from_element": "left",
+        "from_port": 0,
+        "to_element": "left_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "right",
+        "from_port": 0,
+        "to_element": "right_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "left_pcm",
+        "from_port": 0,
+        "to_element": "sink",
+        "to_port": 0
+      },
+      {
+        "from_element": "right_pcm",
+        "from_port": 0,
+        "to_element": "sink",
+        "to_port": 1
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "source",
+        "title": "1 kHz reference",
+        "position": [
+          2,
+          3
+        ]
+      },
+      {
+        "id": "input",
+        "title": "Input amplitude",
+        "position": [
+          18,
+          3
+        ]
+      },
+      {
+        "id": "lfo",
+        "title": "Shared LFO",
+        "position": [
+          2,
+          24
+        ]
+      },
+      {
+        "id": "one",
+        "title": "Unity",
+        "position": [
+          2,
+          15
+        ]
+      },
+      {
+        "id": "difference",
+        "title": "LFO minus one",
+        "position": [
+          19,
+          17
+        ]
+      },
+      {
+        "id": "depth",
+        "title": "Tremolo half-depth",
+        "position": [
+          36,
+          17
+        ]
+      },
+      {
+        "id": "gain",
+        "title": "Amplitude envelope",
+        "position": [
+          53,
+          12
+        ]
+      },
+      {
+        "id": "left",
+        "title": "Tremolo",
+        "position": [
+          72,
+          4
+        ]
+      },
+      {
+        "id": "excursion",
+        "title": "Vibrato excursion",
+        "position": [
+          19,
+          33
+        ]
+      },
+      {
+        "id": "base",
+        "title": "Delay center",
+        "position": [
+          19,
+          44
+        ]
+      },
+      {
+        "id": "lag",
+        "title": "Read delay",
+        "position": [
+          53,
+          34
+        ]
+      },
+      {
+        "id": "right",
+        "title": "Vibrato",
+        "position": [
+          72,
+          24
+        ]
+      },
+      {
+        "id": "left_pcm",
+        "title": "Left PCM",
+        "position": [
+          89,
+          4
+        ]
+      },
+      {
+        "id": "right_pcm",
+        "title": "Right PCM",
+        "position": [
+          89,
+          24
+        ]
+      },
+      {
+        "id": "sink",
+        "title": "Stereo effects",
+        "position": [
+          106,
+          14
+        ]
+      },
+      {
+        "id": "scope",
+        "type": "Scope",
+        "observer": true,
+        "title": "Gain and sample delay",
+        "position": [
+          78,
+          42
+        ],
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "tremolo gain",
+            "vibrato delay"
+          ],
+          "channel_units": [
+            "1",
+            "samples"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "source",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "input",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "lfo",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "difference",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "one",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "difference",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "difference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "depth",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "one",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gain",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "depth",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gain",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "left",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "gain",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "left",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "lfo",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "excursion",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "base",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "lag",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "excursion",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "lag",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "right",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "lag",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "right",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "left",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "left_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "right",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "right_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "left_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sink",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "right_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sink",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "gain",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "lag",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}
