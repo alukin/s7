@@ -1,0 +1,958 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "au05_parallel_comb_allpass",
+  "description": "Two parallel feedback combs with a Schroeder all-pass diffuser and separate stereo wet paths.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.2
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 1050,
+    "height_mm": 320
+  },
+  "schema": {
+    "name": "au05_parallel_comb_allpass",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "source",
+        "type": "WavSource",
+        "params": {
+          "file_path": "impulse.wav",
+          "channels": 1,
+          "sample_rate_hz": 48000
+        }
+      },
+      {
+        "id": "input",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "sum_a",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "delay_a",
+        "type": "Delay",
+        "params": {
+          "samples": 149,
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "gain_a",
+        "type": "Gain",
+        "params": {
+          "factor": 0.75
+        }
+      },
+      {
+        "id": "sum_b",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "delay_b",
+        "type": "Delay",
+        "params": {
+          "samples": 211,
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "gain_b",
+        "type": "Gain",
+        "params": {
+          "factor": 0.625
+        }
+      },
+      {
+        "id": "comb",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            0.5,
+            0.5
+          ]
+        }
+      },
+      {
+        "id": "drive",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            0.5
+          ]
+        }
+      },
+      {
+        "id": "ap_delay",
+        "type": "Delay",
+        "params": {
+          "samples": 53,
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "diffuse",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -0.5
+          ]
+        }
+      },
+      {
+        "id": "left",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            0.25,
+            0.75
+          ]
+        }
+      },
+      {
+        "id": "left_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        }
+      },
+      {
+        "id": "right",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            0.25,
+            0.75
+          ]
+        }
+      },
+      {
+        "id": "right_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        }
+      },
+      {
+        "id": "sink",
+        "type": "WavSink",
+        "params": {
+          "file_path": "output.wav",
+          "sample_rate_hz": 48000,
+          "channels": 2,
+          "frame_count": 9600
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "source",
+        "from_port": 0,
+        "to_element": "input",
+        "to_port": 0
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "sum_a",
+        "to_port": 0
+      },
+      {
+        "from_element": "gain_a",
+        "from_port": 0,
+        "to_element": "sum_a",
+        "to_port": 1
+      },
+      {
+        "from_element": "sum_a",
+        "from_port": 0,
+        "to_element": "delay_a",
+        "to_port": 0
+      },
+      {
+        "from_element": "delay_a",
+        "from_port": 0,
+        "to_element": "gain_a",
+        "to_port": 0
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "sum_b",
+        "to_port": 0
+      },
+      {
+        "from_element": "gain_b",
+        "from_port": 0,
+        "to_element": "sum_b",
+        "to_port": 1
+      },
+      {
+        "from_element": "sum_b",
+        "from_port": 0,
+        "to_element": "delay_b",
+        "to_port": 0
+      },
+      {
+        "from_element": "delay_b",
+        "from_port": 0,
+        "to_element": "gain_b",
+        "to_port": 0
+      },
+      {
+        "from_element": "delay_a",
+        "from_port": 0,
+        "to_element": "comb",
+        "to_port": 0
+      },
+      {
+        "from_element": "delay_b",
+        "from_port": 0,
+        "to_element": "comb",
+        "to_port": 1
+      },
+      {
+        "from_element": "comb",
+        "from_port": 0,
+        "to_element": "drive",
+        "to_port": 0
+      },
+      {
+        "from_element": "drive",
+        "from_port": 0,
+        "to_element": "ap_delay",
+        "to_port": 0
+      },
+      {
+        "from_element": "ap_delay",
+        "from_port": 0,
+        "to_element": "drive",
+        "to_port": 1
+      },
+      {
+        "from_element": "ap_delay",
+        "from_port": 0,
+        "to_element": "diffuse",
+        "to_port": 0
+      },
+      {
+        "from_element": "drive",
+        "from_port": 0,
+        "to_element": "diffuse",
+        "to_port": 1
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "left",
+        "to_port": 0
+      },
+      {
+        "from_element": "diffuse",
+        "from_port": 0,
+        "to_element": "left",
+        "to_port": 1
+      },
+      {
+        "from_element": "left",
+        "from_port": 0,
+        "to_element": "left_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "right",
+        "to_port": 0
+      },
+      {
+        "from_element": "comb",
+        "from_port": 0,
+        "to_element": "right",
+        "to_port": 1
+      },
+      {
+        "from_element": "right",
+        "from_port": 0,
+        "to_element": "right_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "left_pcm",
+        "from_port": 0,
+        "to_element": "sink",
+        "to_port": 0
+      },
+      {
+        "from_element": "right_pcm",
+        "from_port": 0,
+        "to_element": "sink",
+        "to_port": 1
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "source",
+        "title": "Impulse",
+        "position": [
+          2,
+          17
+        ]
+      },
+      {
+        "id": "input",
+        "title": "Input amplitude",
+        "position": [
+          18,
+          17
+        ]
+      },
+      {
+        "id": "sum_a",
+        "title": "Comb A input",
+        "position": [
+          34,
+          8
+        ]
+      },
+      {
+        "id": "delay_a",
+        "title": "149 samples",
+        "position": [
+          52,
+          8
+        ]
+      },
+      {
+        "id": "gain_a",
+        "title": "Feedback A",
+        "position": [
+          52,
+          18
+        ]
+      },
+      {
+        "id": "sum_b",
+        "title": "Comb B input",
+        "position": [
+          34,
+          31
+        ]
+      },
+      {
+        "id": "delay_b",
+        "title": "211 samples",
+        "position": [
+          52,
+          31
+        ]
+      },
+      {
+        "id": "gain_b",
+        "title": "Feedback B",
+        "position": [
+          52,
+          41
+        ]
+      },
+      {
+        "id": "comb",
+        "title": "Parallel combs",
+        "position": [
+          70,
+          20
+        ]
+      },
+      {
+        "id": "drive",
+        "title": "All-pass input sum",
+        "position": [
+          88,
+          12
+        ]
+      },
+      {
+        "id": "ap_delay",
+        "title": "Diffusion delay",
+        "position": [
+          105,
+          21
+        ]
+      },
+      {
+        "id": "diffuse",
+        "title": "All-pass output",
+        "position": [
+          123,
+          12
+        ]
+      },
+      {
+        "id": "left",
+        "title": "Left dry + wet",
+        "position": [
+          141,
+          12
+        ]
+      },
+      {
+        "id": "left_pcm",
+        "title": "Left PCM",
+        "position": [
+          158,
+          12
+        ]
+      },
+      {
+        "id": "right",
+        "title": "Right dry + wet",
+        "position": [
+          141,
+          37
+        ]
+      },
+      {
+        "id": "right_pcm",
+        "title": "Right PCM",
+        "position": [
+          158,
+          37
+        ]
+      },
+      {
+        "id": "sink",
+        "title": "Stereo response",
+        "position": [
+          177,
+          20
+        ]
+      },
+      {
+        "id": "scope",
+        "type": "Scope",
+        "observer": true,
+        "title": "Diffusion and decay",
+        "position": [
+          177,
+          39
+        ],
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "diffused wet",
+            "comb wet"
+          ],
+          "channel_units": [
+            "FS",
+            "FS"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "source",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "input",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sum_a",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "gain_a",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sum_a",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "sum_a",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "delay_a",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "delay_a",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gain_a",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sum_b",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "gain_b",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sum_b",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "sum_b",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "delay_b",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "delay_b",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gain_b",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "delay_a",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "comb",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "delay_b",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "comb",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "comb",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "drive",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "drive",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "ap_delay",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "ap_delay",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "drive",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "ap_delay",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "diffuse",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "drive",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "diffuse",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "left",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "diffuse",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "left",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "left",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "left_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "right",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "port": [
+            "comb",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "right",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "port": [
+            "right",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "right_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w22",
+        "from": {
+          "port": [
+            "left_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sink",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w23",
+        "from": {
+          "port": [
+            "right_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sink",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w24",
+        "from": {
+          "port": [
+            "diffuse",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w25",
+        "from": {
+          "port": [
+            "comb",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}

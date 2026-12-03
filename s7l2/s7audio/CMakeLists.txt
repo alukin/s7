@@ -66,3 +66,11 @@ s7_enable_project_warnings(s7audio_duplex_smoke)
 add_test(NAME s7audio_duplex_smoke COMMAND s7audio_duplex_smoke .)
 set_tests_properties(s7audio_duplex_smoke PROPERTIES
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/education/mit-audio/AU02")
+
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME s7audio_reverb_duplex
+        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/education/mit-audio/AU05/check_reverb.py"
+                ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime> --duplex
+                ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7audio_duplex_smoke>)
+endif()

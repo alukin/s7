@@ -2996,6 +2996,52 @@ private slots:
                      oracle.readAll().constData());
         }
     }
+    void educationAudioReverb() {
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-audio/AU05"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto previous = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
+        QVERIFY(QDir::setCurrent(work.path()));
+        QVERIFY(QFile::copy(lab.filePath("impulse.wav"), "impulse.wav"));
+        QVERIFY(fileAction("action.open", lab.filePath("reverb.s7diagram")));
+        for (const double gain : {.75, .25}) {
+            if (gain == .25) {
+                editTeachingNumber("gain_a", "factor", gain);
+                QVERIFY(!QTest::currentTestFailed());
+                const auto edited = work.filePath("shorter-decay.s7diagram");
+                QVERIFY(fileAction("action.saveAs", edited));
+                QVERIFY(fileAction("action.open", edited));
+            }
+            TeachingScopes scopes;
+            openTeachingScopes({"scope"}, scopes);
+            QVERIFY(!QTest::currentTestFailed());
+            runTeachingProfile(.2, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            auto* scope = scopes.value("scope").data();
+            QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            const auto& traces = scope->recording().series();
+            QCOMPARE(traces.size(), 2);
+            for (const auto& trace : traces) {
+                const bool comb = trace.channelName == "comb wet";
+                QVERIFY(comb || trace.channelName == "diffused wet");
+                QCOMPARE(trace.channelUnit, QString("FS"));
+                QCOMPARE(trace.value.size(), 9600);
+                QCOMPARE(trace.value[148], 0.);
+                QCOMPARE(trace.value[149], comb ? .25 : -.125);
+                QCOMPARE(trace.value[202], comb ? 0. : .1875);
+                QCOMPARE(trace.value[298], (comb ? .25 : -.125) * gain);
+            }
+            QProcess oracle;
+            oracle.setProcessChannelMode(QProcess::MergedChannels);
+            oracle.start(QStringLiteral(S7_GUI_PYTHON), {"-B", lab.filePath("check_reverb.py"),
+                "--check-output", work.filePath("output.wav"), QString::number(gain)});
+            QVERIFY(oracle.waitForFinished(10000));
+            QVERIFY2(oracle.exitStatus() == QProcess::NormalExit && oracle.exitCode() == 0, oracle.readAll().constData());
+            capture(scope, gain == .75 ? "AU05-reverb" : "AU05-short-decay", true);
+        }
+    }
     void educationAudioNoiseGate() {
         checkAudioDynamics("noise_gate.s7diagram", "wav_noise_gate.py", "release", "factor", .99, .995,
             [](int n, double release) {

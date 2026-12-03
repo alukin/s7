@@ -92,19 +92,46 @@ ExecutableGraph load(const std::filesystem::path& path) {
     schema.set_rate(Rate::from_seconds(diagram.at("dt").to_number<double>()));
     return Compiler::compile(schema);
 }
+
+std::vector<Frame> read_frames(const std::filesystem::path& path) {
+    std::ifstream file(path);
+    assert(file);
+    std::vector<Frame> frames;
+    Frame frame{};
+    while (file >> frame[0] >> frame[1]) frames.push_back(frame);
+    assert(file.eof() && !frames.empty());
+    return frames;
+}
+
+void compare_render(const std::filesystem::path& diagram, const std::filesystem::path& input,
+                    const std::filesystem::path& reference) {
+    const auto samples = read_frames(input);
+    const auto expected = read_frames(reference);
+    assert(samples.size() == expected.size());
+    for (auto chunk : {1u, 7u, 31u}) {
+        Fixture fixture{samples};
+        fixture.read_limit = chunk;
+        Run run(load(diagram), [&](auto) { return std::make_unique<Device>(fixture); });
+        const auto result = run.execute(samples.size(), 100ms);
+        assert(result.status == Status::Ok && result.graph_frames == samples.size());
+        assert(result.transferred_frames == samples.size() && result.playback_frames == samples.size());
+        assert(fixture.drains == 1 && fixture.stops == 2 && fixture.rendered == expected);
+    }
+}
 }
 
 int main(int argc, char** argv) {
-    assert(argc == 2);
-    const std::filesystem::path dir(argv[1]);
+    assert(argc == 2 || (argc == 5 && std::string_view(argv[1]) == "--compare-render"));
     auto& registry = ElementRegistry::instance();
     register_builtin_elements(registry);
     audio::register_elements(registry);
-    std::ifstream pcm(dir / "stereo.pcm16.txt");
-    std::vector<Frame> samples;
-    Frame frame{};
-    while (pcm >> frame[0] >> frame[1]) samples.push_back(frame);
-    assert(pcm.eof() && samples.size() == 17 && samples.back() == Frame{});
+    if (argc == 5) {
+        compare_render(argv[2], argv[3], argv[4]);
+        return 0;
+    }
+    const std::filesystem::path dir(argv[1]);
+    const auto samples = read_frames(dir / "stereo.pcm16.txt");
+    assert(samples.size() == 17 && samples.back() == Frame{});
     for (bool delayed : {false, true}) {
         for (auto read_limit : {1u, 4u, 7u}) {
             Fixture fixture{samples};
