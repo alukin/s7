@@ -6644,6 +6644,7 @@ private slots:
     // takes several minutes, so the ordinary workflow suite skips it.
     // S7_GUI_EXAMPLES="<shard>/<count>" selects every count-th example.
     void bundledExamplesRunAndRender_data() {
+        if (qEnvironmentVariableIsEmpty("S7_GUI_EXAMPLES")) QSKIP("Bundled examples run in the s7studio_gui_examples tests");
         QTest::addColumn<QString>("diagram");
         const auto shard = qEnvironmentVariable("S7_GUI_EXAMPLES").split('/');
         const int index = shard.value(0).toInt(), count = std::max(1, shard.value(1).toInt());
@@ -6658,7 +6659,6 @@ private slots:
             if (i % count == index) QTest::newRow(qPrintable(all[i])) << all[i];
     }
     void bundledExamplesRunAndRender() {
-        if (qEnvironmentVariableIsEmpty("S7_GUI_EXAMPLES")) QSKIP("Bundled examples run in the s7studio_gui_examples tests");
         QFETCH(QString, diagram);
         const bool publication = qEnvironmentVariableIsSet("S7_README_SCREENSHOTS");
         const bool lorenzOverview = publication && diagram == "lorenz/lorenz_attractor.s7diagram";
