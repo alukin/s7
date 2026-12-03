@@ -505,7 +505,17 @@ public:
     }
     void fault_frames(StreamHandle handle) {
         std::lock_guard lock(mutex);
-        if (auto* entry = find(handle); entry && entry->frame) entry->frame->latch(frames::Status::StateLost);
+        if (auto* entry = find(handle); entry && entry->open && entry->frame) {
+            auto& frame = *entry->frame;
+            frame.latch(frames::Status::StateLost);
+            if (frame.sink && frame.sink->state() == frames::SourceState::Active) {
+                // Sealed packets remain replayable. The unsealed batch may contain
+                // the failed graph step, and total loss beyond it is unknown.
+                frame.sink->fault(frames::Status::ContinuityLost);
+                frame.pending_frames = 0;
+                if (on_producer_data) on_producer_data(*entry);
+            }
+        }
         changed.notify_all();
     }
     void shutdown_frames() {
@@ -526,7 +536,9 @@ public:
             auto& f = *it->second->frame;
             f.latch(frames::Status::Closed);
             it->second->note_fault();
-            if (f.sink) f.sink->close();
+            // A released graph no longer publishes, but its peers can still
+            // attach and drain the sealed prefix and the ordered terminal.
+            if (f.sink && f.sink->state() == frames::SourceState::Active) f.sink->close();
             if (f.source) f.source->close();
         }
         changed.notify_all();

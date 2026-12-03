@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 #include <s7/transport.hpp>
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <iostream>
@@ -87,10 +88,28 @@ void test_stereo_capture_block()
     d.window_packets = 1;
     d.window_frames = 64;
     const auto limited = stalled.open_frame_producer(config);
-    stalled.open_frame_consumer(config);
     const auto blocked = stalled.publish_frames(limited, input.data(), 129);
     check(blocked.status == frames::Status::Backpressure && blocked.frames == 128,
           "a stalled reader must bound admission to one logged packet and one staging packet");
+
+    // The graph can roll back and release its producer before the peer attaches.
+    stalled.fault_frames(limited);
+    stalled.fault_frames(limited);
+    stalled.close_stream(limited);
+    const auto reader = stalled.open_frame_consumer(config);
+    output.fill(0);
+    const auto prefix = stalled.receive_frames(reader, output.data(), 129);
+    check(prefix.frames == 64 && std::equal(input.begin(), input.begin() + 128, output.begin()) &&
+              prefix.status == frames::Status::ContinuityLost && !prefix.lost_frames,
+          "released producer did not deliver the sealed prefix followed by its terminal fault");
+    const auto after = stalled.receive_frames(reader, output.data(), 1);
+    check(after.frames == 0 && after.status == frames::Status::ContinuityLost,
+          "unsealed batch escaped rollback or terminal fault was lost");
+    for (const auto& status : stalled.stream_statuses()) {
+        if (status.role == transport::StreamRole::Producer)
+            check(status.fault == stream::FaultCode::SendLogOverflow && status.send_log_depth == 0 &&
+                      status.next_sequence == 2, "rollback replaced the first producer fault or duplicated its terminal");
+    }
 }
 
 int main()

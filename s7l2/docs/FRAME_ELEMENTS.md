@@ -54,7 +54,10 @@ If a graph sample fails, the runtime restores its published outputs as before
 and notifies the elements in that failed rate domain. Frame boundaries latch a
 fault and refuse another evaluation. Already consumed frames and already sealed
 network effects cannot be rolled back; retry must not silently skip or duplicate
-a frame. Earlier completed rate-domain samples retain their existing progress.
+a frame. A failed producer drops its unsealed batch and appends a `CONTINUITY_LOST`
+terminal after the sealed prefix, with an unknown loss count. A peer can drain
+that prefix and acknowledge the terminal even after the graph releases the producer.
+Earlier completed rate-domain samples retain their existing progress.
 This notification does not change legacy elements' retry behavior.
 
 Rebuild the affected graph with a new stream UUID, coordinating both endpoints,

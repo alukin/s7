@@ -152,6 +152,25 @@ void socket(const char* encoding, bool tls) {
     reader.get();
     const auto status = consumer->stream_statuses().front();
     check(status.elements == 58 && status.packets > 0, "frame stream counters do not describe delivered samples");
+
+    // A graph can fail before its first batch is sealed. The peer must see
+    // the ordered terminal even if it subscribes after the graph is gone.
+    transport::FrameStreamConfig interrupted;
+    interrupted.descriptor.stream_id = wire::parse_stream_id("f5780575-249e-4c21-a12e-cb1240a7346d");
+    interrupted.descriptor.max_frames_per_packet = 2;
+    interrupted.descriptor.window_packets = 1;
+    interrupted.descriptor.window_frames = 2;
+    interrupted.max_batch_latency = std::chrono::hours(1);
+    const auto failed = producer->open_frame_producer(interrupted);
+    const float staged = 5;
+    check(producer->publish_frames(failed, &staged, 1).frames == 1, "could not stage the interrupted batch");
+    producer->fault_frames(failed);
+    producer->close_stream(failed);
+    const auto late_reader = consumer->open_frame_consumer(interrupted);
+    float untouched = 42;
+    const auto terminal = consumer->receive_frames(late_reader, &untouched, 1);
+    check(terminal.frames == 0 && terminal.status == frames::Status::ContinuityLost && !terminal.lost_frames &&
+          untouched == 42, "socket peer missed the initial terminal or received data from the unsealed batch");
     RuntimeNetContext::set_endpoint(nullptr);
 }
 }
