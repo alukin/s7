@@ -3227,6 +3227,57 @@ private slots:
             capture(scope, shifted ? "SDR15-shifted" : "SDR15-aligned", true);
         }
     }
+    void educationSdrSymbolTiming() {
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR17"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto previous = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
+        QVERIFY(QDir::setCurrent(work.path()));
+        QVERIFY(QFile::copy(lab.filePath("timing.wav"), "timing.wav"));
+        QVERIFY(fileAction("action.open", lab.filePath("recover.s7diagram")));
+        for (bool tracking : {true, false}) {
+            if (!tracking) {
+                editTeachingNumber("tracking", "value", 0);
+                QVERIFY(!QTest::currentTestFailed());
+                const auto edited = work.filePath("free-running.s7diagram");
+                QVERIFY(fileAction("action.saveAs", edited));
+                QVERIFY(fileAction("action.open", edited));
+            }
+            TeachingScopes scopes;
+            openTeachingScopes({"scope"}, scopes);
+            QVERIFY(!QTest::currentTestFailed());
+            runTeachingProfile(.032, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            auto* scope = scopes.value("scope").data();
+            QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            const auto& traces = scope->recording().series();
+            QCOMPARE(traces.size(), 2);
+            for (const auto& trace : traces) {
+                QCOMPARE(trace.value.size(), 1536);
+                if (trace.channelName == "period") {
+                    QCOMPARE(trace.channelUnit, QString("samples/symbol"));
+                    for (int n = 1280; n < 1536; ++n)
+                        QVERIFY(std::abs(trace.value[n] - (tracking ? 8.04 : 8.)) < (tracking ? .03 : 1e-12));
+                } else {
+                    QCOMPARE(trace.channelName, QString("strobe"));
+                    QCOMPARE(trace.channelUnit, QString("1"));
+                    int events = 0;
+                    for (int n = 0; n < 1536; ++n) {
+                        if (!tracking) QCOMPARE(trace.value[n], double(n % 8 == 4));
+                        if (trace.value[n] == 0.) continue;
+                        QCOMPARE(trace.value[n], 1.);
+                        if (tracking && events >= 143)
+                            QVERIFY(std::abs(n - (1.8 + events*8.04)) < 1.35);
+                        ++events;
+                    }
+                    QCOMPARE(events, tracking ? 191 : 192);
+                }
+            }
+            capture(scope, tracking ? "SDR17-tracking" : "SDR17-free-running", true);
+        }
+    }
     void educationSdrCarrierRecovery() {
         const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR16"));
         QTemporaryDir work;

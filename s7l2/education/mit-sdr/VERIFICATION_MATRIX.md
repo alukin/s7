@@ -42,7 +42,7 @@ claimed, not assume numerically recorded samples match rendering.
 | --- | --- | --- | --- |
 | A: I/Q and RF fundamentals | SDR01–SDR07 | Seven saved labs exercised headlessly and in Studio on Fedora 45 | Qualify advertised RX modes and repeat on pinned release packages |
 | B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR15 exercised headlessly and in native Studio, including matched-filter timing and aligned BER/SER counters | Operator-qualified CABLE profiles and release-candidate tests |
-| C: Synchronization and OFDM | SDR16–SDR21 | SDR16 carrier recovery exercised headlessly and in native Studio | SDR17 timing recovery, followed by frame synchronization, equalization and OFDM |
+| C: Synchronization and OFDM | SDR16–SDR21 | SDR16 carrier and SDR17 symbol timing recovery exercised headlessly and in native Studio | SDR18 frame synchronization, followed by equalization and OFDM |
 | D: Physical receiver and advanced bench | SDR22–SDR24 | `proposed` | RX/device inventory and safety fixture; synthetic ADS-B parity; separate clock stress models |
 
 There are **24 planned lab IDs**, and **zero new qualified SDR diagrams**
@@ -316,3 +316,10 @@ At each of 2, 4 and 6 dB, eight trials of 2,048 symbols per alphabet placed both
 The [feedback graph and verifier](SDR16/README.md) exercised a phase-wrapped detector, frequency accumulator and numerically controlled oscillator on signed PCM I/Q. An independent complex recurrence matched every corrected sample, frequency estimate and phase-error output. Runs acquired −180, +180 and +900 Hz with less than 0.02 Hz absolute residual over the final 64 samples. A mid-record change from +180 to −180 Hz tracked both plateaus. A π input rotation left the final frequency estimate correct and inverted all 64 final sample signs. A known pilot resolved the ambiguity.
 
 At +2500 Hz the 16 ms run ended with an estimate of +83 Hz, a measured residual of +2412.987 Hz and 77 half-cycle slips. Native Studio saved and reopened the additional-offset edit and checked the frequency and phase traces for acquisition and failure. The relocated native installation reproduced all six cases. This evidence covers simulation and finite I/Q replay. Physical CABLE and release-candidate qualification remain open.
+
+
+## SDR17 · Fractional symbol timing recovery
+
+The [receiver and verifier](SDR17/README.md) compared every symbol strobe with the causal input tick and fractional time from an independent interpolating receiver. Both held I/Q values matched linear interpolation at every decision. For a source period of 8.04 samples and initial center 1.8, the graph emitted 191 decisions, with 0.1087 sample RMS timing error and zero symbol errors over the final 48. Disabling feedback on the identical recording produced one slip, 3.4458 samples RMS error and eight wrong tail symbols. Separate source periods of 7.96 and 8.00 acquired with zero slips. At 8.50 the loop slipped eleven times in the finite run.
+
+Native Studio ran the graph, saved and reopened the feedback edit, and verified the period trace and symbol strobes in both modes. A relocated native runtime/SDK reproduced all five numeric cases. Evidence covers simulation and finite I/Q playback. Physical CABLE and release-candidate qualification remain open.

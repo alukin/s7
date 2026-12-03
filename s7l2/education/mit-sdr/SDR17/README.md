@@ -1,0 +1,20 @@
+# SDR17 · Symbol timing recovery
+
+Use a clock recovered from received data to sample between input ticks. The supplied stereo recording has one complex sample per 48 kHz tick. Its first transmitted symbol center lies at sample 1.8, and successive centers are 8.04 samples apart. The receiver starts at sample 4 and assumes eight samples per symbol. It gets timing information from transitions on I and uses the recovered clock to interpolate both I and Q.
+
+1. Copy the lab to a writable directory and start Studio there. Open [the receiver](recover.s7diagram) and run its saved 32 ms profile. In **Symbol clock**, inspect the period estimate in samples/symbol and the one-tick strobe pulses. The run emits 191 symbol decisions. Over the final 48 decisions the mean interval is 8.04357 samples and RMS error relative to the source centers is 0.1087 sample.
+2. Inspect **events.wav**. At zero-based input index n, a left-channel code of one marks a new symbol. Divide the right-channel code by 10,000 and subtract it from n to recover the fractional sample time. For example, a strobe at n with code 2500 represents time n − 0.25. **symbols.wav** contains the interpolated I/Q pair at that strobe and holds it until the next decision. Both files have 1,536 frames at the input sample rate.
+3. Set **Timing feedback enabled** to zero, save a copy, reopen it and rerun the same recording. The clock now fires at 4, 12, 20 and every eighth sample thereafter. It emits 192 strobes. Compare the final 48 with the transmitter clock. Their timing error grows to 3.4458 samples RMS, and eight I/Q decisions disagree with the nearest transmitted symbols.
+4. Run the verifier to try a faster transmitter clock, a different fractional origin and a clock outside the tracking range. Compare the number of strobe events with the known symbol sequence. When there is a slip, adjacent receiver strobes may select the same source symbol or skip a source symbol.
+
+**Interpolation and event timing.** The graph tracks fractional times in input-sample units. Each symbol interval has a midpoint event and a decision event. For a target t it waits until tick n = ceil(t), then forms (1 − b)x[n] + bx[n − 1], where b = n − t. A symbol strobe qualifies the output. The sample rate stays fixed throughout the graph and elapsed model time comes from the input sample counter.
+
+**Timing feedback.** Multiply the difference between the previous and current I decisions by the interpolated I value halfway between them. The fixture's per-axis symbol amplitude is 0.25 FS. In units normalized by that amplitude, the integral path adds 0.012 times the timing error and limits its period correction to ±0.15 sample/symbol. The proportional path adds 0.4 times the error to the next interval. The graph schedules two equal half intervals from this result. The estimator depends on I transitions and assumes a recovered carrier.
+
+**Verification.** The original fixture uses seeded independent I/Q signs and raised-cosine pulses with rolloff 0.5, truncated at eight symbol periods on each side. The verifier regenerates the PCM recording, predicts the event sequence independently at fractional times and checks the exact causal tick, interpolated value and held output. It separately scores the recovered times against the known transmitter centers. The tested fractional offsets and period errors are specific to this finite waveform and loop configuration.
+
+```sh
+python3 check_timing.py /path/to/s7runtime
+```
+
+The diagram, fixture and verifier are provided by Oleksiy Lukin and S7 contributors under GPL-3.0-or-later. This guide uses CC-BY-4.0. The timing-error detector follows Gardner's midpoint principle. The waveform and synchronization topics correspond to MIT 6.450 chapter 4 and MIT 6.973 lectures 17–19. [Gardner, IEEE Transactions on Communications (1986)](https://doi.org/10.1109/TCOM.1986.1096561) · [MIT 6.450](https://ocw.mit.edu/courses/6-450-principles-of-digital-communications-i-fall-2006/pages/lecture-notes/) · [MIT 6.973](https://ocw.mit.edu/courses/6-973-communication-system-design-spring-2006/pages/lecture-notes/).

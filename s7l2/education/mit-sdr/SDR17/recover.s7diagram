@@ -1,0 +1,2498 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "sdr17_recover",
+  "description": "Estimate fractional symbol centers from sampled I/Q using a Gardner timing error and a bounded PI clock.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.032
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 2350,
+    "height_mm": 1220
+  },
+  "schema": {
+    "name": "sdr17_recover",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "one",
+        "type": "Constant",
+        "params": {
+          "value": 1
+        }
+      },
+      {
+        "id": "tick",
+        "type": "Accumulator",
+        "params": {
+          "initial_value": -1
+        }
+      },
+      {
+        "id": "target",
+        "type": "Delay",
+        "params": {
+          "type": "F64",
+          "samples": 1,
+          "initial_value": 4
+        }
+      },
+      {
+        "id": "event",
+        "type": "Comparator",
+        "params": {
+          "operation": "ge"
+        }
+      },
+      {
+        "id": "parity",
+        "type": "Delay",
+        "params": {
+          "type": "F64",
+          "samples": 1,
+          "initial_value": 1
+        }
+      },
+      {
+        "id": "toggle",
+        "type": "Comparator",
+        "params": {
+          "operation": "ne"
+        }
+      },
+      {
+        "id": "symbol",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "mid",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "back",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "in",
+        "type": "WavSource",
+        "params": {
+          "file_path": "timing.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000
+        }
+      },
+      {
+        "id": "i",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "i_prev",
+        "type": "Delay",
+        "params": {
+          "samples": 1
+        }
+      },
+      {
+        "id": "i_delta",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "i_adjust",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "i_interp",
+        "type": "Adder",
+        "params": {}
+      },
+      {
+        "id": "i_held",
+        "type": "SampleHold",
+        "params": {
+          "mode": "track",
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "i_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "q",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "q_prev",
+        "type": "Delay",
+        "params": {
+          "samples": 1
+        }
+      },
+      {
+        "id": "q_delta",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "q_adjust",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "q_interp",
+        "type": "Adder",
+        "params": {}
+      },
+      {
+        "id": "q_held",
+        "type": "SampleHold",
+        "params": {
+          "mode": "track",
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "q_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "out",
+        "type": "WavSink",
+        "params": {
+          "file_path": "symbols.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000,
+          "frame_count": 1536
+        }
+      },
+      {
+        "id": "middle",
+        "type": "SampleHold",
+        "params": {
+          "mode": "track",
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "previous",
+        "type": "Delay",
+        "params": {
+          "samples": 1
+        }
+      },
+      {
+        "id": "change",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "ted",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "tracking",
+        "type": "Constant",
+        "params": {
+          "value": 1
+        }
+      },
+      {
+        "id": "enabled",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "update",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "ki",
+        "type": "Gain",
+        "params": {
+          "factor": 0.192
+        }
+      },
+      {
+        "id": "drift",
+        "type": "Delay",
+        "params": {
+          "type": "F64",
+          "samples": 1,
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "sum",
+        "type": "Adder",
+        "params": {}
+      },
+      {
+        "id": "limit",
+        "type": "Saturation",
+        "params": {
+          "lower_limit": -0.15,
+          "upper_limit": 0.15
+        }
+      },
+      {
+        "id": "nominal",
+        "type": "Constant",
+        "params": {
+          "value": 8
+        }
+      },
+      {
+        "id": "period",
+        "type": "Adder",
+        "params": {}
+      },
+      {
+        "id": "half",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            0.5,
+            3.2
+          ]
+        }
+      },
+      {
+        "id": "interval",
+        "type": "SampleHold",
+        "params": {
+          "mode": "track",
+          "initial_value": 4
+        }
+      },
+      {
+        "id": "step",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "next",
+        "type": "Adder",
+        "params": {}
+      },
+      {
+        "id": "frac",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "frac_scale",
+        "type": "Gain",
+        "params": {
+          "factor": 10000
+        }
+      },
+      {
+        "id": "frac_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "value"
+        }
+      },
+      {
+        "id": "valid",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "value"
+        }
+      },
+      {
+        "id": "events",
+        "type": "WavSink",
+        "params": {
+          "file_path": "events.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000,
+          "frame_count": 1536
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "one",
+        "from_port": 0,
+        "to_element": "tick",
+        "to_port": 0
+      },
+      {
+        "from_element": "tick",
+        "from_port": 0,
+        "to_element": "event",
+        "to_port": 0
+      },
+      {
+        "from_element": "target",
+        "from_port": 0,
+        "to_element": "event",
+        "to_port": 1
+      },
+      {
+        "from_element": "event",
+        "from_port": 0,
+        "to_element": "toggle",
+        "to_port": 0
+      },
+      {
+        "from_element": "parity",
+        "from_port": 0,
+        "to_element": "toggle",
+        "to_port": 1
+      },
+      {
+        "from_element": "toggle",
+        "from_port": 0,
+        "to_element": "parity",
+        "to_port": 0
+      },
+      {
+        "from_element": "event",
+        "from_port": 0,
+        "to_element": "symbol",
+        "to_port": 0
+      },
+      {
+        "from_element": "parity",
+        "from_port": 0,
+        "to_element": "symbol",
+        "to_port": 1
+      },
+      {
+        "from_element": "event",
+        "from_port": 0,
+        "to_element": "mid",
+        "to_port": 0
+      },
+      {
+        "from_element": "symbol",
+        "from_port": 0,
+        "to_element": "mid",
+        "to_port": 1
+      },
+      {
+        "from_element": "tick",
+        "from_port": 0,
+        "to_element": "back",
+        "to_port": 0
+      },
+      {
+        "from_element": "target",
+        "from_port": 0,
+        "to_element": "back",
+        "to_port": 1
+      },
+      {
+        "from_element": "in",
+        "from_port": 0,
+        "to_element": "i",
+        "to_port": 0
+      },
+      {
+        "from_element": "i",
+        "from_port": 0,
+        "to_element": "i_prev",
+        "to_port": 0
+      },
+      {
+        "from_element": "i_prev",
+        "from_port": 0,
+        "to_element": "i_delta",
+        "to_port": 0
+      },
+      {
+        "from_element": "i",
+        "from_port": 0,
+        "to_element": "i_delta",
+        "to_port": 1
+      },
+      {
+        "from_element": "i_delta",
+        "from_port": 0,
+        "to_element": "i_adjust",
+        "to_port": 0
+      },
+      {
+        "from_element": "back",
+        "from_port": 0,
+        "to_element": "i_adjust",
+        "to_port": 1
+      },
+      {
+        "from_element": "i",
+        "from_port": 0,
+        "to_element": "i_interp",
+        "to_port": 0
+      },
+      {
+        "from_element": "i_adjust",
+        "from_port": 0,
+        "to_element": "i_interp",
+        "to_port": 1
+      },
+      {
+        "from_element": "i_interp",
+        "from_port": 0,
+        "to_element": "i_held",
+        "to_port": 0
+      },
+      {
+        "from_element": "symbol",
+        "from_port": 0,
+        "to_element": "i_held",
+        "to_port": 1
+      },
+      {
+        "from_element": "i_held",
+        "from_port": 0,
+        "to_element": "i_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "in",
+        "from_port": 1,
+        "to_element": "q",
+        "to_port": 0
+      },
+      {
+        "from_element": "q",
+        "from_port": 0,
+        "to_element": "q_prev",
+        "to_port": 0
+      },
+      {
+        "from_element": "q_prev",
+        "from_port": 0,
+        "to_element": "q_delta",
+        "to_port": 0
+      },
+      {
+        "from_element": "q",
+        "from_port": 0,
+        "to_element": "q_delta",
+        "to_port": 1
+      },
+      {
+        "from_element": "q_delta",
+        "from_port": 0,
+        "to_element": "q_adjust",
+        "to_port": 0
+      },
+      {
+        "from_element": "back",
+        "from_port": 0,
+        "to_element": "q_adjust",
+        "to_port": 1
+      },
+      {
+        "from_element": "q",
+        "from_port": 0,
+        "to_element": "q_interp",
+        "to_port": 0
+      },
+      {
+        "from_element": "q_adjust",
+        "from_port": 0,
+        "to_element": "q_interp",
+        "to_port": 1
+      },
+      {
+        "from_element": "q_interp",
+        "from_port": 0,
+        "to_element": "q_held",
+        "to_port": 0
+      },
+      {
+        "from_element": "symbol",
+        "from_port": 0,
+        "to_element": "q_held",
+        "to_port": 1
+      },
+      {
+        "from_element": "q_held",
+        "from_port": 0,
+        "to_element": "q_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "i_pcm",
+        "from_port": 0,
+        "to_element": "out",
+        "to_port": 0
+      },
+      {
+        "from_element": "q_pcm",
+        "from_port": 0,
+        "to_element": "out",
+        "to_port": 1
+      },
+      {
+        "from_element": "i_interp",
+        "from_port": 0,
+        "to_element": "middle",
+        "to_port": 0
+      },
+      {
+        "from_element": "mid",
+        "from_port": 0,
+        "to_element": "middle",
+        "to_port": 1
+      },
+      {
+        "from_element": "i_held",
+        "from_port": 0,
+        "to_element": "previous",
+        "to_port": 0
+      },
+      {
+        "from_element": "previous",
+        "from_port": 0,
+        "to_element": "change",
+        "to_port": 0
+      },
+      {
+        "from_element": "i_interp",
+        "from_port": 0,
+        "to_element": "change",
+        "to_port": 1
+      },
+      {
+        "from_element": "change",
+        "from_port": 0,
+        "to_element": "ted",
+        "to_port": 0
+      },
+      {
+        "from_element": "middle",
+        "from_port": 0,
+        "to_element": "ted",
+        "to_port": 1
+      },
+      {
+        "from_element": "ted",
+        "from_port": 0,
+        "to_element": "enabled",
+        "to_port": 0
+      },
+      {
+        "from_element": "tracking",
+        "from_port": 0,
+        "to_element": "enabled",
+        "to_port": 1
+      },
+      {
+        "from_element": "enabled",
+        "from_port": 0,
+        "to_element": "update",
+        "to_port": 0
+      },
+      {
+        "from_element": "symbol",
+        "from_port": 0,
+        "to_element": "update",
+        "to_port": 1
+      },
+      {
+        "from_element": "update",
+        "from_port": 0,
+        "to_element": "ki",
+        "to_port": 0
+      },
+      {
+        "from_element": "ki",
+        "from_port": 0,
+        "to_element": "sum",
+        "to_port": 0
+      },
+      {
+        "from_element": "drift",
+        "from_port": 0,
+        "to_element": "sum",
+        "to_port": 1
+      },
+      {
+        "from_element": "sum",
+        "from_port": 0,
+        "to_element": "limit",
+        "to_port": 0
+      },
+      {
+        "from_element": "limit",
+        "from_port": 0,
+        "to_element": "drift",
+        "to_port": 0
+      },
+      {
+        "from_element": "limit",
+        "from_port": 0,
+        "to_element": "period",
+        "to_port": 0
+      },
+      {
+        "from_element": "nominal",
+        "from_port": 0,
+        "to_element": "period",
+        "to_port": 1
+      },
+      {
+        "from_element": "period",
+        "from_port": 0,
+        "to_element": "half",
+        "to_port": 0
+      },
+      {
+        "from_element": "update",
+        "from_port": 0,
+        "to_element": "half",
+        "to_port": 1
+      },
+      {
+        "from_element": "half",
+        "from_port": 0,
+        "to_element": "interval",
+        "to_port": 0
+      },
+      {
+        "from_element": "symbol",
+        "from_port": 0,
+        "to_element": "interval",
+        "to_port": 1
+      },
+      {
+        "from_element": "event",
+        "from_port": 0,
+        "to_element": "step",
+        "to_port": 0
+      },
+      {
+        "from_element": "interval",
+        "from_port": 0,
+        "to_element": "step",
+        "to_port": 1
+      },
+      {
+        "from_element": "target",
+        "from_port": 0,
+        "to_element": "next",
+        "to_port": 0
+      },
+      {
+        "from_element": "step",
+        "from_port": 0,
+        "to_element": "next",
+        "to_port": 1
+      },
+      {
+        "from_element": "next",
+        "from_port": 0,
+        "to_element": "target",
+        "to_port": 0
+      },
+      {
+        "from_element": "back",
+        "from_port": 0,
+        "to_element": "frac",
+        "to_port": 0
+      },
+      {
+        "from_element": "symbol",
+        "from_port": 0,
+        "to_element": "frac",
+        "to_port": 1
+      },
+      {
+        "from_element": "frac",
+        "from_port": 0,
+        "to_element": "frac_scale",
+        "to_port": 0
+      },
+      {
+        "from_element": "frac_scale",
+        "from_port": 0,
+        "to_element": "frac_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "symbol",
+        "from_port": 0,
+        "to_element": "valid",
+        "to_port": 0
+      },
+      {
+        "from_element": "valid",
+        "from_port": 0,
+        "to_element": "events",
+        "to_port": 0
+      },
+      {
+        "from_element": "frac_pcm",
+        "from_port": 0,
+        "to_element": "events",
+        "to_port": 1
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "one",
+        "title": "One input tick",
+        "position": [
+          3,
+          8
+        ]
+      },
+      {
+        "id": "tick",
+        "title": "Input sample index",
+        "position": [
+          27,
+          8
+        ]
+      },
+      {
+        "id": "target",
+        "title": "Next fractional event",
+        "position": [
+          27,
+          24
+        ]
+      },
+      {
+        "id": "event",
+        "title": "Event has arrived",
+        "position": [
+          52,
+          8
+        ]
+      },
+      {
+        "id": "parity",
+        "title": "Symbol or midpoint",
+        "position": [
+          52,
+          26
+        ]
+      },
+      {
+        "id": "toggle",
+        "title": "Toggle at each event",
+        "position": [
+          76,
+          8
+        ]
+      },
+      {
+        "id": "symbol",
+        "title": "Symbol strobe",
+        "position": [
+          76,
+          25
+        ]
+      },
+      {
+        "id": "mid",
+        "title": "Midpoint strobe",
+        "position": [
+          100,
+          9
+        ]
+      },
+      {
+        "id": "back",
+        "title": "Fraction before this tick",
+        "position": [
+          52,
+          43
+        ]
+      },
+      {
+        "id": "in",
+        "title": "timing.wav",
+        "position": [
+          2,
+          76
+        ]
+      },
+      {
+        "id": "i",
+        "title": "i",
+        "position": [
+          25,
+          65
+        ]
+      },
+      {
+        "id": "i_prev",
+        "title": "Previous i",
+        "position": [
+          49,
+          65
+        ]
+      },
+      {
+        "id": "i_delta",
+        "title": "Previous minus current",
+        "position": [
+          73,
+          65
+        ]
+      },
+      {
+        "id": "i_adjust",
+        "title": "Fractional correction",
+        "position": [
+          97,
+          65
+        ]
+      },
+      {
+        "id": "i_interp",
+        "title": "Interpolated i",
+        "position": [
+          122,
+          65
+        ]
+      },
+      {
+        "id": "i_held",
+        "title": "Recovered i",
+        "position": [
+          146,
+          65
+        ]
+      },
+      {
+        "id": "i_pcm",
+        "title": "i_pcm",
+        "position": [
+          170,
+          65
+        ]
+      },
+      {
+        "id": "q",
+        "title": "q",
+        "position": [
+          25,
+          99
+        ]
+      },
+      {
+        "id": "q_prev",
+        "title": "Previous q",
+        "position": [
+          49,
+          99
+        ]
+      },
+      {
+        "id": "q_delta",
+        "title": "Previous minus current",
+        "position": [
+          73,
+          99
+        ]
+      },
+      {
+        "id": "q_adjust",
+        "title": "Fractional correction",
+        "position": [
+          97,
+          99
+        ]
+      },
+      {
+        "id": "q_interp",
+        "title": "Interpolated q",
+        "position": [
+          122,
+          99
+        ]
+      },
+      {
+        "id": "q_held",
+        "title": "Recovered q",
+        "position": [
+          146,
+          99
+        ]
+      },
+      {
+        "id": "q_pcm",
+        "title": "q_pcm",
+        "position": [
+          170,
+          99
+        ]
+      },
+      {
+        "id": "out",
+        "title": "symbols.wav",
+        "position": [
+          193,
+          80
+        ]
+      },
+      {
+        "id": "middle",
+        "title": "Mid-symbol sample",
+        "position": [
+          146,
+          47
+        ]
+      },
+      {
+        "id": "previous",
+        "title": "Previous symbol value",
+        "position": [
+          170,
+          47
+        ]
+      },
+      {
+        "id": "change",
+        "title": "Previous minus current",
+        "position": [
+          193,
+          47
+        ]
+      },
+      {
+        "id": "ted",
+        "title": "Gardner timing error",
+        "position": [
+          216,
+          47
+        ]
+      },
+      {
+        "id": "tracking",
+        "title": "Timing feedback enabled",
+        "position": [
+          215,
+          75
+        ]
+      },
+      {
+        "id": "enabled",
+        "title": "Apply feedback",
+        "position": [
+          239,
+          55
+        ]
+      },
+      {
+        "id": "update",
+        "title": "One update per symbol",
+        "position": [
+          263,
+          55
+        ]
+      },
+      {
+        "id": "ki",
+        "title": "Integral increment",
+        "position": [
+          287,
+          55
+        ]
+      },
+      {
+        "id": "drift",
+        "title": "Clock drift state",
+        "position": [
+          288,
+          81
+        ]
+      },
+      {
+        "id": "sum",
+        "title": "Updated drift",
+        "position": [
+          312,
+          55
+        ]
+      },
+      {
+        "id": "limit",
+        "title": "Bound clock correction",
+        "position": [
+          335,
+          55
+        ]
+      },
+      {
+        "id": "nominal",
+        "title": "Nominal samples per symbol",
+        "position": [
+          312,
+          81
+        ]
+      },
+      {
+        "id": "period",
+        "title": "Estimated period",
+        "position": [
+          358,
+          55
+        ]
+      },
+      {
+        "id": "half",
+        "title": "Next half interval",
+        "position": [
+          358,
+          86
+        ]
+      },
+      {
+        "id": "interval",
+        "title": "Hold until next symbol",
+        "position": [
+          336,
+          110
+        ]
+      },
+      {
+        "id": "step",
+        "title": "Advance on event",
+        "position": [
+          312,
+          110
+        ]
+      },
+      {
+        "id": "next",
+        "title": "Schedule next event",
+        "position": [
+          288,
+          110
+        ]
+      },
+      {
+        "id": "frac",
+        "title": "Symbol fractional delay",
+        "position": [
+          101,
+          31
+        ]
+      },
+      {
+        "id": "frac_scale",
+        "title": "Fraction \u00d7 10000",
+        "position": [
+          125,
+          26
+        ]
+      },
+      {
+        "id": "frac_pcm",
+        "title": "frac_pcm",
+        "position": [
+          149,
+          21
+        ]
+      },
+      {
+        "id": "valid",
+        "title": "valid",
+        "position": [
+          148,
+          6
+        ]
+      },
+      {
+        "id": "events",
+        "title": "events.wav",
+        "position": [
+          174,
+          12
+        ]
+      },
+      {
+        "id": "scope",
+        "title": "Symbol clock",
+        "type": "Scope",
+        "observer": true,
+        "position": [
+          380,
+          64
+        ],
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "period",
+            "strobe"
+          ],
+          "channel_units": [
+            "samples/symbol",
+            "1"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "one",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tick",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "tick",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "event",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "target",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "event",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "event",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "toggle",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "parity",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "toggle",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "toggle",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "parity",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "event",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "symbol",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "parity",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "symbol",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "event",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mid",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "symbol",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mid",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "tick",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "back",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "target",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "back",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "in",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_prev",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "i_prev",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_delta",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_delta",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "i_delta",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_adjust",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "back",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_adjust",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_interp",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "i_adjust",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_interp",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "port": [
+            "i_interp",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_held",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "port": [
+            "symbol",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_held",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w22",
+        "from": {
+          "port": [
+            "i_held",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w23",
+        "from": {
+          "port": [
+            "in",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w24",
+        "from": {
+          "port": [
+            "q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_prev",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w25",
+        "from": {
+          "port": [
+            "q_prev",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_delta",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w26",
+        "from": {
+          "port": [
+            "q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_delta",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w27",
+        "from": {
+          "port": [
+            "q_delta",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_adjust",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w28",
+        "from": {
+          "port": [
+            "back",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_adjust",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w29",
+        "from": {
+          "port": [
+            "q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_interp",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w30",
+        "from": {
+          "port": [
+            "q_adjust",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_interp",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w31",
+        "from": {
+          "port": [
+            "q_interp",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_held",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w32",
+        "from": {
+          "port": [
+            "symbol",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_held",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w33",
+        "from": {
+          "port": [
+            "q_held",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w34",
+        "from": {
+          "port": [
+            "i_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w35",
+        "from": {
+          "port": [
+            "q_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w36",
+        "from": {
+          "port": [
+            "i_interp",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "middle",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w37",
+        "from": {
+          "port": [
+            "mid",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "middle",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w38",
+        "from": {
+          "port": [
+            "i_held",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "previous",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w39",
+        "from": {
+          "port": [
+            "previous",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "change",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w40",
+        "from": {
+          "port": [
+            "i_interp",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "change",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w41",
+        "from": {
+          "port": [
+            "change",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "ted",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w42",
+        "from": {
+          "port": [
+            "middle",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "ted",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w43",
+        "from": {
+          "port": [
+            "ted",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "enabled",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w44",
+        "from": {
+          "port": [
+            "tracking",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "enabled",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w45",
+        "from": {
+          "port": [
+            "enabled",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "update",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w46",
+        "from": {
+          "port": [
+            "symbol",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "update",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w47",
+        "from": {
+          "port": [
+            "update",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "ki",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w48",
+        "from": {
+          "port": [
+            "ki",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w49",
+        "from": {
+          "port": [
+            "drift",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sum",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w50",
+        "from": {
+          "port": [
+            "sum",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "limit",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w51",
+        "from": {
+          "port": [
+            "limit",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "drift",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w52",
+        "from": {
+          "port": [
+            "limit",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "period",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w53",
+        "from": {
+          "port": [
+            "nominal",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "period",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w54",
+        "from": {
+          "port": [
+            "period",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "half",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w55",
+        "from": {
+          "port": [
+            "update",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "half",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w56",
+        "from": {
+          "port": [
+            "half",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "interval",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w57",
+        "from": {
+          "port": [
+            "symbol",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "interval",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w58",
+        "from": {
+          "port": [
+            "event",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "step",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w59",
+        "from": {
+          "port": [
+            "interval",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "step",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w60",
+        "from": {
+          "port": [
+            "target",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "next",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w61",
+        "from": {
+          "port": [
+            "step",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "next",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w62",
+        "from": {
+          "port": [
+            "next",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "target",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w63",
+        "from": {
+          "port": [
+            "back",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "frac",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w64",
+        "from": {
+          "port": [
+            "symbol",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "frac",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w65",
+        "from": {
+          "port": [
+            "frac",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "frac_scale",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w66",
+        "from": {
+          "port": [
+            "frac_scale",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "frac_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w67",
+        "from": {
+          "port": [
+            "symbol",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "valid",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w68",
+        "from": {
+          "port": [
+            "valid",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "events",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w69",
+        "from": {
+          "port": [
+            "frac_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "events",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w70",
+        "from": {
+          "port": [
+            "period",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w71",
+        "from": {
+          "port": [
+            "symbol",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}
