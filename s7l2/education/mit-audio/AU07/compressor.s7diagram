@@ -1,0 +1,773 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "au07_compressor",
+  "description": "Feed-forward peak compressor with separate attack and release and a hard-knee gain curve.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.03
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 920,
+    "height_mm": 320
+  },
+  "schema": {
+    "name": "au07_compressor",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "capture",
+        "type": "WavSource",
+        "params": {
+          "file_path": "tone.wav",
+          "channels": 1,
+          "sample_rate_hz": 48000
+        }
+      },
+      {
+        "id": "adc",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "rectify",
+        "type": "MathFunction",
+        "params": {
+          "function": "abs"
+        }
+      },
+      {
+        "id": "attack",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            0.0625,
+            0.9375
+          ]
+        }
+      },
+      {
+        "id": "release",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            0.015625,
+            0.984375
+          ]
+        }
+      },
+      {
+        "id": "envelope",
+        "type": "MinMax",
+        "params": {
+          "operation": "max"
+        }
+      },
+      {
+        "id": "previous",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "normalize",
+        "type": "Gain",
+        "params": {
+          "factor": 8
+        }
+      },
+      {
+        "id": "unity",
+        "type": "Constant",
+        "params": {
+          "value": 1,
+          "type": "F64"
+        }
+      },
+      {
+        "id": "knee",
+        "type": "MinMax",
+        "params": {
+          "operation": "max"
+        }
+      },
+      {
+        "id": "gain",
+        "type": "MathFunction",
+        "params": {
+          "function": "pow",
+          "exponent": -0.75
+        }
+      },
+      {
+        "id": "output",
+        "type": "Multiply",
+        "params": {
+          "factors": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "dac",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        }
+      },
+      {
+        "id": "playback",
+        "type": "WavSink",
+        "params": {
+          "file_path": "output.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000,
+          "frame_count": 1440
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "capture",
+        "from_port": 0,
+        "to_element": "adc",
+        "to_port": 0
+      },
+      {
+        "from_element": "adc",
+        "from_port": 0,
+        "to_element": "rectify",
+        "to_port": 0
+      },
+      {
+        "from_element": "rectify",
+        "from_port": 0,
+        "to_element": "attack",
+        "to_port": 0
+      },
+      {
+        "from_element": "previous",
+        "from_port": 0,
+        "to_element": "attack",
+        "to_port": 1
+      },
+      {
+        "from_element": "rectify",
+        "from_port": 0,
+        "to_element": "release",
+        "to_port": 0
+      },
+      {
+        "from_element": "previous",
+        "from_port": 0,
+        "to_element": "release",
+        "to_port": 1
+      },
+      {
+        "from_element": "attack",
+        "from_port": 0,
+        "to_element": "envelope",
+        "to_port": 0
+      },
+      {
+        "from_element": "release",
+        "from_port": 0,
+        "to_element": "envelope",
+        "to_port": 1
+      },
+      {
+        "from_element": "envelope",
+        "from_port": 0,
+        "to_element": "previous",
+        "to_port": 0
+      },
+      {
+        "from_element": "envelope",
+        "from_port": 0,
+        "to_element": "normalize",
+        "to_port": 0
+      },
+      {
+        "from_element": "normalize",
+        "from_port": 0,
+        "to_element": "knee",
+        "to_port": 0
+      },
+      {
+        "from_element": "unity",
+        "from_port": 0,
+        "to_element": "knee",
+        "to_port": 1
+      },
+      {
+        "from_element": "knee",
+        "from_port": 0,
+        "to_element": "gain",
+        "to_port": 0
+      },
+      {
+        "from_element": "gain",
+        "from_port": 0,
+        "to_element": "output",
+        "to_port": 1
+      },
+      {
+        "from_element": "adc",
+        "from_port": 0,
+        "to_element": "output",
+        "to_port": 0
+      },
+      {
+        "from_element": "output",
+        "from_port": 0,
+        "to_element": "dac",
+        "to_port": 0
+      },
+      {
+        "from_element": "dac",
+        "from_port": 0,
+        "to_element": "playback",
+        "to_port": 0
+      },
+      {
+        "from_element": "dac",
+        "from_port": 0,
+        "to_element": "playback",
+        "to_port": 1
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "capture",
+        "title": "Stepped tone",
+        "position": [
+          2,
+          6
+        ]
+      },
+      {
+        "id": "adc",
+        "title": "PCM to float",
+        "position": [
+          17,
+          6
+        ]
+      },
+      {
+        "id": "rectify",
+        "title": "Magnitude",
+        "position": [
+          32,
+          18
+        ]
+      },
+      {
+        "id": "attack",
+        "title": "Attack average",
+        "position": [
+          48,
+          17
+        ]
+      },
+      {
+        "id": "release",
+        "title": "Release average",
+        "position": [
+          48,
+          31
+        ]
+      },
+      {
+        "id": "envelope",
+        "title": "Level envelope",
+        "position": [
+          66,
+          21
+        ]
+      },
+      {
+        "id": "previous",
+        "title": "Previous level",
+        "position": [
+          67,
+          42
+        ]
+      },
+      {
+        "id": "normalize",
+        "title": "Level / threshold",
+        "position": [
+          82,
+          21
+        ]
+      },
+      {
+        "id": "unity",
+        "title": "Unity",
+        "position": [
+          82,
+          34
+        ]
+      },
+      {
+        "id": "knee",
+        "title": "Hard knee",
+        "position": [
+          98,
+          21
+        ]
+      },
+      {
+        "id": "gain",
+        "title": "Gain exponent",
+        "position": [
+          112,
+          21
+        ]
+      },
+      {
+        "id": "output",
+        "title": "Compressed tone",
+        "position": [
+          126,
+          6
+        ]
+      },
+      {
+        "id": "dac",
+        "title": "Float to PCM",
+        "position": [
+          140,
+          6
+        ]
+      },
+      {
+        "id": "playback",
+        "title": "Stereo WAV",
+        "position": [
+          154,
+          6
+        ]
+      },
+      {
+        "id": "scope",
+        "type": "Scope",
+        "title": "Compressor response",
+        "observer": true,
+        "position": [
+          127,
+          37
+        ],
+        "params": {
+          "channel_count": 3,
+          "channel_names": [
+            "envelope",
+            "gain",
+            "output"
+          ],
+          "channel_units": [
+            "FS",
+            "1",
+            "FS"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "adc",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "adc",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "rectify",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "rectify",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "attack",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "previous",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "attack",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "rectify",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "release",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "previous",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "release",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "attack",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "envelope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "release",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "envelope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "envelope",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "previous",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "envelope",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "normalize",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "normalize",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "knee",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "unity",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "knee",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "knee",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gain",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "gain",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "output",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "adc",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "output",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "output",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "dac",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "dac",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "playback",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "dac",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "playback",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "envelope",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "gain",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "port": [
+            "output",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}

@@ -67,7 +67,7 @@ does not replace objective correctness.
 | AU01 | PCM16 identity and offscreen stereo spectrum passed. Listener confirmed clean, audible MP3-Audio playback at −24 dBFS. Native PipeWire and PortAudio (ALSA and JACK) preserved both channels and the final marker on a private PipeWire monitor | Perceived channel order and student workflow open |
 | AU03 | Offline three-band tone EQ and Studio edit/resume/rerun verified at 48 kHz | Live gain control and its audible transients remain open |
 | AU04 | Offline 480-sample echo and dry bypass passed. Studio edit and rerun matched both references | Live audio qualification open |
-| AU07 | Offline noise gate and Studio release edit verified at 48 kHz | Compressor, limiter and live behavior open |
+| AU07 | Offline gate, compressor and sample-peak limiter verified at 48 kHz, including Studio parameter edits | Live behavior open |
 | AU06 | Proposed | Independent DSP recurrences and safe live variants |
 | AU05, AU08–AU11 | Proposed | Reference interpolation, time-varying state, feedback and frame tests |
 | AU12 | Proposed | Combined pedalboard and cross-backend load/latency report |
@@ -222,3 +222,35 @@ and changes the release multiplier from 0.99 to 0.995 through the parameter edit
 Both runs opened at frame 480. The first closed frame moved from 1,097 to 1,236.
 All 1,440 scope timestamps, envelope, gain and gated signal samples agreed with
 the analytical response within 1e-12, and the exported PCM16 samples matched exactly.
+
+## AU07 offline compressor
+
+The [compressor diagram](AU07/compressor.s7diagram) uses a peak envelope with
+separate attack and release coefficients and a 0.125 full-scale threshold.
+Run `ctest --test-dir build-release -R '^s7io_wav_compressor$' --output-on-failure`
+after building s7runtime. An independent dB-domain reference checks every
+PCM16 frame against both channels at 4:1, 2:1 and 1:1. The unity-ratio run
+preserves the original stepped tone sample for sample.
+
+The Studio workflow `educationAudioCompressor` edits the gain exponent and
+reruns at 2:1. Across both runs, all 1,440 envelope, gain and output readings
+and their timestamps matched the closed-form response within 1e-12. Both WAV
+channels matched the dB-domain reference exactly. Gain reduction began on
+frame 482, and unity gain returned on frame 1,083.
+
+## AU07 offline sample-peak limiter
+
+The [limiter diagram](AU07/limiter.s7diagram) applies instantaneous attack and
+a 0.99 peak-release multiplier. Run
+`ctest --test-dir build-release -R '^s7io_wav_limiter$' --output-on-failure`
+after building s7runtime. The reference tracks gain directly in PCM units and
+compares every sample on both output channels. The stepped-tone runs exercise
+ceilings of 0.25 and 0.125 full scale. A separate input includes silence,
+a startup peak, an exact-ceiling sample, adjacent opposite-polarity full-scale
+samples across a WAV buffer boundary, and a final-frame peak.
+
+The Studio workflow `educationAudioLimiter` changes the ceiling through F4.
+At 0.25 and 0.125 full scale, the first loud sample was limited immediately.
+The gain recovered to one at frames 1,028 and 1,097 respectively. All 1,440
+scope timestamps and envelope, gain and output values matched the analytical
+response within 1e-12. Both exported channels matched the reference exactly.

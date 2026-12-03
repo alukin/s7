@@ -21,6 +21,7 @@
 #include "education_loop_reference.hpp"
 #include "education_compensator_reference.hpp"
 #include "education_am_reference.hpp"
+#include <array>
 #include <tuple>
 #include "diagram_editor.hpp"
 #include "diagram/diagram_scene.hpp"
@@ -385,6 +386,59 @@ class Workflows : public QObject {
             auto* field=dialog->findChild<QLineEdit*>("control."+parameter);auto* buttons=dialog->findChild<QDialogButtonBox*>();
             if(!field || !buttons) return false;field->setText(QString::number(value,'g',17));QTest::mouseClick(buttons->button(QDialogButtonBox::Ok),Qt::LeftButton);return true;
         }));
+    }
+    template<class Reference>
+    void checkAudioDynamics(const QString& diagram, const QString& oracleFile,
+                           const std::string& element, const QString& parameter,
+                           double original, double edited, Reference reference) {
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-audio/AU07"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto originalDir = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(originalDir); });
+        QVERIFY(QFile::copy(lab.filePath("tone.wav"), work.filePath("tone.wav")));
+        QVERIFY(QDir::setCurrent(work.path()));
+        QVERIFY(fileAction("action.open", lab.filePath(diagram)));
+        TeachingScopes scopes;
+        openTeachingScopes({"scope"}, scopes);
+        QVERIFY(!QTest::currentTestFailed());
+        auto* scope = scopes.value("scope").data();
+        auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>();
+        QVERIFY(runner);
+
+        for (const double setting : {original, edited}) {
+            if (setting == edited) {
+                editTeachingNumber(element, parameter, setting);
+                QVERIFY(!QTest::currentTestFailed());
+            }
+            runTeachingProfile(.03, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            QTRY_VERIFY(scope->source() && scope->source() == runner->recordedSource() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            QSet<QString> channels;
+            for (const auto& series : scope->recording().series()) {
+                channels.insert(series.channelName);
+                QCOMPARE(series.value.size(), 1440);
+                QCOMPARE(series.time.size(), 1440);
+                QCOMPARE(series.channelUnit, series.channelName == "gain" ? QString("1") : QString("FS"));
+                for (int n = 0; n < 1440; ++n) {
+                    const auto [envelope, gain, output] = reference(n, setting);
+                    const double expected = series.channelName == "envelope" ? envelope
+                                          : series.channelName == "gain" ? gain : output;
+                    QVERIFY(std::abs(series.value[n] - expected) < 1e-12);
+                    QVERIFY(std::abs(series.time[n] - (n + 1) / 48000.0) < 1e-12);
+                }
+            }
+            QCOMPARE(channels, (QSet<QString>{"envelope", "gain", "output"}));
+            QProcess oracle;
+            oracle.setProcessChannelMode(QProcess::MergedChannels);
+            oracle.start(QStringLiteral(S7_GUI_PYTHON),
+                {QStringLiteral("-B"), lab.filePath("../../../s7io/tests/" + oracleFile),
+                 QStringLiteral("--check-output"), work.filePath("output.wav"), QString::number(setting)});
+            QVERIFY(oracle.waitForFinished(10000));
+            QVERIFY2(oracle.exitStatus() == QProcess::NormalExit && oracle.exitCode() == 0,
+                     oracle.readAll().constData());
+        }
     }
 private slots:
     void initTestCase() {
@@ -2897,57 +2951,40 @@ private slots:
         }
     }
     void educationAudioNoiseGate() {
-        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-audio/AU07"));
-        QTemporaryDir work;
-        QVERIFY(work.isValid());
-        const auto originalDir = QDir::currentPath();
-        const auto restore = qScopeGuard([&] { QDir::setCurrent(originalDir); });
-        QVERIFY(QFile::copy(lab.filePath("tone.wav"), work.filePath("tone.wav")));
-        QVERIFY(QDir::setCurrent(work.path()));
-        QVERIFY(fileAction("action.open", lab.filePath("noise_gate.s7diagram")));
-        TeachingScopes scopes;
-        openTeachingScopes({"scope"}, scopes);
-        QVERIFY(!QTest::currentTestFailed());
-        auto* scope = scopes.value("scope").data();
-        auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>();
-        QVERIFY(runner);
-
-        for (const double release : {0.99, 0.995}) {
-            if (release == 0.995) {
-                editTeachingNumber("release", "factor", release);
-                QVERIFY(!QTest::currentTestFailed());
-            }
-            runTeachingProfile(.03, 48000);
-            QVERIFY(!QTest::currentTestFailed());
-            QTRY_VERIFY(scope->source() && scope->source() == runner->recordedSource() && scope->source()->status().finished);
-            while (scope->refreshSource()) {}
-            QSet<QString> channels;
-            for (const auto& series : scope->recording().series()) {
-                channels.insert(series.channelName);
-                QCOMPARE(series.value.size(), 1440);
-                QCOMPARE(series.time.size(), 1440);
-                QCOMPARE(series.channelUnit, series.channelName == "gain" ? QString("1") : QString("FS"));
-                for (int n = 0; n < 1440; ++n) {
-                    const double amplitude = n >= 480 && n < 960 ? .5 : .0625;
-                    const double envelope = n < 960 ? amplitude : std::max(amplitude, .5 * std::pow(release, n - 959));
-                    const double gain = n >= 480 && envelope > .125 ? 1 : 0;
-                    const double output = gain * amplitude * (n % 48 < 24 ? 1 : -1);
-                    const double expected = series.channelName == "envelope" ? envelope
-                                          : series.channelName == "gain" ? gain : output;
-                    QVERIFY(std::abs(series.value[n] - expected) < 1e-12);
-                    QVERIFY(std::abs(series.time[n] - (n + 1) / 48000.0) < 1e-12);
-                }
-            }
-            QCOMPARE(channels, (QSet<QString>{"envelope", "gain", "output"}));
-            QProcess oracle;
-            oracle.setProcessChannelMode(QProcess::MergedChannels);
-            oracle.start(QStringLiteral(S7_GUI_PYTHON),
-                {QStringLiteral("-B"), lab.filePath("../../../s7io/tests/wav_noise_gate.py"),
-                 QStringLiteral("--check-output"), work.filePath("output.wav"), QString::number(release)});
-            QVERIFY(oracle.waitForFinished(10000));
-            QVERIFY2(oracle.exitStatus() == QProcess::NormalExit && oracle.exitCode() == 0,
-                     oracle.readAll().constData());
-        }
+        checkAudioDynamics("noise_gate.s7diagram", "wav_noise_gate.py", "release", "factor", .99, .995,
+            [](int n, double release) {
+                const double amplitude = n >= 480 && n < 960 ? .5 : .0625;
+                const double envelope = n < 960 ? amplitude : std::max(amplitude, .5 * std::pow(release, n - 959));
+                const double gain = n >= 480 && envelope > .125 ? 1 : 0;
+                return std::array{envelope, gain, gain * amplitude * (n % 48 < 24 ? 1 : -1)};
+            });
+    }
+    void educationAudioCompressor() {
+        checkAudioDynamics("compressor.s7diagram", "wav_compressor.py", "gain", "exponent", -.75, -.5,
+            [](int n, double exponent) {
+                // Closed-form response to each constant-magnitude section of the fixture.
+                const auto level = [](double start, double target, double pole, int steps) {
+                    return target + (start - target) * std::pow(pole, steps);
+                };
+                constexpr double attack = 15.0 / 16, release = 63.0 / 64;
+                const double quietEnd = level(0, .0625, attack, 480);
+                const double loudEnd = level(quietEnd, .5, attack, 480);
+                const double envelope = n < 480 ? level(0, .0625, attack, n + 1)
+                                      : n < 960 ? level(quietEnd, .5, attack, n - 479)
+                                                : level(loudEnd, .0625, release, n - 959);
+                const double gain = std::pow(std::max(1.0, envelope / .125), exponent);
+                const double amplitude = n >= 480 && n < 960 ? .5 : .0625;
+                return std::array{envelope, gain, gain * amplitude * (n % 48 < 24 ? 1 : -1)};
+            });
+    }
+    void educationAudioLimiter() {
+        checkAudioDynamics("limiter.s7diagram", "wav_limiter.py", "ceiling", "value", .25, .125,
+            [](int n, double ceiling) {
+                const double amplitude = n >= 480 && n < 960 ? .5 : .0625;
+                const double envelope = n < 960 ? amplitude : std::max(amplitude, .5 * std::pow(.99, n - 959));
+                const double gain = envelope <= ceiling ? 1 : ceiling / envelope;
+                return std::array{envelope, gain, gain * amplitude * (n % 48 < 24 ? 1 : -1)};
+            });
     }
     void educationFoundations_data() {
         QTest::addColumn<QString>("lab"); QTest::addColumn<QString>("file");

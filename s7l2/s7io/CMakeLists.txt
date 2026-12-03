@@ -40,4 +40,10 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME s7io_wav_noise_gate
         COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/wav_noise_gate.py"
                 ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
+    add_test(NAME s7io_wav_compressor
+        COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/wav_compressor.py"
+                ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
+    add_test(NAME s7io_wav_limiter
+        COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/wav_limiter.py"
+                ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
 endif()
