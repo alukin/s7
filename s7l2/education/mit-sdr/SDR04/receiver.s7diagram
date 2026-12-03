@@ -1,0 +1,548 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "sdr04_receiver_impairments",
+  "description": "Model receiver I-channel gain, DC offset and ADC saturation on a synthetic noisy quadrature recording.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.021333333333333333
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 700,
+    "height_mm": 260
+  },
+  "schema": {
+    "name": "sdr04_receiver_impairments",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "capture",
+        "type": "WavSource",
+        "params": {
+          "file_path": "receiver.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000
+        }
+      },
+      {
+        "id": "i",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "q",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "i_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        }
+      },
+      {
+        "id": "q_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        }
+      },
+      {
+        "id": "export",
+        "type": "WavSink",
+        "params": {
+          "file_path": "output.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000,
+          "frame_count": 1024
+        }
+      },
+      {
+        "id": "dc",
+        "type": "Constant",
+        "params": {
+          "type": "F64",
+          "value": 0.03125
+        }
+      },
+      {
+        "id": "frontend",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "display_i",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "display_q",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "gain",
+        "type": "Gain",
+        "params": {
+          "type": "F64",
+          "factor": 2
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "capture",
+        "from_port": 0,
+        "to_element": "i",
+        "to_port": 0
+      },
+      {
+        "from_element": "capture",
+        "from_port": 1,
+        "to_element": "q",
+        "to_port": 0
+      },
+      {
+        "from_element": "i",
+        "from_port": 0,
+        "to_element": "gain",
+        "to_port": 0
+      },
+      {
+        "from_element": "dc",
+        "from_port": 0,
+        "to_element": "frontend",
+        "to_port": 1
+      },
+      {
+        "from_element": "frontend",
+        "from_port": 0,
+        "to_element": "i_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "q",
+        "from_port": 0,
+        "to_element": "q_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "i_pcm",
+        "from_port": 0,
+        "to_element": "export",
+        "to_port": 0
+      },
+      {
+        "from_element": "q_pcm",
+        "from_port": 0,
+        "to_element": "export",
+        "to_port": 1
+      },
+      {
+        "from_element": "i_pcm",
+        "from_port": 0,
+        "to_element": "display_i",
+        "to_port": 0
+      },
+      {
+        "from_element": "q_pcm",
+        "from_port": 0,
+        "to_element": "display_q",
+        "to_port": 0
+      },
+      {
+        "from_element": "gain",
+        "from_port": 0,
+        "to_element": "frontend",
+        "to_port": 0
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "capture",
+        "title": "Synthetic I/Q",
+        "position": [
+          2,
+          12
+        ]
+      },
+      {
+        "id": "i",
+        "title": "I to float",
+        "position": [
+          17,
+          6
+        ]
+      },
+      {
+        "id": "q",
+        "title": "Q to float",
+        "position": [
+          17,
+          18
+        ]
+      },
+      {
+        "id": "i_pcm",
+        "title": "I ADC",
+        "position": [
+          65,
+          8
+        ]
+      },
+      {
+        "id": "q_pcm",
+        "title": "Q ADC",
+        "position": [
+          65,
+          23
+        ]
+      },
+      {
+        "id": "export",
+        "title": "I/Q output",
+        "position": [
+          82,
+          3
+        ]
+      },
+      {
+        "id": "spectrum",
+        "title": "Receiver spectrum",
+        "position": [
+          102,
+          20
+        ],
+        "type": "LiveSpectrum",
+        "observer": true,
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "I",
+            "Q"
+          ],
+          "channel_units": [
+            "FS",
+            "FS"
+          ],
+          "style": "curve",
+          "input": "iq",
+          "fft_size": 512,
+          "floor_db": -100,
+          "centre_hz": 0
+        }
+      },
+      {
+        "id": "dc",
+        "title": "I offset (FS)",
+        "position": [
+          31,
+          2
+        ]
+      },
+      {
+        "id": "frontend",
+        "title": "Add I offset",
+        "position": [
+          49,
+          8
+        ]
+      },
+      {
+        "id": "display_i",
+        "title": "Measured I",
+        "position": [
+          82,
+          14
+        ]
+      },
+      {
+        "id": "display_q",
+        "title": "Measured Q",
+        "position": [
+          82,
+          25
+        ]
+      },
+      {
+        "id": "gain",
+        "title": "I gain",
+        "position": [
+          32,
+          11
+        ]
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gain",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "dc",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "frontend",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "frontend",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "i_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "export",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "q_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "export",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "i_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "display_i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "q_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "display_q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "display_i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "spectrum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "display_q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "spectrum",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "gain",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "frontend",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}

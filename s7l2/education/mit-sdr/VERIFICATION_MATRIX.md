@@ -158,3 +158,13 @@ after building the two test binaries and the SDK smoke-test loader. The
 [lab guide](SDR03/README.md) records the fixture hash, bin width, equivalent
 noise bandwidth and rate-miscalibration experiment. Physical RX and
 relocated release-artifact qualification remain open.
+
+## SDR04 · Receiver imbalance and clipping
+
+The [receiver diagram and guide](SDR04/README.md) replay 1,024 indexed stereo PCM16 samples through the production runtime. The independent integer reference checks every resulting I/Q pair, then fits DC and the two signed tone coefficients. On Fedora 45, gain 2 gave 9.54 dB image rejection, −63.80 dBFS integrated residual and zero rail hits. Gain 8 gave 3.65 dB image rejection and 768 I samples at the rails. The same two cases passed from an isolated install prefix containing the runtime and SDK components, with the installed lib64 on the library path.
+
+```sh
+ctest --test-dir build-release -R '^s7io_sdr_receiver$' -V
+```
+
+Live RX still needs a named radio, a known input, gain and rate readback, and a continuity record. Release-candidate qualification remains open.
