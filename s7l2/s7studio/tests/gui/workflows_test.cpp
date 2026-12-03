@@ -3713,6 +3713,8 @@ private slots:
             << 2 << 8 << 0.021333334 << "check_receiver.py";
         QTest::newRow("SDR05") << "SDR05" << "two_tone.wav" << "heterodyne.s7diagram" << "lo" << "shift_hz"
             << -9000 << 9000 << 0.016 << "check_heterodyne.py";
+        QTest::newRow("SDR22") << "SDR22" << "tx.wav" << "bench.s7diagram" << "lo" << "shift_hz"
+            << 750 << -1500 << .032 << "check_bench.py";
         QTest::newRow("SDR06") << "SDR06" << "channels.wav" << "decimate.s7diagram" << "rotate" << "shift_hz"
             << -6000 << -16500 << 0.064 << "check_decimation.py";
     }
@@ -3753,6 +3755,10 @@ private slots:
                 QCOMPARE(spectrum.frequencies[320], 6000.0);
                 const double expected = setting == 2 ? 9.54 : 3.65;
                 QVERIFY(std::abs(spectrum.decibels[320] - spectrum.decibels[192] - expected) < .03);
+            } else if (labId == "SDR22") {
+                const int bin = setting == initial ? 296 : 272;
+                QCOMPARE(spectrum.frequencies[bin], double(3000 + setting));
+                QVERIFY(std::abs(spectrum.decibels[bin] - 20 * std::log10(.0625)) < .03);
             } else if (labId == "SDR06") {
                 QCOMPARE(spectrum.sampleRate, 12000.0);
                 QCOMPARE(spectrum.frequencies[320], 1500.0);

@@ -285,7 +285,7 @@ Contract and exit criteria:
 
 | Item | Recorded status | Next test milestone |
 | --- | --- | --- |
-| SDR01–SDR24 | SDR01–SDR21 have headless and Studio evidence across receiver fundamentals, modulation, synchronization, equalization and pilot-aided OFDM. [SDR evidence](../education/mit-sdr/VERIFICATION_MATRIX.md#sdr21--ofdm-pilot-tracking) | SDR22 bench comparison, plus separate hardware and candidate qualification |
+| SDR01–SDR24 | SDR01–SDR21 have headless and Studio evidence across receiver fundamentals, modulation, synchronization, equalization and pilot-aided OFDM. SDR22 adds a verified offline link and cable-record comparator. [SDR evidence](../education/mit-sdr/VERIFICATION_MATRIX.md#sdr22--finite-link-and-cable-comparison) | SDR23 ADS-B receiver, SDR22 physical cable measurements and separate candidate qualification |
 | AU01–AU12 | Curriculum documented; **12 release targets, not qualified** | Common-clock fake duplex, then physical identity loopback |
 | VID01 | Exact RGB24 and YUY2 grayscale crops verified on Fedora 45 with the installed plugin and saved schema. [Fixture and evidence](VIDEO_IO_FRAME_DESIGN.md#vid01-packed-frame-fidelity) | Repeat on release candidate |
 | VID02 | Finite replay, timestamps, bounded observation, early stop, final drain, truncation and rate conflict verified on Fedora 45. [Evidence](VIDEO_IO_FRAME_DESIGN.md#vid02-finite-frame-lifecycle) | Repeat on release candidate |

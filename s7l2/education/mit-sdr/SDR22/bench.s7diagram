@@ -1,0 +1,572 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "sdr22_link_bench",
+  "description": "Compare a finite known pilot burst with the attenuated, frequency-offset receiver samples.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.032
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 700,
+    "height_mm": 260
+  },
+  "schema": {
+    "name": "sdr22_link_bench",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "capture",
+        "type": "WavSource",
+        "params": {
+          "file_path": "tx.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000
+        }
+      },
+      {
+        "id": "i",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "q",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "combine",
+        "type": "ReImToComplex",
+        "params": {
+          "type": "C64"
+        }
+      },
+      {
+        "id": "unit",
+        "type": "Constant",
+        "params": {
+          "type": "C64",
+          "value": [
+            0.25,
+            0
+          ]
+        }
+      },
+      {
+        "id": "lo",
+        "type": "FrequencyShifter",
+        "params": {
+          "type": "C64",
+          "shift_hz": 750
+        }
+      },
+      {
+        "id": "mixer",
+        "type": "Multiply",
+        "params": {
+          "type": "C64",
+          "factors": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "split",
+        "type": "ComplexToReIm",
+        "params": {
+          "type": "C64"
+        }
+      },
+      {
+        "id": "i_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        }
+      },
+      {
+        "id": "q_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        }
+      },
+      {
+        "id": "export",
+        "type": "WavSink",
+        "params": {
+          "file_path": "output.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000,
+          "frame_count": 1536
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "capture",
+        "from_port": 0,
+        "to_element": "i",
+        "to_port": 0
+      },
+      {
+        "from_element": "capture",
+        "from_port": 1,
+        "to_element": "q",
+        "to_port": 0
+      },
+      {
+        "from_element": "i",
+        "from_port": 0,
+        "to_element": "combine",
+        "to_port": 0
+      },
+      {
+        "from_element": "q",
+        "from_port": 0,
+        "to_element": "combine",
+        "to_port": 1
+      },
+      {
+        "from_element": "unit",
+        "from_port": 0,
+        "to_element": "lo",
+        "to_port": 0
+      },
+      {
+        "from_element": "lo",
+        "from_port": 0,
+        "to_element": "mixer",
+        "to_port": 1
+      },
+      {
+        "from_element": "combine",
+        "from_port": 0,
+        "to_element": "mixer",
+        "to_port": 0
+      },
+      {
+        "from_element": "mixer",
+        "from_port": 0,
+        "to_element": "split",
+        "to_port": 0
+      },
+      {
+        "from_element": "split",
+        "from_port": 0,
+        "to_element": "i_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "split",
+        "from_port": 1,
+        "to_element": "q_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "i_pcm",
+        "from_port": 0,
+        "to_element": "export",
+        "to_port": 0
+      },
+      {
+        "from_element": "q_pcm",
+        "from_port": 0,
+        "to_element": "export",
+        "to_port": 1
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "capture",
+        "title": "TX reference",
+        "position": [
+          2,
+          12
+        ]
+      },
+      {
+        "id": "i",
+        "title": "I to float",
+        "position": [
+          17,
+          6
+        ]
+      },
+      {
+        "id": "q",
+        "title": "Q to float",
+        "position": [
+          17,
+          18
+        ]
+      },
+      {
+        "id": "combine",
+        "title": "Complex input",
+        "position": [
+          46,
+          12
+        ]
+      },
+      {
+        "id": "unit",
+        "title": "Path gain",
+        "position": [
+          26,
+          32
+        ]
+      },
+      {
+        "id": "lo",
+        "title": "Channel CFO",
+        "position": [
+          44,
+          32
+        ]
+      },
+      {
+        "id": "mixer",
+        "title": "Apply channel",
+        "position": [
+          60,
+          12
+        ]
+      },
+      {
+        "id": "split",
+        "title": "Rotated I/Q",
+        "position": [
+          75,
+          12
+        ]
+      },
+      {
+        "id": "i_pcm",
+        "title": "I to PCM",
+        "position": [
+          90,
+          6
+        ]
+      },
+      {
+        "id": "q_pcm",
+        "title": "Q to PCM",
+        "position": [
+          90,
+          18
+        ]
+      },
+      {
+        "id": "export",
+        "title": "I/Q output",
+        "position": [
+          106,
+          12
+        ]
+      },
+      {
+        "id": "spectrum",
+        "title": "RX spectrum",
+        "position": [
+          91,
+          32
+        ],
+        "type": "LiveSpectrum",
+        "observer": true,
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "I",
+            "Q"
+          ],
+          "channel_units": [
+            "FS",
+            "FS"
+          ],
+          "style": "curve",
+          "input": "iq",
+          "fft_size": 512,
+          "floor_db": -100,
+          "centre_hz": 0
+        }
+      }
+    ],
+    "wires": [
+      {
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i",
+            "in",
+            0
+          ]
+        },
+        "bends": [],
+        "id": "w0"
+      },
+      {
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "q",
+            "in",
+            0
+          ]
+        },
+        "bends": [],
+        "id": "w1"
+      },
+      {
+        "from": {
+          "port": [
+            "i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "combine",
+            "in",
+            0
+          ]
+        },
+        "bends": [],
+        "id": "w2"
+      },
+      {
+        "from": {
+          "port": [
+            "q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "combine",
+            "in",
+            1
+          ]
+        },
+        "bends": [],
+        "id": "w3"
+      },
+      {
+        "from": {
+          "port": [
+            "unit",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "lo",
+            "in",
+            0
+          ]
+        },
+        "bends": [],
+        "id": "w4"
+      },
+      {
+        "from": {
+          "port": [
+            "lo",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mixer",
+            "in",
+            1
+          ]
+        },
+        "bends": [],
+        "id": "w5"
+      },
+      {
+        "from": {
+          "port": [
+            "combine",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mixer",
+            "in",
+            0
+          ]
+        },
+        "bends": [],
+        "id": "w6"
+      },
+      {
+        "from": {
+          "port": [
+            "mixer",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "split",
+            "in",
+            0
+          ]
+        },
+        "bends": [],
+        "id": "w7"
+      },
+      {
+        "from": {
+          "port": [
+            "split",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": [],
+        "id": "w8"
+      },
+      {
+        "from": {
+          "port": [
+            "split",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "q_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": [],
+        "id": "w9"
+      },
+      {
+        "from": {
+          "port": [
+            "i_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "export",
+            "in",
+            0
+          ]
+        },
+        "bends": [],
+        "id": "w10"
+      },
+      {
+        "from": {
+          "port": [
+            "q_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "export",
+            "in",
+            1
+          ]
+        },
+        "bends": [],
+        "id": "w11"
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "split",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "spectrum",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "split",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "spectrum",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}
