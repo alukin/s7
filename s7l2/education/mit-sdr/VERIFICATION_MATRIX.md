@@ -41,7 +41,7 @@ claimed, not assume numerically recorded samples match rendering.
 | Batch | Lab IDs | Status | Next independently checkable milestone |
 | --- | --- | --- | --- |
 | A: I/Q and RF fundamentals | SDR01–SDR07 | Seven saved labs exercised headlessly and in Studio on Fedora 45 | Qualify advertised RX modes and repeat on pinned release packages |
-| B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR10 exercised headlessly and in Studio, including multi-seed OOK BER | SDR11 binary FSK and continuous-phase modulation, followed by the remaining waveform and detector labs |
+| B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR11 exercised headlessly and in Studio, including multi-seed OOK and FSK BER | SDR12 BPSK and PAM, followed by the remaining waveform and detector labs |
 | C: Synchronization and OFDM | SDR16–SDR21 | `proposed` | Declare frame/rate/clock contracts; independently verify timing/CFO and small-size DFT |
 | D: Physical receiver and advanced bench | SDR22–SDR24 | `proposed` | RX/device inventory and safety fixture; synthetic ADS-B parity; separate clock stress models |
 
@@ -264,4 +264,20 @@ Studio ran the saved modulator, replayed its output and compared all 768 display
 
 ```sh
 ctest --test-dir build-release -R '^(s7io_sdr_ook|s7studio_gui_education_media)$' --output-on-failure
+```
+
+## SDR11 · Continuous-phase binary FSK
+
+The [saved modulator, correlator receiver and verifier](SDR11/README.md) ran at eight I/Q samples per symbol. Both the 6 kHz and 3 kHz tone spacings matched every predicted complex PCM pair across symbol boundaries. The orthogonal recording matched the distributed fixture exactly. The two correlators and bit decision matched direct, symbol-local projections. Narrowing the spacing produced a mean non-selected amplitude of 0.640705 times the input, against a prediction of 0.640729. Both spacings decoded all 96 clean symbols correctly.
+
+| Eb/N0 | Errors / bits | Measured BER | 99.9% Wilson interval | Noncoherent orthogonal theory |
+| ---: | ---: | ---: | ---: | ---: |
+| 4 dB | 2368 / 16384 | 0.144531 | 0.135727–0.153805 | 0.142404 |
+| 7 dB | 710 / 16384 | 0.043335 | 0.038395–0.048878 | 0.040800 |
+| 10 dB | 47 / 16384 | 0.002869 | 0.001784–0.004610 | 0.003369 |
+
+On Fedora 45 the same cases passed from the build tree and a relocated runtime/SDK install. Studio generated and replayed the finite recording, changed the mark mixer tuning, saved and reopened it, and verified both displayed symbol-end correlations within 0.000025 FS. Coax and release-candidate qualification remain open.
+
+```sh
+ctest --test-dir build-release -R '^(s7io_sdr_fsk|s7studio_gui_education_media)$' --output-on-failure
 ```

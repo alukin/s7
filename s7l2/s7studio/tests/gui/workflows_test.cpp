@@ -451,6 +451,8 @@ class Workflows : public QObject {
         const auto originalDir = QDir::currentPath();
         const auto restore = qScopeGuard([&] { QDir::setCurrent(originalDir); });
         QVERIFY(QDir::setCurrent(work.path()));
+        if (QFileInfo::exists(lab.filePath("symbols.wav")))
+            QVERIFY(QFile::copy(lab.filePath("symbols.wav"), work.filePath("symbols.wav")));
 #if S7_GUI_HAS_RADIO
         QVERIFY(fileAction("action.open", lab.filePath("modulate.s7diagram")));
         runTeachingProfile(.016, 48000);
@@ -3064,6 +3066,22 @@ private slots:
 #else
         QSKIP("SDR09 requires the s7radio plugin");
 #endif
+    }
+    void educationSdrFsk() {
+        checkRadioDetector("SDR11", "mark", "shift_hz", -4500., -1500., [](const auto& trace, double shift) {
+            const bool mark = trace.channelName == "mark";
+            QVERIFY(mark || trace.channelName == "space");
+            QCOMPARE(trace.channelUnit, QString("FS"));
+            QCOMPARE(trace.value.size(), 768);
+            const QString word = QStringLiteral("0110100111000101");
+            for (int symbol = 0; symbol < 96; ++symbol) {
+                const double sent = word[symbol % word.size()] == '1' ? 4500 : -1500;
+                const double offset = sent + (mark ? shift : 1500.);
+                const double angle = std::numbers::pi * offset / 48000;
+                const double magnitude = offset == 0 ? .125 : .125 * std::abs(std::sin(8*angle)/(8*std::sin(angle)));
+                QVERIFY(std::abs(trace.value[8*symbol + 7] - magnitude) < .000025);
+            }
+        });
     }
     void educationSdrOok() {
         const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR10"));

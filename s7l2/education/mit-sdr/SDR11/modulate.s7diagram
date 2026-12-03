@@ -1,0 +1,517 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "sdr11_modulate",
+  "description": "Select the instantaneous frequency of one continuous-phase complex oscillator.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.016
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 1200,
+    "height_mm": 420
+  },
+  "schema": {
+    "name": "sdr11_modulate",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "bits",
+        "type": "WavSource",
+        "params": {
+          "file_path": "symbols.wav",
+          "channels": 1,
+          "sample_rate_hz": 6000
+        }
+      },
+      {
+        "id": "float",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "value"
+        }
+      },
+      {
+        "id": "hold",
+        "type": "Resampler",
+        "params": {
+          "output_rate_hz": 48000,
+          "order": 0
+        }
+      },
+      {
+        "id": "space",
+        "type": "Constant",
+        "params": {
+          "value": -1500
+        }
+      },
+      {
+        "id": "mark",
+        "type": "Constant",
+        "params": {
+          "value": 4500
+        }
+      },
+      {
+        "id": "select",
+        "type": "Switch",
+        "params": {
+          "type": "F64"
+        }
+      },
+      {
+        "id": "level",
+        "type": "Constant",
+        "params": {
+          "type": "C64",
+          "value": [
+            0.125,
+            0
+          ]
+        }
+      },
+      {
+        "id": "osc",
+        "type": "ControlledFrequencyShifter",
+        "params": {
+          "type": "C64"
+        }
+      },
+      {
+        "id": "split",
+        "type": "ComplexToReIm",
+        "params": {
+          "type": "C64"
+        }
+      },
+      {
+        "id": "i",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "q",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "out",
+        "type": "WavSink",
+        "params": {
+          "file_path": "generated.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000,
+          "frame_count": 768
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "bits",
+        "from_port": 0,
+        "to_element": "float",
+        "to_port": 0
+      },
+      {
+        "from_element": "float",
+        "from_port": 0,
+        "to_element": "hold",
+        "to_port": 0
+      },
+      {
+        "from_element": "hold",
+        "from_port": 0,
+        "to_element": "select",
+        "to_port": 2
+      },
+      {
+        "from_element": "space",
+        "from_port": 0,
+        "to_element": "select",
+        "to_port": 0
+      },
+      {
+        "from_element": "mark",
+        "from_port": 0,
+        "to_element": "select",
+        "to_port": 1
+      },
+      {
+        "from_element": "select",
+        "from_port": 0,
+        "to_element": "osc",
+        "to_port": 1
+      },
+      {
+        "from_element": "level",
+        "from_port": 0,
+        "to_element": "osc",
+        "to_port": 0
+      },
+      {
+        "from_element": "osc",
+        "from_port": 0,
+        "to_element": "split",
+        "to_port": 0
+      },
+      {
+        "from_element": "split",
+        "from_port": 0,
+        "to_element": "i",
+        "to_port": 0
+      },
+      {
+        "from_element": "split",
+        "from_port": 1,
+        "to_element": "q",
+        "to_port": 0
+      },
+      {
+        "from_element": "i",
+        "from_port": 0,
+        "to_element": "out",
+        "to_port": 0
+      },
+      {
+        "from_element": "q",
+        "from_port": 0,
+        "to_element": "out",
+        "to_port": 1
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "bits",
+        "title": "Symbol stream",
+        "position": [
+          2,
+          15
+        ]
+      },
+      {
+        "id": "float",
+        "title": "Numeric bit",
+        "position": [
+          21,
+          15
+        ]
+      },
+      {
+        "id": "hold",
+        "title": "Eight samples per bit",
+        "position": [
+          39,
+          15
+        ]
+      },
+      {
+        "id": "space",
+        "title": "Space frequency",
+        "position": [
+          40,
+          2
+        ]
+      },
+      {
+        "id": "mark",
+        "title": "Mark frequency",
+        "position": [
+          40,
+          29
+        ]
+      },
+      {
+        "id": "select",
+        "title": "Select frequency",
+        "position": [
+          60,
+          15
+        ]
+      },
+      {
+        "id": "level",
+        "title": "Carrier amplitude",
+        "position": [
+          60,
+          32
+        ]
+      },
+      {
+        "id": "osc",
+        "title": "Phase accumulator",
+        "position": [
+          80,
+          18
+        ]
+      },
+      {
+        "id": "split",
+        "title": "Separate I/Q",
+        "position": [
+          100,
+          18
+        ]
+      },
+      {
+        "id": "i",
+        "title": "I to PCM",
+        "position": [
+          120,
+          10
+        ]
+      },
+      {
+        "id": "q",
+        "title": "Q to PCM",
+        "position": [
+          120,
+          25
+        ]
+      },
+      {
+        "id": "out",
+        "title": "Generated CPFSK",
+        "position": [
+          140,
+          18
+        ]
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "bits",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "float",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "float",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "hold",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "hold",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "select",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "space",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "select",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "mark",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "select",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "select",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "osc",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "level",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "osc",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "osc",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "split",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "split",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "split",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}
