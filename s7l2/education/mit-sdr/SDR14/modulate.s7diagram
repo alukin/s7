@@ -1,0 +1,708 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "sdr14_modulate",
+  "description": "Insert seven zeros per I/Q symbol and apply the transmit root-raised-cosine FIR.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.016
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 1250,
+    "height_mm": 480
+  },
+  "schema": {
+    "name": "sdr14_modulate",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "symbols",
+        "type": "WavSource",
+        "params": {
+          "file_path": "symbols.wav",
+          "channels": 2,
+          "sample_rate_hz": 6000
+        }
+      },
+      {
+        "id": "clock",
+        "type": "PulseGenerator",
+        "params": {
+          "frequency_hz": 6000,
+          "duty": 0.125,
+          "phase": 0
+        }
+      },
+      {
+        "id": "i",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "expand_i",
+        "type": "Resampler",
+        "params": {
+          "output_rate_hz": 48000,
+          "order": 0
+        }
+      },
+      {
+        "id": "impulse_i",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "q",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "expand_q",
+        "type": "Resampler",
+        "params": {
+          "output_rate_hz": 48000,
+          "order": 0
+        }
+      },
+      {
+        "id": "impulse_q",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "iq",
+        "type": "ReImToComplex",
+        "params": {
+          "type": "C64"
+        }
+      },
+      {
+        "id": "rrc",
+        "type": "FirFilter",
+        "params": {
+          "type": "C64",
+          "taps": [
+            0.007504464818226838,
+            0.006481521145888878,
+            0.003510953488631309,
+            -0.001068377313557286,
+            -0.006470339691225982,
+            -0.01156889201344193,
+            -0.015097986935427252,
+            -0.01591306293883896,
+            -0.013266144905360159,
+            -0.00703771630525299,
+            0.002129525029740511,
+            0.012836492995216458,
+            0.023091300542547585,
+            0.030619373229630095,
+            0.03327858374906218,
+            0.029512649918518225,
+            0.018761162045567083,
+            0.0017438597792165935,
+            -0.019448522970231155,
+            -0.04149592428372594,
+            -0.06022398253851286,
+            -0.07117178710306435,
+            -0.07027432598143588,
+            -0.05455536618643501,
+            -0.022716800348125232,
+            0.024480011222629522,
+            0.0841173557830947,
+            0.15134267763531992,
+            0.2198921708263903,
+            0.2828505399541358,
+            0.3335405814199753,
+            0.3664121338294845,
+            0.37779665212162816,
+            0.3664121338294845,
+            0.3335405814199753,
+            0.2828505399541358,
+            0.2198921708263903,
+            0.15134267763531992,
+            0.0841173557830947,
+            0.024480011222629522,
+            -0.022716800348125232,
+            -0.05455536618643501,
+            -0.07027432598143588,
+            -0.07117178710306435,
+            -0.06022398253851286,
+            -0.04149592428372594,
+            -0.019448522970231155,
+            0.0017438597792165935,
+            0.018761162045567083,
+            0.029512649918518225,
+            0.03327858374906218,
+            0.030619373229630095,
+            0.023091300542547585,
+            0.012836492995216458,
+            0.002129525029740511,
+            -0.00703771630525299,
+            -0.013266144905360159,
+            -0.01591306293883896,
+            -0.015097986935427252,
+            -0.01156889201344193,
+            -0.006470339691225982,
+            -0.001068377313557286,
+            0.003510953488631309,
+            0.006481521145888878,
+            0.007504464818226838
+          ],
+          "design_rate_hz": 48000.0
+        }
+      },
+      {
+        "id": "split",
+        "type": "ComplexToReIm",
+        "params": {
+          "type": "C64"
+        }
+      },
+      {
+        "id": "pcm_i",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "pcm_q",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "out",
+        "type": "WavSink",
+        "params": {
+          "file_path": "generated.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000,
+          "frame_count": 768
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "symbols",
+        "from_port": 0,
+        "to_element": "i",
+        "to_port": 0
+      },
+      {
+        "from_element": "i",
+        "from_port": 0,
+        "to_element": "expand_i",
+        "to_port": 0
+      },
+      {
+        "from_element": "expand_i",
+        "from_port": 0,
+        "to_element": "impulse_i",
+        "to_port": 0
+      },
+      {
+        "from_element": "clock",
+        "from_port": 0,
+        "to_element": "impulse_i",
+        "to_port": 1
+      },
+      {
+        "from_element": "symbols",
+        "from_port": 1,
+        "to_element": "q",
+        "to_port": 0
+      },
+      {
+        "from_element": "q",
+        "from_port": 0,
+        "to_element": "expand_q",
+        "to_port": 0
+      },
+      {
+        "from_element": "expand_q",
+        "from_port": 0,
+        "to_element": "impulse_q",
+        "to_port": 0
+      },
+      {
+        "from_element": "clock",
+        "from_port": 0,
+        "to_element": "impulse_q",
+        "to_port": 1
+      },
+      {
+        "from_element": "impulse_i",
+        "from_port": 0,
+        "to_element": "iq",
+        "to_port": 0
+      },
+      {
+        "from_element": "impulse_q",
+        "from_port": 0,
+        "to_element": "iq",
+        "to_port": 1
+      },
+      {
+        "from_element": "iq",
+        "from_port": 0,
+        "to_element": "rrc",
+        "to_port": 0
+      },
+      {
+        "from_element": "rrc",
+        "from_port": 0,
+        "to_element": "split",
+        "to_port": 0
+      },
+      {
+        "from_element": "split",
+        "from_port": 0,
+        "to_element": "pcm_i",
+        "to_port": 0
+      },
+      {
+        "from_element": "split",
+        "from_port": 1,
+        "to_element": "pcm_q",
+        "to_port": 0
+      },
+      {
+        "from_element": "pcm_i",
+        "from_port": 0,
+        "to_element": "out",
+        "to_port": 0
+      },
+      {
+        "from_element": "pcm_q",
+        "from_port": 0,
+        "to_element": "out",
+        "to_port": 1
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "symbols",
+        "title": "6000 complex symbols/s",
+        "position": [
+          2,
+          24
+        ]
+      },
+      {
+        "id": "clock",
+        "title": "Symbol clock",
+        "position": [
+          48,
+          38
+        ]
+      },
+      {
+        "id": "i",
+        "title": "i",
+        "position": [
+          24,
+          10
+        ]
+      },
+      {
+        "id": "expand_i",
+        "title": "Hold i",
+        "position": [
+          47,
+          10
+        ]
+      },
+      {
+        "id": "impulse_i",
+        "title": "Insert seven zeros",
+        "position": [
+          71,
+          10
+        ]
+      },
+      {
+        "id": "q",
+        "title": "q",
+        "position": [
+          24,
+          56
+        ]
+      },
+      {
+        "id": "expand_q",
+        "title": "Hold q",
+        "position": [
+          47,
+          56
+        ]
+      },
+      {
+        "id": "impulse_q",
+        "title": "Insert seven zeros",
+        "position": [
+          71,
+          56
+        ]
+      },
+      {
+        "id": "iq",
+        "title": "Complex impulses",
+        "position": [
+          95,
+          25
+        ]
+      },
+      {
+        "id": "rrc",
+        "title": "Transmit RRC",
+        "position": [
+          119,
+          25
+        ]
+      },
+      {
+        "id": "split",
+        "title": "Shaped I/Q",
+        "position": [
+          145,
+          25
+        ]
+      },
+      {
+        "id": "pcm_i",
+        "title": "pcm_i",
+        "position": [
+          169,
+          17
+        ]
+      },
+      {
+        "id": "pcm_q",
+        "title": "pcm_q",
+        "position": [
+          169,
+          37
+        ]
+      },
+      {
+        "id": "out",
+        "title": "generated.wav",
+        "position": [
+          192,
+          25
+        ]
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "symbols",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "expand_i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "expand_i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "impulse_i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "clock",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "impulse_i",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "symbols",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "expand_q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "expand_q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "impulse_q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "clock",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "impulse_q",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "impulse_i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "iq",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "impulse_q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "iq",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "iq",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "rrc",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "rrc",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "split",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "split",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "pcm_i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "split",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "pcm_q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "pcm_i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "pcm_q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}

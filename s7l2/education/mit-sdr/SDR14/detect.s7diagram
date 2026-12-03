@@ -1,0 +1,839 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "sdr14_detect",
+  "description": "Match the recorded pulse and sample both axes at a selectable symbol phase.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.016
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 1260,
+    "height_mm": 520
+  },
+  "schema": {
+    "name": "sdr14_detect",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "in",
+        "type": "WavSource",
+        "params": {
+          "file_path": "carrier.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000
+        }
+      },
+      {
+        "id": "i",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "q",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "iq",
+        "type": "ReImToComplex",
+        "params": {
+          "type": "C64"
+        }
+      },
+      {
+        "id": "rrc",
+        "type": "FirFilter",
+        "params": {
+          "type": "C64",
+          "taps": [
+            0.007504464818226838,
+            0.006481521145888878,
+            0.003510953488631309,
+            -0.001068377313557286,
+            -0.006470339691225982,
+            -0.01156889201344193,
+            -0.015097986935427252,
+            -0.01591306293883896,
+            -0.013266144905360159,
+            -0.00703771630525299,
+            0.002129525029740511,
+            0.012836492995216458,
+            0.023091300542547585,
+            0.030619373229630095,
+            0.03327858374906218,
+            0.029512649918518225,
+            0.018761162045567083,
+            0.0017438597792165935,
+            -0.019448522970231155,
+            -0.04149592428372594,
+            -0.06022398253851286,
+            -0.07117178710306435,
+            -0.07027432598143588,
+            -0.05455536618643501,
+            -0.022716800348125232,
+            0.024480011222629522,
+            0.0841173557830947,
+            0.15134267763531992,
+            0.2198921708263903,
+            0.2828505399541358,
+            0.3335405814199753,
+            0.3664121338294845,
+            0.37779665212162816,
+            0.3664121338294845,
+            0.3335405814199753,
+            0.2828505399541358,
+            0.2198921708263903,
+            0.15134267763531992,
+            0.0841173557830947,
+            0.024480011222629522,
+            -0.022716800348125232,
+            -0.05455536618643501,
+            -0.07027432598143588,
+            -0.07117178710306435,
+            -0.06022398253851286,
+            -0.04149592428372594,
+            -0.019448522970231155,
+            0.0017438597792165935,
+            0.018761162045567083,
+            0.029512649918518225,
+            0.03327858374906218,
+            0.030619373229630095,
+            0.023091300542547585,
+            0.012836492995216458,
+            0.002129525029740511,
+            -0.00703771630525299,
+            -0.013266144905360159,
+            -0.01591306293883896,
+            -0.015097986935427252,
+            -0.01156889201344193,
+            -0.006470339691225982,
+            -0.001068377313557286,
+            0.003510953488631309,
+            0.006481521145888878,
+            0.007504464818226838
+          ],
+          "design_rate_hz": 48000.0
+        }
+      },
+      {
+        "id": "split",
+        "type": "ComplexToReIm",
+        "params": {
+          "type": "C64"
+        }
+      },
+      {
+        "id": "clock",
+        "type": "PulseGenerator",
+        "params": {
+          "frequency_hz": 6000,
+          "duty": 0.125,
+          "phase": 0
+        }
+      },
+      {
+        "id": "matched_i",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "hold_i",
+        "type": "SampleHold",
+        "params": {
+          "mode": "rising_edge",
+          "threshold": 0.5
+        }
+      },
+      {
+        "id": "sample_i",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "matched_q",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "hold_q",
+        "type": "SampleHold",
+        "params": {
+          "mode": "rising_edge",
+          "threshold": 0.5
+        }
+      },
+      {
+        "id": "sample_q",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "matched",
+        "type": "WavSink",
+        "params": {
+          "file_path": "matched.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000,
+          "frame_count": 768
+        }
+      },
+      {
+        "id": "out",
+        "type": "WavSink",
+        "params": {
+          "file_path": "output.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000,
+          "frame_count": 768
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "in",
+        "from_port": 0,
+        "to_element": "i",
+        "to_port": 0
+      },
+      {
+        "from_element": "in",
+        "from_port": 1,
+        "to_element": "q",
+        "to_port": 0
+      },
+      {
+        "from_element": "i",
+        "from_port": 0,
+        "to_element": "iq",
+        "to_port": 0
+      },
+      {
+        "from_element": "q",
+        "from_port": 0,
+        "to_element": "iq",
+        "to_port": 1
+      },
+      {
+        "from_element": "iq",
+        "from_port": 0,
+        "to_element": "rrc",
+        "to_port": 0
+      },
+      {
+        "from_element": "rrc",
+        "from_port": 0,
+        "to_element": "split",
+        "to_port": 0
+      },
+      {
+        "from_element": "split",
+        "from_port": 0,
+        "to_element": "matched_i",
+        "to_port": 0
+      },
+      {
+        "from_element": "split",
+        "from_port": 0,
+        "to_element": "hold_i",
+        "to_port": 0
+      },
+      {
+        "from_element": "clock",
+        "from_port": 0,
+        "to_element": "hold_i",
+        "to_port": 1
+      },
+      {
+        "from_element": "hold_i",
+        "from_port": 0,
+        "to_element": "sample_i",
+        "to_port": 0
+      },
+      {
+        "from_element": "split",
+        "from_port": 1,
+        "to_element": "matched_q",
+        "to_port": 0
+      },
+      {
+        "from_element": "split",
+        "from_port": 1,
+        "to_element": "hold_q",
+        "to_port": 0
+      },
+      {
+        "from_element": "clock",
+        "from_port": 0,
+        "to_element": "hold_q",
+        "to_port": 1
+      },
+      {
+        "from_element": "hold_q",
+        "from_port": 0,
+        "to_element": "sample_q",
+        "to_port": 0
+      },
+      {
+        "from_element": "matched_i",
+        "from_port": 0,
+        "to_element": "matched",
+        "to_port": 0
+      },
+      {
+        "from_element": "matched_q",
+        "from_port": 0,
+        "to_element": "matched",
+        "to_port": 1
+      },
+      {
+        "from_element": "sample_i",
+        "from_port": 0,
+        "to_element": "out",
+        "to_port": 0
+      },
+      {
+        "from_element": "sample_q",
+        "from_port": 0,
+        "to_element": "out",
+        "to_port": 1
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "in",
+        "title": "carrier.wav",
+        "position": [
+          2,
+          28
+        ]
+      },
+      {
+        "id": "i",
+        "title": "i",
+        "position": [
+          24,
+          15
+        ]
+      },
+      {
+        "id": "q",
+        "title": "q",
+        "position": [
+          24,
+          40
+        ]
+      },
+      {
+        "id": "iq",
+        "title": "Complex waveform",
+        "position": [
+          47,
+          26
+        ]
+      },
+      {
+        "id": "rrc",
+        "title": "Matched RRC",
+        "position": [
+          71,
+          26
+        ]
+      },
+      {
+        "id": "split",
+        "title": "Matched I/Q",
+        "position": [
+          95,
+          26
+        ]
+      },
+      {
+        "id": "clock",
+        "title": "Symbol clock",
+        "position": [
+          96,
+          60
+        ]
+      },
+      {
+        "id": "matched_i",
+        "title": "matched_i",
+        "position": [
+          122,
+          6
+        ]
+      },
+      {
+        "id": "hold_i",
+        "title": "Sample i",
+        "position": [
+          122,
+          46
+        ]
+      },
+      {
+        "id": "sample_i",
+        "title": "sample_i",
+        "position": [
+          147,
+          46
+        ]
+      },
+      {
+        "id": "matched_q",
+        "title": "matched_q",
+        "position": [
+          122,
+          21
+        ]
+      },
+      {
+        "id": "hold_q",
+        "title": "Sample q",
+        "position": [
+          122,
+          63
+        ]
+      },
+      {
+        "id": "sample_q",
+        "title": "sample_q",
+        "position": [
+          147,
+          63
+        ]
+      },
+      {
+        "id": "matched",
+        "title": "matched.wav",
+        "position": [
+          148,
+          12
+        ]
+      },
+      {
+        "id": "out",
+        "title": "output.wav",
+        "position": [
+          171,
+          55
+        ]
+      },
+      {
+        "id": "scope",
+        "title": "Sampled symbols",
+        "type": "Scope",
+        "observer": true,
+        "position": [
+          149,
+          31
+        ],
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "I",
+            "Q"
+          ],
+          "channel_units": [
+            "FS",
+            "FS"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "in",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "in",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "iq",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "iq",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "iq",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "rrc",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "rrc",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "split",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "split",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "matched_i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "split",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "hold_i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "clock",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "hold_i",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "hold_i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sample_i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "split",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "matched_q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "split",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "hold_q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "clock",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "hold_q",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "hold_q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sample_q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "matched_i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "matched",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "matched_q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "matched",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "sample_i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "sample_q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "hold_i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "hold_q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}

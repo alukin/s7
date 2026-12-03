@@ -41,7 +41,7 @@ claimed, not assume numerically recorded samples match rendering.
 | Batch | Lab IDs | Status | Next independently checkable milestone |
 | --- | --- | --- | --- |
 | A: I/Q and RF fundamentals | SDR01–SDR07 | Seven saved labs exercised headlessly and in Studio on Fedora 45 | Qualify advertised RX modes and repeat on pinned release packages |
-| B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR13 exercised headlessly and in Studio, including multi-seed QPSK/QAM SER and BER | SDR14 pulse shaping and matched filters, followed by the remaining waveform and detector labs |
+| B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR14 exercised headlessly and in Studio, including QPSK/QAM decisions and the RRC matched-filter timing experiment | SDR15 BER/SER counters and alignment |
 | C: Synchronization and OFDM | SDR16–SDR21 | `proposed` | Declare frame/rate/clock contracts; independently verify timing/CFO and small-size DFT |
 | D: Physical receiver and advanced bench | SDR22–SDR24 | `proposed` | RX/device inventory and safety fixture; synthetic ADS-B parity; separate clock stress models |
 
@@ -295,3 +295,10 @@ Each SNR used eight seeded trials of 2,048 symbols per alphabet. Measured bit-er
 The [mapper, receiver and numeric checks](SDR13/README.md) reproduced all 768 complex PCM pairs for each alphabet. The test compares every axis decision with Euclidean distances and every 16-symbol RMS EVM output with a direct complex difference. A quarter turn changed every clean label and gave approximately 141.4% aggregate EVM. A half-gain error yielded approximately 50% EVM in both modes, preserving all QPSK signs and corrupting 75% of 16-QAM words. Native Studio ran the 16-QAM mapper, saved and reopened the phase edit, and verified ordered I/Q pairs and rolling EVM against the known symbols.
 
 At each operating point the headless receiver processed eight independent 2,048-symbol trials. All twelve Gaussian-region predictions fell inside approximate 99.9% intervals based on the sample variance of per-symbol loss. At 6 dB QPSK measured SER 0.004700 and BER 0.002350 (predicted 0.004771 and 0.002388). For 16-QAM the corresponding measurements were 0.108826 and 0.028015 (predicted 0.108378 and 0.027871). The relocated native runtime and SDK reproduced the results. Physical CABLE and release-candidate qualification remain open.
+
+
+## SDR14 · Root-raised-cosine pulse shaping
+
+The [graphs and verifier](SDR14/README.md) reproduced the original stereo recording and matched direct convolution on both PCM axes for every sample. Two unit-energy 65-tap filters centered the isolated impulse at sample 64. For rolloffs 0.25 and 0.5 the finite symbol-spaced interference bounds were 0.017169 and 0.004031 per unit symbol amplitude. With the saved rolloff, sampling on time gave normalized RMS error 0.007073. Sampling four ticks late raised it to 0.886582. Native Studio saved and reopened the half-symbol clock edit and verified both held traces.
+
+Matched-filter BER at 2, 4 and 6 dB measured 0.037354, 0.013062 and 0.002075 over eight independent trials of 4,096 bits per setting. Each 99% interval for measured minus predicted BER included zero. The local verifier and relocated runtime/SDK exercised simulated symbols and finite I/Q replay. Physical CABLE and release-candidate qualification remain open.

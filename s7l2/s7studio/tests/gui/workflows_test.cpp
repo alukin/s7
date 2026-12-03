@@ -3182,6 +3182,26 @@ private slots:
             viewer->close();
         }
     }
+    void educationSdrRrc() {
+        checkRadioDetector("SDR14", "clock", "phase", 0., .5, [](const auto& trace, double phase) {
+            QCOMPARE(trace.channelUnit, QString("FS"));
+            QCOMPARE(trace.value.size(), 768);
+            const bool inPhase = trace.channelName == "I";
+            QVERIFY(inPhase || trace.channelName == "Q");
+            const QString word = inPhase ? QStringLiteral("0110100111000101") : QStringLiteral("1011010001110010");
+            double squaredError = 0.;
+            const int offset = phase == 0. ? 0 : 4;
+            for (int k = 0; k < 80; ++k) {
+                const int tick = 64 + 8*k + offset;
+                const double value = trace.value[tick];
+                for (int j = 1; j < 8; ++j) QCOMPARE(trace.value[tick+j], value);
+                const double expected = word[k % 16] == '1' ? .125 : -.125;
+                squaredError += (value-expected)*(value-expected);
+                if (offset == 0) QVERIFY(std::abs(value-expected) < .0022);
+            }
+            if (offset == 4) QVERIFY(std::sqrt(squaredError/80) > .06);
+        });
+    }
     void educationSdrFsk() {
         checkRadioDetector("SDR11", "mark", "shift_hz", -4500., -1500., [](const auto& trace, double shift) {
             const bool mark = trace.channelName == "mark";
