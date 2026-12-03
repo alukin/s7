@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 #include <s7/transport.hpp>
+#include <array>
 #include <chrono>
 #include <iostream>
 #include <stdexcept>
@@ -46,9 +47,56 @@ void test_ack_policy()
     }
 }
 
+void test_stereo_capture_block()
+{
+    transport::InMemoryRuntimeNetEndpoint endpoint;
+    transport::FrameStreamConfig config;
+    auto& d = config.descriptor;
+    d.stream_id = wire::parse_stream_id("f4962849-aca4-407a-97f3-3847a9983992");
+    d.type = SignalType::I16;
+    d.channels = {"left", "right"};
+    d.frame_rate = {48000, 1};
+    d.max_frames_per_packet = 64;
+    d.window_packets = 3;
+    d.window_frames = 192;
+    config.max_block = std::chrono::milliseconds(50);
+    const auto tx = endpoint.open_frame_producer(config);
+    const auto rx = endpoint.open_frame_consumer(config);
+
+    // One device read spans two full packets and a final one-frame packet.
+    std::array<std::int16_t, 2 * 129> input{}, output{};
+    for (int frame = 0; frame < 129; ++frame) {
+        input[2 * frame] = frame;
+        input[2 * frame + 1] = -frame - 1;
+    }
+    const auto sent = endpoint.publish_frames(tx, input.data(), 129);
+    check(sent.frames == 129 && sent.status == frames::Status::Ok,
+          "multi-packet audio write stalled despite available packet credit");
+    std::size_t offset = 0;
+    for (const std::size_t count : {64, 64, 1}) {
+        const auto received = endpoint.receive_frames(rx, output.data() + 2 * offset, count);
+        check(received.frames == count && received.status == frames::Status::Ok,
+              "capture block lost a packet or its final frame");
+        offset += count;
+    }
+    check(input == output, "capture block changed stereo samples or channel order");
+    for (const auto& status : endpoint.stream_statuses())
+        check(status.packets == 3 && status.elements == input.size(), "incorrect audio packet or sample count");
+
+    transport::InMemoryRuntimeNetEndpoint stalled;
+    d.window_packets = 1;
+    d.window_frames = 64;
+    const auto limited = stalled.open_frame_producer(config);
+    stalled.open_frame_consumer(config);
+    const auto blocked = stalled.publish_frames(limited, input.data(), 129);
+    check(blocked.status == frames::Status::Backpressure && blocked.frames == 128,
+          "a stalled reader must bound admission to one logged packet and one staging packet");
+}
+
 int main()
 try {
     test_ack_policy();
+    test_stereo_capture_block();
     transport::InMemoryRuntimeNetEndpoint endpoint;
     stream::StreamConfig config;
     config.stream_id = wire::parse_stream_id("11111111-2222-4333-8444-555555555555");

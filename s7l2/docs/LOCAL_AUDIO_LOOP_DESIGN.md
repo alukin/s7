@@ -453,3 +453,17 @@ The [AU02 fixture and checks](../education/mit-audio/VERIFICATION_MATRIX.md#au02
 exercise this contract without opening a device. PortAudio also implements
 the contract. The [ALC256 device checks](HARDWARE_IO_LIVE_TESTS.md#au02-portaudio-duplex-device-checks)
 cover finite capture and silent playback. Physical loopback timing remains open.
+
+### Capture blocks spanning network packets
+
+The device-free `s7transport_in_memory_credit_smoke` regression submits one
+129-frame stereo I16 block at a nominal 48 kHz through the runtime frame
+endpoint. With a three-packet window it receives packets of 64, 64 and 1
+frames and checks all 258 channel samples. With one packet of credit and a
+stalled reader, the endpoint admits 64 frames to its send log and 64 to
+staging, then reports backpressure with that 128-frame prefix. The producer
+uses the original write deadline across the whole block.
+
+These checks exercise the transport used by the proposed capture-paced loop.
+Measuring the distributed equalizer round trip requires the two execution
+phases on node A with arriving frames pacing node B.

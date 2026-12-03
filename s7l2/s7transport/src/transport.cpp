@@ -456,7 +456,9 @@ public:
                 f.pending_frames += take; done += take; f.published += take;
                 f.flush();
                 if (on_producer_data) on_producer_data(entry);
-                if (done == count) return {done, frames::Status::Ok};
+                // Sealing a packet can free staging capacity synchronously.
+                // Recheck it before waiting for another thread to return credit.
+                continue;
             }
             if (changed.wait_until(lock, deadline) == std::cv_status::timeout) {
                 f.fault = frames::Status::Backpressure;
