@@ -121,8 +121,13 @@ a shortened final prefill block. A finite run shorter than prefill activates
 with its shorter available prefix. Standalone AudioSink runs require the stream’s
 `FinitePlayback` capability. The runner declares the exact frame count before
 activation and waits for native drain completion with the transfer timeout.
-PortAudio returns `paComplete` on the final callback and waits for the stream
-to become inactive. PipeWire queues the final buffer, requests a drain, and
+PortAudio returns `paComplete` and waits for the stream to become inactive.
+For standalone ALSA output, S7 continues supplying silence until the host
+clock reaches the scheduled end of the final audio buffer. PortAudio 19.7’s
+[ALSA stop implementation](https://github.com/PortAudio/portaudio/blob/147dd722548358763a8b649b3e4b41dfffbcfbb6/src/hostapi/alsa/pa_linux_alsa.c#L3023-L3049)
+drops pending PCM frames on stop. For standalone JACK output, a native xrun
+on the first callback can predate the stream’s audio. Later native xruns and
+an actual shortage of queued S7 samples follow the configured underrun policy. PipeWire queues the final buffer, requests a drain, and
 waits for the drained event. The unused part of the final callback is silence
 and contributes zero graph or emergency frames. Cancellation, a failed
 transfer, or a drain timeout aborts the stream. The completion evidence is

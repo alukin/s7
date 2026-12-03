@@ -6,6 +6,7 @@
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 #include <charconv>
+#include <cmath>
 #include <mutex>
 
 namespace s7::audio {
@@ -115,6 +116,7 @@ public:
     PaStreamOwner(const Request& r,std::shared_ptr<Context> context,PaDeviceIndex index)
         : CallbackStream(describe(r,index)), context_(std::move(context)) {
         const bool capture=r.direction==Direction::Capture;
+        if (const auto* host = Pa_GetHostApiInfo(Pa_GetDeviceInfo(index)->hostApi)) host_ = host->type;
         auto p = parameters(r, index);
         stream_ = open_stream(capture ? &p : nullptr, capture ? nullptr : &p, r, &callback, this);
     }
@@ -127,21 +129,41 @@ protected:
     void do_start() override { Context::check(Pa_StartStream(stream_)); }
     void do_stop() noexcept override { if (stream_ && Pa_IsStreamStopped(stream_)==0) Pa_AbortStream(stream_); }
 private:
-    static int callback(const void* in,void* out,unsigned long frames,const PaStreamCallbackTimeInfo*,
+    static int callback(const void* in,void* out,unsigned long frames,const PaStreamCallbackTimeInfo* time,
                         PaStreamCallbackFlags flags,void* self) noexcept {
         auto& s=*static_cast<PaStreamOwner*>(self);
         const bool capture=s.descriptor().actual.direction==Direction::Capture;
         if (capture && (flags&paInputOverflow)) s.fault(Status::Overflow);
         if (capture && (flags&paInputUnderflow)) s.fault(Status::ContinuityLost);
-        if (!capture && (flags&paOutputUnderflow)) s.playback_underflow();
+        // JACK reports graph-wide xruns, including ones before this stream's
+        // first callback. Only subsequent periods can have lost our audio.
+        if (!capture && (flags&paOutputUnderflow) && !(s.host_ == paJACK && s.first_callback_))
+            s.playback_underflow();
+        s.first_callback_ = false;
         if (!capture && (flags&paOutputOverflow)) s.fault(Status::ContinuityLost);
         if (capture) s.capture(in,frames);
         else if (s.playback(out,frames) && s.callback_status() == Status::Ok && !s.cancelled()) {
+            // PortAudio 19.7 ALSA drops its PCM queue even on paComplete.
+            // Keep supplying silent callback buffers until the host clock
+            // reaches the scheduled end of the final graph buffer.
+            if (s.host_ == paALSA) {
+                if (!time || !std::isfinite(time->outputBufferDacTime) || !std::isfinite(time->currentTime)) {
+                    s.fault(Status::BackendError);
+                    return paAbort;
+                }
+                if (!s.tail_end_)
+                    s.tail_end_ = std::max(time->currentTime, time->outputBufferDacTime)
+                                + frames / s.descriptor().actual.rate.to_hz();
+                if (time->currentTime < *s.tail_end_) return paContinue;
+            }
             s.completed_.store(true);
             return paComplete;
         }
         return s.cancelled()?paAbort:paContinue;
     }
+    PaHostApiTypeId host_{};
+    bool first_callback_{true};
+    std::optional<PaTime> tail_end_;
     std::atomic<bool> completed_{};
     std::shared_ptr<Context> context_;
     PaStream* stream_{};

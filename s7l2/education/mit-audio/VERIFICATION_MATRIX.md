@@ -64,7 +64,7 @@ does not replace objective correctness.
 | Labs | Status | Initial qualified milestone |
 | --- | --- | --- |
 | AU02 | Offline identity and delay passed. PortAudio duplex device checks passed | Analog identity loopback, latency and student workflow open |
-| AU01 | PCM16 identity and offscreen stereo spectrum passed. Listener confirmed clean, audible MP3-Audio playback at −24 dBFS. Standalone drain passed the queued-device and PipeWire monitor checks | Perceived channel order and student workflow open |
+| AU01 | PCM16 identity and offscreen stereo spectrum passed. Listener confirmed clean, audible MP3-Audio playback at −24 dBFS. Native PipeWire and PortAudio (ALSA and JACK) preserved both channels and the final marker on a private PipeWire monitor | Perceived channel order and student workflow open |
 | AU03, AU04, AU06, AU07 | Proposed | Independent DSP recurrences and safe live variants |
 | AU05, AU08–AU11 | Proposed | Reference interpolation, time-varying state, feedback and frame tests |
 | AU12 | Proposed | Combined pedalboard and cross-backend load/latency report |
@@ -114,6 +114,15 @@ its zero padding. In a separate offscreen Studio run, a private 48 kHz
 PipeWire sink monitor captured a 4113-frame stereo PCM16 WAV byte for byte,
 including all 17 frames after the last full 256-frame block. A silent
 17-frame run also completed on the physical MP3-Audio PipeWire route.
+
+The same private sink exposed two failures in PortAudio 19.7. ALSA
+reported completion after only 3072 frames reached the monitor. JACK
+reported an xrun on its first callback and produced silence. After correcting
+standalone completion timing for ALSA and handling JACK’s initial xrun,
+both routes delivered the entire 4113-frame WAV exactly once, including
+the final 17 distinct stereo frames. Studio ran offscreen at 48 kHz with
+1024-frame I/O blocks. The monitor comparison used the interleaved PCM16
+payload, so it also checks digital channel order.
 
 The Studio playback run directed 158417 stereo PCM16 frames to MP3-Audio
 Pro through native PipeWire at 48 kHz. The listening sequence used two

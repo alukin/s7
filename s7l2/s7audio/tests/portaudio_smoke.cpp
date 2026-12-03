@@ -15,7 +15,7 @@ int device_count = 1;
 double requested_input_latency{}, requested_output_latency{};
 FakeStream& get(PaStream* s){return *reinterpret_cast<FakeStream*>(s);}
 const PaDeviceInfo device{2,"Fake audio only",0,2,2,0.001,0.001,0.01,0.01,48000};
-const PaHostApiInfo host{1,paInDevelopment,"Fake host",1,0,0};
+PaHostApiInfo host{1,paInDevelopment,"Fake host",1,0,0};
 template<class F>void rejects(F f){bool bad=false;try{f();}catch(const std::exception&){bad=true;}assert(bad);}
 s7::hardware::Request request(s7::hardware::Direction d){s7::hardware::Request r;r.backend="portaudio";r.direction=d;r.type=s7::SignalType::I16;r.channels={"0","1"};r.block_frames=4;r.queue_frames=8;return r;}
 }
@@ -90,6 +90,45 @@ int main(int argc, char** argv){
         assert(playback.drain_playback(std::chrono::steady_clock::now(),{}).status == Status::Timeout);
         native_active = false;
         assert(playback.drain_playback(Deadline::max(),{}).status == Status::Ok);
+    }
+    {
+        host.type = paALSA;
+        auto stream = provider->prepare(request(Direction::Playback));
+        auto& playback = dynamic_cast<FinitePlayback&>(*stream);
+        playback.set_frame_limit(3);
+        const std::int16_t tail[] = {21,-21,22,-22,23,-23};
+        assert(stream->write(std::as_bytes(std::span(tail)),3,Deadline::max()).frames == 3);
+        stream->start();
+        std::int16_t output[8];
+        PaStreamCallbackTimeInfo time{0, 10, 10.02};
+        assert(active->callback(nullptr,output,4,&time,0,active->user) == paContinue);
+        assert(std::equal(std::begin(tail),std::end(tail),output));
+        time.currentTime = time.outputBufferDacTime;
+        assert(active->callback(nullptr,output,4,&time,0,active->user) == paContinue);
+        assert(std::ranges::all_of(output, [](auto value) { return value == 0; }));
+        assert(playback.drain_playback(std::chrono::steady_clock::now(),{}).status == Status::Timeout);
+        time.currentTime += 4./48000;
+        assert(active->callback(nullptr,output,4,&time,0,active->user) == paComplete);
+        assert(stream->emergency_output_frames() == 0);
+        native_active = false;
+        assert(playback.drain_playback(Deadline::max(),{}).status == Status::Ok);
+        host.type = paInDevelopment;
+    }
+    {
+        host.type = paJACK;
+        auto stream = provider->prepare(request(Direction::Playback));
+        const std::int16_t samples[] = {1,-1,2,-2,3,-3,4,-4};
+        auto bytes = std::as_bytes(std::span(samples));
+        assert(stream->write(bytes,4,Deadline::max()).frames == 4);
+        stream->start();
+        std::int16_t output[8];
+        PaStreamCallbackTimeInfo time{};
+        active->callback(nullptr,output,4,&time,paOutputUnderflow,active->user);
+        assert(std::equal(std::begin(samples),std::end(samples),output));
+        assert(stream->write(bytes,4,Deadline::max()).status == Status::Ok);
+        active->callback(nullptr,output,4,&time,paOutputUnderflow,active->user);
+        assert(stream->write(bytes,4,Deadline::max()).status == Status::Underflow);
+        host.type = paInDevelopment;
     }
     {
         auto r=request(Direction::Playback);
