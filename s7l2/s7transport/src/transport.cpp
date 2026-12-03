@@ -442,7 +442,7 @@ public:
         route.producer_node = config.producer_node; route.consumer_nodes = config.consumer_nodes;
         return open(route, role, &config);
     }
-    frames::PublishResult publish_frames(StreamHandle handle, const void* values, std::size_t count) {
+    frames::PublishResult publish_frames(StreamHandle handle, const void* values, std::size_t count, bool flush_partial) {
         std::unique_lock lock(mutex);
         auto& entry = require(handle, StreamRole::Producer);
         if (!entry.frame) throw std::invalid_argument("Not a frame producer");
@@ -456,15 +456,15 @@ public:
         while (done < count) {
             if (!entry.open) return {done, frames::Status::Closed};
             if (f.fault != frames::Status::Ok) return {done, f.fault};
-            f.flush();
+            const bool sealed_before_append = f.flush();
             if (f.pending_frames < f.config.descriptor.max_frames_per_packet) {
                 if (!f.pending_frames) f.pending_since = Clock::now();
                 const auto take = std::min(count - done, f.config.descriptor.max_frames_per_packet - f.pending_frames);
                 std::memcpy(reinterpret_cast<std::uint8_t*>(f.pending.data()) + f.pending_frames * stride,
                     static_cast<const std::uint8_t*>(values) + done * stride, take * stride);
                 f.pending_frames += take; done += take; f.published += take;
-                f.flush();
-                if (on_producer_data) on_producer_data(entry);
+                const bool sealed_after_append = f.flush(flush_partial);
+                if ((sealed_before_append || sealed_after_append) && on_producer_data) on_producer_data(entry);
                 // Sealing a packet can free staging capacity synchronously.
                 // Recheck it before waiting for another thread to return credit.
                 continue;
@@ -845,8 +845,7 @@ InMemoryRuntimeNetEndpoint::InMemoryRuntimeNetEndpoint() : impl_(std::make_uniqu
     auto* impl = impl_.get();
     impl->table.on_producer_data = [impl](StreamEntry& entry) {
         // Within one process there is nothing to batch for: seal at once.
-        if (entry.frame) entry.frame->flush(true);
-        else entry.producer->flush(Clock::now(), true);
+        if (entry.producer) entry.producer->flush(Clock::now(), true);
         impl->transfer(entry.config.stream_id);
     };
     impl->table.on_consumer_opened = [impl](StreamEntry& entry) { impl->transfer(entry.config.stream_id); };
@@ -872,7 +871,7 @@ auto InMemoryRuntimeNetEndpoint::open_consumer(const stream::StreamConfig& confi
 
 auto InMemoryRuntimeNetEndpoint::open_frame_producer(const FrameStreamConfig& config) -> StreamHandle { return impl_->table.open_frame(config, StreamRole::Producer); }
 auto InMemoryRuntimeNetEndpoint::open_frame_consumer(const FrameStreamConfig& config) -> StreamHandle { return impl_->table.open_frame(config, StreamRole::Consumer); }
-auto InMemoryRuntimeNetEndpoint::publish_frames(StreamHandle handle, const void* values, std::size_t count) -> frames::PublishResult { return impl_->table.publish_frames(handle, values, count); }
+auto InMemoryRuntimeNetEndpoint::publish_frames(StreamHandle handle, const void* values, std::size_t count) -> frames::PublishResult { return impl_->table.publish_frames(handle, values, count, true); }
 auto InMemoryRuntimeNetEndpoint::receive_frames(StreamHandle handle, void* values, std::size_t count, Clock::time_point due) -> frames::ReceiveResult { return impl_->table.receive_frames(handle, values, count, due, [impl = impl_.get()](StreamEntry& entry) {
         if (auto* producer = impl->table.find_producer(entry.config.stream_id); producer && producer->frame) producer->frame->flush(true);
         impl->transfer(entry.config.stream_id);
@@ -1365,7 +1364,7 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
         table.changed.notify_all();
     }
 
-    // Called on every publish, by graph threads. At most one pump waits in the
+    // Called when producer data is ready to send. At most one pump waits in the
     // I/O queue: a graph stepping faster than the I/O thread runs handlers would
     // otherwise queue one per element, and write completions, ACKs and batch
     // flushes would wait behind them. The flag is cleared before the pump reads
@@ -2171,7 +2170,7 @@ auto BeastRuntimeNetEndpoint::open_consumer(const stream::StreamConfig& config) 
 
 auto BeastRuntimeNetEndpoint::open_frame_producer(const FrameStreamConfig& config) -> StreamHandle { return impl_->table.open_frame(config, StreamRole::Producer); }
 auto BeastRuntimeNetEndpoint::open_frame_consumer(const FrameStreamConfig& config) -> StreamHandle { return impl_->table.open_frame(config, StreamRole::Consumer); }
-auto BeastRuntimeNetEndpoint::publish_frames(StreamHandle handle, const void* values, std::size_t count) -> frames::PublishResult { return impl_->table.publish_frames(handle, values, count); }
+auto BeastRuntimeNetEndpoint::publish_frames(StreamHandle handle, const void* values, std::size_t count) -> frames::PublishResult { return impl_->table.publish_frames(handle, values, count, false); }
 auto BeastRuntimeNetEndpoint::receive_frames(StreamHandle handle, void* values, std::size_t count, Clock::time_point due) -> frames::ReceiveResult { return impl_->table.receive_frames(handle, values, count, due, {}); }
 void BeastRuntimeNetEndpoint::fault_frames(StreamHandle handle) { impl_->table.fault_frames(handle); }
 

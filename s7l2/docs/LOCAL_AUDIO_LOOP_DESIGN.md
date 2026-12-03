@@ -596,3 +596,13 @@ boundaries remove `max_frames_per_packet` and set `max_batch_latency_ms`
 to 5. The frame elements then use their 128-frame default. The benchmark
 overrides an explicit packet size to match the selected capture block.
 Run the command above on the temporary diagram with `--measure 256`.
+
+In a follow-up, the WebSocket frame producer woke the socket sender only
+when publication sealed a packet. The batching timer still sends short
+tails. Two trials per binary used the same idle 256-frame fixture and the
+same 128-frame packet configuration above, in old/new/new/old order.
+GNU time counted 1.78–1.79 million voluntary context switches per run
+before the change and 0.52–0.53 million after it. Read-to-playback p99.9
+was 5.653 and 4.864 ms before, and 4.688 and 4.764 ms after. Median
+latency rose from 3.79 to 4.16 ms. Both new runs missed the 2.667 ms
+half-period target.
