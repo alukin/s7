@@ -8,17 +8,28 @@
 #include <cassert>
 #include <cstring>
 #include <fstream>
+#include <cmath>
+#include <ctime>
+#include <iostream>
+#include <thread>
 
 using namespace s7;
 using namespace s7::hardware;
 namespace {
 using Frame = std::array<std::int16_t, 2>;
 using namespace std::chrono_literals;
+using Clock = std::chrono::steady_clock;
+struct ServiceTimes {
+    Clock::time_point capture;
+    std::vector<double> microseconds;
+};
+
 struct Fixture {
     std::vector<Frame> input, queued, rendered;
     std::size_t read_limit{4}, write_limit{2}, cursor{};
     Status read_status{Status::Ok}, write_status{Status::Ok}, drain_status{Status::Ok};
     int opens{}, stops{}, drains{};
+    ServiceTimes* timing{};
     bool armed{}, active{}, wrong_clock{}, wrong_rate{}, fail_activation{};
 };
 
@@ -51,6 +62,7 @@ private:
         frames = std::min({frames, fixture_.read_limit, fixture_.input.size() - fixture_.cursor});
         std::memcpy(buffer.data(), fixture_.input.data() + fixture_.cursor, frames * sizeof(Frame));
         fixture_.cursor += frames;
+        if (fixture_.timing) fixture_.timing->capture = Clock::now();
         return {frames, fixture_.read_status};
     }
     Transfer do_write(std::span<const std::byte> buffer, std::size_t frames, Deadline, std::stop_token) override {
@@ -59,6 +71,10 @@ private:
         const auto offset = fixture_.queued.size();
         fixture_.queued.resize(offset + frames);
         std::memcpy(fixture_.queued.data() + offset, buffer.data(), frames * sizeof(Frame));
+        if (fixture_.timing) {
+            const std::chrono::duration<double, std::micro> elapsed = Clock::now() - fixture_.timing->capture;
+            fixture_.timing->microseconds.push_back(elapsed.count());
+        }
         return {frames, fixture_.write_status};
     }
     Fixture& fixture_;
@@ -118,15 +134,69 @@ void compare_render(const std::filesystem::path& diagram, const std::filesystem:
         assert(fixture.drains == 1 && fixture.stops == 2 && fixture.rendered == expected);
     }
 }
+
+void profile_render(const std::filesystem::path& diagram, const std::filesystem::path& input,
+                    const std::filesystem::path& reference) {
+    const auto samples = read_frames(input);
+    const auto expected = read_frames(reference);
+    for (bool stall : {false, true}) {
+        Fixture fixture{samples};
+        Run run(load(diagram), [&](auto) { return std::make_unique<Device>(fixture); });
+        const auto period = run.descriptor().actual.block_frames;
+        const double rate = run.descriptor().actual.rate.to_hz();
+        const double budget_us = period * 1e6 / rate;
+        fixture.read_limit = fixture.write_limit = period;
+        ServiceTimes times;
+        times.microseconds.reserve((samples.size()+period-1)/period);
+        fixture.queued.reserve(samples.size());
+        fixture.rendered.reserve(samples.size());
+        fixture.timing = &times;
+        const auto cpu_start = std::clock();
+        const auto start = Clock::now();
+        const auto result = run.execute(samples.size(), 100ms, {}, [&](auto index) {
+            if (stall && index == 2*period+1)
+                std::this_thread::sleep_for(std::chrono::duration<double, std::micro>(2*budget_us));
+        });
+        const std::chrono::duration<double> elapsed = Clock::now()-start;
+        const double cpu_seconds = double(std::clock()-cpu_start)/CLOCKS_PER_SEC;
+        assert(result.status == Status::Ok && result.emergency_output_frames == 0 && fixture.rendered == expected);
+        assert(times.microseconds.size() == (samples.size()+period-1)/period);
+        auto& us = times.microseconds;
+        std::sort(us.begin(), us.end());
+        const auto quantile = [&](double q) { return us[static_cast<std::size_t>(std::ceil(q*us.size()))-1]; };
+        const auto late = std::count_if(us.begin(), us.end(), [&](double t) { return t > budget_us; });
+        assert(!stall || late > 0);
+        std::cout << "period=" << period << " frames=" << result.playback_frames << " stall=" << stall
+                  << " service_us(p50,p95,p99,max)=" << quantile(.5) << ',' << quantile(.95) << ','
+                  << quantile(.99) << ',' << us.back() << " over_period=" << late
+                  << " cpu_pct=" << 100*cpu_seconds/elapsed.count() << " wall_s=" << elapsed.count()
+                  << " emergency_frames=" << result.emergency_output_frames << '\n';
+    }
+    for (bool cancel : {false, true}) {
+        Fixture fixture{samples};
+        Run run(load(diagram), [&](auto) { return std::make_unique<Device>(fixture); });
+        fixture.read_limit = fixture.write_limit = run.descriptor().actual.block_frames;
+        std::stop_source stop;
+        if (!cancel) fixture.write_status = Status::Underflow;
+        const auto result = run.execute(samples.size(), 100ms, stop.get_token(), [&](auto index) {
+            if (cancel && index == fixture.read_limit+1) stop.request_stop();
+        });
+        assert(result.status == (cancel ? Status::Cancelled : Status::Underflow));
+        assert(result.graph_frames > 0 && result.graph_frames < samples.size());
+        assert(fixture.stops == 2 && fixture.drains == 0);
+    }
+}
+
 }
 
 int main(int argc, char** argv) {
-    assert(argc == 2 || (argc == 5 && std::string_view(argv[1]) == "--compare-render"));
+    assert(argc == 2 || (argc == 5 && (std::string_view(argv[1]) == "--compare-render" || std::string_view(argv[1]) == "--profile-render")));
     auto& registry = ElementRegistry::instance();
     register_builtin_elements(registry);
     audio::register_elements(registry);
     if (argc == 5) {
-        compare_render(argv[2], argv[3], argv[4]);
+        if (std::string_view(argv[1]) == "--profile-render") profile_render(argv[2], argv[3], argv[4]);
+        else compare_render(argv[2], argv[3], argv[4]);
         return 0;
     }
     const std::filesystem::path dir(argv[1]);

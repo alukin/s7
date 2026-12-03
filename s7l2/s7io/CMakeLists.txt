@@ -46,6 +46,9 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME s7io_audio_pitch_time
         COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/education/mit-audio/AU10/check_transform.py"
                 ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
+    add_test(NAME s7io_audio_pedalboard
+        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/education/mit-audio/AU12/check_pedalboard.py"
+                ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
     add_test(NAME s7io_audio_reverb
         COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/education/mit-audio/AU05/check_reverb.py"
                 ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)

@@ -286,7 +286,7 @@ Contract and exit criteria:
 | Item | Recorded status | Next test milestone |
 | --- | --- | --- |
 | SDR01–SDR24 | All 24 lab IDs have saved graphs, headless numerical checks and native Studio evidence. SDR24 measures sample-rate and carrier offsets, jitter and phase consistency on generated I/Q. [SDR verification matrix](../education/mit-sdr/VERIFICATION_MATRIX.md) | Qualify the required physical RF subset, two-radio clock measurements and pinned release artifacts |
-| AU01–AU12 | AU01–AU05 and AU07–AU11 have lab-specific evidence. AU11 verifies FFT convolution, block delay and the complete filter tail. [Audio verification matrix](../education/mit-audio/VERIFICATION_MATRIX.md) | AU12 pedalboard. AU06 and physical AU02 latency await the sound card. Live and candidate qualification remain open |
+| AU01–AU12 | AU01–AU05 and AU07–AU12 have lab-specific evidence. AU12 adds a selectable pedalboard with file, Studio and simulated duplex measurements. [Audio verification matrix](../education/mit-audio/VERIFICATION_MATRIX.md) | AU06, physical AU02 latency and AU12 analog loopback await the sound card. Live and candidate qualification remain open |
 | VID01 | Exact RGB24 and YUY2 grayscale crops verified on Fedora 45 with the installed plugin and saved schema. [Fixture and evidence](VIDEO_IO_FRAME_DESIGN.md#vid01-packed-frame-fidelity) | Repeat on release candidate |
 | VID02 | Finite replay, timestamps, bounded observation, early stop, final drain, truncation and rate conflict verified on Fedora 45. [Evidence](VIDEO_IO_FRAME_DESIGN.md#vid02-finite-frame-lifecycle) | Repeat on release candidate |
 | VID03–VID04 | Open | Camera and GStreamer bridge checks |

@@ -74,7 +74,7 @@ does not replace objective correctness.
 | AU09 | Tremolo sidebands and vibrato pitch verified in finite files, Studio and fake duplex | Physical audio and candidate qualification open |
 | AU10 | Linear resampling and short-time overlap-add checked with tones, chirps and transients in files, Studio and fake duplex | Physical audio and candidate qualification open |
 | AU11 | Direct and overlap-save file renders checked against direct convolution and quadratic DFT | Optional live and release-candidate qualification open |
-| AU12 | Proposed | Combined pedalboard and cross-backend load/latency report |
+| AU12 | Drive, tone and echo verified in files, native Studio and simulated duplex, including worker stalls and live expression input on the fixture | Physical loopback, real dropout/load measurements and candidate qualification open |
 
 Log exact code commit, test command, machine/toolchain, tested backend,
 device, buffer size, effective sample rate, fixture, expected result,
@@ -288,3 +288,9 @@ The saved granular impulse occupied a 193-sample span, falling to 65 samples wit
 The [AU11 lab](AU11/README.md) records 960 stereo PCM samples at 48 kHz. The saved eight-sample block adds seven ticks of delay. The four-sample block adds three. Both filters cancel the steady 6 kHz tone. The final signed impulse retains its complete tail. A nine-tap asymmetric filter spans multiple seven-sample blocks, and a single-sample block exercises zero added delay. The direct reference bounds every PCM error to half a count. The SDK smoke test retries every tick with a changed input, including ticks that run a transform.
 
 Native Studio opened the saved graph, changed the block size from eight to four, saved and reopened the edit, and verified the strobe on every tick and both impulse arrivals. Native Linux verification used the out-of-tree spectral SDK fixture and a relocated runtime/plugin install. Physical device latency, sustained load and release-candidate packaging remain open.
+
+## AU12 · Guitar pedalboard
+
+The [lab and timing report](AU12/README.md) records the bypass, individual and combined routes, fractional wet/dry mix and a moving expression input. The independent reference checks 4,800 stereo PCM frames per profile. A complete bypass is bit-exact. Studio saved and reopened the master bypass edit and verified the output file against the same reference.
+
+The fixture exercised three short capture chunk sizes and three worker periods. An injected two-period worker stall missed its service budget, an injected playback underflow returned terminal status, and cancellation closed both streams. The PortAudio graph passes offline profile validation. Physical input-to-output p50/p95/p99 and maximum lag, driver dropouts, sustained CPU load and release-candidate results remain open.

@@ -1,0 +1,1707 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "au12_pedalboard",
+  "description": "Selectable drive, tone and echo with a bounded master crossfade.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.1
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 2030,
+    "height_mm": 360
+  },
+  "schema": {
+    "name": "au12_pedalboard",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "source",
+        "type": "WavSource",
+        "params": {
+          "file_path": "input.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000
+        }
+      },
+      {
+        "id": "dry",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "drive_gain",
+        "type": "Gain",
+        "params": {
+          "factor": 3
+        }
+      },
+      {
+        "id": "clip",
+        "type": "Saturation",
+        "params": {
+          "lower_limit": -0.5,
+          "upper_limit": 0.5
+        }
+      },
+      {
+        "id": "drive_mix",
+        "type": "Constant",
+        "params": {
+          "value": 1
+        }
+      },
+      {
+        "id": "drive_limit",
+        "type": "Saturation",
+        "params": {
+          "lower_limit": 0,
+          "upper_limit": 1
+        }
+      },
+      {
+        "id": "drive_delta",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "drive_blend",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "drive",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "filtered",
+        "type": "FirFilter",
+        "params": {
+          "taps": [
+            0.25,
+            0.5,
+            0.25
+          ],
+          "design_rate_hz": 48000
+        }
+      },
+      {
+        "id": "tone_mix",
+        "type": "Constant",
+        "params": {
+          "value": 1
+        }
+      },
+      {
+        "id": "tone_limit",
+        "type": "Saturation",
+        "params": {
+          "lower_limit": 0,
+          "upper_limit": 1
+        }
+      },
+      {
+        "id": "tone_delta",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "tone_blend",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "tone",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "repeat",
+        "type": "Delay",
+        "params": {
+          "samples": 480,
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "echo_signal",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            0.75,
+            0.25
+          ]
+        }
+      },
+      {
+        "id": "echo_mix",
+        "type": "Constant",
+        "params": {
+          "value": 1
+        }
+      },
+      {
+        "id": "echo_limit",
+        "type": "Saturation",
+        "params": {
+          "lower_limit": 0,
+          "upper_limit": 1
+        }
+      },
+      {
+        "id": "echo_delta",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "echo_blend",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "echo",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "out_mix",
+        "type": "Constant",
+        "params": {
+          "value": 1
+        }
+      },
+      {
+        "id": "expression",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "expression_gain",
+        "type": "Gain",
+        "params": {
+          "factor": 0
+        }
+      },
+      {
+        "id": "target",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "out_limit",
+        "type": "Saturation",
+        "params": {
+          "lower_limit": 0,
+          "upper_limit": 1
+        }
+      },
+      {
+        "id": "fade",
+        "type": "IirFilter",
+        "params": {
+          "b0": 0.015625,
+          "b1": 0,
+          "a1": -0.984375,
+          "design_rate_hz": 48000
+        }
+      },
+      {
+        "id": "out_delta",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "out_blend",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "out",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "dry_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        }
+      },
+      {
+        "id": "out_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        }
+      },
+      {
+        "id": "sink",
+        "type": "WavSink",
+        "params": {
+          "file_path": "output.wav",
+          "sample_rate_hz": 48000,
+          "channels": 2,
+          "frame_count": 4800
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "source",
+        "from_port": 0,
+        "to_element": "dry",
+        "to_port": 0
+      },
+      {
+        "from_element": "dry",
+        "from_port": 0,
+        "to_element": "drive_gain",
+        "to_port": 0
+      },
+      {
+        "from_element": "drive_gain",
+        "from_port": 0,
+        "to_element": "clip",
+        "to_port": 0
+      },
+      {
+        "from_element": "drive_mix",
+        "from_port": 0,
+        "to_element": "drive_limit",
+        "to_port": 0
+      },
+      {
+        "from_element": "dry",
+        "from_port": 0,
+        "to_element": "drive_delta",
+        "to_port": 0
+      },
+      {
+        "from_element": "clip",
+        "from_port": 0,
+        "to_element": "drive_delta",
+        "to_port": 1
+      },
+      {
+        "from_element": "drive_delta",
+        "from_port": 0,
+        "to_element": "drive_blend",
+        "to_port": 0
+      },
+      {
+        "from_element": "drive_limit",
+        "from_port": 0,
+        "to_element": "drive_blend",
+        "to_port": 1
+      },
+      {
+        "from_element": "dry",
+        "from_port": 0,
+        "to_element": "drive",
+        "to_port": 0
+      },
+      {
+        "from_element": "drive_blend",
+        "from_port": 0,
+        "to_element": "drive",
+        "to_port": 1
+      },
+      {
+        "from_element": "drive",
+        "from_port": 0,
+        "to_element": "filtered",
+        "to_port": 0
+      },
+      {
+        "from_element": "tone_mix",
+        "from_port": 0,
+        "to_element": "tone_limit",
+        "to_port": 0
+      },
+      {
+        "from_element": "drive",
+        "from_port": 0,
+        "to_element": "tone_delta",
+        "to_port": 0
+      },
+      {
+        "from_element": "filtered",
+        "from_port": 0,
+        "to_element": "tone_delta",
+        "to_port": 1
+      },
+      {
+        "from_element": "tone_delta",
+        "from_port": 0,
+        "to_element": "tone_blend",
+        "to_port": 0
+      },
+      {
+        "from_element": "tone_limit",
+        "from_port": 0,
+        "to_element": "tone_blend",
+        "to_port": 1
+      },
+      {
+        "from_element": "drive",
+        "from_port": 0,
+        "to_element": "tone",
+        "to_port": 0
+      },
+      {
+        "from_element": "tone_blend",
+        "from_port": 0,
+        "to_element": "tone",
+        "to_port": 1
+      },
+      {
+        "from_element": "tone",
+        "from_port": 0,
+        "to_element": "repeat",
+        "to_port": 0
+      },
+      {
+        "from_element": "tone",
+        "from_port": 0,
+        "to_element": "echo_signal",
+        "to_port": 0
+      },
+      {
+        "from_element": "repeat",
+        "from_port": 0,
+        "to_element": "echo_signal",
+        "to_port": 1
+      },
+      {
+        "from_element": "echo_mix",
+        "from_port": 0,
+        "to_element": "echo_limit",
+        "to_port": 0
+      },
+      {
+        "from_element": "tone",
+        "from_port": 0,
+        "to_element": "echo_delta",
+        "to_port": 0
+      },
+      {
+        "from_element": "echo_signal",
+        "from_port": 0,
+        "to_element": "echo_delta",
+        "to_port": 1
+      },
+      {
+        "from_element": "echo_delta",
+        "from_port": 0,
+        "to_element": "echo_blend",
+        "to_port": 0
+      },
+      {
+        "from_element": "echo_limit",
+        "from_port": 0,
+        "to_element": "echo_blend",
+        "to_port": 1
+      },
+      {
+        "from_element": "tone",
+        "from_port": 0,
+        "to_element": "echo",
+        "to_port": 0
+      },
+      {
+        "from_element": "echo_blend",
+        "from_port": 0,
+        "to_element": "echo",
+        "to_port": 1
+      },
+      {
+        "from_element": "source",
+        "from_port": 1,
+        "to_element": "expression",
+        "to_port": 0
+      },
+      {
+        "from_element": "expression",
+        "from_port": 0,
+        "to_element": "expression_gain",
+        "to_port": 0
+      },
+      {
+        "from_element": "out_mix",
+        "from_port": 0,
+        "to_element": "target",
+        "to_port": 0
+      },
+      {
+        "from_element": "expression_gain",
+        "from_port": 0,
+        "to_element": "target",
+        "to_port": 1
+      },
+      {
+        "from_element": "target",
+        "from_port": 0,
+        "to_element": "out_limit",
+        "to_port": 0
+      },
+      {
+        "from_element": "out_limit",
+        "from_port": 0,
+        "to_element": "fade",
+        "to_port": 0
+      },
+      {
+        "from_element": "dry",
+        "from_port": 0,
+        "to_element": "out_delta",
+        "to_port": 0
+      },
+      {
+        "from_element": "echo",
+        "from_port": 0,
+        "to_element": "out_delta",
+        "to_port": 1
+      },
+      {
+        "from_element": "out_delta",
+        "from_port": 0,
+        "to_element": "out_blend",
+        "to_port": 0
+      },
+      {
+        "from_element": "fade",
+        "from_port": 0,
+        "to_element": "out_blend",
+        "to_port": 1
+      },
+      {
+        "from_element": "dry",
+        "from_port": 0,
+        "to_element": "out",
+        "to_port": 0
+      },
+      {
+        "from_element": "out_blend",
+        "from_port": 0,
+        "to_element": "out",
+        "to_port": 1
+      },
+      {
+        "from_element": "dry",
+        "from_port": 0,
+        "to_element": "dry_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "out",
+        "from_port": 0,
+        "to_element": "out_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "dry_pcm",
+        "from_port": 0,
+        "to_element": "sink",
+        "to_port": 0
+      },
+      {
+        "from_element": "out_pcm",
+        "from_port": 0,
+        "to_element": "sink",
+        "to_port": 1
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "source",
+        "title": "Guitar fixture",
+        "position": [
+          2,
+          8
+        ]
+      },
+      {
+        "id": "dry",
+        "title": "Dry signal",
+        "position": [
+          18,
+          8
+        ]
+      },
+      {
+        "id": "drive_gain",
+        "title": "Drive gain",
+        "position": [
+          35,
+          3
+        ]
+      },
+      {
+        "id": "clip",
+        "title": "Hard clip",
+        "position": [
+          52,
+          3
+        ]
+      },
+      {
+        "id": "drive_mix",
+        "title": "Drive mix",
+        "position": [
+          69,
+          31
+        ]
+      },
+      {
+        "id": "drive_limit",
+        "title": "Bound Drive mix",
+        "position": [
+          87,
+          31
+        ]
+      },
+      {
+        "id": "drive_delta",
+        "title": "Drive difference",
+        "position": [
+          69,
+          8
+        ]
+      },
+      {
+        "id": "drive_blend",
+        "title": "Scale difference",
+        "position": [
+          87,
+          8
+        ]
+      },
+      {
+        "id": "drive",
+        "title": "Drive output",
+        "position": [
+          106,
+          8
+        ]
+      },
+      {
+        "id": "filtered",
+        "title": "Tone low-pass",
+        "position": [
+          123,
+          3
+        ]
+      },
+      {
+        "id": "tone_mix",
+        "title": "Tone mix",
+        "position": [
+          141,
+          31
+        ]
+      },
+      {
+        "id": "tone_limit",
+        "title": "Bound Tone mix",
+        "position": [
+          159,
+          31
+        ]
+      },
+      {
+        "id": "tone_delta",
+        "title": "Tone difference",
+        "position": [
+          141,
+          8
+        ]
+      },
+      {
+        "id": "tone_blend",
+        "title": "Scale difference",
+        "position": [
+          159,
+          8
+        ]
+      },
+      {
+        "id": "tone",
+        "title": "Tone output",
+        "position": [
+          178,
+          8
+        ]
+      },
+      {
+        "id": "repeat",
+        "title": "Echo 10 ms",
+        "position": [
+          196,
+          3
+        ]
+      },
+      {
+        "id": "echo_signal",
+        "title": "Direct and repeat",
+        "position": [
+          213,
+          3
+        ]
+      },
+      {
+        "id": "echo_mix",
+        "title": "Echo mix",
+        "position": [
+          231,
+          31
+        ]
+      },
+      {
+        "id": "echo_limit",
+        "title": "Bound Echo mix",
+        "position": [
+          249,
+          31
+        ]
+      },
+      {
+        "id": "echo_delta",
+        "title": "Echo difference",
+        "position": [
+          231,
+          8
+        ]
+      },
+      {
+        "id": "echo_blend",
+        "title": "Scale difference",
+        "position": [
+          249,
+          8
+        ]
+      },
+      {
+        "id": "echo",
+        "title": "Echo output",
+        "position": [
+          268,
+          8
+        ]
+      },
+      {
+        "id": "out_mix",
+        "title": "Master mix",
+        "position": [
+          287,
+          31
+        ]
+      },
+      {
+        "id": "expression",
+        "title": "Expression input",
+        "position": [
+          232,
+          53
+        ]
+      },
+      {
+        "id": "expression_gain",
+        "title": "Expression depth",
+        "position": [
+          250,
+          53
+        ]
+      },
+      {
+        "id": "target",
+        "title": "Master target",
+        "position": [
+          287,
+          45
+        ]
+      },
+      {
+        "id": "out_limit",
+        "title": "Bound Master mix",
+        "position": [
+          305,
+          31
+        ]
+      },
+      {
+        "id": "fade",
+        "title": "Pedalboard fade",
+        "position": [
+          323,
+          31
+        ]
+      },
+      {
+        "id": "out_delta",
+        "title": "Master difference",
+        "position": [
+          287,
+          8
+        ]
+      },
+      {
+        "id": "out_blend",
+        "title": "Scale difference",
+        "position": [
+          305,
+          8
+        ]
+      },
+      {
+        "id": "out",
+        "title": "Master output",
+        "position": [
+          324,
+          8
+        ]
+      },
+      {
+        "id": "dry_pcm",
+        "title": "dry PCM",
+        "position": [
+          343,
+          2
+        ]
+      },
+      {
+        "id": "out_pcm",
+        "title": "out PCM",
+        "position": [
+          343,
+          16
+        ]
+      },
+      {
+        "id": "sink",
+        "title": "Reference and pedalboard",
+        "position": [
+          361,
+          8
+        ]
+      },
+      {
+        "id": "scope",
+        "type": "Scope",
+        "observer": true,
+        "title": "Dry and pedalboard",
+        "position": [
+          344,
+          31
+        ],
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "dry",
+            "pedalboard"
+          ],
+          "channel_units": [
+            "FS",
+            "FS"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "source",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "dry",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "dry",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "drive_gain",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "drive_gain",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "clip",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "drive_mix",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "drive_limit",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "dry",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "drive_delta",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "clip",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "drive_delta",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "drive_delta",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "drive_blend",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "drive_limit",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "drive_blend",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "dry",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "drive",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "drive_blend",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "drive",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "drive",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "filtered",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "tone_mix",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tone_limit",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "drive",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tone_delta",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "filtered",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tone_delta",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "tone_delta",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tone_blend",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "tone_limit",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tone_blend",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "drive",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tone",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "tone_blend",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "tone",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "tone",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "repeat",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "tone",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "echo_signal",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "port": [
+            "repeat",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "echo_signal",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "port": [
+            "echo_mix",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "echo_limit",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w22",
+        "from": {
+          "port": [
+            "tone",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "echo_delta",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w23",
+        "from": {
+          "port": [
+            "echo_signal",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "echo_delta",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w24",
+        "from": {
+          "port": [
+            "echo_delta",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "echo_blend",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w25",
+        "from": {
+          "port": [
+            "echo_limit",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "echo_blend",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w26",
+        "from": {
+          "port": [
+            "tone",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "echo",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w27",
+        "from": {
+          "port": [
+            "echo_blend",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "echo",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w28",
+        "from": {
+          "port": [
+            "source",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "expression",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w29",
+        "from": {
+          "port": [
+            "expression",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "expression_gain",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w30",
+        "from": {
+          "port": [
+            "out_mix",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "target",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w31",
+        "from": {
+          "port": [
+            "expression_gain",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "target",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w32",
+        "from": {
+          "port": [
+            "target",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out_limit",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w33",
+        "from": {
+          "port": [
+            "out_limit",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "fade",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w34",
+        "from": {
+          "port": [
+            "dry",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out_delta",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w35",
+        "from": {
+          "port": [
+            "echo",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out_delta",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w36",
+        "from": {
+          "port": [
+            "out_delta",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out_blend",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w37",
+        "from": {
+          "port": [
+            "fade",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out_blend",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w38",
+        "from": {
+          "port": [
+            "dry",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w39",
+        "from": {
+          "port": [
+            "out_blend",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w40",
+        "from": {
+          "port": [
+            "dry",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "dry_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w41",
+        "from": {
+          "port": [
+            "out",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w42",
+        "from": {
+          "port": [
+            "dry_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sink",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w43",
+        "from": {
+          "port": [
+            "out_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sink",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w44",
+        "from": {
+          "port": [
+            "dry",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w45",
+        "from": {
+          "port": [
+            "out",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}

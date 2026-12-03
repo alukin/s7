@@ -3111,6 +3111,47 @@ private slots:
             {8, "AU09-fast", {{"tremolo gain", "1", .625, .375, 8}, {"vibrato delay", "samples", 96, 48, 8}}}
         });
     }
+    void educationAudioPedalboard() {
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-audio/AU12"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto previous = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
+        QVERIFY(QDir::setCurrent(work.path()));
+        QVERIFY(QFile::copy(lab.filePath("input.wav"), "input.wav"));
+        QVERIFY(fileAction("action.open", lab.filePath("pedalboard.s7diagram")));
+        for (int wet : {1, 0}) {
+            if (wet == 0) {
+                editTeachingNumber("out_mix", "value", wet);
+                QVERIFY(!QTest::currentTestFailed());
+                const auto edited = work.filePath("bypass.s7diagram");
+                QVERIFY(fileAction("action.saveAs", edited));
+                QVERIFY(fileAction("action.open", edited));
+            }
+            TeachingScopes scopes;
+            openTeachingScopes({"scope"}, scopes);
+            QVERIFY(!QTest::currentTestFailed());
+            runTeachingProfile(.1, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            auto* scope = scopes.value("scope").data();
+            QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            const auto& traces = scope->recording().series();
+            QCOMPARE(traces.size(), 2);
+            for (const auto& trace : traces) {
+                QCOMPARE(trace.value.size(), 4800);
+                QVERIFY(trace.channelName == "dry" || trace.channelName == "pedalboard");
+                const bool hasEcho = wet && trace.channelName == "pedalboard";
+                QVERIFY(std::abs(trace.value[1249] - (hasEcho ? .0625 : 0.)) < 1e-5);
+            }
+            QProcess oracle;
+            oracle.setProcessChannelMode(QProcess::MergedChannels);
+            oracle.start(QStringLiteral(S7_GUI_PYTHON), {"-B", lab.filePath("check_pedalboard.py"),
+                "--check-output", work.filePath("output.wav"), wet ? "combined" : "bypass"});
+            QVERIFY(oracle.waitForFinished(10000));
+            QVERIFY2(oracle.exitStatus() == QProcess::NormalExit && oracle.exitCode() == 0, oracle.readAll().constData());
+        }
+    }
     void educationAudioPitchTime() {
         const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-audio/AU10"));
         QTemporaryDir work;
