@@ -198,6 +198,7 @@ public:
     [[nodiscard]] ReceiveResult receive_copy(void* interleaved_values, std::size_t max_frames);
     [[nodiscard]] std::uint64_t next_expected() const;
     [[nodiscard]] std::uint64_t consumed_up_to() const;
+    [[nodiscard]] std::uint64_t buffered_frames() const;
     [[nodiscard]] Status status() const;
     [[nodiscard]] std::vector<FaultRecord> recent_faults() const;
     void sink_underflow(std::optional<std::uint64_t> lost = {});

@@ -60,6 +60,11 @@ void failure() {
     NodeRuntime runtime{Compiler::compile(schema)};Thrower::fail=true;
     try { runtime.step();throw std::logic_error("downstream failure was ignored"); } catch(const std::runtime_error&) {}
     check(runtime.step_count()==0 && runtime.output_of<SignalType::I16>("rx")==0,"failed frame outputs were not restored");
+    const auto statuses = endpoint->stream_statuses();
+    const auto source = std::ranges::find(statuses, transport::StreamRole::Consumer, &transport::StreamStatus::role);
+    check(source != statuses.end() && source->fault == stream::FaultCode::StreamStateLost &&
+          source->elements == 2 && source->buffered_elements == 2,
+          "downstream failure must report state loss with the remaining stereo frame still queued");
     Thrower::fail=false;bool latched=false;
     try {runtime.step();}catch(const std::runtime_error& e){latched=std::string(e.what()).find("latched")!=std::string::npos;}
     check(latched,"retry consumed another frame after graph failure");RuntimeNetContext::set_endpoint(nullptr);

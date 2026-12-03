@@ -480,7 +480,12 @@ paired frame source on B and that B advertises `frame_receive_pacing`.
 The service keeps the model rate and advances one step per received frame.
 The deployment smoke restores that selection after restart and checks that
 three queued frames run within the first slot of a one-second model grid.
-Exhausting the bounded input wait faults the graph after the received prefix. The two endpoints
+Exhausting the bounded input wait faults the graph after the received prefix.
+`GET_STREAM_STATUS` retains the consumer's `UNDERRUN` and
+`SINK_UNDERFLOW` detail through graph rollback and close. A downstream
+element failing after a frame has been consumed produces `STREAM_STATE_LOST`.
+For frame consumers, `buffered_elements` counts queued channel samples;
+divide by the channel count to obtain simultaneous frames. The two endpoints
 use loopback WebSocket with the two node test certificates and the expected
 server UUID.
 

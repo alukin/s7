@@ -639,6 +639,7 @@ ReceiveResult FrameSource::receive_copy(void* values, std::size_t count) {
 }
 std::uint64_t FrameSource::next_expected() const { std::lock_guard lock(impl_->mutex); return impl_->next; }
 std::uint64_t FrameSource::consumed_up_to() const { std::lock_guard lock(impl_->mutex); return impl_->consumed; }
+std::uint64_t FrameSource::buffered_frames() const { std::lock_guard lock(impl_->mutex); return impl_->buffered; }
 Status FrameSource::status() const { std::lock_guard lock(impl_->mutex); return impl_->closed ? Status::Closed : impl_->fault; }
 std::vector<FaultRecord> FrameSource::recent_faults() const { std::lock_guard lock(impl_->mutex); return impl_->history.snapshot(); }
 void FrameSource::sink_underflow(std::optional<std::uint64_t> lost) {

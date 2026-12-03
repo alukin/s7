@@ -1231,6 +1231,17 @@ void test_receive_pacing()
         const auto stats = peer.serve(stop, std::chrono::steady_clock::now() + std::chrono::milliseconds(300), out, err);
         expect(stats.steps == 3 && peer.step_count() == 3 && out.str().contains("runtime.execution.stopped=error"),
                "consume all available frames before the second clock slot and fault on empty input: " + out.str() + err.str());
+        const auto verify_underrun = [&](std::string_view state_name) {
+            const auto streams = endpoint->stream_statuses();
+            const auto rx = std::ranges::find(streams, s7::transport::StreamRole::Consumer, &s7::transport::StreamStatus::role);
+            expect(rx != streams.end() && rx->state == state_name && rx->elements == 3 &&
+                   rx->fault == s7::stream::FaultCode::Underrun && rx->recent_faults.size() == 1 &&
+                   rx->recent_faults.front().detail == "SINK_UNDERFLOW",
+                   "retain the first frame fault and its committed prefix across rollback and close");
+        };
+        verify_underrun("faulted");
+        peer.release_graph();
+        verify_underrun("closed");
         endpoint->close_stream(tx);
     }
     std::filesystem::remove_all(state);

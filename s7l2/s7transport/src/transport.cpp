@@ -270,6 +270,15 @@ struct FrameStreamState {
         if (pending_frames) std::memmove(pending.data(), reinterpret_cast<const std::uint8_t*>(pending.data()) + result.frames * stride, pending_frames * stride);
         return true;
     }
+    frames::Status status() const {
+        if (fault != frames::Status::Ok || !source) return fault;
+        return source->status();
+    }
+    // Closing or rolling back an element must preserve the original stream fault.
+    void latch(frames::Status fallback) {
+        fault = status();
+        if (fault == frames::Status::Ok) fault = fallback;
+    }
     wire::ControlMessage resume() const {
         return {wire::ControlKind::Resume, alias, source->next_expected(), config.descriptor.stream_id};
     }
@@ -305,7 +314,7 @@ struct StreamEntry {
     }
 
     [[nodiscard]] FaultCode fault_code() const { if (!frame) return producer ? producer->fault_code() : consumer->fault_code();
-        const auto status = frame->fault != frames::Status::Ok ? frame->fault : frame->source ? frame->source->status() : frames::Status::Ok;
+        const auto status = frame->status();
         if (status == frames::Status::Ok || status == frames::Status::Closed) return FaultCode::None;
         if (status == frames::Status::Backpressure) return FaultCode::SendLogOverflow;
         if (status == frames::Status::SourceOverflow || status == frames::Status::ContinuityLost) return FaultCode::StreamStateLost;
@@ -326,8 +335,7 @@ struct StreamEntry {
     {
         const auto code = fault_code();
         if (code != FaultCode::None && code != noted) {
-            note(code, frame ? frames::to_string(frame->fault != frames::Status::Ok ? frame->fault :
-                frame->source ? frame->source->status() : frames::Status::Ok) : std::string{});
+            note(code, frame ? frames::to_string(frame->status()) : std::string{});
         }
         noted = code;
     }
@@ -491,12 +499,12 @@ public:
     }
     void fault_frames(StreamHandle handle) {
         std::lock_guard lock(mutex);
-        if (auto* entry = find(handle); entry && entry->frame) entry->frame->fault = frames::Status::StateLost;
+        if (auto* entry = find(handle); entry && entry->frame) entry->frame->latch(frames::Status::StateLost);
         changed.notify_all();
     }
     void shutdown_frames() {
         std::lock_guard lock(mutex);
-        for (auto& [_, entry] : entries_) if (entry->frame) entry->frame->fault = frames::Status::Closed;
+        for (auto& [_, entry] : entries_) if (entry->frame) entry->frame->latch(frames::Status::Closed);
         changed.notify_all();
     }
 
@@ -510,9 +518,8 @@ public:
         it->second->open = false;
         if (it->second->frame) {
             auto& f = *it->second->frame;
-            if (f.fault == frames::Status::Ok && f.source) f.fault = f.source->status();
+            f.latch(frames::Status::Closed);
             it->second->note_fault();
-            if (f.fault == frames::Status::Ok) f.fault = frames::Status::Closed;
             if (f.sink) f.sink->close();
             if (f.source) f.source->close();
         }
@@ -630,6 +637,7 @@ public:
                 status.packets = status.next_sequence - f.initial_sequence;
                 status.elements = (f.sink ? f.published : f.received) * f.config.descriptor.channels.size();
                 status.send_log_depth = f.sink ? f.sink->log_depth() : 0;
+                if (f.source) status.buffered_elements = f.source->buffered_frames() * f.config.descriptor.channels.size();
                 status.state = !entry->open ? "closed" : status.fault != FaultCode::None ? "faulted" : "active";
             } else if (entry->producer) {
                 const auto stats = entry->producer->stats();
