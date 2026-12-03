@@ -182,3 +182,20 @@ ctest --test-dir build-release -R '^s7io_sdr_heterodyne$' --output-on-failure
 The Studio case `educationSdrReceiver:SDR05` ran the saved diagram, edited the oscillator sign, saved and reopened it, then verified both output WAVs. Its signed 512-bin spectrum measured both tone levels within 0.015 dB of −12.94 and −24.08 dBFS at the four predicted frequencies. Repeat with `ctest --test-dir build-release -R s7studio_gui_education_media --output-on-failure`.
 
 Live receiver gain, tuning and sample-rate readback, capture continuity, and pinned release-candidate evidence remain open.
+
+## SDR06 · FIR channel selection and decimation
+
+The [saved diagram, fixture and verifier](SDR06/README.md) exercise a production C64 frequency shifter and 4:1 resampler. Direct convolution matched both PCM components at all 768 output positions, including the startup transient. Independent four-branch evaluation matched the direct sum within 1e-8 PCM codes. The 12 and 48 kHz model-step profiles exported byte-identical recordings for each tuning. These checks also passed from a relocated Linux install with the runtime and SDK components.
+
+| Tuning | Wanted at +1.5 kHz (PCM codes) | Alias frequency | Unfiltered alias (codes) | Exported alias (codes) |
+| ---: | ---: | ---: | ---: | ---: |
+| −6 kHz | 4095.939 | DC | 8192.000 | 0.884 |
+| −16.5 kHz | 8192.102 | +3 kHz | 4095.781 | 0.707 |
+
+The first Studio run sampled the held output at the 48 kHz model step. The saved profile uses the 12 kHz output cadence so each spectrum sample corresponds to one new output. The Studio case `educationSdrReceiver:SDR06` verified the two-sided 512-bin display (23.4375 Hz per bin), edited the tuning, saved and reopened the diagram, and verified both exported files. The +1.5 kHz bin agreed with each predicted amplitude within 0.05 dB.
+
+The unfiltered column measures the mixed input sampled at every fourth index. All line amplitudes use the last 512 output positions. Live RX and pinned release-candidate qualification remain open.
+
+```sh
+ctest --test-dir build-release -R '^(s7io_sdr_decimation|s7studio_gui_education_media)$' --output-on-failure
+```

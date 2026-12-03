@@ -3040,6 +3040,8 @@ private slots:
             << 2 << 8 << 0.021333334 << "check_receiver.py";
         QTest::newRow("SDR05") << "SDR05" << "two_tone.wav" << "heterodyne.s7diagram" << "lo" << "shift_hz"
             << -9000 << 9000 << 0.016 << "check_heterodyne.py";
+        QTest::newRow("SDR06") << "SDR06" << "channels.wav" << "decimate.s7diagram" << "rotate" << "shift_hz"
+            << -6000 << -16500 << 0.064 << "check_decimation.py";
     }
     void educationSdrReceiver() {
         QFETCH(QString, labId); QFETCH(QString, fixture); QFETCH(QString, diagram);
@@ -3065,7 +3067,7 @@ private slots:
             QVERIFY(manager);
             auto* viewer = dynamic_cast<s7studio::viewers::LiveSpectrumWindow*>(manager->openObserver("LiveSpectrum", "spectrum"));
             QVERIFY(viewer && viewer->isVisible());
-            runTeachingProfile(duration, 48000);
+            runTeachingProfile(duration, labId == "SDR06" ? 12000 : 48000);
             QVERIFY(!QTest::currentTestFailed());
             viewer->updateSpectrum();
             const auto& display = viewer->display();
@@ -3078,6 +3080,12 @@ private slots:
                 QCOMPARE(spectrum.frequencies[320], 6000.0);
                 const double expected = setting == 2 ? 9.54 : 3.65;
                 QVERIFY(std::abs(spectrum.decibels[320] - spectrum.decibels[192] - expected) < .03);
+            } else if (labId == "SDR06") {
+                QCOMPARE(spectrum.sampleRate, 12000.0);
+                QCOMPARE(spectrum.frequencies[320], 1500.0);
+                const double amplitude = setting == initial ? .125 : .25;
+                QVERIFY(std::abs(spectrum.decibels[320] - 20 * std::log10(amplitude)) < .05);
+                QVERIFY(spectrum.decibels[setting == initial ? 256 : 384] < -72.);
             } else {
                 const int carrier = setting == initial ? 256 : 448;
                 QCOMPARE(spectrum.frequencies[carrier], double(9000 + setting));
