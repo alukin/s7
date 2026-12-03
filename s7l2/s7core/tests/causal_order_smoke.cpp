@@ -53,6 +53,34 @@ int main() try {
         s.set_causal_order({});NodeRuntime r(Compiler::compile(s));r.step();expect(r.real_output_of("d")==1.,"empty causal phase");
     }
     auto& registry=ElementRegistry::instance();register_builtin_elements(registry);
+    {
+        Schema s("three_step_delay");
+        s.set_rate(Rate::from_hz(1000));
+        s.add_element("source", [] { return std::make_unique<Constant>(4.0); });
+        s.add_element(make_element_spec("delay", *registry.find("Delay"), {{"samples", 3}, {"initial_value", -2.0}}));
+        s.connect("source", 0, "delay", 0);
+        NodeRuntime runtime(Compiler::compile(s));
+        for (double expected : {-2., -2., -2., 4., 4.}) {
+            runtime.step();
+            expect(runtime.real_output_of("delay") == expected, "Delay history or publication offset is incorrect");
+        }
+    }
+    {
+        // Replay the just-evaluated sample at each write position, including wraparound.
+        Delay delay(-1.0, "Delay", 3);
+        double input = 0;
+        const std::array<InputBinding, 1> bindings{&input};
+        delay.bind_inputs(bindings);
+        for (int n = 0; n < 8; ++n) {
+            input = n;
+            delay.step();
+            const auto next = delay.output_ports()[0].as<double>();
+            delay.on_step_repeats();
+            delay.step();
+            expect(delay.output_ports()[0].as<double>() == next, "Delay advanced twice on retry");
+            expect(next == (n < 2 ? -1 : n - 2), "Delay staged the wrong history after retry");
+        }
+    }
     auto value=boost::json::parse(R"({"name":"json","elements":[{"id":"c","type":"Constant","params":{"value":4}},{"id":"g","type":"Gain","params":{"factor":2}}],"connections":[{"from_element":"c","from_port":0,"to_element":"g","to_port":0}],"causal_order":["c","g"]})");
     auto loaded=SchemaLibraryLoader::build_schema(value,registry);
     loaded.set_rate(Rate::from_hz(1000));

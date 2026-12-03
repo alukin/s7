@@ -307,7 +307,9 @@ void register_builtin_elements(ElementRegistry& registry)
             name,
             [name](const ElementCreationContext& ctx) {
                 return visit_signal_type(ctx.type(), [&]<SignalType T>() -> std::unique_ptr<Element> {
-                    return std::make_unique<DelayT<T>>(param_value<T>(ctx, "initial_value", signal_storage_t<T>{}), name);
+                    const auto samples = ctx.has_param("samples") ? ctx.get_int("samples") : 1;
+                    return std::make_unique<DelayT<T>>(param_value<T>(ctx, "initial_value", signal_storage_t<T>{}),
+                                                       name, static_cast<std::size_t>(samples));
                 });
             },
             metadata.at(name)));

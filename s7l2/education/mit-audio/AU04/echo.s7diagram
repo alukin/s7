@@ -1,0 +1,447 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "au04_feedback_echo",
+  "description": "A mono input impulse excites a 480-sample feedback delay at 48 kHz. The scope and stereo WAV carry the dry plus wet signal.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.04
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 480,
+    "height_mm": 210
+  },
+  "schema": {
+    "name": "au04_feedback_echo",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "capture",
+        "type": "WavSource",
+        "params": {
+          "file_path": "impulse.wav",
+          "channels": 1,
+          "sample_rate_hz": 48000
+        }
+      },
+      {
+        "id": "adc",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "write_mix",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "delay",
+        "type": "Delay",
+        "params": {
+          "samples": 480,
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "feedback",
+        "type": "Gain",
+        "params": {
+          "factor": 0.5
+        }
+      },
+      {
+        "id": "output_mix",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "dac",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        }
+      },
+      {
+        "id": "playback",
+        "type": "WavSink",
+        "params": {
+          "file_path": "output.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000,
+          "frame_count": 1920
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "capture",
+        "from_port": 0,
+        "to_element": "adc",
+        "to_port": 0
+      },
+      {
+        "from_element": "adc",
+        "from_port": 0,
+        "to_element": "write_mix",
+        "to_port": 0
+      },
+      {
+        "from_element": "feedback",
+        "from_port": 0,
+        "to_element": "write_mix",
+        "to_port": 1
+      },
+      {
+        "from_element": "write_mix",
+        "from_port": 0,
+        "to_element": "delay",
+        "to_port": 0
+      },
+      {
+        "from_element": "delay",
+        "from_port": 0,
+        "to_element": "feedback",
+        "to_port": 0
+      },
+      {
+        "from_element": "adc",
+        "from_port": 0,
+        "to_element": "output_mix",
+        "to_port": 0
+      },
+      {
+        "from_element": "delay",
+        "from_port": 0,
+        "to_element": "output_mix",
+        "to_port": 1
+      },
+      {
+        "from_element": "output_mix",
+        "from_port": 0,
+        "to_element": "dac",
+        "to_port": 0
+      },
+      {
+        "from_element": "dac",
+        "from_port": 0,
+        "to_element": "playback",
+        "to_port": 0
+      },
+      {
+        "from_element": "dac",
+        "from_port": 0,
+        "to_element": "playback",
+        "to_port": 1
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "capture",
+        "title": "Mono impulse",
+        "position": [
+          2,
+          8
+        ]
+      },
+      {
+        "id": "adc",
+        "title": "PCM to float",
+        "position": [
+          13,
+          8
+        ]
+      },
+      {
+        "id": "write_mix",
+        "title": "Delay input",
+        "position": [
+          26,
+          18
+        ]
+      },
+      {
+        "id": "delay",
+        "title": "10 ms delay",
+        "position": [
+          39,
+          18
+        ]
+      },
+      {
+        "id": "feedback",
+        "title": "Feedback",
+        "position": [
+          38,
+          30
+        ]
+      },
+      {
+        "id": "output_mix",
+        "title": "Dry + wet",
+        "position": [
+          53,
+          8
+        ]
+      },
+      {
+        "id": "dac",
+        "title": "Float to PCM",
+        "position": [
+          65,
+          8
+        ]
+      },
+      {
+        "id": "playback",
+        "title": "Stereo WAV",
+        "position": [
+          77,
+          8
+        ]
+      },
+      {
+        "id": "output_scope",
+        "type": "Scope",
+        "title": "Echo response",
+        "position": [
+          65,
+          20
+        ],
+        "observer": true,
+        "params": {
+          "channel_count": 1,
+          "channel_names": [
+            "output"
+          ],
+          "channel_units": [
+            "FS"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "adc",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "adc",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "write_mix",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "feedback",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "write_mix",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "write_mix",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "delay",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "delay",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "feedback",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "adc",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "output_mix",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "delay",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "output_mix",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "output_mix",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "dac",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "dac",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "playback",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "dac",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "playback",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "output_mix",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "output_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}

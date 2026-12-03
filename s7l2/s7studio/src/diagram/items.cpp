@@ -174,7 +174,12 @@ QString symbolQualifier(const ElementNode::Element& element)
         return mode && mode->is_string() && mode->as_string() == "sampled"
             ? QStringLiteral("Trapezoid · sampled") : QStringLiteral("Trapezoid · implicit");
     }
-    if (type == "Delay" || type == "PreviousValue") return QString::fromStdString(type) + QStringLiteral(" · z⁻¹");
+    if (type == "Delay" || type == "PreviousValue") {
+        const auto* samples = element.params.if_contains("samples");
+        if (samples && !exactUnit(*samples, 1))
+            return QStringLiteral("Delay · %1 samples").arg(symbolNumber(*samples));
+        return QString::fromStdString(type) + QStringLiteral(" · z⁻¹");
+    }
     auto text = QString::fromStdString(type);
     const auto* descriptor = s7::ElementRegistry::instance().find(type);
     if (descriptor && descriptor->metadata().stateless) text += QStringLiteral(" · stateless");
@@ -199,7 +204,13 @@ QString symbolDescription(const ElementNode::Element& element)
     case BasicSymbol::Gain: equation = QStringLiteral("y[n] = K x[n]"); break;
     case BasicSymbol::Sum: equation = QStringLiteral("y[n] = Σᵢ wᵢ xᵢ[n]"); break;
     case BasicSymbol::Product: equation = QStringLiteral("y[n] = Πᵢ (kᵢ xᵢ[n])"); break;
-    case BasicSymbol::Delay: equation = QStringLiteral("y[n] = x[n−1], n ≥ 1; y[0] = initial_value"); break;
+    case BasicSymbol::Delay: {
+        const auto* samples = element.params.if_contains("samples");
+        equation = samples && !exactUnit(*samples, 1)
+            ? QStringLiteral("y[n] = x[n−%1] for n ≥ %1, otherwise initial_value").arg(symbolNumber(*samples))
+            : QStringLiteral("y[n] = x[n−1], n ≥ 1; y[0] = initial_value");
+        break;
+    }
     case BasicSymbol::Accumulator: equation = QStringLiteral("y[n] = y[n−1] + x[n]; y[−1] = initial_value"); break;
     case BasicSymbol::Integral:
         if (element.type == "EulerIntegrator") {

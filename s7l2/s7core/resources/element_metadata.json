@@ -1131,7 +1131,7 @@
     {
       "type_name": "Delay",
       "display_name": "Delay",
-      "description": "Outputs the input from the previous causal step. Publishes initial_value first; supplies causal memory to close feedback loops.",
+      "description": "Delays its input by an integer number of causal steps. Outputs initial_value for the first samples steps.",
       "category": "memory_integration",
       "version": "1.0.0",
       "tags": [],
@@ -1159,6 +1159,16 @@
           "type": "type",
           "description": "Pins the element's type (otherwise inferred from connections)",
           "default": null,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "samples",
+          "type": "int",
+          "description": "Delay length in causal steps",
+          "default": 1,
+          "min": 1,
+          "max": 16777216,
           "required": false,
           "enum_values": []
         },

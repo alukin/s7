@@ -2847,6 +2847,55 @@ private slots:
         QVERIFY(runSaved());
         checkRun("6", 5439);
     }
+    void educationAudioEcho() {
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-audio/AU04"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto originalDir = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(originalDir); });
+        QVERIFY(QFile::copy(lab.filePath("impulse.wav"), work.filePath("impulse.wav")));
+        QVERIFY(QDir::setCurrent(work.path()));
+        QVERIFY(fileAction("action.open", lab.filePath("echo.s7diagram")));
+        TeachingScopes scopes;
+        openTeachingScopes({"output_scope"}, scopes);
+        QVERIFY(!QTest::currentTestFailed());
+        auto* scope = scopes.value("output_scope").data();
+        auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>();
+        QVERIFY(runner);
+
+        for (const double feedback : {0.5, 0.0}) {
+            if (feedback == 0.0) {
+                editTeachingNumber("feedback", "factor", 0);
+                QVERIFY(!QTest::currentTestFailed());
+            }
+            runTeachingProfile(.04, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            QTRY_VERIFY(scope->source() && scope->source() == runner->recordedSource() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            const auto& series = scope->recording().series();
+            QCOMPARE(series.size(), 1);
+            const auto trace = series.cbegin();
+            QCOMPARE(trace->channelUnit, QString("FS"));
+            QCOMPARE(trace->value.size(), 1920);
+            QCOMPARE(trace->time.size(), 1920);
+            for (int n = 0; n < 1920; ++n) {
+                double expected = 0;
+                if (n == 0 || n == 480) expected = .5;
+                if (n == 960) expected = .5 * feedback;
+                if (n == 1440) expected = .5 * feedback * feedback;
+                QCOMPARE(trace->value[n], expected);
+                QVERIFY(std::abs(trace->time[n] - (n + 1) / 48000.0) < 1e-12);
+            }
+            QProcess oracle;
+            oracle.setProcessChannelMode(QProcess::MergedChannels);
+            oracle.start(QStringLiteral(S7_GUI_PYTHON),
+                {QStringLiteral("-B"), lab.filePath("../../../s7io/tests/wav_echo.py"),
+                 QStringLiteral("--check-output"), work.filePath("output.wav"), QString::number(feedback)});
+            QVERIFY(oracle.waitForFinished(10000));
+            QVERIFY2(oracle.exitStatus() == QProcess::NormalExit && oracle.exitCode() == 0,
+                     oracle.readAll().constData());
+        }
+    }
     void educationFoundations_data() {
         QTest::addColumn<QString>("lab"); QTest::addColumn<QString>("file");
         QTest::addColumn<QString>("slug"); QTest::addColumn<QString>("editedId");

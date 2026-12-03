@@ -425,17 +425,20 @@ private:
     value_type output_value_{};
 };
 
-/// Unit delay (z^-1), causal memory. Any type. "Delay" and "PreviousValue"
-/// are the same element under two names.
+/// Integer-step causal memory. Delay defaults to one step; PreviousValue is a unit delay.
 template <SignalType Type>
 class DelayT final : public Element {
 public:
     using value_type = signal_storage_t<Type>;
 
-    explicit DelayT(value_type initial_value = {}, std::string_view type_name = "Delay")
+    explicit DelayT(value_type initial_value = {}, std::string_view type_name = "Delay", std::size_t samples = 1)
         : Element(type_name, true, Feedthrough::None)
         , output_value_(initial_value)
     {
+        if (samples == 0 || samples > 16777216)
+            throw std::invalid_argument("Delay samples must be between 1 and 16777216");
+        // NodeRuntime supplies the final one-step delay when it publishes our output.
+        history_.assign(samples - 1, initial_value);
         register_input(0, port_names::in, Type, nullptr);
         register_output(0, port_names::out, Type, &output_value_);
     }
@@ -443,11 +446,31 @@ public:
     // Writes the next step's output; NodeRuntime publishes it after the step.
     void step() override
     {
-        output_value_ = read_input<value_type>(0);
+        const auto input = read_input<value_type>(0);
+        if (history_.empty()) {
+            output_value_ = input;
+            return;
+        }
+        replaced_ = history_[next_];
+        output_value_ = replaced_;
+        history_[next_] = input;
+        if (++next_ == history_.size()) next_ = 0;
+    }
+
+    [[nodiscard]] bool memory_state_is_published() const override { return history_.empty(); }
+
+    void on_step_repeats() noexcept override
+    {
+        if (history_.empty()) return;
+        next_ = next_ == 0 ? history_.size() - 1 : next_ - 1;
+        history_[next_] = replaced_;
     }
 
 private:
     value_type output_value_;
+    value_type replaced_{};
+    std::vector<value_type> history_;
+    std::size_t next_{};
 };
 
 using Constant = ConstantT<SignalType::F64>;

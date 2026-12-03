@@ -66,7 +66,8 @@ does not replace objective correctness.
 | AU02 | Offline identity and delay passed. PortAudio duplex device checks passed | Analog identity loopback, latency and student workflow open |
 | AU01 | PCM16 identity and offscreen stereo spectrum passed. Listener confirmed clean, audible MP3-Audio playback at −24 dBFS. Native PipeWire and PortAudio (ALSA and JACK) preserved both channels and the final marker on a private PipeWire monitor | Perceived channel order and student workflow open |
 | AU03 | Offline three-band tone EQ and Studio edit/resume/rerun verified at 48 kHz | Live gain control and its audible transients remain open |
-| AU04, AU06, AU07 | Proposed | Independent DSP recurrences and safe live variants |
+| AU04 | Offline 480-sample echo and dry bypass passed. Studio edit and rerun matched both references | Live audio qualification open |
+| AU06, AU07 | Proposed | Independent DSP recurrences and safe live variants |
 | AU05, AU08–AU11 | Proposed | Reference interpolation, time-varying state, feedback and frame tests |
 | AU12 | Proposed | Combined pedalboard and cross-backend load/latency report |
 
@@ -188,3 +189,21 @@ The scope contains 1,024 full-scale amplitude readings on each run. Its
 first sample rounds to PCM16 code 4,671 before the edit takes effect and
 5,439 afterward. The saved duration is 0.021333334 seconds, rounded up to
 the next nanosecond so Studio's whole-step calculation includes frame 1,024.
+
+## AU04 feedback echo
+
+The [saved echo diagram](AU04/echo.s7diagram) reads an original mono
+48 kHz PCM16 fixture with a single impulse of 16,384 at frame zero.
+The headless regression compares all 1,920 frames of both output channels
+to an analytical impulse train. At feedback 0.5 the only nonzero frame
+indices are 0, 480, 960 and 1,440. With zero feedback only frames 0 and
+480 remain. With the wet gain at zero only the dry impulse remains.
+
+Run `ctest --test-dir build-release -R '^s7io_wav_echo$' --output-on-failure`
+after building s7runtime. The [lab guide](AU04/README.md) explains how
+to inspect the echo amplitudes and spacing in Studio.
+
+The Studio Qt regression `educationAudioEcho` runs the saved diagram,
+edits the feedback factor from 0.5 to zero through F4, and runs again.
+Both runs matched the reference at all 1,920 scope timestamps and on both
+PCM16 WAV channels. The AU03 Studio workflow also passed in the same session.
