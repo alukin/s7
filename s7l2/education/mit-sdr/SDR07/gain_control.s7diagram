@@ -1,0 +1,1051 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "sdr07_gain_control",
+  "description": "Feedback gain control, overload and four-bit mid-tread conversion of complex input.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.03
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 880,
+    "height_mm": 410
+  },
+  "schema": {
+    "name": "sdr07_gain_control",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "capture",
+        "type": "WavSource",
+        "params": {
+          "file_path": "levels.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000
+        }
+      },
+      {
+        "id": "i",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "i_amp",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "i_adc",
+        "type": "Quantizer",
+        "params": {
+          "bits": 4,
+          "full_scale": 1
+        }
+      },
+      {
+        "id": "i_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "q",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "q_amp",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "q_adc",
+        "type": "Quantizer",
+        "params": {
+          "bits": 4,
+          "full_scale": 1
+        }
+      },
+      {
+        "id": "q_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "combine",
+        "type": "ReImToComplex",
+        "params": {
+          "type": "C64"
+        }
+      },
+      {
+        "id": "magnitude",
+        "type": "ComplexToMagnitudePhase",
+        "params": {
+          "type": "C64"
+        }
+      },
+      {
+        "id": "level",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "target",
+        "type": "Constant",
+        "params": {
+          "value": 0.46
+        }
+      },
+      {
+        "id": "error",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "update",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            0.25
+          ]
+        }
+      },
+      {
+        "id": "limit",
+        "type": "Saturation",
+        "params": {
+          "lower_limit": 0,
+          "upper_limit": 8
+        }
+      },
+      {
+        "id": "gain",
+        "type": "Delay",
+        "params": {
+          "samples": 1,
+          "initial_value": 1
+        }
+      },
+      {
+        "id": "export",
+        "type": "WavSink",
+        "params": {
+          "file_path": "output.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000,
+          "frame_count": 1440
+        }
+      },
+      {
+        "id": "scale",
+        "type": "Gain",
+        "params": {
+          "factor": 0.0625
+        }
+      },
+      {
+        "id": "gain_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "gain_log",
+        "type": "WavSink",
+        "params": {
+          "file_path": "gain.wav",
+          "channels": 1,
+          "sample_rate_hz": 48000,
+          "frame_count": 1440
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "capture",
+        "from_port": 0,
+        "to_element": "i",
+        "to_port": 0
+      },
+      {
+        "from_element": "i",
+        "from_port": 0,
+        "to_element": "i_amp",
+        "to_port": 0
+      },
+      {
+        "from_element": "gain",
+        "from_port": 0,
+        "to_element": "i_amp",
+        "to_port": 1
+      },
+      {
+        "from_element": "i_amp",
+        "from_port": 0,
+        "to_element": "i_adc",
+        "to_port": 0
+      },
+      {
+        "from_element": "i_adc",
+        "from_port": 0,
+        "to_element": "i_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "capture",
+        "from_port": 1,
+        "to_element": "q",
+        "to_port": 0
+      },
+      {
+        "from_element": "q",
+        "from_port": 0,
+        "to_element": "q_amp",
+        "to_port": 0
+      },
+      {
+        "from_element": "gain",
+        "from_port": 0,
+        "to_element": "q_amp",
+        "to_port": 1
+      },
+      {
+        "from_element": "q_amp",
+        "from_port": 0,
+        "to_element": "q_adc",
+        "to_port": 0
+      },
+      {
+        "from_element": "q_adc",
+        "from_port": 0,
+        "to_element": "q_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "i",
+        "from_port": 0,
+        "to_element": "combine",
+        "to_port": 0
+      },
+      {
+        "from_element": "q",
+        "from_port": 0,
+        "to_element": "combine",
+        "to_port": 1
+      },
+      {
+        "from_element": "combine",
+        "from_port": 0,
+        "to_element": "magnitude",
+        "to_port": 0
+      },
+      {
+        "from_element": "magnitude",
+        "from_port": 0,
+        "to_element": "level",
+        "to_port": 0
+      },
+      {
+        "from_element": "gain",
+        "from_port": 0,
+        "to_element": "level",
+        "to_port": 1
+      },
+      {
+        "from_element": "target",
+        "from_port": 0,
+        "to_element": "error",
+        "to_port": 0
+      },
+      {
+        "from_element": "level",
+        "from_port": 0,
+        "to_element": "error",
+        "to_port": 1
+      },
+      {
+        "from_element": "gain",
+        "from_port": 0,
+        "to_element": "update",
+        "to_port": 0
+      },
+      {
+        "from_element": "error",
+        "from_port": 0,
+        "to_element": "update",
+        "to_port": 1
+      },
+      {
+        "from_element": "update",
+        "from_port": 0,
+        "to_element": "limit",
+        "to_port": 0
+      },
+      {
+        "from_element": "limit",
+        "from_port": 0,
+        "to_element": "gain",
+        "to_port": 0
+      },
+      {
+        "from_element": "i_pcm",
+        "from_port": 0,
+        "to_element": "export",
+        "to_port": 0
+      },
+      {
+        "from_element": "q_pcm",
+        "from_port": 0,
+        "to_element": "export",
+        "to_port": 1
+      },
+      {
+        "from_element": "gain",
+        "from_port": 0,
+        "to_element": "scale",
+        "to_port": 0
+      },
+      {
+        "from_element": "scale",
+        "from_port": 0,
+        "to_element": "gain_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "gain_pcm",
+        "from_port": 0,
+        "to_element": "gain_log",
+        "to_port": 0
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "capture",
+        "title": "I/Q recording",
+        "position": [
+          2,
+          20
+        ]
+      },
+      {
+        "id": "i",
+        "title": "I in FS",
+        "position": [
+          18,
+          12
+        ]
+      },
+      {
+        "id": "i_amp",
+        "title": "Apply gain to I",
+        "position": [
+          86,
+          12
+        ]
+      },
+      {
+        "id": "i_adc",
+        "title": "I ADC",
+        "position": [
+          104,
+          12
+        ]
+      },
+      {
+        "id": "i_pcm",
+        "title": "I to PCM",
+        "position": [
+          124,
+          12
+        ]
+      },
+      {
+        "id": "q",
+        "title": "Q in FS",
+        "position": [
+          18,
+          30
+        ]
+      },
+      {
+        "id": "q_amp",
+        "title": "Apply gain to Q",
+        "position": [
+          86,
+          30
+        ]
+      },
+      {
+        "id": "q_adc",
+        "title": "Q ADC",
+        "position": [
+          104,
+          30
+        ]
+      },
+      {
+        "id": "q_pcm",
+        "title": "Q to PCM",
+        "position": [
+          124,
+          30
+        ]
+      },
+      {
+        "id": "combine",
+        "title": "Complex input",
+        "position": [
+          33,
+          20
+        ]
+      },
+      {
+        "id": "magnitude",
+        "title": "Input magnitude",
+        "position": [
+          49,
+          20
+        ]
+      },
+      {
+        "id": "level",
+        "title": "Amplified magnitude",
+        "position": [
+          68,
+          43
+        ]
+      },
+      {
+        "id": "target",
+        "title": "Target level",
+        "position": [
+          32,
+          53
+        ]
+      },
+      {
+        "id": "error",
+        "title": "Level error",
+        "position": [
+          49,
+          53
+        ]
+      },
+      {
+        "id": "update",
+        "title": "Update gain",
+        "position": [
+          67,
+          61
+        ]
+      },
+      {
+        "id": "limit",
+        "title": "Gain limits",
+        "position": [
+          84,
+          61
+        ]
+      },
+      {
+        "id": "gain",
+        "title": "Applied gain",
+        "position": [
+          84,
+          44
+        ]
+      },
+      {
+        "id": "export",
+        "title": "Quantized I/Q",
+        "position": [
+          140,
+          20
+        ]
+      },
+      {
+        "id": "scale",
+        "title": "Gain / 16",
+        "position": [
+          102,
+          55
+        ]
+      },
+      {
+        "id": "gain_pcm",
+        "title": "Gain to PCM",
+        "position": [
+          121,
+          55
+        ]
+      },
+      {
+        "id": "gain_log",
+        "title": "Gain trace",
+        "position": [
+          140,
+          55
+        ]
+      },
+      {
+        "id": "scope",
+        "type": "Scope",
+        "title": "Gain and detector",
+        "observer": true,
+        "position": [
+          105,
+          43
+        ],
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "gain",
+            "detected"
+          ],
+          "channel_units": [
+            "1",
+            "FS"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_amp",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "gain",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_amp",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "i_amp",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_adc",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "i_adc",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_amp",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "gain",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_amp",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "q_amp",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_adc",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "q_adc",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "combine",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "combine",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "combine",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "magnitude",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "magnitude",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "level",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "gain",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "level",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "target",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "level",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "gain",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "update",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "error",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "update",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "update",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "limit",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "port": [
+            "limit",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gain",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "port": [
+            "i_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "export",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w22",
+        "from": {
+          "port": [
+            "q_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "export",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w23",
+        "from": {
+          "port": [
+            "gain",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scale",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w24",
+        "from": {
+          "port": [
+            "scale",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gain_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w25",
+        "from": {
+          "port": [
+            "gain_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gain_log",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w26",
+        "from": {
+          "port": [
+            "gain",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w27",
+        "from": {
+          "port": [
+            "level",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}

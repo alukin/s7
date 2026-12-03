@@ -2988,6 +2988,53 @@ private slots:
                 return std::array{envelope, gain, gain * amplitude * (n % 48 < 24 ? 1 : -1)};
             });
     }
+    void educationSdrGainControl() {
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR07"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto originalDir = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(originalDir); });
+        QVERIFY(QFile::copy(lab.filePath("levels.wav"), work.filePath("levels.wav")));
+        QVERIFY(QDir::setCurrent(work.path()));
+        QVERIFY(fileAction("action.open", lab.filePath("gain_control.s7diagram")));
+        auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>();
+        QVERIFY(runner);
+        for (double target : {.46, .32}) {
+            if (target == .32) {
+                editTeachingNumber("target", "value", target);
+                QVERIFY(!QTest::currentTestFailed());
+                const auto edited = work.filePath("edited.s7diagram");
+                QVERIFY(fileAction("action.saveAs", edited));
+                QVERIFY(fileAction("action.open", edited));
+            }
+            TeachingScopes scopes;
+            openTeachingScopes({"scope"}, scopes);
+            QVERIFY(!QTest::currentTestFailed());
+            auto* scope = scopes.value("scope").data();
+            runTeachingProfile(.03, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            QTRY_VERIFY(scope->source() && scope->source() == runner->recordedSource() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            const auto& series = scope->recording().series();
+            QCOMPARE(series.size(), 2);
+            for (const auto& trace : series) {
+                const bool gain = trace.channelName == "gain";
+                QVERIFY(gain || trace.channelName == "detected");
+                QCOMPARE(trace.channelUnit, gain ? QString("1") : QString("FS"));
+                QCOMPARE(trace.value.size(), 1440);
+                const double atJump = target * 16 + (1 - target * 16) * std::pow(63. / 64, 480);
+                QVERIFY(std::abs(trace.value[480] - atJump * (gain ? 1 : .75)) < 1e-12);
+                QCOMPARE(trace.value[1088], gain ? 8. : .5);
+            }
+            capture(scope, QString("SDR07-target-%1").arg(target), true);
+            QProcess oracle;
+            oracle.setProcessChannelMode(QProcess::MergedChannels);
+            oracle.start(QStringLiteral(S7_GUI_PYTHON), {"-B", lab.filePath("check_agc.py"), "--check-output",
+                         work.path(), QString::number(target)});
+            QVERIFY(oracle.waitForFinished(10000));
+            QVERIFY2(oracle.exitStatus() == QProcess::NormalExit && oracle.exitCode() == 0, oracle.readAll().constData());
+        }
+    }
     void educationSdrPeriodogram() {
         const auto plugin = qEnvironmentVariable("S7_EDUCATION_SPECTRAL_PLUGIN");
         if (!QFileInfo::exists(plugin)) QSKIP("SDR03 requires the optional s7spectral SDK plugin");

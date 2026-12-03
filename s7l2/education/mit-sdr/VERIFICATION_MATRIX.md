@@ -38,9 +38,9 @@ claimed, not assume numerically recorded samples match rendering.
 
 ## Current curriculum qualification ledger
 
-| Batch | Lab IDs | Status at planning date | Next independently checkable milestone |
+| Batch | Lab IDs | Status | Next independently checkable milestone |
 | --- | --- | --- | --- |
-| A: I/Q and RF fundamentals | SDR01–SDR07 | `proposed` | Identify exact core capabilities and implement first three graphs with direct complex-reference oracles |
+| A: I/Q and RF fundamentals | SDR01–SDR07 | Seven saved labs exercised headlessly and in Studio on Fedora 45 | Qualify advertised RX modes and repeat on pinned release packages |
 | B: Waveforms/detectors | SDR08–SDR15 | `proposed` | Reference modulation, signal-space and matched-filter recurrences; seeded BER tests |
 | C: Synchronization and OFDM | SDR16–SDR21 | `proposed` | Declare frame/rate/clock contracts; independently verify timing/CFO and small-size DFT |
 | D: Physical receiver and advanced bench | SDR22–SDR24 | `proposed` | RX/device inventory and safety fixture; synthetic ADS-B parity; separate clock stress models |
@@ -198,4 +198,19 @@ The unfiltered column measures the mixed input sampled at every fourth index. Al
 
 ```sh
 ctest --test-dir build-release -R '^(s7io_sdr_decimation|s7studio_gui_education_media)$' --output-on-failure
+```
+
+## SDR07 · Feedback gain control and four-bit ADC
+
+The [saved graph, stepped I/Q fixture and verifier](SDR07/README.md) compare each of 1,440 observed gain values to the closed-form response on four constant-amplitude intervals. Both ADC outputs matched exactly at every sample for each target. Gain reached its ceiling of 8 during silence, then recovered on the quiet tone. A separate unity-gain run checked −1, 0 and +1 PCM count around each of the 15 ADC transition thresholds on both channels and included both PCM rails.
+
+| Target (FS) | Overloaded sample indices | Settled SQNR on indices 800–959 |
+| ---: | --- | ---: |
+| 0.46 | 480–490 | 21.214 dB |
+| 0.32 | 480–488 | 15.296 dB |
+
+On Fedora 45, the same checks passed in the build tree and from a relocated Linux install of the runtime and SDK components. The Studio case `educationSdrGainControl` verified the gain and detected level at the amplitude jump and at recovery from silence, together with their units and trace lengths. It reran the exported-sample oracle after editing, saving and reopening the graph. The reported gain is a linear amplitude ratio. Device gain readback, calibrated physical levels and release-candidate evidence remain open.
+
+```sh
+ctest --test-dir build-release -R '^(s7io_sdr_gain_control|s7studio_gui_education_media)$' --output-on-failure
 ```
