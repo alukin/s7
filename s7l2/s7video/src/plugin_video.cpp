@@ -40,6 +40,74 @@ auto poolBudget(const s7::ArrayDescriptor& shape)
     return std::make_shared<s7::ArrayMemoryBudget>((executionSlots + observationSlots) * shape.byte_size());
 }
 
+// The raw input includes row padding. The output owns a compact Gray8 image.
+class PackedFrameGrayRoi final : public s7::ArrayElement {
+public:
+    struct Layout {
+        std::int64_t width, height, stride, x, y, cropWidth, cropHeight;
+        bool rgb;
+
+        explicit Layout(const s7::ElementCreationContext& ctx)
+            : width(ctx.get_int("width")), height(ctx.get_int("height")), stride(ctx.get_int("stride")),
+              x(ctx.get_int("x")), y(ctx.get_int("y")), cropWidth(ctx.get_int("crop_width")),
+              cropHeight(ctx.get_int("crop_height")), rgb(ctx.get_string("format") == "rgb24")
+        {
+            if (!rgb && ctx.get_string("format") != "yuy2_limited")
+                throw std::invalid_argument("PackedFrameGrayRoi format must be rgb24 or yuy2_limited.");
+            if (width < 1 || height < 1 || width > 4096 || height > 4096)
+                throw std::invalid_argument("Packed frame width and height must be between 1 and 4096 pixels.");
+            const auto rowBytes = rgb ? 3 * width : 4 * ((width + 1) / 2);
+            if (stride < rowBytes || stride > (32 * 1024 * 1024) / height)
+                throw std::invalid_argument("Invalid packed frame stride or frame exceeds 32 MiB.");
+            if (x < 0 || y < 0 || x >= width || y >= height || cropWidth < 1 || cropHeight < 1 ||
+                cropWidth > width - x || cropHeight > height - y)
+                throw std::invalid_argument("Gray ROI must lie inside the packed frame.");
+        }
+    };
+
+    explicit PackedFrameGrayRoi(Layout layout)
+        : ArrayElement("PackedFrameGrayRoi"), layout_(layout),
+          shape_(s7::SignalType::U8, std::array{layout.cropHeight, layout.cropWidth}),
+          pool_(shape_, executionSlots, observationSlots, poolBudget(shape_)),
+          output_(register_array_output(s7::port_names::out, shape_))
+    {
+        register_array_input(s7::port_names::in,
+            s7::ArrayDescriptor(s7::SignalType::U8, std::array{layout.height * layout.stride}));
+    }
+
+    void step() override
+    {
+        const auto input = array_input(0).share();
+        const auto bytes = input.lease.values<s7::SignalType::U8>();
+        auto writer = pool_.try_acquire();
+        if (!writer) throw std::runtime_error("PackedFrameGrayRoi output pool exhausted.");
+        auto pixels = writer->values<s7::SignalType::U8>();
+        for (std::int64_t y = 0; y < layout_.cropHeight; ++y) {
+            const auto row = bytes.subspan((layout_.y + y) * layout_.stride, layout_.stride);
+            for (std::int64_t x = 0; x < layout_.cropWidth; ++x) {
+                const auto column = layout_.x + x;
+                int gray;
+                if (layout_.rgb) {
+                    const auto rgb = row.subspan(3 * column, 3);
+                    gray = (299 * rgb[0] + 587 * rgb[1] + 114 * rgb[2] + 500) / 1000;
+                } else {
+                    const int luma = std::clamp<int>(row[2 * column], 16, 235);
+                    gray = ((luma - 16) * 255 + 109) / 219;
+                }
+                pixels[y * layout_.cropWidth + x] = static_cast<std::uint8_t>(gray);
+            }
+        }
+        static_cast<void>(output_.exchange({std::move(*writer).seal(), input.origin, {}, {},
+                                           s7::ArrayImage{s7::ImagePixelFormat::Gray8}, {}, input.media_timing}));
+    }
+
+private:
+    const Layout layout_;
+    const s7::ArrayDescriptor shape_;
+    s7::ArrayPool pool_;
+    s7::ArrayOutputSlot& output_;
+};
+
 class VideoEncoder final : public s7::ArrayElement {
 public:
     VideoEncoder(FrameFormat format, std::size_t capacity)
@@ -174,14 +242,14 @@ FrameFormat formatFrom(const s7::ElementCreationContext& context)
             context.get_string("format") == "gray8" ? s7::ImagePixelFormat::Gray8 : s7::ImagePixelFormat::RGB8};
 }
 
-const S7PluginInfo pluginInfo{S7_PLUGIN_API_VERSION, 3, "s7video", "0.1.0", "S7 Project"};
+const S7PluginInfo pluginInfo{S7_PLUGIN_API_VERSION, 4, "s7video", "0.1.0", "S7 Project"};
 constexpr char manifest[] = R"json({
   "plugin_name": "s7video",
   "plugin_version": "0.1.0",
   "author": "S7 Project",
-  "description": "Headless MJPEG file replay, encoder and decoder elements.",
-  "element_count": 3,
-  "elements": ["VideoEncoder", "VideoDecoder", "MjpegFileSource"]
+  "description": "Whole-frame grayscale cropping and MJPEG encoding, decoding and replay.",
+  "element_count": 4,
+  "elements": ["VideoEncoder", "VideoDecoder", "MjpegFileSource", "PackedFrameGrayRoi"]
 })json";
 
 } // namespace
@@ -195,6 +263,11 @@ void s7_register_elements(void* registryPtr)
 {
     auto& registry = *static_cast<s7::ElementRegistry*>(registryPtr);
     static const s7::ElementMetadataLibrary metadata(s7::resources::video_metadata);
+    if (!registry.find("PackedFrameGrayRoi")) {
+        registry.register_element(s7::ElementDescriptor("PackedFrameGrayRoi", [](const s7::ElementCreationContext& context) {
+            return std::make_unique<PackedFrameGrayRoi>(PackedFrameGrayRoi::Layout(context));
+        }, metadata.at("PackedFrameGrayRoi"), true));
+    }
     if (!registry.find("VideoEncoder")) {
         registry.register_element(s7::ElementDescriptor("VideoEncoder", [](const s7::ElementCreationContext& context) {
             return std::make_unique<VideoEncoder>(formatFrom(context), static_cast<std::size_t>(context.get_int("packet_capacity")));

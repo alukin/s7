@@ -26,7 +26,7 @@ void require(bool condition, const char* reason)
 boost::json::object readFixture(const char* path)
 {
     std::ifstream in(path);
-    require(in.good(), "saved MJPEG graph is missing");
+    require(in.good(), "saved video graph is missing");
     return boost::json::parse(std::string(std::istreambuf_iterator<char>(in), {})).as_object();
 }
 
@@ -36,6 +36,53 @@ s7::CommittedArraySample sample(s7::NodeRuntime& runtime, const std::string& id,
     require(descriptor && runtime.admit_array_output(id, 0, retention, 1, descriptor->byte_size()),
             "array output did not admit an observation");
     return runtime.try_retain_array_output(id, 0, retention).value();
+}
+
+void checkVid01(const boost::json::object& model)
+{
+    auto schema = s7::SchemaLibraryLoader::build_schema(model);
+    s7::NodeRuntime runtime(s7::Compiler::compile(schema));
+    runtime.step();
+    // RGB primaries and secondaries, white and neutral gray. The YUY2
+    // rows include nominal black/white, interior codes and clipped extremes.
+    const std::array<std::uint8_t, 8> rgb{76, 150, 29, 255, 226, 105, 179, 17};
+    const std::array<std::uint8_t, 8> yuy{0, 255, 127, 128, 0, 255, 1, 254};
+    const auto verify = [&](const char* id, const auto& expected) {
+        s7::ArrayPool::Retention reader;
+        const auto frame = sample(runtime, id, reader);
+        require(frame.domain_step == 1 && frame.value.image &&
+                frame.value.image->pixel_format == s7::ImagePixelFormat::Gray8, "missing Gray8 frame metadata");
+        const s7::ArrayDescriptor crop(s7::SignalType::U8, std::array<std::int64_t, 2>{2, 4});
+        require(frame.value.lease.view().descriptor() == crop, "wrong ROI shape");
+        require(std::ranges::equal(frame.value.lease.values<s7::SignalType::U8>(), expected),
+                "ROI differs from golden grayscale pixels");
+    };
+    verify("rgb_crop", rgb);
+    verify("yuy_crop", yuy);
+
+    const auto rejects = [](const boost::json::object& invalid, std::string_view reason) {
+        try {
+            auto schema = s7::SchemaLibraryLoader::build_schema(invalid);
+            static_cast<void>(s7::Compiler::compile(schema));
+        } catch (const std::exception& e) {
+            if (!std::string_view(e.what()).contains(reason)) throw;
+            return;
+        }
+        throw std::runtime_error("invalid packed frame schema compiled");
+    };
+    const auto badParam = [&](int index, const char* key, boost::json::value value, std::string_view reason) {
+        auto invalid = model;
+        invalid.at("elements").as_array()[index].as_object().at("params").as_object()[key] = std::move(value);
+        rejects(invalid, reason);
+    };
+    badParam(1, "stride", 14, "stride");
+    badParam(3, "stride", 10, "stride");
+    badParam(1, "format", "bayer", "format");
+    badParam(1, "width", 0, "width");
+    badParam(3, "crop_width", 5, "ROI");
+    auto shortFrame = model;
+    shortFrame.at("elements").as_array()[0].as_object().at("params").as_object().at("values").as_array().pop_back();
+    rejects(shortFrame, "Array port mismatch");
 }
 
 void checkSavedGraph(const boost::json::object& json)
@@ -236,12 +283,17 @@ void checkMediaTimingAndRollback(boost::json::object json)
 } // namespace
 
 int main(int argc, char** argv) try {
-    require(argc == 3 || argc == 5, "expected codec plugin and saved graph paths");
+    require(argc == 3 || argc == 4 || argc == 5, "expected codec plugin and saved graph paths");
     auto& registry = s7::ElementRegistry::instance();
     s7::register_builtin_elements(registry);
     s7::PluginLoader loader;
     require(loader.load_plugin(argv[1], registry), "cannot load the codec plugin");
     const auto models = readFixture(argv[2]);
+    if (argc == 4) {
+        require(std::string_view(argv[3]) == "VID01", "unknown test case");
+        checkVid01(models);
+        return 0;
+    }
     if (argc == 5) {
         checkReplay(models, readFixture(argv[3]), argv[4]);
         return 0;

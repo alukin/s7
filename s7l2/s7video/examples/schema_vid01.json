@@ -1,0 +1,77 @@
+{
+  "name": "vid01_padded_frames",
+  "dt": 0.04,
+  "simulation": {
+    "periods": 1,
+    "sample_rate_hz": 25,
+    "frequency_hz": 25
+  },
+  "elements": [
+    {
+      "id": "rgb",
+      "type": "VectorConstant",
+      "params": {
+        "type": "U8",
+        "values": [
+          0, 0, 0, 255, 255, 255, 21, 21, 21, 3, 4, 5, 7, 8, 9, 255,
+          22, 22, 22, 255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 243,
+          11, 11, 11, 255, 255, 0, 255, 0, 255, 0, 255, 255, 17, 17, 17, 249
+        ]
+      }
+    },
+    {
+      "id": "rgb_crop",
+      "type": "PackedFrameGrayRoi",
+      "params": {
+        "format": "rgb24",
+        "width": 5,
+        "height": 3,
+        "stride": 16,
+        "x": 1,
+        "y": 1,
+        "crop_width": 4,
+        "crop_height": 2
+      }
+    },
+    {
+      "id": "yuy",
+      "type": "VectorConstant",
+      "params": {
+        "type": "U8",
+        "values": [
+          16, 247, 235, 9, 50, 243, 200, 27, 95, 253, 5, 3, 217, 219, 221, 223,
+          59, 251, 16, 3, 235, 253, 125, 4, 126, 255, 234, 5, 255, 255, 255, 255,
+          90, 2, 0, 247, 255, 5, 17, 251, 234, 9, 175, 252, 244, 245, 246, 247
+        ]
+      }
+    },
+    {
+      "id": "yuy_crop",
+      "type": "PackedFrameGrayRoi",
+      "params": {
+        "format": "yuy2_limited",
+        "width": 5,
+        "height": 3,
+        "stride": 16,
+        "x": 1,
+        "y": 1,
+        "crop_width": 4,
+        "crop_height": 2
+      }
+    }
+  ],
+  "connections": [
+    {
+      "from_element": "rgb",
+      "from_port": 0,
+      "to_element": "rgb_crop",
+      "to_port": 0
+    },
+    {
+      "from_element": "yuy",
+      "from_port": 0,
+      "to_element": "yuy_crop",
+      "to_port": 0
+    }
+  ]
+}

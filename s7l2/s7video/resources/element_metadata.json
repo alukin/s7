@@ -321,6 +321,144 @@
         "type_rule": "",
         "count_parameter": ""
       }
+    },
+    {
+      "type_name": "PackedFrameGrayRoi",
+      "stateless": true,
+      "display_name": "Packed frame to grayscale ROI",
+      "description": "Crops one padded RGB24 or limited-range YUY2 byte vector to a compact Gray8 image.",
+      "category": "video",
+      "version": "0.1.0",
+      "tags": [
+        "video",
+        "grayscale",
+        "crop"
+      ],
+      "input_ports": [
+        {
+          "name": "in",
+          "description": "Packed rows including padding",
+          "type": "U8",
+          "optional": false,
+          "type_rule": "",
+          "shape": [
+            48
+          ]
+        }
+      ],
+      "output_ports": [
+        {
+          "name": "out",
+          "description": "Compact full-range Gray8 crop",
+          "type": "U8",
+          "optional": false,
+          "type_rule": "",
+          "shape": [
+            2,
+            4
+          ]
+        }
+      ],
+      "parameters": [
+        {
+          "name": "format",
+          "type": "string",
+          "description": "RGB24 full range or packed Y0 U Y1 V with studio-range luma.",
+          "default": "rgb24",
+          "required": false,
+          "enum_values": [
+            "rgb24",
+            "yuy2_limited"
+          ]
+        },
+        {
+          "name": "width",
+          "type": "int",
+          "description": "Source width in pixels.",
+          "default": 5,
+          "required": false,
+          "enum_values": [],
+          "min": 1,
+          "max": 4096
+        },
+        {
+          "name": "height",
+          "type": "int",
+          "description": "Source height in rows.",
+          "default": 3,
+          "required": false,
+          "enum_values": [],
+          "min": 1,
+          "max": 4096
+        },
+        {
+          "name": "stride",
+          "type": "int",
+          "description": "Distance between row starts in bytes.",
+          "default": 16,
+          "required": false,
+          "enum_values": [],
+          "min": 1,
+          "max": 33554432
+        },
+        {
+          "name": "x",
+          "type": "int",
+          "description": "Leftmost source column.",
+          "default": 1,
+          "required": false,
+          "enum_values": [],
+          "min": 0,
+          "max": 4095
+        },
+        {
+          "name": "y",
+          "type": "int",
+          "description": "First source row.",
+          "default": 1,
+          "required": false,
+          "enum_values": [],
+          "min": 0,
+          "max": 4095
+        },
+        {
+          "name": "crop_width",
+          "type": "int",
+          "description": "Output width in pixels.",
+          "default": 4,
+          "required": false,
+          "enum_values": [],
+          "min": 1,
+          "max": 4096
+        },
+        {
+          "name": "crop_height",
+          "type": "int",
+          "description": "Output height in rows.",
+          "default": 2,
+          "required": false,
+          "enum_values": [],
+          "min": 1,
+          "max": 4096
+        }
+      ],
+      "type_variables": [],
+      "visual": {
+        "shape": "box",
+        "color": "#42A5F5",
+        "max_width": 120,
+        "max_height": 60,
+        "icon_name": ""
+      },
+      "variadic_inputs": {
+        "enabled": false,
+        "min_count": 0,
+        "max_count": 0,
+        "port_name_template": "",
+        "signal_type": "C32",
+        "type_rule": "",
+        "count_parameter": ""
+      }
     }
   ]
 }

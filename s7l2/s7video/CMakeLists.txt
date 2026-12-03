@@ -33,7 +33,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 endif()
 install(TARGETS s7video_record RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES examples/schema_mjpeg_roundtrip.json examples/schema_mjpeg_replay.json
-    examples/mjpeg_replay.s7diagram
+    examples/mjpeg_replay.s7diagram examples/schema_vid01.json
     DESTINATION ${CMAKE_INSTALL_DATADIR}/s7/examples/video)
 
 include(CTest)
@@ -50,6 +50,8 @@ if(BUILD_TESTING)
     add_dependencies(s7video_graph_smoke s7video_elements)
     add_test(NAME s7video_graph_smoke COMMAND s7video_graph_smoke
         $<TARGET_FILE:s7video_elements> ${CMAKE_CURRENT_SOURCE_DIR}/examples/schema_mjpeg_roundtrip.json)
+    add_test(NAME s7video_vid01 COMMAND s7video_graph_smoke
+        $<TARGET_FILE:s7video_elements> ${CMAKE_CURRENT_SOURCE_DIR}/examples/schema_vid01.json VID01)
     add_test(NAME s7video_file_smoke COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/file_smoke.py
         $<TARGET_FILE:s7video_record> $<TARGET_FILE:s7video_graph_smoke> $<TARGET_FILE:s7video_elements>
         ${CMAKE_CURRENT_SOURCE_DIR}/examples/schema_mjpeg_roundtrip.json

@@ -89,6 +89,34 @@ input timestamps and discontinuities. Profiles with buffered output need
 explicit rules for output cardinality, EOS draining, cancellation and codec
 state after a failed graph evaluation.
 
+#### VID01 packed frame fidelity
+
+The [VID01 schema](../s7video/examples/schema_vid01.json) supplies two
+original 5 × 3 frames in U8 vectors. Each row occupies 16 bytes, including
+padding. The `PackedFrameGrayRoi` plugin element reads one complete vector
+per step and publishes a compact Gray8 image. Its input layout is declared
+in the schema. The crop starts at zero-based column 1, row 1, and extends
+to the bottom-right pixel.
+
+| Input layout | Gray8 conversion | Expected 4 × 2 output in row order |
+| --- | --- | --- |
+| Full-range RGB24, bytes R G B | Round (299R + 587G + 114B) / 1000 to nearest, ties upward | 76, 150, 29, 255 / 226, 105, 179, 17 |
+| Limited-range YUY2, bytes Y0 U Y1 V | Clamp luma to 16–235, expand linearly to 0–255 and round | 0, 255, 127, 128 / 0, 255, 1, 254 |
+
+For odd YUY2 widths the final pair occupies all four bytes. Only its
+first pixel lies inside the image. Storage must contain exactly
+`height × stride` bytes. The stride must cover a complete row, including
+that final pair. Frame storage is bounded to 32 MiB and each dimension
+to 4,096 pixels. The output preserves any supplied source occurrence and
+media timing.
+
+Use the SDK build commands below and run
+`ctest --test-dir /tmp/s7-video-build -R s7video_vid01 --output-on-failure`.
+The test loads the saved schema and plugin, checks every pixel, and rejects
+unsupported format, zero width, short RGB and YUY2 rows, an out-of-bounds
+crop and truncated input. The schema installs under
+`share/s7/examples/video/schema_vid01.json`.
+
 #### Initial MJPEG profile
 
 The reference backend in `s7video` links FFmpeg directly and operates on
