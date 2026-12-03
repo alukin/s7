@@ -161,13 +161,17 @@ int main(int argc, char** argv) try {
     audio::register_elements(registry);
     std::ifstream file(argv[1]);
     auto diagram = parse_json(std::string(std::istreambuf_iterator<char>(file), {})).as_object();
-    if (measure) {
+    if (measure || (stall && !stall_uplink)) {
+        // Exercise the receive wait with a short 64-frame read. A full 10 ms
+        // device period leaves time to open the sender on a busy test host.
+        const auto device_block = measure ? block : 480;
         for (auto& item : diagram.at("schema").as_object().at("elements").as_array()) {
             auto& params = item.as_object().at("params").as_object();
             if (params.contains("block_frames")) {
-                params["block_frames"] = block;
-                params["queue_frames"] = 4 * block;
+                params["block_frames"] = device_block;
+                params["queue_frames"] = 4 * device_block;
             }
+            if (!measure) continue;
             const auto& type = item.as_object().at("type");
             if (params.contains("max_frames_per_packet") || (argc == 5 && (type == "NetFrameSource" || type == "NetFrameSink")))
                 params["max_frames_per_packet"] = packet_frames;
@@ -263,7 +267,7 @@ int main(int argc, char** argv) try {
         const auto started = std::chrono::steady_clock::now();
         bool missed = false;
         try {
-            static_cast<void>(owner.execute(fixture.input.size(), std::chrono::seconds(1)));
+            static_cast<void>(owner.execute(64, std::chrono::seconds(1)));
         } catch (const std::runtime_error& error) {
             const std::string_view message = error.what();
             missed = message.contains("DEADLINE_MISSED");
