@@ -22,6 +22,7 @@
 #include "education_compensator_reference.hpp"
 #include "education_am_reference.hpp"
 #include "viewers/live_spectrum_window.hpp"
+#include "viewers/waterfall_view.hpp"
 #include <array>
 #include <tuple>
 #include "diagram_editor.hpp"
@@ -2986,6 +2987,44 @@ private slots:
                 const double gain = envelope <= ceiling ? 1 : ceiling / envelope;
                 return std::array{envelope, gain, gain * amplitude * (n % 48 < 24 ? 1 : -1)};
             });
+    }
+    void educationSdrPeriodogram() {
+        const auto plugin = qEnvironmentVariable("S7_EDUCATION_SPECTRAL_PLUGIN");
+        if (!QFileInfo::exists(plugin)) QSKIP("SDR03 requires the optional s7spectral SDK plugin");
+        const auto priorPath = qgetenv("S7_PLUGIN_PATH");
+        const auto restore = qScopeGuard([&] {
+            if (priorPath.isNull()) qunsetenv("S7_PLUGIN_PATH");
+            else qputenv("S7_PLUGIN_PATH", priorPath);
+        });
+        qputenv("S7_PLUGIN_PATH", QFileInfo(plugin).absolutePath().toLocal8Bit());
+        const QString file = QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR03/periodogram.s7diagram");
+        QVERIFY(fileAction("action.open", file));
+        auto* manager = window_->findChild<s7studio::viewers::ViewerManager*>();
+        QVERIFY(manager);
+        auto* viewer = manager->openObserver("Waterfall", "waterfall");
+        QVERIFY(viewer && viewer->widget()->isVisible());
+        auto* plot = viewer->widget()->findChild<QWidget*>("waterfall.plot");
+        QVERIFY(plot);
+        auto* waterfall = dynamic_cast<s7studio::viewers::WaterfallView*>(plot->parentWidget());
+        QVERIFY(waterfall);
+        auto* status = viewer->widget()->findChild<QLabel*>("arrayViewer.status");
+        QVERIFY(status);
+        for (const int rate : {64000, 128000}) {
+            if (rate == 128000) {
+                editTeachingNumber("psd", "sample_rate_hz", rate);
+                QVERIFY(!QTest::currentTestFailed());
+            }
+            runTeachingProfile(.128, 1000);
+            QVERIFY(!QTest::currentTestFailed());
+            manager->refreshViews();
+            QTRY_VERIFY2(status->text().contains("Committed domain step 128"), qPrintable(status->text()));
+            const auto printed = waterfall->printSnapshot();
+            QVERIFY(printed);
+            const auto notes = printed->notes.join(" ");
+            QVERIFY2(notes.contains("64 bins") && notes.contains("power/Hz") &&
+                     notes.contains(QString("Physical sample rate %1").arg(rate)), qPrintable(notes));
+            capture(viewer->widget(), QString("SDR03-%1").arg(rate), true);
+        }
     }
     void educationSdrSpectrum_data() {
         QTest::addColumn<QString>("labId");

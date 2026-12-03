@@ -100,6 +100,13 @@ target_compile_definitions(s7tests_education_lti PRIVATE
 add_test(NAME s7tests_education_lti COMMAND s7tests_education_lti)
 set_tests_properties(s7tests_education_lti PROPERTIES TIMEOUT 30)
 
+s7_add_test_executable(s7tests_education_sdr_psd education_sdr_psd.cpp)
+target_link_libraries(s7tests_education_sdr_psd PRIVATE s7core s7observe s7plugins)
+add_test(NAME s7tests_education_sdr_psd COMMAND s7tests_education_sdr_psd
+    "${PROJECT_BINARY_DIR}/s7runtime/plugin_sdk_test/build/libs7spectral${CMAKE_SHARED_MODULE_SUFFIX}"
+    "${PROJECT_SOURCE_DIR}/education/mit-sdr/SDR03/periodogram.s7diagram")
+set_tests_properties(s7tests_education_sdr_psd PROPERTIES SKIP_RETURN_CODE 77 FIXTURES_REQUIRED s7spectral_plugin)
+
 s7_add_test_executable(s7tests_education_spectral education_spectral_smoke.cpp)
 target_link_libraries(s7tests_education_spectral PRIVATE s7core s7observe)
 target_compile_definitions(s7tests_education_spectral PRIVATE

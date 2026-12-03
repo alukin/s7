@@ -135,3 +135,26 @@ opened the signed spectrum, ran each saved profile, edited the mixer
 to zero and verified the new peak and the exported PCM pairs on rerun.
 The displayed bin widths were 93.75 and 46.875 Hz respectively.
 Run `ctest --test-dir build-release -R 's7io_sdr_|s7studio_gui_education_media' --output-on-failure`.
+
+## SDR03 · Windowed PSD and signed waterfall
+
+The [saved periodogram and replay fixture](SDR03/periodogram.s7diagram) use
+the installed-SDK s7spectral plugin. An independent direct DFT constructs
+the two-tone input analytically, applies the periodic Hann window, and
+checks all 64 bins of each of 128 published rows. Both runs matched within
+3 ppm of each expected density plus 2e-13 FS²/Hz. Integrating the bins
+recovered 0.250242584 FS² within 2e-7 FS².
+
+On Fedora 45, Studio opened the waterfall and edited the declared sample
+rate from 64 to 128 kHz. The first run measured −38.13 dB at signed bin
++7 and −67.89 dB at bin −14. In the edited run the density at both bins
+fell by 3.01 dB. The rendered heat-map colours at both bin centres agreed
+with the independent prediction in both runs. At full simulation speed
+the viewer displayed the latest row, step 128, and reported 127 replaced
+rows and zero admission skips. The headless check inspected every row.
+
+Run `ctest --test-dir build-release -R 's7tests_education_sdr_psd|s7studio_gui_sdr_psd' --output-on-failure`
+after building the two test binaries and the SDK smoke-test loader. The
+[lab guide](SDR03/README.md) records the fixture hash, bin width, equivalent
+noise bandwidth and rate-miscalibration experiment. Physical RX and
+relocated release-artifact qualification remain open.
