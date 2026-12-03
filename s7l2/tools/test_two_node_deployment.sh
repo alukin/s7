@@ -173,6 +173,18 @@ fail() {
   exit 1
 }
 
+# Before deployment, the node has no such stream. Its JSON refusal must also
+# reach the operator as a failing command, including through the Wine wrapper.
+if run "$CTL" recover "wss://127.0.0.1:$PORT_B" "$STREAM_ID" "${TLS[@]}" > "$WORK/no-stream.json"; then
+  fail "s7ctl reported successful recovery of an unknown stream"
+fi
+python3 - "$WORK/no-stream.json" <<'PYTHON'
+import json, sys
+with open(sys.argv[1]) as stream:
+    response = json.load(stream)
+assert response["type"] == "RECOVER_STREAM_RESULT" and response["recovered"] is False, response
+PYTHON
+
 # 0) Endpoints swapped in the diagram: each node's certificate names the other
 #    node, so nothing is prepared anywhere.
 python3 - "$WORK/diagram.json" "$WORK/swapped.json" <<'EOF2'

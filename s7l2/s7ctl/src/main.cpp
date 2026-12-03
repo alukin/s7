@@ -280,8 +280,12 @@ try {
         return print(request(args.positional[0], args.tls, json::object{{"type", "LIST_DEPLOYMENTS"}}));
     }
     if (command == "recover" && args.positional.size() == 2) {
-        return print(request(args.positional[0], args.tls,
-                             json::object{{"type", "RECOVER_STREAM"}, {"stream_id", args.positional[1]}}));
+        const auto response = request(args.positional[0], args.tls,
+                                      json::object{{"type", "RECOVER_STREAM"}, {"stream_id", args.positional[1]}});
+        print(response);
+        const auto* recovered = response.if_contains("recovered");
+        return response.at("type") == "RECOVER_STREAM_RESULT" && recovered && recovered->is_bool() && recovered->as_bool()
+                   ? 0 : 1;
     }
     usage(std::cerr);
     return 2;
