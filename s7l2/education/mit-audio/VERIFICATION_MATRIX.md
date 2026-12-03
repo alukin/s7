@@ -67,7 +67,8 @@ does not replace objective correctness.
 | AU01 | PCM16 identity and offscreen stereo spectrum passed. Listener confirmed clean, audible MP3-Audio playback at −24 dBFS. Native PipeWire and PortAudio (ALSA and JACK) preserved both channels and the final marker on a private PipeWire monitor | Perceived channel order and student workflow open |
 | AU03 | Offline three-band tone EQ and Studio edit/resume/rerun verified at 48 kHz | Live gain control and its audible transients remain open |
 | AU04 | Offline 480-sample echo and dry bypass passed. Studio edit and rerun matched both references | Live audio qualification open |
-| AU06, AU07 | Proposed | Independent DSP recurrences and safe live variants |
+| AU07 | Offline noise gate and Studio release edit verified at 48 kHz | Compressor, limiter and live behavior open |
+| AU06 | Proposed | Independent DSP recurrences and safe live variants |
 | AU05, AU08–AU11 | Proposed | Reference interpolation, time-varying state, feedback and frame tests |
 | AU12 | Proposed | Combined pedalboard and cross-backend load/latency report |
 
@@ -207,3 +208,17 @@ The Studio Qt regression `educationAudioEcho` runs the saved diagram,
 edits the feedback factor from 0.5 to zero through F4, and runs again.
 Both runs matched the reference at all 1,920 scope timestamps and on both
 PCM16 WAV channels. The AU03 Studio workflow also passed in the same session.
+
+## AU07 offline noise gate
+
+The [gate diagram](AU07/noise_gate.s7diagram) applies instantaneous attack,
+exponential peak release and a hysteretic gain to a 1 kHz stepped square tone.
+Run `ctest --test-dir build-release -R '^s7io_wav_noise_gate$' --output-on-failure`
+after building s7runtime. The regression checks the fixture and both exported
+PCM16 channels at every frame against independently calculated threshold crossings.
+
+The Studio workflow `educationAudioNoiseGate` follows the [lab guide](AU07/README.md)
+and changes the release multiplier from 0.99 to 0.995 through the parameter editor.
+Both runs opened at frame 480. The first closed frame moved from 1,097 to 1,236.
+All 1,440 scope timestamps, envelope, gain and gated signal samples agreed with
+the analytical response within 1e-12, and the exported PCM16 samples matched exactly.

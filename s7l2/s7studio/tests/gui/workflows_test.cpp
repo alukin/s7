@@ -2896,6 +2896,59 @@ private slots:
                      oracle.readAll().constData());
         }
     }
+    void educationAudioNoiseGate() {
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-audio/AU07"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto originalDir = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(originalDir); });
+        QVERIFY(QFile::copy(lab.filePath("tone.wav"), work.filePath("tone.wav")));
+        QVERIFY(QDir::setCurrent(work.path()));
+        QVERIFY(fileAction("action.open", lab.filePath("noise_gate.s7diagram")));
+        TeachingScopes scopes;
+        openTeachingScopes({"scope"}, scopes);
+        QVERIFY(!QTest::currentTestFailed());
+        auto* scope = scopes.value("scope").data();
+        auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>();
+        QVERIFY(runner);
+
+        for (const double release : {0.99, 0.995}) {
+            if (release == 0.995) {
+                editTeachingNumber("release", "factor", release);
+                QVERIFY(!QTest::currentTestFailed());
+            }
+            runTeachingProfile(.03, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            QTRY_VERIFY(scope->source() && scope->source() == runner->recordedSource() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            QSet<QString> channels;
+            for (const auto& series : scope->recording().series()) {
+                channels.insert(series.channelName);
+                QCOMPARE(series.value.size(), 1440);
+                QCOMPARE(series.time.size(), 1440);
+                QCOMPARE(series.channelUnit, series.channelName == "gain" ? QString("1") : QString("FS"));
+                for (int n = 0; n < 1440; ++n) {
+                    const double amplitude = n >= 480 && n < 960 ? .5 : .0625;
+                    const double envelope = n < 960 ? amplitude : std::max(amplitude, .5 * std::pow(release, n - 959));
+                    const double gain = n >= 480 && envelope > .125 ? 1 : 0;
+                    const double output = gain * amplitude * (n % 48 < 24 ? 1 : -1);
+                    const double expected = series.channelName == "envelope" ? envelope
+                                          : series.channelName == "gain" ? gain : output;
+                    QVERIFY(std::abs(series.value[n] - expected) < 1e-12);
+                    QVERIFY(std::abs(series.time[n] - (n + 1) / 48000.0) < 1e-12);
+                }
+            }
+            QCOMPARE(channels, (QSet<QString>{"envelope", "gain", "output"}));
+            QProcess oracle;
+            oracle.setProcessChannelMode(QProcess::MergedChannels);
+            oracle.start(QStringLiteral(S7_GUI_PYTHON),
+                {QStringLiteral("-B"), lab.filePath("../../../s7io/tests/wav_noise_gate.py"),
+                 QStringLiteral("--check-output"), work.filePath("output.wav"), QString::number(release)});
+            QVERIFY(oracle.waitForFinished(10000));
+            QVERIFY2(oracle.exitStatus() == QProcess::NormalExit && oracle.exitCode() == 0,
+                     oracle.readAll().constData());
+        }
+    }
     void educationFoundations_data() {
         QTest::addColumn<QString>("lab"); QTest::addColumn<QString>("file");
         QTest::addColumn<QString>("slug"); QTest::addColumn<QString>("editedId");

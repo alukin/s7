@@ -1,0 +1,562 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "au07_noise_gate",
+  "description": "An instantaneous-attack peak detector with exponential release drives a hysteretic gate. The scope records the envelope, gate gain and gated tone.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.03
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 680,
+    "height_mm": 290
+  },
+  "schema": {
+    "name": "au07_noise_gate",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "capture",
+        "type": "WavSource",
+        "params": {
+          "file_path": "tone.wav",
+          "channels": 1,
+          "sample_rate_hz": 48000
+        }
+      },
+      {
+        "id": "adc",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "rectify",
+        "type": "MathFunction",
+        "params": {
+          "function": "abs"
+        }
+      },
+      {
+        "id": "peak",
+        "type": "MinMax",
+        "params": {
+          "operation": "max"
+        }
+      },
+      {
+        "id": "previous",
+        "type": "Delay",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "release",
+        "type": "Gain",
+        "params": {
+          "factor": 0.99
+        }
+      },
+      {
+        "id": "gate",
+        "type": "HysteresisRelay",
+        "params": {
+          "lower_threshold": 0.125,
+          "upper_threshold": 0.25
+        }
+      },
+      {
+        "id": "gated",
+        "type": "Multiply",
+        "params": {
+          "factors": [
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "dac",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        }
+      },
+      {
+        "id": "playback",
+        "type": "WavSink",
+        "params": {
+          "file_path": "output.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000,
+          "frame_count": 1440
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "capture",
+        "from_port": 0,
+        "to_element": "adc",
+        "to_port": 0
+      },
+      {
+        "from_element": "adc",
+        "from_port": 0,
+        "to_element": "rectify",
+        "to_port": 0
+      },
+      {
+        "from_element": "rectify",
+        "from_port": 0,
+        "to_element": "peak",
+        "to_port": 0
+      },
+      {
+        "from_element": "peak",
+        "from_port": 0,
+        "to_element": "previous",
+        "to_port": 0
+      },
+      {
+        "from_element": "previous",
+        "from_port": 0,
+        "to_element": "release",
+        "to_port": 0
+      },
+      {
+        "from_element": "release",
+        "from_port": 0,
+        "to_element": "peak",
+        "to_port": 1
+      },
+      {
+        "from_element": "peak",
+        "from_port": 0,
+        "to_element": "gate",
+        "to_port": 0
+      },
+      {
+        "from_element": "gate",
+        "from_port": 0,
+        "to_element": "gated",
+        "to_port": 1
+      },
+      {
+        "from_element": "adc",
+        "from_port": 0,
+        "to_element": "gated",
+        "to_port": 0
+      },
+      {
+        "from_element": "gated",
+        "from_port": 0,
+        "to_element": "dac",
+        "to_port": 0
+      },
+      {
+        "from_element": "dac",
+        "from_port": 0,
+        "to_element": "playback",
+        "to_port": 0
+      },
+      {
+        "from_element": "dac",
+        "from_port": 0,
+        "to_element": "playback",
+        "to_port": 1
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "capture",
+        "title": "Stepped tone",
+        "position": [
+          2,
+          8
+        ]
+      },
+      {
+        "id": "adc",
+        "title": "PCM to float",
+        "position": [
+          15,
+          8
+        ]
+      },
+      {
+        "id": "rectify",
+        "title": "Magnitude",
+        "position": [
+          30,
+          20
+        ]
+      },
+      {
+        "id": "peak",
+        "title": "Peak envelope",
+        "position": [
+          46,
+          20
+        ]
+      },
+      {
+        "id": "previous",
+        "title": "Previous peak",
+        "position": [
+          47,
+          33
+        ]
+      },
+      {
+        "id": "release",
+        "title": "Release multiplier",
+        "position": [
+          30,
+          33
+        ]
+      },
+      {
+        "id": "gate",
+        "title": "Gate gain",
+        "position": [
+          62,
+          20
+        ]
+      },
+      {
+        "id": "gated",
+        "title": "Gated tone",
+        "position": [
+          78,
+          8
+        ]
+      },
+      {
+        "id": "dac",
+        "title": "Float to PCM",
+        "position": [
+          92,
+          8
+        ]
+      },
+      {
+        "id": "playback",
+        "title": "Stereo WAV",
+        "position": [
+          106,
+          8
+        ]
+      },
+      {
+        "id": "scope",
+        "type": "Scope",
+        "title": "Gate response",
+        "observer": true,
+        "position": [
+          82,
+          32
+        ],
+        "params": {
+          "channel_count": 3,
+          "channel_names": [
+            "envelope",
+            "gain",
+            "output"
+          ],
+          "channel_units": [
+            "FS",
+            "1",
+            "FS"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "adc",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "adc",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "rectify",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "rectify",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "peak",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "peak",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "previous",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "previous",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "release",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "release",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "peak",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "peak",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gate",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "gate",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gated",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "adc",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gated",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "gated",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "dac",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "dac",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "playback",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "dac",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "playback",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "peak",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "gate",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "gated",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}
