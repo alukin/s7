@@ -21,6 +21,7 @@
 #include "education_loop_reference.hpp"
 #include "education_compensator_reference.hpp"
 #include "education_am_reference.hpp"
+#include "viewers/live_spectrum_window.hpp"
 #include <array>
 #include <tuple>
 #include "diagram_editor.hpp"
@@ -2985,6 +2986,46 @@ private slots:
                 const double gain = envelope <= ceiling ? 1 : ceiling / envelope;
                 return std::array{envelope, gain, gain * amplitude * (n % 48 < 24 ? 1 : -1)};
             });
+    }
+    void educationSdrIqRotation() {
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR01"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto originalDir = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(originalDir); });
+        QVERIFY(QFile::copy(lab.filePath("iq.wav"), work.filePath("iq.wav")));
+        QVERIFY(QDir::setCurrent(work.path()));
+        QVERIFY(fileAction("action.open", lab.filePath("iq_rotation.s7diagram")));
+        auto* manager = window_->findChild<s7studio::viewers::ViewerManager*>();
+        QVERIFY(manager);
+        auto* viewer = dynamic_cast<s7studio::viewers::LiveSpectrumWindow*>(manager->openObserver("LiveSpectrum", "spectrum"));
+        QVERIFY(viewer && viewer->isVisible());
+        for (int sign : {1, -1}) {
+            if (sign < 0) {
+                editTeachingNumber("q_sign", "factor", sign);
+                QVERIFY(!QTest::currentTestFailed());
+            }
+            runTeachingProfile(.016, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            viewer->updateSpectrum();
+            const auto& display = viewer->display();
+            QVERIFY(display.iq);
+            const auto& spectrum = display.spectrum;
+            QCOMPARE(spectrum.frequencies.size(), std::size_t(512));
+            QCOMPARE(spectrum.decibels.size(), spectrum.frequencies.size());
+            const auto peak = std::max_element(spectrum.decibels.begin(), spectrum.decibels.end());
+            QCOMPARE(spectrum.frequencies[peak - spectrum.decibels.begin()], double(3000 + sign * 6000));
+            QVERIFY(std::abs(*peak - 20 * std::log10(.25)) < .001);
+            capture(viewer, sign > 0 ? "SDR01-positive" : "SDR01-conjugated", true);
+            QProcess oracle;
+            oracle.setProcessChannelMode(QProcess::MergedChannels);
+            oracle.start(QStringLiteral(S7_GUI_PYTHON), {QStringLiteral("-B"),
+                lab.filePath("../../../s7io/tests/sdr_iq_rotation.py"), QStringLiteral("--check-output"),
+                work.filePath("output.wav"), QString::number(sign)});
+            QVERIFY(oracle.waitForFinished(10000));
+            QVERIFY2(oracle.exitStatus() == QProcess::NormalExit && oracle.exitCode() == 0,
+                     oracle.readAll().constData());
+        }
     }
     void educationFoundations_data() {
         QTest::addColumn<QString>("lab"); QTest::addColumn<QString>("file");

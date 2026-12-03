@@ -620,6 +620,15 @@ if(S7_BUILD_GUI_REGRESSION_TESTS)
     endforeach()
     set_property(TEST s7studio_gui_trajectory APPEND PROPERTY LABELS "rendering;quick3d")
     set_tests_properties(s7studio_gui_workflows PROPERTIES RUN_SERIAL TRUE)
+    add_test(NAME s7studio_gui_education_media
+        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/run_gui_test.py"
+            --artifacts "${CMAKE_CURRENT_BINARY_DIR}/gui-artifacts/education-media"
+            --capture $<TARGET_FILE:s7studio_gui_capture> --timeout 120
+            -- $<TARGET_FILE:s7studio_gui_workflows_test>
+                educationAudioToneEq educationAudioEcho educationAudioNoiseGate
+                educationAudioCompressor educationAudioLimiter educationSdrIqRotation)
+    set_tests_properties(s7studio_gui_education_media PROPERTIES
+        LABELS "gui;qt-regression" SKIP_RETURN_CODE 77 TIMEOUT 150)
     add_test(NAME s7studio_gui_education_sp06
         COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/run_gui_test.py"
             --artifacts "${CMAKE_CURRENT_BINARY_DIR}/gui-artifacts/education-sp06"

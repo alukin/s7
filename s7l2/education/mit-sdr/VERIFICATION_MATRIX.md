@@ -89,3 +89,34 @@ multi-boundary hardware activation or network timing as architectural
 changes requiring maintainer review and independent regression tests.
 
 See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for ordered work.
+
+## Phase A capability audit on Fedora 45
+
+At `56e3ca4`, the command below passed 17 core, hardware, audio and SDR
+regressions. The Soapy and PortAudio smoke tests provide backend coverage.
+Physical RF performance and analog latency require separate measurements.
+
+```sh
+ctest --test-dir build-release -R '^s7(hardware|audio|sdr|core_(smoke|causal_order_smoke))' --output-on-failure -j4
+```
+
+| Capability | Implemented path and current limit |
+| --- | --- |
+| Offline I/Q | [RecordedSource and RecordingSink](../../s7io/include/s7/recorded_source.hpp) support complex recordings and contiguous zero-based indices. A replay rate mismatch or non-finite component raises an error. A stereo PCM fixture can also carry I and Q with explicit conversion. |
+| Sample processing | [FrequencyShifter](../../s7core/include/s7/frequency_shifter.hpp) rotates one complex sample per step from a rate-bound oscillator. [Resampler](../../s7core/include/s7/resampler.hpp) provides rate conversion. Each lab still needs its own transient, sign or alias checks. |
+| Physical input | The [Soapy adapter](../../s7sdr/src/soapy.cpp) is behind the [hardware runner](../../s7hardware/include/s7/hardware.hpp). Its stream descriptor and transfer report carry negotiated settings and timestamp evidence when available. A WAV fixture carries sample order and nominal rate only. |
+| Observation | [LiveSpectrum](../../s7studio/src/analysis/live_spectrum.hpp) supports signed complex spectra with amplitude in dBFS. Power spectral density needs window-energy and bandwidth normalization in addition to that amplitude calculation. |
+
+## SDR01 · Signed frequency and conjugation
+
+The [saved rotation diagram](SDR01/iq_rotation.s7diagram) and its
+[guide and fixture hash](SDR01/README.md) exercise SIM and I/Q replay at
+48 kHz. On Fedora 45, `s7io_sdr_iq_rotation` compared all 768 output
+pairs with direct complex multiplication. A separate DFT found peaks at
++9 kHz and −3 kHz after reversing Q. The Studio workflow
+`educationSdrIqRotation` opened the actual signed spectrum and edited
+Q polarity. Both 512-bin plots and their PCM exports agreed with the
+predictions. The nominal peak was −12.0412 dBFS, with a 0.001 dB tolerance.
+Run the two checks with
+`ctest --test-dir build-release -R 's7io_sdr_iq_rotation|s7studio_gui_education_media' --output-on-failure`.
+Controlled RF reception and relocated package checks remain open.
