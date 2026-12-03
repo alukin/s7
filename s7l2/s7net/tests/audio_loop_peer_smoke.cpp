@@ -9,7 +9,8 @@
 #include <s7/schema_library.hpp>
 
 #include <algorithm>
-#include <array>
+#include <cmath>
+#include <numbers>
 #include <cstring>
 #include <fstream>
 #include <future>
@@ -35,12 +36,30 @@ transport::TlsConfig credentials(const std::string& name)
 }
 
 struct AudioFixture {
-    std::array<std::int16_t, 513> input{};
+    std::vector<std::int16_t> input = std::vector<std::int16_t>(513);
+    using Clock = std::chrono::steady_clock;
+    bool measure{};
+    Clock::time_point origin, capture_due, read_done;
+    std::vector<std::int64_t> round_trip_ns, completion_ns;
     std::vector<std::int16_t> accepted, rendered;
     std::size_t captured{};
     unsigned opened{}, stopped{}, drains{};
     bool armed{}, active{};
 };
+
+// Nearest-rank percentiles over completed blocks after the warmup.
+boost::json::object distribution(std::vector<std::int64_t>& samples, std::size_t warmup, int block)
+{
+    const auto first = samples.begin() + warmup;
+    const auto count = samples.size() - warmup;
+    std::sort(first, samples.end());
+    const auto percentile = [&](std::size_t permille) {
+        return first[(count * permille + 999) / 1000 - 1];
+    };
+    const auto period = std::int64_t(block) * 1'000'000'000 / 48000;
+    return {{"p50_ns", percentile(500)}, {"p99_ns", percentile(990)}, {"p999_ns", percentile(999)},
+            {"max_ns", samples.back()}, {"over_period", std::count_if(first, samples.end(), [&](auto ns) { return ns > period; })}};
+}
 
 class AudioStream final : public hardware::Stream {
 public:
@@ -65,17 +84,28 @@ private:
     hardware::Transfer do_read(std::span<std::byte> buffer, std::size_t frames, hardware::Deadline,
                                std::stop_token) override {
         require(fixture_.active && frames <= fixture_.input.size() - fixture_.captured, "invalid capture request");
+        if (fixture_.measure) {
+            if (!fixture_.captured) fixture_.origin = AudioFixture::Clock::now();
+            fixture_.capture_due = fixture_.origin + std::chrono::nanoseconds(fixture_.captured * 1'000'000'000ULL / 48000);
+            std::this_thread::sleep_until(fixture_.capture_due);
+        }
         std::memcpy(buffer.data(), fixture_.input.data() + fixture_.captured, frames * sizeof(std::int16_t));
         fixture_.captured += frames;
+        if (fixture_.measure) fixture_.read_done = AudioFixture::Clock::now();
         return {frames};
     }
     hardware::Transfer do_write(std::span<const std::byte> buffer, std::size_t frames, hardware::Deadline,
                                 std::stop_token) override {
         require(fixture_.active, "playback write outside active session");
-        frames = std::min<std::size_t>(frames, 17);
+        if (!fixture_.measure) frames = std::min<std::size_t>(frames, 17);
         auto offset = fixture_.accepted.size();
         fixture_.accepted.resize(offset + frames);
         std::memcpy(fixture_.accepted.data() + offset, buffer.data(), frames * sizeof(std::int16_t));
+        if (fixture_.measure && fixture_.accepted.size() == fixture_.captured) {
+            const auto done = AudioFixture::Clock::now();
+            fixture_.round_trip_ns.push_back(std::chrono::duration_cast<std::chrono::nanoseconds>(done - fixture_.read_done).count());
+            fixture_.completion_ns.push_back(std::chrono::duration_cast<std::chrono::nanoseconds>(done - fixture_.capture_due).count());
+        }
         return {frames};
     }
     AudioFixture& fixture_;
@@ -102,13 +132,28 @@ private:
 }
 
 int main(int argc, char** argv) try {
-    require(argc == 2, "expected the saved loop diagram");
+    const bool measure = argc == 4 && std::string_view(argv[2]) == "--measure";
+    require(argc == 2 || measure, "expected diagram [--measure 64|128|256]");
+    const std::string_view size = measure ? argv[3] : "64";
+    require(size == "64" || size == "128" || size == "256", "unsupported block size");
+    const int block = std::stoi(std::string(size));
+    constexpr std::size_t warmup = 128, measured_blocks = 4096;
     auto& registry = ElementRegistry::instance();
     register_builtin_elements(registry);
     register_net_elements(registry);
     audio::register_elements(registry);
     std::ifstream file(argv[1]);
     auto diagram = parse_json(std::string(std::istreambuf_iterator<char>(file), {})).as_object();
+    if (measure) {
+        for (auto& item : diagram.at("schema").as_object().at("elements").as_array()) {
+            auto& params = item.as_object().at("params").as_object();
+            if (params.contains("block_frames")) {
+                params["block_frames"] = block;
+                params["queue_frames"] = 4 * block;
+            }
+            if (params.contains("max_frames_per_packet")) params["max_frames_per_packet"] = block;
+        }
+    }
     const auto errors = deployment::plan_causal_schedule(diagram, registry);
     if (!errors.empty()) throw std::runtime_error(errors.front());
     const auto nodes = deployment::parse_runtime_nodes(diagram);
@@ -156,16 +201,27 @@ int main(int argc, char** argv) try {
     require(peer.execution_timing().at("pacing") == "receive", "saved peer must be paced by its frame source");
     require(bind_network_endpoint(host, a) == 2, "host must use both explicit boundaries");
     AudioFixture fixture;
-    fixture.input[0] = 16384;
-    fixture.input[511] = -8192;
+    if (measure) {
+        fixture.measure = true;
+        fixture.input.resize((warmup + measured_blocks) * block);
+        fixture.accepted.reserve(fixture.input.size());
+        fixture.round_trip_ns.reserve(warmup + measured_blocks);
+        fixture.completion_ns.reserve(warmup + measured_blocks);
+        for (std::size_t i = 0; i < fixture.input.size(); ++i)
+            fixture.input[i] = static_cast<std::int16_t>(12000 * std::sin(2 * std::numbers::pi * 997 * i / 48000));
+    } else {
+        fixture.input[0] = 16384;
+        fixture.input[511] = -8192;
+    }
     hardware::Run owner(std::move(host), [&](auto) { return std::make_unique<AudioDevice>(fixture); });
     std::atomic<bool> stop{false};
     std::ostringstream log, errors_log;
     auto processing = std::async(std::launch::async, [&] {
-        return peer.serve(stop, std::chrono::steady_clock::now() + std::chrono::seconds(5), log, errors_log);
+        return peer.serve(stop, std::chrono::steady_clock::now() + std::chrono::seconds(measure ? 120 : 5), log, errors_log);
     });
     hardware::RunDeadlines timing;
     const auto result = owner.execute(fixture.input.size(), std::chrono::seconds(1), timing, {}, [&](auto step) {
+        if (measure) return;
         require(owner.runtime().output_of<SignalType::I16>("capture") == fixture.input[step - 1],
                 "capture observation did not match the committed return step");
         if ((step - 1) % 64 == 0) {
@@ -179,6 +235,13 @@ int main(int argc, char** argv) try {
     require(processing.get().steps == fixture.input.size() && result.status == hardware::Status::Ok &&
             result.graph_frames == fixture.input.size() && result.transferred_frames == result.graph_frames &&
             result.playback_frames == result.graph_frames, "end-to-end frame count mismatch");
+    if (measure) {
+        require(fixture.round_trip_ns.size() == warmup + measured_blocks && fixture.rendered.size() == fixture.input.size(),
+                "incomplete timing run");
+        std::cout << boost::json::object{{"block_frames", block}, {"warmup_blocks", warmup}, {"measured_blocks", measured_blocks},
+            {"read_to_playback", distribution(fixture.round_trip_ns, warmup, block)}, {"scheduled_to_playback", distribution(fixture.completion_ns, warmup, block)}} << '\n';
+        return 0;
+    }
     require(fixture.opened == 1 && fixture.stopped == 2 && fixture.drains == 1 &&
             timing.capture.calls == 9 && timing.playback.calls == 33 && timing.drain.calls == 1,
             "duplex ownership, partial writes or final drain differed");

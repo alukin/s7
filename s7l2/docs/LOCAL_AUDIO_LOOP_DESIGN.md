@@ -501,3 +501,44 @@ codes are compared with AU03's independent direct-form calculation. The
 runner checks the capture observation at every commit and the sent prefix
 at the first commit of each block. Host/VM timing under load, concealment
 and physical audio loopback remain separate measurements.
+
+### One-host block timing, 2026-12-03
+
+None of the three block sizes met L5's p99.9 target on the development host.
+The two-phase mono 48 kHz graph used loopback mTLS and a synthetic duplex
+device. The host ran Fedora 45, kernel 7.3.6, on an AMD Ryzen 7 4700U with
+GCC 16.2.1 and a Release build. The paced fixture generated a 997 Hz tone
+and accepted each full playback block. Each row covers 4,096 blocks after
+128 warmup blocks. The loaded trials ran entirely within a separate 65 s,
+48 kHz G2 two-node equalizer run on the same host. G2 passed its recording
+and reference checks.
+
+| Load | Frames | Half period (ms) | Read to playback p50 / p99 / p99.9 (ms) | Blocks over full period | Scheduled capture to playback p99.9 (ms) |
+| --- | ---: | ---: | --- | ---: | ---: |
+| Baseline | 64 | 0.667 | 1.078 / 1.497 / 1.741 | 847 | 2.829 |
+| Baseline | 128 | 1.333 | 3.033 / 3.795 / 4.172 | 2823 | 479.017 |
+| Baseline | 256 | 2.667 | 5.000 / 5.682 / 6.303 | 602 | 14.881 |
+| G2 active | 64 | 0.667 | 1.152 / 1.539 / 1.946 | 1617 | 6.234 |
+| G2 active | 128 | 1.333 | 3.193 / 4.121 / 4.312 | 3374 | 1524.582 |
+| G2 active | 256 | 2.667 | 5.206 / 5.848 / 6.478 | 1296 | 9.046 |
+
+Read-to-playback starts when capture returns a block and ends when playback
+accepts its last frame. Scheduled capture uses the nominal capture instant
+on the same steady clock, so a lagging graph accumulates lateness. The
+fixture continues through timing overruns to collect the distribution. Counts
+above the period are measured overruns. Strict fault/recovery, physical
+playback, jitter-buffer sizing and the Fedora VM still need qualification.
+No block size was selected as a release default.
+
+Run all sizes from the project directory after building the Release test
+target. To repeat the load, start `tools/run_g2_audio_demo.py local` with
+`--seconds 65` and the Release runtime and s7ctl executables. Start the
+three measurements once node B starts recording and verify their interval
+against G2's `deploy-metrics.json`.
+
+```sh
+for frames in 64 128 256; do
+    ./build-release/s7net/s7net_audio_loop_peer_smoke \
+        s7net/tests/fixtures/local_audio_loop.s7diagram --measure "$frames"
+done
+```
