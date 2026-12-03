@@ -113,6 +113,53 @@ and tests if implemented.
    headphones for microphone/guitar tests; avoid microphone-speaker
    feedback. No actual hardware is opened during CI.
 
+## First native adapter design for review
+
+| Boundary | Owner and first supported profile |
+| --- | --- |
+| GS-A1 | An optional Linux GStreamer provider in `s7audio` implements the existing `hardware::Provider` and `DuplexProvider` contracts. The execution host owns the two app endpoints and supplies the explicitly selected finite source and destination. Saved `AudioSource` and `AudioSink` elements share one session. Mono or stereo S16LE is interleaved at 48 kHz, with each signed code copied once per channel. |
+| GS-V1 | A separate whole-frame host feeds one packed U8 buffer into the saved VID01 processing model per frame. The input bridge reads the actual plane offset and row stride. It copies complete rows into owned storage and checks the crop geometry against caps. Output uses the resulting compact Gray8 image, with any destination row padding filled explicitly. |
+| Packaging | The audio provider follows the existing optional-backend configuration and install rules. The video host builds with the optional video module. The disabled configuration must build and run its native regressions with no GStreamer dependency. |
+
+For finite audio replay the source sample index defines the software clock
+for the duplex session. The owner pulls with a deadline, validates caps
+and frame alignment, and retains at most one partially consumed input
+buffer. `hardware::Run` executes the saved graph on its stepping thread.
+The writer stamps output from the accepted sample position and bounds
+both queued buffers and their payload bytes. A deadline or cancellation
+interrupts a stalled transfer. Only downstream EOS after the valid tail
+counts as a completed drain. The host records received, committed,
+accepted and delivered frames separately. Physical GS-A2 additionally
+requires evidence that both device endpoints use the same sample clock.
+
+The first video profile accepts one packed RGB24 or limited-range BT.601
+YUY2 plane at 25 frames/s. A buffer may include row padding. Its mapped
+extent must contain the complete specified image, and caps changes, invalid
+stride, unexpected colour range or truncated payload must produce a
+visible error. The host keeps PTS and its segment timebase separate from
+graph step and capture provenance. Emitters and callbacks only move bounded
+buffers. Both hosts release maps before the backing buffer is released.
+
+### Device-free boundary measurements
+
+On Fedora 45 with GStreamer 1.28.9, the following probe exercised appsrc,
+appsink and bus EOS. It uses the same PCM and padded frame fixtures as
+AU02 and VID01. It requires Python GObject introspection for Gst, GstApp
+and GstVideo.
+
+```sh
+python3 tools/check_gstreamer_fixtures.py
+```
+
+In mono and stereo the probe preserved all 17 signed PCM frames in
+chunks of 7, 7 and 3, including PTS, duration and offsets. Both 5 × 3
+video buffers preserved their 16-byte stride, single-plane layout,
+48-byte payload and frame timing. All four pipelines delivered EOS
+after the last sample. These measurements cover the application endpoints.
+GS-A1 and GS-V1 additionally require an intervening S7 graph, negative
+cases and adapter lifecycle checks. [GStreamer appsrc](https://gstreamer.freedesktop.org/documentation/app/appsrc.html)
+and [appsink](https://gstreamer.freedesktop.org/documentation/app/appsink.html).
+
 ## Mandatory acceptance tests
 
 | Case | Workload and reference | Expected observable failure or boundary test |
