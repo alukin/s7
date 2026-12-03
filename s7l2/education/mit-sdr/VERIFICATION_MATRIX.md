@@ -42,7 +42,7 @@ claimed, not assume numerically recorded samples match rendering.
 | --- | --- | --- | --- |
 | A: I/Q and RF fundamentals | SDR01–SDR07 | Seven saved labs exercised headlessly and in Studio on Fedora 45 | Qualify advertised RX modes and repeat on pinned release packages |
 | B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR15 exercised headlessly and in native Studio, including matched-filter timing and aligned BER/SER counters | Operator-qualified CABLE profiles and release-candidate tests |
-| C: Synchronization and OFDM | SDR16–SDR21 | `proposed` | Declare frame/rate/clock contracts; independently verify timing/CFO and small-size DFT |
+| C: Synchronization and OFDM | SDR16–SDR21 | SDR16 carrier recovery exercised headlessly and in native Studio | SDR17 timing recovery, followed by frame synchronization, equalization and OFDM |
 | D: Physical receiver and advanced bench | SDR22–SDR24 | `proposed` | RX/device inventory and safety fixture; synthetic ADS-B parity; separate clock stress models |
 
 There are **24 planned lab IDs**, and **zero new qualified SDR diagrams**
@@ -309,3 +309,10 @@ Matched-filter BER at 2, 4 and 6 dB measured 0.037354, 0.013062 and 0.002075 ove
 The [counter graph and independent verifier](SDR15/README.md) checked every running count and rate for BPSK and QPSK. The 768-symbol 2 dB QPSK recording produced 56 wrong bits and 54 wrong symbols. Delaying the reference by one symbol gave 788 wrong bits and 591 wrong symbols. A four-symbol fixture verified the two-bit error, single-bit error and decision tie. Studio ran both alignments, saved and reopened the edit, and checked the BER and SER traces at 256, 512 and 768 symbols.
 
 At each of 2, 4 and 6 dB, eight trials of 2,048 symbols per alphabet placed both theoretical rates inside their 99.9% Wilson intervals. At 4 dB QPSK measured BER 0.012848 and SER 0.025452 against predictions 0.012501 and 0.024845. BPSK measured 0.013367 for both rates. The relocated native install reproduced all cases. Evidence covers simulation and finite I/Q playback. Physical CABLE and release-candidate qualification remain open.
+
+
+## SDR16 · BPSK carrier recovery
+
+The [feedback graph and verifier](SDR16/README.md) exercised a phase-wrapped detector, frequency accumulator and numerically controlled oscillator on signed PCM I/Q. An independent complex recurrence matched every corrected sample, frequency estimate and phase-error output. Runs acquired −180, +180 and +900 Hz with less than 0.02 Hz absolute residual over the final 64 samples. A mid-record change from +180 to −180 Hz tracked both plateaus. A π input rotation left the final frequency estimate correct and inverted all 64 final sample signs. A known pilot resolved the ambiguity.
+
+At +2500 Hz the 16 ms run ended with an estimate of +83 Hz, a measured residual of +2412.987 Hz and 77 half-cycle slips. Native Studio saved and reopened the additional-offset edit and checked the frequency and phase traces for acquisition and failure. The relocated native installation reproduced all six cases. This evidence covers simulation and finite I/Q replay. Physical CABLE and release-candidate qualification remain open.

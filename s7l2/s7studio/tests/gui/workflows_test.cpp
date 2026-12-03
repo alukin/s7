@@ -3227,6 +3227,49 @@ private slots:
             capture(scope, shifted ? "SDR15-shifted" : "SDR15-aligned", true);
         }
     }
+    void educationSdrCarrierRecovery() {
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR16"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto previous = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
+        QVERIFY(QDir::setCurrent(work.path()));
+        QVERIFY(QFile::copy(lab.filePath("carrier.wav"), "carrier.wav"));
+        QVERIFY(fileAction("action.open", lab.filePath("recover.s7diagram")));
+        for (int extra : {0, 2320}) {
+            if (extra) {
+                editTeachingNumber("offset", "shift_hz", extra);
+                QVERIFY(!QTest::currentTestFailed());
+                const auto edited = work.filePath("unlocked.s7diagram");
+                QVERIFY(fileAction("action.saveAs", edited));
+                QVERIFY(fileAction("action.open", edited));
+            }
+            TeachingScopes scopes;
+            openTeachingScopes({"scope"}, scopes);
+            QVERIFY(!QTest::currentTestFailed());
+            runTeachingProfile(.016, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            auto* scope = scopes.value("scope").data();
+            QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            const auto& traces = scope->recording().series();
+            QCOMPARE(traces.size(), 2);
+            for (const auto& trace : traces) {
+                const bool frequency = trace.channelName == "estimate";
+                QVERIFY(frequency || trace.channelName == "phase error");
+                QCOMPARE(trace.channelUnit, frequency ? QString("Hz") : QString("rad"));
+                QCOMPARE(trace.value.size(), 768);
+                double peakResidual = 0.;
+                for (int n = 704; n < 768; ++n) {
+                    const double target = frequency ? 180 + extra : 0;
+                    peakResidual = std::max(peakResidual, std::abs(trace.value[n] - target));
+                }
+                if (extra) QVERIFY(peakResidual > (frequency ? 2000. : 1.));
+                else QVERIFY(peakResidual < (frequency ? .1 : .001));
+            }
+            capture(scope, extra ? "SDR16-unlocked" : "SDR16-locked", true);
+        }
+    }
     void educationSdrRrc() {
         checkRadioDetector("SDR14", "clock", "phase", 0., .5, [](const auto& trace, double phase) {
             QCOMPARE(trace.channelUnit, QString("FS"));
