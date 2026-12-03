@@ -569,3 +569,30 @@ for frames in 64 128 256; do
         s7net/tests/fixtures/local_audio_loop.s7diagram --measure "$frames"
 done
 ```
+
+### Packet batching follow-up on the same host
+
+At `b16493c`, the synthetic 48 kHz loop used a 256-frame capture block,
+two 128-frame packets per block in each direction, four packets of window
+credit and a 5 ms batch timeout. Each trial recorded 4,096 blocks after
+128 warmup blocks. The loaded trial started 0.22 s after G2 activation
+and finished 23.82 s after activation during a 35 s run. G2 passed its
+recording and reference checks.
+
+| G2 load | Read to playback p50 / p99 / p99.9 (ms) | Scheduled capture to playback p99.9 (ms) | Blocks over the 5.33 ms period, read / scheduled |
+| --- | --- | ---: | ---: |
+| Idle | 4.236 / 4.673 / 4.796 | 4.871 | 0 / 0 |
+| Active | 3.584 / 4.684 / 4.933 | 5.010 | 0 / 0 |
+
+Both trials exceeded the 2.667 ms half-period p99.9 target. For comparison,
+the idle trial with the same block and packet sizes and a 1 ms batch
+timeout had 6.202 ms read-to-playback p99.9 and 386 full-period overruns.
+These are single-host fixture measurements. The VM and physical interface
+gates remain open.
+
+To reproduce with this benchmark version, make a temporary copy of
+`s7net/tests/fixtures/local_audio_loop.s7diagram`. On all four network
+boundaries remove `max_frames_per_packet` and set `max_batch_latency_ms`
+to 5. The frame elements then use their 128-frame default. The benchmark
+overrides an explicit packet size to match the selected capture block.
+Run the command above on the temporary diagram with `--measure 256`.
