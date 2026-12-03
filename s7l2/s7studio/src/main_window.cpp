@@ -190,8 +190,7 @@ auto nextTextFrameId(const diagram::DiagramScene& scene) -> std::string
 auto developmentPluginCandidates() -> std::vector<std::string>
 {
     const QDir appDir(QCoreApplication::applicationDirPath());
-    // Each module's build-tree locations, first match wins: loading two copies
-    // of one plugin would register its element types twice.
+    // Preserve search order so the loader can try the next copy after an ABI mismatch.
     const auto analysis = [](const QString& name, const QString& smokeDir) {
         const auto file = QStringLiteral("lib%1" S7_STUDIO_MODULE_SUFFIX).arg(name);
         return QStringList{QStringLiteral("analysis-plugins/install/lib/s7/plugins/") + file, // tools/build_analysis_plugins.sh
@@ -211,17 +210,14 @@ auto developmentPluginCandidates() -> std::vector<std::string>
     };
     std::vector<std::string> candidates;
     for (const auto& locations : modules) {
-        [&] {
-            for (const auto& module : locations) {
-                for (const auto& prefix : {QStringLiteral("../"), QStringLiteral("../../")}) {
-                    const QFileInfo file(appDir.filePath(prefix + module));
-                    if (file.isFile()) {
-                        candidates.push_back(file.absoluteFilePath().toStdString());
-                        return;
-                    }
+        for (const auto& module : locations) {
+            for (const auto& prefix : {QStringLiteral("../"), QStringLiteral("../../")}) {
+                const QFileInfo file(appDir.filePath(prefix + module));
+                if (file.isFile()) {
+                    candidates.push_back(file.absoluteFilePath().toStdString());
                 }
             }
-        }();
+        }
     }
     return candidates;
 }

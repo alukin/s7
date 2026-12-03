@@ -144,7 +144,10 @@ auto ensureElementTypes(const boost::json::object& schema, s7::PluginLoader& loa
     if (missing()) {
         loader.load_plugins(registry);
         for (const auto& path : extraPlugins) {
-            if (missing() && std::filesystem::exists(path)) {
+            if (!missing()) break;
+            const auto loaded = loader.loaded_plugin_info();
+            if (std::ranges::none_of(loaded, [&](const auto& plugin) { return plugin.path.filename() == path.filename(); }) &&
+                std::filesystem::exists(path)) {
                 loader.load_plugin(path, registry);
             }
         }
