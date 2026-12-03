@@ -1,0 +1,513 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "au03_tone_eq",
+  "description": "Three active EQ bands at 48 kHz. The left input impulse drives the equalizer. Both outputs carry the processed signal at quarter gain.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.021333334
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 400,
+    "height_mm": 210
+  },
+  "schema": {
+    "name": "au03_tone_eq",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "capture",
+        "type": "WavSource",
+        "params": {
+          "file_path": "impulse.wav",
+          "channels": 1,
+          "sample_rate_hz": 48000
+        }
+      },
+      {
+        "id": "playback",
+        "type": "WavSink",
+        "params": {
+          "file_path": "output.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000,
+          "frame_count": 1024
+        }
+      },
+      {
+        "id": "equalizer",
+        "type": "AudioEqualizer",
+        "params": {}
+      },
+      {
+        "id": "low_db",
+        "type": "Constant",
+        "params": {
+          "type": "F64",
+          "value": 6
+        }
+      },
+      {
+        "id": "low_mid_db",
+        "type": "Constant",
+        "params": {
+          "type": "F64",
+          "value": 0
+        }
+      },
+      {
+        "id": "mid_db",
+        "type": "Constant",
+        "params": {
+          "type": "F64",
+          "value": -9
+        }
+      },
+      {
+        "id": "high_mid_db",
+        "type": "Constant",
+        "params": {
+          "type": "F64",
+          "value": 0
+        }
+      },
+      {
+        "id": "high_db",
+        "type": "Constant",
+        "params": {
+          "type": "F64",
+          "value": 3
+        }
+      },
+      {
+        "id": "adc",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "output_gain",
+        "type": "Gain",
+        "params": {
+          "type": "F64",
+          "factor": 0.25
+        }
+      },
+      {
+        "id": "dac",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "low_db",
+        "from_port": 0,
+        "to_element": "equalizer",
+        "to_port": 1
+      },
+      {
+        "from_element": "low_mid_db",
+        "from_port": 0,
+        "to_element": "equalizer",
+        "to_port": 2
+      },
+      {
+        "from_element": "mid_db",
+        "from_port": 0,
+        "to_element": "equalizer",
+        "to_port": 3
+      },
+      {
+        "from_element": "high_mid_db",
+        "from_port": 0,
+        "to_element": "equalizer",
+        "to_port": 4
+      },
+      {
+        "from_element": "high_db",
+        "from_port": 0,
+        "to_element": "equalizer",
+        "to_port": 5
+      },
+      {
+        "from_element": "capture",
+        "from_port": 0,
+        "to_element": "adc",
+        "to_port": 0
+      },
+      {
+        "from_element": "adc",
+        "from_port": 0,
+        "to_element": "equalizer",
+        "to_port": 0
+      },
+      {
+        "from_element": "equalizer",
+        "from_port": 0,
+        "to_element": "output_gain",
+        "to_port": 0
+      },
+      {
+        "from_element": "output_gain",
+        "from_port": 0,
+        "to_element": "dac",
+        "to_port": 0
+      },
+      {
+        "from_element": "dac",
+        "from_port": 0,
+        "to_element": "playback",
+        "to_port": 0
+      },
+      {
+        "from_element": "dac",
+        "from_port": 0,
+        "to_element": "playback",
+        "to_port": 1
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "capture",
+        "title": "Mono impulse",
+        "position": [
+          2,
+          4
+        ]
+      },
+      {
+        "id": "adc",
+        "title": "PCM to float",
+        "position": [
+          14,
+          4
+        ]
+      },
+      {
+        "id": "low_db",
+        "title": "100 Hz · dB",
+        "position": [
+          14,
+          10
+        ]
+      },
+      {
+        "id": "low_mid_db",
+        "title": "400 Hz · dB",
+        "position": [
+          14,
+          15
+        ]
+      },
+      {
+        "id": "mid_db",
+        "title": "1.6 kHz · dB",
+        "position": [
+          14,
+          20
+        ]
+      },
+      {
+        "id": "high_mid_db",
+        "title": "6 kHz · dB",
+        "position": [
+          14,
+          25
+        ]
+      },
+      {
+        "id": "high_db",
+        "title": "12 kHz · dB",
+        "position": [
+          14,
+          30
+        ]
+      },
+      {
+        "id": "equalizer",
+        "title": "Tone EQ",
+        "position": [
+          30,
+          12
+        ]
+      },
+      {
+        "id": "output_gain",
+        "title": "Quarter gain",
+        "position": [
+          41,
+          12
+        ]
+      },
+      {
+        "id": "dac",
+        "title": "Float to PCM",
+        "position": [
+          51,
+          12
+        ]
+      },
+      {
+        "id": "playback",
+        "title": "Stereo WAV",
+        "position": [
+          62,
+          12
+        ]
+      },
+      {
+        "id": "output_scope",
+        "position": [
+          51,
+          23
+        ],
+        "observer": true,
+        "type": "Scope",
+        "title": "Filtered output",
+        "params": {
+          "channel_count": 1,
+          "channel_names": [
+            "output"
+          ],
+          "channel_units": [
+            "FS"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "low_db",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "equalizer",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "low_mid_db",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "equalizer",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "mid_db",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "equalizer",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "high_mid_db",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "equalizer",
+            "in",
+            4
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "high_db",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "equalizer",
+            "in",
+            5
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "adc",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "adc",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "equalizer",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "equalizer",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "output_gain",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "output_gain",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "dac",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "dac",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "playback",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "dac",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "playback",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "output_gain",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "output_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}

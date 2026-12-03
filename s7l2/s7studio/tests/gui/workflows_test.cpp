@@ -2779,6 +2779,74 @@ private slots:
         scope->plotView()->setXRange(0, .2);
         scope->show(); capture(scope, "education-sp06-missing-tap", true);
     }
+    void educationAudioToneEq() {
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-audio/AU03"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto originalDir = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(originalDir); });
+        QVERIFY(QFile::copy(lab.filePath("impulse.wav"), work.filePath("impulse.wav")));
+        QVERIFY(QDir::setCurrent(work.path()));
+        QVERIFY(fileAction("action.open", lab.filePath("tone_eq.s7diagram")));
+
+        auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>();
+        QVERIFY(runner);
+        QSignalSpy complete(runner, &s7studio::LocalSchemaRunner::runCompleted);
+        auto runSaved = [&] {
+            return dialogAction("action.run", [](QDialog* dialog) {
+                auto* buttons = dialog->findChild<QDialogButtonBox*>();
+                if (!buttons) return false;
+                QTest::mouseClick(buttons->button(QDialogButtonBox::Ok), Qt::LeftButton);
+                return true;
+            });
+        };
+        TeachingScopes scopes;
+        openTeachingScopes({"output_scope"}, scopes);
+        QVERIFY(!QTest::currentTestFailed());
+        auto* scope = scopes.value("output_scope").data();
+        auto checkRun = [&](const QString& midGain, int firstPcm) {
+            QTRY_COMPARE_WITH_TIMEOUT(complete.count(), 1, 10000);
+            QVERIFY2(complete.last()[0].toBool(), qPrintable(complete.last()[1].toString()));
+            QCOMPARE(runner->completedTicks(), 1024L);
+            QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            const auto& series = scope->recording().series();
+            QCOMPARE(series.size(), 1);
+            const auto trace = series.cbegin();
+            QCOMPARE(trace->channelUnit, QString("FS"));
+            QCOMPARE(trace->value.size(), 1024);
+            QCOMPARE(std::lround(trace->value.front() * 32768), long(firstPcm));
+            QCOMPARE(trace->time.back(), 1024.0 / 48000);
+            QProcess oracle;
+            oracle.setProcessChannelMode(QProcess::MergedChannels);
+            oracle.start(QStringLiteral(S7_GUI_PYTHON),
+                {QStringLiteral("-B"), lab.filePath("../../../s7io/tests/wav_tone_eq.py"),
+                 QStringLiteral("--check-output"), work.filePath("output.wav"), midGain});
+            QVERIFY(oracle.waitForFinished(10000));
+            QVERIFY2(oracle.exitStatus() == QProcess::NormalExit && oracle.exitCode() == 0,
+                     oracle.readAll().constData());
+            complete.clear();
+        };
+
+        // A 1,024-frame offline run can finish before the next UI event.
+        // Pause at startup to edit the document with a live run configuration.
+        auto pause = connect(runner, &s7studio::LocalSchemaRunner::stateChanged, this,
+            [&](s7studio::RunState state) {
+                if (state == s7studio::RunState::Running) runner->pause();
+            });
+        QVERIFY(runSaved());
+        disconnect(pause);
+        QTRY_VERIFY(runner->isPaused());
+        editTeachingNumber("mid_db", "value", 6);
+        QCOMPARE(scene()->elementNode("mid_db")->element().params.at("value").to_number<double>(), 6.0);
+        const auto* summary = window_->findChild<QLabel*>("run.activeConfiguration");
+        QVERIFY(summary && summary->text().contains("next run", Qt::CaseInsensitive));
+        action("action.resume")->trigger();
+        checkRun("-9", 4671);
+        QVERIFY(!QTest::currentTestFailed());
+        QVERIFY(runSaved());
+        checkRun("6", 5439);
+    }
     void educationFoundations_data() {
         QTest::addColumn<QString>("lab"); QTest::addColumn<QString>("file");
         QTest::addColumn<QString>("slug"); QTest::addColumn<QString>("editedId");

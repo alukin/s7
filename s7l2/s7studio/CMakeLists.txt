@@ -582,6 +582,7 @@ if(S7_BUILD_GUI_REGRESSION_TESTS)
     target_include_directories(s7studio_gui_workflows_test PRIVATE "${PROJECT_SOURCE_DIR}/s7tests")
     target_link_libraries(s7studio_gui_workflows_test PRIVATE s7studio_app Qt6::Test)
     target_compile_definitions(s7studio_gui_workflows_test PRIVATE
+        S7_GUI_PYTHON="${Python3_EXECUTABLE}"
         S7_GUI_EXAMPLES_DIR="${PROJECT_SOURCE_DIR}/examples"
         S7_GUI_EDUCATION_DIR="${PROJECT_SOURCE_DIR}/education/labs"
         S7_TEST_CERT_DIR="${PROJECT_SOURCE_DIR}/s7runtime/examples/certs")

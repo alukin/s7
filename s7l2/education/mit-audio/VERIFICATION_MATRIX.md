@@ -65,7 +65,8 @@ does not replace objective correctness.
 | --- | --- | --- |
 | AU02 | Offline identity and delay passed. PortAudio duplex device checks passed | Analog identity loopback, latency and student workflow open |
 | AU01 | PCM16 identity and offscreen stereo spectrum passed. Listener confirmed clean, audible MP3-Audio playback at −24 dBFS. Native PipeWire and PortAudio (ALSA and JACK) preserved both channels and the final marker on a private PipeWire monitor | Perceived channel order and student workflow open |
-| AU03, AU04, AU06, AU07 | Proposed | Independent DSP recurrences and safe live variants |
+| AU03 | Offline three-band tone EQ and Studio edit/resume/rerun verified at 48 kHz | Live gain control and its audible transients remain open |
+| AU04, AU06, AU07 | Proposed | Independent DSP recurrences and safe live variants |
 | AU05, AU08–AU11 | Proposed | Reference interpolation, time-varying state, feedback and frame tests |
 | AU12 | Proposed | Combined pedalboard and cross-backend load/latency report |
 
@@ -161,3 +162,29 @@ callbacks of 2, 3 and 4 frames. It checks the startup silence, both
 channels, final padding, bounded drain and underrun reporting. The
 [device checks](../../docs/HARDWARE_IO_LIVE_TESTS.md#au02-portaudio-duplex-device-checks)
 record host-reported latencies separately from the analog measurement.
+
+## AU03 offline tone EQ
+
+The [saved tone EQ](AU03/tone_eq.s7diagram) reads a mono PCM16 impulse
+pair at 48 kHz. The 100 Hz low shelf boosts by 6 dB, the 1.6 kHz peak
+cuts by 9 dB, and the 12 kHz high shelf boosts by 3 dB. The 400 Hz and
+6 kHz bands are flat. Both output channels carry the filtered signal at
+quarter gain. For a Studio run, use the AU03 directory as the working
+directory so the source can find the fixture.
+
+Run `ctest --test-dir build-release -R '^s7io_wav_tone_eq$' --output-on-failure`
+after building s7runtime. The test independently evaluates each active
+section from zero state and compares all 1,024 stereo frames after PCM16
+rounding. Input impulses at frames 0 and 511 have opposite signs and
+different amplitudes. Their timing exercises the response across WAV
+buffer boundaries and the silent input following the second impulse.
+
+The Studio Qt regression `educationAudioToneEq` opens the saved diagram
+and its [Filtered output scope](AU03/README.md), pauses at startup, and
+uses the parameter editor to change the 1.6 kHz band from −9 dB to +6 dB.
+On resume, both channels match the original reference across all 1,024
+frames. A fresh run matches the edited reference across all frames.
+The scope contains 1,024 full-scale amplitude readings on each run. Its
+first sample rounds to PCM16 code 4,671 before the edit takes effect and
+5,439 afterward. The saved duration is 0.021333334 seconds, rounded up to
+the next nanosecond so Studio's whole-step calculation includes frame 1,024.

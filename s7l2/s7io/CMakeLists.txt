@@ -31,4 +31,7 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME s7io_wav_identity
         COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/wav_identity.py"
                 ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
+    add_test(NAME s7io_wav_tone_eq
+        COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/wav_tone_eq.py"
+                ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
 endif()
