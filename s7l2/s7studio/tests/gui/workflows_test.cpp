@@ -3067,6 +3067,51 @@ private slots:
         QSKIP("SDR09 requires the s7radio plugin");
 #endif
     }
+    void educationSdrPam() {
+        using namespace s7studio;
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR12"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto previous = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
+        QVERIFY(QDir::setCurrent(work.path()));
+        QVERIFY(QFile::copy(lab.filePath("symbols.wav"), "symbols.wav"));
+        QVERIFY(fileAction("action.open", lab.filePath("modulate.s7diagram")));
+        runTeachingProfile(.016, 48000);
+        QVERIFY(!QTest::currentTestFailed());
+        QVERIFY(QFile::rename("generated.wav", "carrier.wav"));
+        QVERIFY(fileAction("action.open", lab.filePath("detect.s7diagram")));
+        for (int sign : {1, -1}) {
+            if (sign < 0) {
+                editTeachingNumber("lo", "phase", std::numbers::pi);
+                QVERIFY(!QTest::currentTestFailed());
+                const auto saved = work.filePath("reversed.s7diagram");
+                QVERIFY(fileAction("action.saveAs", saved));
+                QVERIFY(fileAction("action.open", saved));
+            }
+            runTeachingProfile(.016, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            auto* manager = window_->findChild<viewers::ViewerManager*>();
+            QVERIFY(manager);
+            auto* viewer = dynamic_cast<ui::LiveOscilloscopeWindow*>(manager->openObserver("LiveOscilloscope", "scope"));
+            QVERIFY(viewer);
+            auto* tabs = viewer->findChild<QTabWidget*>("live.views");
+            auto* xy = viewer->findChild<viewers::PairAnalysisView*>("live.constellation");
+            QVERIFY(tabs && xy);
+            tabs->setCurrentIndex(2);
+            QTRY_VERIFY(xy->result() && xy->result()->state == analysis::PairResult::State::Ready);
+            const auto& points = xy->result()->points;
+            QVERIFY(points.size() >= 128 && points.size() <= 768);
+            const int levels[] = {-1,1,1,-1,1,-1,-1,1,-3,-1,3,1,-1,-3,1,3};
+            for (std::size_t i = 0; i < points.size(); ++i) {
+                const auto level = levels[((768 - points.size() + i) / 8) % 16];
+                QVERIFY(std::abs(points[i].x - sign * level / 16.) < .00002);
+                QVERIFY(std::abs(points[i].y) < .00002);
+            }
+            capture(viewer, sign > 0 ? "SDR12-constellation" : "SDR12-reversed", true);
+            viewer->close();
+        }
+    }
     void educationSdrFsk() {
         checkRadioDetector("SDR11", "mark", "shift_hz", -4500., -1500., [](const auto& trace, double shift) {
             const bool mark = trace.channelName == "mark";

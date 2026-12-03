@@ -1,0 +1,475 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "sdr12_modulate",
+  "description": "Map signed antipodal and four-level PAM symbols onto a quarter-rate complex carrier.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.016
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 1200,
+    "height_mm": 420
+  },
+  "schema": {
+    "name": "sdr12_modulate",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "symbols",
+        "type": "WavSource",
+        "params": {
+          "file_path": "symbols.wav",
+          "channels": 1,
+          "sample_rate_hz": 6000
+        }
+      },
+      {
+        "id": "float",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "value"
+        }
+      },
+      {
+        "id": "hold",
+        "type": "Resampler",
+        "params": {
+          "order": 0,
+          "output_rate_hz": 48000
+        }
+      },
+      {
+        "id": "scale",
+        "type": "Gain",
+        "params": {
+          "factor": 0.0625
+        }
+      },
+      {
+        "id": "zero",
+        "type": "Constant",
+        "params": {
+          "value": 0
+        }
+      },
+      {
+        "id": "iq",
+        "type": "ReImToComplex",
+        "params": {
+          "type": "C64"
+        }
+      },
+      {
+        "id": "carrier",
+        "type": "FrequencyShifter",
+        "params": {
+          "type": "C64",
+          "shift_hz": 12000
+        }
+      },
+      {
+        "id": "split",
+        "type": "ComplexToReIm",
+        "params": {
+          "type": "C64"
+        }
+      },
+      {
+        "id": "i",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "q",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "out",
+        "type": "WavSink",
+        "params": {
+          "file_path": "generated.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000,
+          "frame_count": 768
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "symbols",
+        "from_port": 0,
+        "to_element": "float",
+        "to_port": 0
+      },
+      {
+        "from_element": "float",
+        "from_port": 0,
+        "to_element": "hold",
+        "to_port": 0
+      },
+      {
+        "from_element": "hold",
+        "from_port": 0,
+        "to_element": "scale",
+        "to_port": 0
+      },
+      {
+        "from_element": "scale",
+        "from_port": 0,
+        "to_element": "iq",
+        "to_port": 0
+      },
+      {
+        "from_element": "iq",
+        "from_port": 0,
+        "to_element": "carrier",
+        "to_port": 0
+      },
+      {
+        "from_element": "carrier",
+        "from_port": 0,
+        "to_element": "split",
+        "to_port": 0
+      },
+      {
+        "from_element": "zero",
+        "from_port": 0,
+        "to_element": "iq",
+        "to_port": 1
+      },
+      {
+        "from_element": "split",
+        "from_port": 0,
+        "to_element": "i",
+        "to_port": 0
+      },
+      {
+        "from_element": "i",
+        "from_port": 0,
+        "to_element": "out",
+        "to_port": 0
+      },
+      {
+        "from_element": "split",
+        "from_port": 1,
+        "to_element": "q",
+        "to_port": 0
+      },
+      {
+        "from_element": "q",
+        "from_port": 0,
+        "to_element": "out",
+        "to_port": 1
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "symbols",
+        "title": "Signed PAM levels",
+        "position": [
+          2,
+          14
+        ]
+      },
+      {
+        "id": "float",
+        "title": "Level to float",
+        "position": [
+          25,
+          14
+        ]
+      },
+      {
+        "id": "hold",
+        "title": "Eight samples per symbol",
+        "position": [
+          48,
+          14
+        ]
+      },
+      {
+        "id": "scale",
+        "title": "Amplitude per level",
+        "position": [
+          72,
+          14
+        ]
+      },
+      {
+        "id": "zero",
+        "title": "Zero quadrature",
+        "position": [
+          72,
+          30
+        ]
+      },
+      {
+        "id": "iq",
+        "title": "Baseband I/Q",
+        "position": [
+          96,
+          14
+        ]
+      },
+      {
+        "id": "carrier",
+        "title": "12 kHz carrier",
+        "position": [
+          120,
+          14
+        ]
+      },
+      {
+        "id": "split",
+        "title": "Separate I/Q",
+        "position": [
+          144,
+          14
+        ]
+      },
+      {
+        "id": "i",
+        "title": "PCM I",
+        "position": [
+          167,
+          10
+        ]
+      },
+      {
+        "id": "q",
+        "title": "PCM Q",
+        "position": [
+          167,
+          27
+        ]
+      },
+      {
+        "id": "out",
+        "title": "Record out",
+        "position": [
+          192,
+          14
+        ]
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "symbols",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "float",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "float",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "hold",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "hold",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scale",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "scale",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "iq",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "iq",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "carrier",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "carrier",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "split",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "zero",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "iq",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "split",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "split",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}

@@ -41,7 +41,7 @@ claimed, not assume numerically recorded samples match rendering.
 | Batch | Lab IDs | Status | Next independently checkable milestone |
 | --- | --- | --- | --- |
 | A: I/Q and RF fundamentals | SDR01–SDR07 | Seven saved labs exercised headlessly and in Studio on Fedora 45 | Qualify advertised RX modes and repeat on pinned release packages |
-| B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR11 exercised headlessly and in Studio, including multi-seed OOK and FSK BER | SDR12 BPSK and PAM, followed by the remaining waveform and detector labs |
+| B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR12 exercised headlessly and in Studio, including multi-seed OOK, FSK, BPSK and PAM BER | SDR13 QPSK and 16-QAM, followed by the remaining waveform and detector labs |
 | C: Synchronization and OFDM | SDR16–SDR21 | `proposed` | Declare frame/rate/clock contracts; independently verify timing/CFO and small-size DFT |
 | D: Physical receiver and advanced bench | SDR22–SDR24 | `proposed` | RX/device inventory and safety fixture; synthetic ADS-B parity; separate clock stress models |
 
@@ -281,3 +281,10 @@ On Fedora 45 the same cases passed from the build tree and a relocated runtime/S
 ```sh
 ctest --test-dir build-release -R '^(s7io_sdr_fsk|s7studio_gui_education_media)$' --output-on-failure
 ```
+
+
+## SDR12 · Coherent BPSK and four-level PAM
+
+The [lab and verifier](SDR12/README.md) reproduced all 768 complex PCM samples from the signed symbols and quarter-rate carrier. The saved receiver matched the independent Euclidean decision for every clean symbol. A π receiver phase error reversed all 96 signed symbols. Studio ran the transmitter and receiver, then saved, reopened and reran the phase edit. The constellation showed four points on the I axis in FS. The final symbol moved from +3/16 to −3/16 FS.
+
+Each SNR used eight seeded trials of 2,048 symbols per alphabet. Measured bit-error rates at 2, 4 and 6 dB were 0.038879, 0.012207 and 0.002441 for BPSK and 0.101593, 0.058777 and 0.028168 for Gray four-level PAM. All six independent Gaussian-region predictions fell within the estimated 99.9% normal intervals computed from per-symbol bit-error fractions. A relocated native runtime/SDK install reproduced the results. Evidence covers simulation, finite I/Q playback and native Studio. Physical CABLE and release-candidate qualification remain open.
