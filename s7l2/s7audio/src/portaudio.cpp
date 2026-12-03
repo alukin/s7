@@ -100,13 +100,27 @@ PaStream* open_stream(const PaStreamParameters* input, const PaStreamParameters*
     return stream;
 }
 
-class PaStreamOwner final : public detail::CallbackStream {
+DrainResult drain_stream(detail::CallbackStream& endpoint, PaStream* stream, const std::atomic<bool>& completed,
+                         Deadline deadline, std::stop_token stop) {
+    return endpoint.wait_for_drain(deadline, stop, [&]() -> std::optional<DrainResult> {
+        const auto active = Pa_IsStreamActive(stream);
+        if (active < 0) return DrainResult{Status::BackendError, active};
+        if (!active) return DrainResult{completed.load() ? Status::Ok : Status::Disconnected};
+        return std::nullopt;
+    });
+}
+
+class PaStreamOwner final : public detail::CallbackStream, public FinitePlayback {
 public:
     PaStreamOwner(const Request& r,std::shared_ptr<Context> context,PaDeviceIndex index)
         : CallbackStream(describe(r,index)), context_(std::move(context)) {
         const bool capture=r.direction==Direction::Capture;
         auto p = parameters(r, index);
         stream_ = open_stream(capture ? &p : nullptr, capture ? nullptr : &p, r, &callback, this);
+    }
+    void set_frame_limit(std::uint64_t frames) override { limit_playback(frames); }
+    DrainResult drain_playback(Deadline deadline, std::stop_token stop) override {
+        return drain_stream(*this, stream_, completed_, deadline, stop);
     }
     ~PaStreamOwner() override { stop(); if (stream_) Pa_CloseStream(stream_); }
 protected:
@@ -121,9 +135,14 @@ private:
         if (capture && (flags&paInputUnderflow)) s.fault(Status::ContinuityLost);
         if (!capture && (flags&paOutputUnderflow)) s.playback_underflow();
         if (!capture && (flags&paOutputOverflow)) s.fault(Status::ContinuityLost);
-        if (capture) s.capture(in,frames); else s.playback(out,frames);
+        if (capture) s.capture(in,frames);
+        else if (s.playback(out,frames) && s.callback_status() == Status::Ok && !s.cancelled()) {
+            s.completed_.store(true);
+            return paComplete;
+        }
         return s.cancelled()?paAbort:paContinue;
     }
+    std::atomic<bool> completed_{};
     std::shared_ptr<Context> context_;
     PaStream* stream_{};
 };
@@ -185,17 +204,7 @@ public:
     }
     DrainResult drain(Deadline deadline, std::stop_token stop) {
         if (!stream_) return {Status::Disconnected};
-        for (;;) {
-            if (stop.stop_requested() || playback_->cancelled()) return {Status::Cancelled};
-            const auto status = playback_->callback_status();
-            if (status != Status::Ok) return {status, playback_->callback_error()};
-            const auto active = Pa_IsStreamActive(stream_);
-            if (active < 0) return {Status::BackendError, active};
-            if (!active) return {completed_.load(std::memory_order_acquire) ? Status::Ok : Status::Disconnected};
-            const auto now = std::chrono::steady_clock::now();
-            if (now >= deadline) return {Status::Timeout};
-            std::this_thread::sleep_until(std::min(deadline, now + std::chrono::milliseconds(1)));
-        }
+        return drain_stream(*playback_, stream_, completed_, deadline, stop);
     }
 private:
     static int callback(const void* in, void* out, unsigned long frames, const PaStreamCallbackTimeInfo*,

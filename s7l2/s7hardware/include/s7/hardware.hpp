@@ -118,6 +118,13 @@ struct DrainResult {
     Status status{Status::Ok};
     int native_error{};
 };
+// Standalone finite playback. Set the exact graph-frame count before start.
+class FinitePlayback {
+public:
+    virtual ~FinitePlayback() = default;
+    virtual void set_frame_limit(std::uint64_t frames) = 0;
+    virtual DrainResult drain_playback(Deadline, std::stop_token) = 0;
+};
 class DuplexProvider {
 public:
     virtual ~DuplexProvider() = default;

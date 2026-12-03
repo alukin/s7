@@ -9,7 +9,7 @@ struct ProviderModule::Impl {
     ~Impl() { if (library) platform::close_library(library); }
 };
 namespace {
-class ModuleStream final : public Stream {
+class ModuleStream : public Stream {
 public:
     ModuleStream(std::shared_ptr<void> code,std::unique_ptr<Stream> s)
         : Stream(s->descriptor()),code_(std::move(code)),stream_(std::move(s)) {}
@@ -27,6 +27,17 @@ private:
     std::shared_ptr<void> code_; // Destroy stream before unloading its code.
     std::unique_ptr<Stream> stream_;
 };
+class ModulePlaybackStream final : public ModuleStream, public FinitePlayback {
+public:
+    ModulePlaybackStream(std::shared_ptr<void> code, std::unique_ptr<Stream> stream, FinitePlayback& playback)
+        : ModuleStream(std::move(code), std::move(stream)), playback_(playback) {}
+    void set_frame_limit(std::uint64_t frames) override { playback_.set_frame_limit(frames); }
+    DrainResult drain_playback(Deadline deadline, std::stop_token stop) override {
+        return playback_.drain_playback(deadline, stop);
+    }
+private:
+    FinitePlayback& playback_;
+};
 class ModuleProvider : public Provider {
 public:
     ModuleProvider(std::shared_ptr<void> code,std::unique_ptr<Provider> p) : code_(std::move(code)),provider_(std::move(p)) {}
@@ -35,6 +46,8 @@ public:
     std::unique_ptr<Stream> prepare(const Request& r) override {
         auto stream=provider_->prepare(r);
         if (!stream) throw std::runtime_error("external provider returned no stream");
+        if (auto* playback = dynamic_cast<FinitePlayback*>(stream.get()))
+            return std::make_unique<ModulePlaybackStream>(code_, std::move(stream), *playback);
         return std::make_unique<ModuleStream>(code_,std::move(stream));
     }
 protected:

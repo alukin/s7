@@ -10,14 +10,21 @@ using namespace s7;
 using namespace s7::hardware;
 namespace {
 template<class F> void rejects(F f) { bool threw=false; try { f(); } catch (const std::exception&) { threw=true; } assert(threw); }
-struct Trace { int prepare{},start{},stop{}; std::size_t limit=100,prefill{},accepted_at_start{}; Status last=Status::Ok; std::vector<float> accepted; bool mismatch{}; };
+struct Trace { int prepare{},start{},stop{}; std::size_t limit=100,prefill{},accepted_at_start{}; Status last=Status::Ok, drain_status=Status::Ok; std::uint64_t frame_limit{}; std::vector<float> accepted, presented; bool mismatch{}; };
 Request request(Direction d=Direction::Capture) {
     Request r; r.backend="mock"; r.direction=d; r.channels={"0","1"}; r.block_frames=7; r.queue_frames=32; return r;
 }
-class MockStream final : public Stream {
+class MockStream final : public Stream, public FinitePlayback {
 public:
     MockStream(Request r,std::shared_ptr<Trace> t) : Stream([&] { Descriptor d; d.actual=r;d.startup_prefill_frames=t->prefill; if (t->mismatch) d.actual.rate={96000,1}; return d; }()),trace(t) {}
     ~MockStream() override { stop(); }
+    void set_frame_limit(std::uint64_t frames) override { trace->frame_limit=frames; }
+    DrainResult drain_playback(Deadline, std::stop_token) override {
+        assert(state()==State::Running && trace->accepted.size()==2*trace->frame_limit);
+        if (trace->drain_status!=Status::Ok) return {trace->drain_status, 17};
+        trace->presented=trace->accepted;
+        return {};
+    }
     void do_start() override { ++trace->start;trace->accepted_at_start=trace->accepted.size()/2; }
     void do_stop() noexcept override { ++trace->stop; }
     Transfer do_read(std::span<std::byte> b,std::size_t n,Deadline,std::stop_token) override {
@@ -87,6 +94,18 @@ int main() {
     { auto t=std::make_shared<Trace>(); Run run(graph(request(Direction::Playback)),resolve(t));
       const auto result=run.execute(23,std::chrono::milliseconds(10)); assert(result.status==Status::Ok && result.transferred_frames==23);
       assert(t->accepted.size()==46); for (std::size_t i=0;i<46;++i) assert(t->accepted[i]==static_cast<float>(i)); }
+    for (const auto status : {Status::Ok, Status::Timeout, Status::Disconnected}) {
+        auto trace = std::make_shared<Trace>();
+        trace->prefill = 7;
+        trace->drain_status = status;
+        Run run(graph(request(Direction::Playback)), resolve(trace));
+        auto result = run.execute(17, std::chrono::milliseconds(10));
+        assert(result.status == status && result.transferred_frames == 17 && trace->stop == 1);
+        if (status == Status::Ok) {
+            assert(trace->presented.size() == 34);
+            for (std::size_t i=0; i<34; ++i) assert(trace->presented[i] == static_cast<float>(i));
+        } else assert(result.native_error == 17 && trace->presented.empty());
+    }
     { auto t=std::make_shared<Trace>();t->prefill=10;Run run(graph(request(Direction::Playback)),resolve(t));
       const auto result=run.execute(23,std::chrono::milliseconds(10));assert(result.status==Status::Ok && t->accepted_at_start==10);
       for(std::size_t i=0;i<46;++i)assert(t->accepted[i]==static_cast<float>(i)); }

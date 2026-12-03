@@ -18,7 +18,7 @@ struct FakeStream {
         meta.type=SPA_META_Header;meta.size=sizeof(header);meta.data=&header;spa.n_metas=1;spa.metas=&meta;buffer.buffer=&spa;
     }
 };
-FakeStream* current=nullptr;int loops=0,streams=0,queued=0;bool wrong_format=false;
+FakeStream* current=nullptr;int loops=0,streams=0,queued=0,queued_at_flush=-1;bool wrong_format=false;
 std::map<std::string,std::string> properties;
 FakeStream& get(pw_stream* p){return *reinterpret_cast<FakeStream*>(p);}
 template<class F>void rejects(F f){bool bad=false;try{f();}catch(const std::exception&){bad=true;}assert(bad);}
@@ -29,6 +29,9 @@ s7::hardware::Request request(s7::hardware::Direction d) {
 // Production adapter, fake PipeWire C API. This executable has no libpipewire
 // dependency and cannot connect to the user's daemon/audio hardware.
 extern "C" {
+int pw_stream_flush(pw_stream* p,bool drain){
+    assert(drain && p);queued_at_flush=queued;return 0;
+}
 void pw_init(int*,char***){}
 pw_thread_loop* pw_thread_loop_new(const char*,const spa_dict*) {++loops;return reinterpret_cast<pw_thread_loop*>(new int);}
 void pw_thread_loop_destroy(pw_thread_loop* p){delete reinterpret_cast<int*>(p);--loops;}
@@ -99,6 +102,27 @@ int main(){
         assert(current->samples[6]==0 && current->samples[7]==0);
         assert(current->chunk.size==32 && current->chunk.stride==8 && stream->emergency_output_frames()==1);
         assert(stream->write(std::as_bytes(std::span(values)),3,Deadline::max()).status==Status::Underflow);
+    }
+    {
+        auto stream = provider->prepare(request(Direction::Playback));
+        auto& playback = dynamic_cast<FinitePlayback&>(*stream);
+        playback.set_frame_limit(3);
+        const float tail[] = {1,-1,2,-2,3,-3};
+        assert(stream->write(std::as_bytes(std::span(tail)),3,Deadline::max()).frames == 3);
+        stream->start();
+        current->buffer.requested = 4;
+        const int before = queued;
+        current->events->process(current->user);
+        current->events->process(current->user);
+        assert(queued_at_flush == before+1 && queued == queued_at_flush);
+        assert(std::equal(std::begin(tail),std::end(tail),current->samples));
+        assert(current->samples[6]==0 && current->samples[7]==0 && stream->emergency_output_frames()==0);
+        assert(playback.drain_playback(std::chrono::steady_clock::now(),{}).status == Status::Timeout);
+        std::stop_source stop;
+        stop.request_stop();
+        assert(playback.drain_playback(Deadline::max(),stop.get_token()).status == Status::Cancelled);
+        current->events->drained(current->user);
+        assert(playback.drain_playback(Deadline::max(),{}).status == Status::Ok);
     }
     {
         auto r=request(Direction::Playback);

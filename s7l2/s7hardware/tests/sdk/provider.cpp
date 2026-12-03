@@ -3,9 +3,14 @@
 #include <s7/hardware_plugin.hpp>
 #include <thread>
 namespace hw=s7::hardware;
-class Stream final : public hw::Stream {
+class Stream final : public hw::Stream, public hw::FinitePlayback {
 public:
     explicit Stream(hw::Request r):hw::Stream([&]{hw::Descriptor d;d.actual=std::move(r);d.session_id="sdk-session";d.clock_id="sdk-clock";return d;}()){}
+    void set_frame_limit(std::uint64_t frames) override { limit_ = frames; }
+    hw::DrainResult drain_playback(hw::Deadline, std::stop_token) override {
+        return limit_ == 17 ? hw::DrainResult{} : hw::DrainResult{hw::Status::InvalidConfiguration};
+    }
+    std::uint64_t limit_{};
     ~Stream() override {stop();}
     void do_start() override {}
     void do_stop() noexcept override {}

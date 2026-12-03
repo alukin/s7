@@ -10,7 +10,7 @@ namespace s7::audio {
 using namespace hardware;
 void initialize_pipewire() { static std::once_flag once; std::call_once(once,[]{ pw_init(nullptr,nullptr); }); }
 namespace {
-class PwStreamOwner final : public detail::CallbackStream {
+class PwStreamOwner final : public detail::CallbackStream, public FinitePlayback {
 public:
     explicit PwStreamOwner(const Request& r) : CallbackStream(detail::audio_descriptor(r)) {
         detail::validate_audio(r);
@@ -61,6 +61,13 @@ public:
             if (!ready) throw std::runtime_error("PipeWire preparation failed or timed out (server/target unavailable)");
         } catch (...) { cleanup(); throw; }
     }
+    void set_frame_limit(std::uint64_t frames) override { limit_playback(frames); }
+    DrainResult drain_playback(Deadline deadline, std::stop_token stop) override {
+        return wait_for_drain(deadline, stop, [&]() -> std::optional<DrainResult> {
+            if (drained_.load()) return DrainResult{};
+            return std::nullopt;
+        });
+    }
     ~PwStreamOwner() override { stop(); cleanup(); }
 protected:
     void do_start() override {
@@ -101,12 +108,14 @@ private:
                     raw.rate!=s.descriptor().actual.rate.numerator || raw.channels!=s.descriptor().actual.channels.size())
                     s.fault(Status::InvalidConfiguration);
             };
+            v.drained=[](void* p) { static_cast<PwStreamOwner*>(p)->drained_.store(true); };
             v.process=[](void* p) { static_cast<PwStreamOwner*>(p)->process(); };
             return v;
         }();
         return e;
     }
     void process() noexcept {
+        if (flush_requested_) return;
         auto* buffer=pw_stream_dequeue_buffer(stream_);
         if (!buffer) { fault(Status::ContinuityLost); return; }
         const bool capture=descriptor().actual.direction==Direction::Capture;
@@ -116,6 +125,7 @@ private:
             fault(Status::BackendError); pw_stream_queue_buffer(stream_,buffer); return;
         }
         auto& data=b->datas[0]; auto& chunk=*data.chunk;
+        bool final_buffer = false;
         if (capture) {
             const auto* header=static_cast<const spa_meta_header*>(spa_buffer_find_meta_data(b,SPA_META_Header,sizeof(spa_meta_header)));
             // An initial discontinuity starts this stream's new segment; it
@@ -139,12 +149,18 @@ private:
             if (!data.data) { fault(Status::BackendError);pw_stream_queue_buffer(stream_,buffer);return; }
             std::size_t frames=data.maxsize/stride;
             if (buffer->requested) frames=std::min<std::uint64_t>(frames,buffer->requested);
-            playback(data.data,frames);
+            final_buffer = playback(data.data,frames);
             chunk.offset=0; chunk.stride=static_cast<std::int32_t>(stride); chunk.size=static_cast<std::uint32_t>(frames*stride);
             chunk.flags=0; buffer->size=frames;
         }
         if (const auto result=pw_stream_queue_buffer(stream_,buffer);result<0) fault(Status::BackendError,result);
+        else if (final_buffer && callback_status() == Status::Ok && !cancelled()) {
+            flush_requested_ = true;
+            if (const auto error = pw_stream_flush(stream_, true); error < 0) fault(Status::BackendError, error);
+        }
     }
+    bool flush_requested_{}; // Process callback only.
+    std::atomic<bool> drained_{};
     pw_thread_loop* loop_{};
     pw_stream* stream_{};
     pw_stream_state state_{PW_STREAM_STATE_UNCONNECTED}; // Protected by thread-loop lock.

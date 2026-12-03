@@ -14,7 +14,7 @@ int main(int argc,char** argv) {
     s7::sdr::register_elements(s7::ElementRegistry::instance());
 #endif
     hw::DuplexStreams endpoints;
-    std::unique_ptr<hw::Stream> stream;
+    std::unique_ptr<hw::Stream> stream, playback;
     {
         hw::ProviderModule module(argv[1]);assert(!module.create("unknown"));
         auto provider=module.create("sdk-test");assert(provider && provider->id()=="sdk-test");
@@ -23,11 +23,17 @@ int main(int argc,char** argv) {
         assert(duplex);
         auto sink = r;
         sink.direction = hw::Direction::Playback;
+        playback = provider->prepare(sink);
         endpoints = duplex->prepare_duplex(r, sink);
         assert(endpoints.capture->descriptor().session_id == endpoints.playback->descriptor().session_id);
         const auto drained = duplex->drain_playback(hw::Deadline::max(), {});
         assert(drained.status == hw::Status::Timeout && drained.native_error == 23);
     } // Stream must retain executable code after its provider/module goes away.
+    auto& finite = dynamic_cast<hw::FinitePlayback&>(*playback);
+    finite.set_frame_limit(17);
+    playback->start();
+    assert(finite.drain_playback(hw::Deadline::max(), {}).status == hw::Status::Ok);
+    playback.reset();
     endpoints.playback->start();
     endpoints.capture->start();
     endpoints = {};

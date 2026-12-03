@@ -118,11 +118,15 @@ runs on its owning thread, paced by device input or playback capacity.
 Standalone audio playback prefills its configured `queue_frames` before activation; SDR
 providers prefill one block. A queue bound not divisible by `block_frames` uses
 a shortened final prefill block. A finite run shorter than prefill activates
-with its shorter available prefix. **Completion aborts** pending output; it
-does not drain the DAC or guarantee presentation of the final accepted tail.
-With very short playback runs this may also expose an underflow before stop.
-There is no silent zero padding counted as graph output. Future graceful drain
-needs separate, bounded backend qualification.
+with its shorter available prefix. Standalone AudioSink runs require the stream’s
+`FinitePlayback` capability. The runner declares the exact frame count before
+activation and waits for native drain completion with the transfer timeout.
+PortAudio returns `paComplete` on the final callback and waits for the stream
+to become inactive. PipeWire queues the final buffer, requests a drain, and
+waits for the drained event. The unused part of the final callback is silence
+and contributes zero graph or emergency frames. Cancellation, a failed
+transfer, or a drain timeout aborts the stream. The completion evidence is
+at the backend boundary. Analog loopback requires a separate measurement.
 
 Runs and streams are single-use. A fault, cancellation or completed run requires
 a new graph/run/stream segment before resuming. A graph failure cannot roll back

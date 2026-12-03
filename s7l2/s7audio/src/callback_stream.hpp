@@ -96,25 +96,49 @@ public:
         // recovery enabled, play queued PCM if it is available now.
         if (!refill_frames_) fault(Status::Underflow);
     }
-    void playback(void* p,std::size_t n) noexcept {
-        if (!p) { fault(Status::BackendError); return; }
+    void limit_playback(std::uint64_t frames) {
+        if (!frames || state() != State::Prepared || descriptor().actual.direction != Direction::Playback)
+            throw std::logic_error("Set a positive playback limit before starting playback");
+        playback_left_ = frames;
+    }
+    // True once the entire finite prefix has reached a native callback.
+    bool playback(void* p,std::size_t n) noexcept {
+        if (!p) { fault(Status::BackendError); return false; }
         const auto& request=descriptor().actual;
         const auto stride=request.frame_bytes();
-        if (n>std::numeric_limits<std::size_t>::max()/stride) { fault(Status::BackendError); return; }
+        if (n>std::numeric_limits<std::size_t>::max()/stride) { fault(Status::BackendError); return false; }
+        const auto needed = playback_left_ ? std::min<std::uint64_t>(n, *playback_left_) : n;
         std::size_t count=0;
         if (callback_status()==Status::Ok && !cancelled()) {
-            if (refilling_ && ring_.readable()>=std::min(request.queue_frames,std::max(refill_frames_,n)))
+            const auto refill = std::min(request.queue_frames,std::max(refill_frames_,n));
+            if (refilling_ && ring_.readable() >= (playback_left_ ? std::min<std::uint64_t>(refill, *playback_left_) : refill))
                 refilling_=false;
-            if (!refilling_) count=ring_.pop(static_cast<std::byte*>(p),n);
+            if (!refilling_) count=ring_.pop(static_cast<std::byte*>(p),needed);
             if (count) wake(); // space for a waiting writer
         }
         if (count<n) {
             std::memset(static_cast<std::byte*>(p)+count*stride,0,(n-count)*stride);
-            emergency_.fetch_add(n-count,std::memory_order_relaxed);
+        }
+        if (count < needed) {
+            emergency_.fetch_add(needed-count,std::memory_order_relaxed);
             if (!cancelled()) {
                 playback_underflow();
                 refilling_=refill_frames_!=0;
             }
+        }
+        if (!playback_left_) return false;
+        *playback_left_ -= count;
+        return *playback_left_ == 0;
+    }
+    template<class NativeStatus>
+    DrainResult wait_for_drain(Deadline deadline, std::stop_token stop, NativeStatus native_status) {
+        for (;;) {
+            if (cancelled() || stop.stop_requested()) return {Status::Cancelled};
+            if (const auto status = callback_status(); status != Status::Ok) return {status, callback_error()};
+            if (auto result = native_status()) return *result;
+            const auto now = std::chrono::steady_clock::now();
+            if (now >= deadline) return {Status::Timeout};
+            std::this_thread::sleep_until(std::min(deadline, now + std::chrono::milliseconds(1)));
         }
     }
 protected:
@@ -177,6 +201,7 @@ private:
         std::this_thread::sleep_for(std::chrono::microseconds(200));
 #endif
     }
+    std::optional<std::uint64_t> playback_left_; // Owned by the callback after start.
     const std::size_t refill_frames_;
     Ring ring_;
 #if defined(S7_AUDIO_WAKE_SEMAPHORE)

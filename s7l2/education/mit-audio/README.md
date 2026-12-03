@@ -51,18 +51,17 @@ owns clocked pacing, device state and transport.
 The public `s7audio` module has independently tested PortAudio and native
 PipeWire **capture** and **playback** backends, `AudioSource`/`AudioSink`,
 multi-channel F32/I16/I32 sample contracts and explicit opt-in hardware
-activation. [Existing documentation](../../docs/HARDWARE_IO.md) states that
-the current runner admits **one hardware boundary and one exact rate domain**
-per run. It cannot yet execute the desired full-duplex
-`AudioSource -> S7 effects -> AudioSink` graph in one coordinated run.
+activation. The runner supports standalone output and single-device PortAudio
+duplex at a shared rate. AU02 exercises the coordinated capture, graph and
+playback path. See the [hardware I/O contract](../../docs/HARDWARE_IO.md).
 
 The [2026-11-16 live tests](../../docs/HARDWARE_IO_LIVE_TESTS.md)
 successfully tested standalone I/O, virtual routes and failure injection,
 but **did not** validate low-latency physical DAC-to-ADC loopback.
 A 394.29 ms *software* two-host estimate reported there includes network
 and buffering and **must not** be represented as S7 local guitar latency.
-Current output completion aborts pending audio, rather than assuring a
-drained final tail.
+Standalone PortAudio and PipeWire playback now wait for a bounded native
+drain. AU01 verifies the final partial block through a PipeWire monitor.
 
 Those limitations are reasons to improve S7, not reasons to abandon the
 course. See [REALTIME_PROFILE.md](REALTIME_PROFILE.md) and

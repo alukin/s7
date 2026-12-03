@@ -64,7 +64,7 @@ does not replace objective correctness.
 | Labs | Status | Initial qualified milestone |
 | --- | --- | --- |
 | AU02 | Offline identity and delay passed. PortAudio duplex device checks passed | Analog identity loopback, latency and student workflow open |
-| AU01 | PCM16 identity and offscreen stereo spectrum passed. Listener confirmed clean, audible MP3-Audio playback at −24 dBFS | Standalone drain failed the queued-device check. Perceived channel order and student workflow open |
+| AU01 | PCM16 identity and offscreen stereo spectrum passed. Listener confirmed clean, audible MP3-Audio playback at −24 dBFS. Standalone drain passed the queued-device and PipeWire monitor checks | Perceived channel order and student workflow open |
 | AU03, AU04, AU06, AU07 | Proposed | Independent DSP recurrences and safe live variants |
 | AU05, AU08–AU11 | Proposed | Reference interpolation, time-varying state, feedback and frame tests |
 | AU12 | Proposed | Combined pedalboard and cross-backend load/latency report |
@@ -106,11 +106,14 @@ offscreen viewers reported −18.000015 and −23.999914 dBFS at the expected
 frequencies. An independent NumPy FFT on the quantized WAV samples agreed
 within 0.000001 dB.
 
-A deterministic playback device kept one submitted block queued. For a
-17-frame stereo WAV with distinct final samples and seven-frame blocks,
-S7 submitted all 17 frames exactly once, reported success, and stopped the
-device with three frames pending. Only the first 14 reached the simulated
-output. Standalone playback still needs a bounded drain before stop.
+Originally, stopping a queued device discarded the last three frames of a
+17-frame stereo run. The regression now checks all 17 frames in order with
+seven-frame blocks and short writes. It also checks native drain errors.
+The PortAudio and PipeWire adapter tests exercise the final callback and
+its zero padding. In a separate offscreen Studio run, a private 48 kHz
+PipeWire sink monitor captured a 4113-frame stereo PCM16 WAV byte for byte,
+including all 17 frames after the last full 256-frame block. A silent
+17-frame run also completed on the physical MP3-Audio PipeWire route.
 
 The Studio playback run directed 158417 stereo PCM16 frames to MP3-Audio
 Pro through native PipeWire at 48 kHz. The listening sequence used two

@@ -432,8 +432,15 @@ RunStats Run::execute(std::uint64_t frames, std::chrono::milliseconds timeout, s
     const auto& r=request();
     if (r.direction==Direction::Capture) return execute_capture(frames,timeout,st,observe);
     const auto prefill = stream_->descriptor().startup_prefill_frames;
+    auto* playback = dynamic_cast<FinitePlayback*>(stream_.get());
     std::stop_callback cancel_playback(st, [this] { cancel(); });
     try {
+        if (playback) {
+            BackendCallGuard guard;
+            playback->set_frame_limit(frames);
+        } else if (boundary.type_name() == "AudioSink") {
+            throw std::invalid_argument("Standalone AudioSink requires finite playback drain support");
+        }
         while (stats.graph_frames<frames && !st.stop_requested() && !stream_->cancelled()) {
             auto count=static_cast<std::size_t>(std::min<std::uint64_t>(r.block_frames, frames-stats.graph_frames));
             if (stats.transferred_frames < prefill)
@@ -449,6 +456,12 @@ RunStats Run::execute(std::uint64_t frames, std::chrono::milliseconds timeout, s
         if (st.stop_requested() || stream_->cancelled()) stats.status=Status::Cancelled;
         else if (stats.status == Status::Ok && stream_->state() == State::Prepared)
             stream_->start(); // A finite run can end before the normal prefill threshold.
+        if (stats.status == Status::Ok && playback) {
+            BackendCallGuard guard;
+            const auto result = playback->drain_playback(std::chrono::steady_clock::now() + timeout, st);
+            stats.status = st.stop_requested() || stream_->cancelled() ? Status::Cancelled : result.status;
+            stats.native_error = result.native_error;
+        }
     } catch (...) {
         boundary.on_step_failure(); boundary.unstage(); stream_->stop(); throw;
     }

@@ -76,6 +76,22 @@ int main(int argc, char** argv){
         assert(stream->write(b,4,Deadline::max()).status==Status::Underflow);
     }
     {
+        auto stream = provider->prepare(request(Direction::Playback));
+        auto& playback = dynamic_cast<FinitePlayback&>(*stream);
+        playback.set_frame_limit(3);
+        const std::int16_t tail[] = {1,-1,2,-2,3,-3};
+        assert(stream->write(std::as_bytes(std::span(tail)),3,Deadline::max()).frames == 3);
+        stream->start();
+        std::int16_t output[8];
+        PaStreamCallbackTimeInfo time{};
+        assert(active->callback(nullptr,output,4,&time,0,active->user) == paComplete);
+        assert(std::equal(std::begin(tail),std::end(tail),output));
+        assert(output[6]==0 && output[7]==0 && stream->emergency_output_frames()==0);
+        assert(playback.drain_playback(std::chrono::steady_clock::now(),{}).status == Status::Timeout);
+        native_active = false;
+        assert(playback.drain_playback(Deadline::max(),{}).status == Status::Ok);
+    }
+    {
         auto r=request(Direction::Playback);
         r.options={{"underrun","rebuffer"}};
         auto stream=provider->prepare(r);
