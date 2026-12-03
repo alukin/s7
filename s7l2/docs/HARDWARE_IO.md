@@ -347,3 +347,38 @@ cmake --install /tmp/s7-hardware-build --prefix /tmp/s7-hardware-sdk --component
 Native Windows/macOS execution and the updated AppDir packaging path remain
 unqualified by this pass. Live measurements supplement automated checks without
 extending their guarantees to all devices or full nominal-rate RF capture.
+
+## H8 BR-A · Single-model F32 capture and replay
+
+The [BR-A diagram](../examples/hardware/br-a/capture.s7diagram) reads two F32 channels at 48 kHz and writes the previous left sample minus half the current right sample to a text file. The delay starts at 0.25 on every run. The saved input has the logical selector `unbound/br-a-input`. The execution host binds its two endpoint fields in memory. Both modes compile the same processing elements, connections, rate and initial state.
+
+| Owner | Interface and responsibility |
+| --- | --- |
+| Device or file adapter | `hardware::Provider::prepare(Request)` and `Stream::read` return the admitted descriptor, a valid interleaved frame prefix, status, optional timestamp and native error. The file adapter has no device discovery or playback. |
+| Execution host | `s7hw` selects the input, owns preparation and bounded activation, and can record the provider's transfers. `hardware::Run` steps the model once per admitted sample frame, including valid prefixes on terminal transfers. |
+| Processing model | The saved `AudioSource` ports carry two F32 scalars into an ordinary causal graph. The model owns the delay and the channel arithmetic. The exported sample index is a model position. |
+
+Run these commands in a writable scratch directory, using absolute paths for `graph` and `fixture`. The fixture is [stereo.json](../examples/hardware/br-a/stereo.json). The first command validates the source contract without starting a driver. The second reads only the recording and writes `processed.dat`.
+
+```sh
+s7hw --check "$graph" --replay-audio "$fixture"
+s7hw --run "$graph" --replay-audio "$fixture" --frames 11
+```
+
+For an opt-in physical capture, select the named input device and check its graph profile offline first. Only the explicit run prepares and starts capture. A recording requires a new output file. Replaying it uses the original diagram with a fresh delay state.
+
+```sh
+s7hw --check "$graph" --audio-input portaudio "$device_selector"
+s7hw --run "$graph" --audio-input portaudio "$device_selector" --frames 4800 --record-audio captured.json
+s7hw --run "$graph" --replay-audio captured.json --frames 4800
+```
+
+**Recording contract.** Version 1 of `s7.audio_capture` stores a single finite segment, its stream ID, source backend/device, clock domain, ordered channel names, rational frame rate and finite interleaved F32 samples. A chunk carries its first software-delivered frame position, transfer status and native error. An optional timestamp applies to its first frame and carries the provider's domain and origin. If a replay read splits the chunk, subsequent subdivisions have no timestamp. An empty clock or absent timestamp means unknown. Software positions give no evidence of physical sample loss before delivery. Start a new recording for a new session or segment. A reported discontinuity terminates the current one.
+
+The host accepts bounded JSON captures up to 4 MiB. Recording serializes on the worker and adds overhead. This profile is for finite numerical comparisons. Capture-only replay rejects additional hardware boundaries and external provider modules. Requesting frames past the recording raises an error after the valid prefix. A failed transfer preserves its valid prefix and native error. A malformed capture, an incompatible channel order/rate, or an unavailable input produces an explicit error.
+
+**Development evidence.** On native Fedora 45, the eleven-frame stereo fixture produced 0.375, 0.4375 and −1 for the first three model outputs and exactly zero for the last. All eleven matched the independent channel/delay calculation. The second regression used an independently built SDK provider, recorded its 3/3/3/2-frame transfers, then replayed them without loading the provider. Both exports were byte-identical and matched their independent sample oracle. The regressions cover disconnection, overflow, continuity loss, cancellation, timeout, rate/channel mismatch, finite stop, missing file and attempted playback. Reproduce them with the command below. Physical BR-A and release-candidate qualification remain open.
+
+```sh
+ctest --test-dir build-release -R '^s7hardware_audio_(capture_replay|sdk_capture)$' --output-on-failure
+```

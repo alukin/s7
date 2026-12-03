@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 // SPDX-License-Identifier: LGPL-3.0-or-later
+#include "audio_replay.hpp"
 #include <s7/audio.hpp>
 #include <s7/io.hpp>
 #include <s7/json_parse.hpp>
@@ -25,10 +26,26 @@ std::uint64_t positive(std::string_view s) {
     if (p.ec!=std::errc{} || p.ptr!=s.data()+s.size() || !n) throw std::invalid_argument("--frames requires a positive integer");
     return n;
 }
+void bind_audio_input(boost::json::value& schema, const std::string& backend, const std::string& device) {
+    int sources = 0;
+    for (auto& element : schema.at("elements").as_array()) {
+        if (element.at("type") != "AudioSource") continue;
+        ++sources;
+        auto& params = element.at("params").as_object();
+        params["backend"] = backend;
+        params["device"] = device;
+    }
+    if (sources != 1) throw std::invalid_argument("audio input binding requires one top-level AudioSource");
+}
+
 }
 int main(int argc,char** argv) {
     try {
-        std::string mode,file,backend; std::uint64_t frames=0; std::vector<std::filesystem::path> paths;
+        std::string mode,file,backend;
+        std::optional<std::pair<std::string,std::string>> audio_input;
+        std::optional<std::string> recording, destination;
+        std::uint64_t frames=0;
+        std::vector<std::filesystem::path> paths;
 #if defined(S7_WITH_SDR)
         bool keep_sdr_active=false;
 #endif
@@ -37,6 +54,9 @@ int main(int argc,char** argv) {
             auto value=[&]()->std::string { if (++i>=argc) throw std::invalid_argument("missing value for "+arg); return argv[i]; };
             if (arg=="--help") {
                 std::cout<<"s7hw --check <schema.json>\ns7hw --run <schema.json> --frames <n> [--provider-library <path>]...\n"
+                    <<"--replay-audio <capture.json> binds a single F32 AudioSource for --run or --check without devices.\n"
+                    <<"--audio-input <backend> <device> binds a single F32 AudioSource for --check or explicit --run.\n"
+                    <<"--record-audio <new-file.json> saves the finite F32 capture transfers during --run.\n"
                     <<"s7hw --devices <backend> [--provider-library <path>]...\n"
                     <<"--run explicitly activates capture/playback"
 #if defined(S7_WITH_SDR)
@@ -55,6 +75,12 @@ int main(int argc,char** argv) {
 #if defined(S7_WITH_SDR)
             else if (arg=="--keep-sdr-active") keep_sdr_active=true;
 #endif
+            else if (arg=="--audio-input") {
+                auto name = value();
+                audio_input.emplace(std::move(name), value());
+            }
+            else if (arg=="--record-audio") destination=value();
+            else if (arg=="--replay-audio") recording=value();
             else if (arg=="--provider-library") paths.emplace_back(value());
             else throw std::invalid_argument("unknown argument: "+arg);
         }
@@ -62,6 +88,12 @@ int main(int argc,char** argv) {
 #if defined(S7_WITH_SDR)
         if (keep_sdr_active && mode!="--run") throw std::invalid_argument("--keep-sdr-active requires --run");
 #endif
+        if (recording && (recording->empty() || mode=="--devices" || !paths.empty()))
+            throw std::invalid_argument("audio replay requires a recording and excludes device discovery and provider modules");
+        if (audio_input && (recording || mode=="--devices"))
+            throw std::invalid_argument("--audio-input and --replay-audio select distinct capture modes");
+        if (destination && (mode!="--run" || destination->empty() || std::filesystem::exists(*destination)))
+            throw std::invalid_argument("--record-audio requires --run and a new recording path");
         auto& registry=s7::ElementRegistry::instance();
         s7::register_builtin_elements(registry); s7::audio::register_elements(registry);
         s7::register_io_elements(registry);
@@ -79,12 +111,27 @@ int main(int argc,char** argv) {
             if (input.bad()) throw std::runtime_error("schema read failed");
             if (size>4*1024*1024) throw std::invalid_argument("hardware schema exceeds 4 MiB");
             json.resize(size);
-            const auto document = s7::parse_json(json);
+            auto document = s7::parse_json(json);
             const auto* kind = document.is_object() ? document.as_object().if_contains("document_kind") : nullptr;
-            const auto& payload = kind && *kind == "s7.diagram" ? document.as_object().at("schema") : document;
+            auto& payload = kind && *kind == "s7.diagram" ? document.as_object().at("schema") : document;
+            if (recording) bind_audio_input(payload, "audio-replay", *recording);
+            if (audio_input) bind_audio_input(payload, audio_input->first, audio_input->second);
             auto schema = s7::SchemaLibraryLoader::build_schema(payload, registry);
             graph=s7::Compiler::compile(schema);
+            if (recording || destination || audio_input) {
+                const auto boundaries = std::ranges::count_if(graph->elements, [](const auto& entry) {
+                    return dynamic_cast<s7::hardware::Boundary*>(entry.second.get()) ||
+                           dynamic_cast<s7::hardware::CaptureBlockSource*>(entry.second.get());
+                });
+                if (boundaries != 1)
+                    throw std::invalid_argument("audio capture/replay permits only a single F32 capture boundary");
+            }
             const auto config=s7::hardware::graph_profile(*graph);
+            if (recording || destination || audio_input) {
+                if (config.boundary_type != "AudioSource" || config.request.type != s7::SignalType::F32)
+                    throw std::invalid_argument("audio capture/replay permits only a single F32 capture boundary");
+                if (recording && mode=="--check") s7::hardware::audio_replay_provider()->prepare(config.request);
+            }
             if (frames % config.frames_per_step)
                 throw std::invalid_argument("--frames must be a whole number of capture blocks");
             steps=frames/config.frames_per_step;
@@ -98,6 +145,7 @@ int main(int argc,char** argv) {
         std::vector<s7::hardware::ProviderModule> modules;
         for (const auto& path:paths) modules.emplace_back(path);
         auto resolve=[&](std::string_view name)->std::unique_ptr<s7::hardware::Provider> {
+            if (recording) return s7::hardware::audio_replay_provider();
             for (const auto& b:s7::audio::backends()) if (b==name) return s7::audio::provider(name);
 #if defined(S7_WITH_SDR)
             for (const auto& b:s7::sdr::backends()) if (b==name) return s7::sdr::provider(name, keep_sdr_active);
@@ -110,10 +158,17 @@ int main(int argc,char** argv) {
             for (const auto& d:p->devices()) std::cout<<d.backend<<"\t"<<d.selector<<"\t"<<d.label<<"\t"<<d.identity_provenance<<'\n';
             return 0;
         }
-        s7::hardware::Run run(std::move(*graph),resolve);
+        s7::hardware::AudioRecording captured;
+        s7::hardware::Run run(std::move(*graph), [&](std::string_view name) {
+            auto source = resolve(name);
+            if (destination) return s7::hardware::record_audio_provider(std::move(source), captured);
+            return source;
+        });
         const auto& d=run.descriptor();
         std::cout<<"prepared backend="<<d.actual.backend<<" device="<<d.actual.device<<" rate="<<d.actual.rate.to_string()
             <<" session="<<d.session_id<<" format="<<s7::signal_type_info(d.actual.type).name<<'\n';
+        if (recording) std::cout<<"recorded_segment="<<d.segment<<" recorded_clock="
+                               <<(d.clock_id.empty() ? "unknown" : d.clock_id)<<'\n';
         for (const auto& [key,value]:d.backend_details) {
             // Requested and realized settings (ADR-028); native-format evidence too.
             if (key.starts_with("channel.") || key == "startup_silence_frames" || key == "reported_input_latency_s" ||
@@ -131,6 +186,7 @@ int main(int argc,char** argv) {
         });
         const auto result=run.execute(steps,std::chrono::milliseconds(1000),stop.get_token());
         controller.request_stop();
+        if (destination) captured.save(*destination, result);
         std::cout<<"status="<<s7::hardware::to_string(result.status)<<" graph_frames="<<result.graph_frames
                  <<" transferred_frames="<<result.transferred_frames<<" playback_frames="<<result.playback_frames
                  <<" emergency_output_frames="<<result.emergency_output_frames

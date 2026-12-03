@@ -1,0 +1,70 @@
+{
+  "document_kind": "s7.audio_capture",
+  "format_version": 1,
+  "sample_type": "F32",
+  "source_backend": "synthetic",
+  "source_device": "two-channel-reference",
+  "stream_id": "br-a-synthetic",
+  "segment": 3,
+  "clock_domain": "synthetic-clock",
+  "channels": [
+    "0",
+    "1"
+  ],
+  "frame_rate": [
+    48000,
+    1
+  ],
+  "chunks": [
+    {
+      "first_frame": 0,
+      "status": "ok",
+      "native_error": 0,
+      "timestamp": null,
+      "samples": [
+        0.5,
+        -0.25,
+        -0.5,
+        0.125
+      ]
+    },
+    {
+      "first_frame": 2,
+      "status": "ok",
+      "native_error": 0,
+      "timestamp": {
+        "domain": "fixture-clock",
+        "origin": "synthetic acquisition",
+        "nanoseconds": 375000
+      },
+      "samples": [
+        0,
+        1,
+        -0.125,
+        -1,
+        0.75,
+        0,
+        -0.625,
+        0.5,
+        0.25,
+        -0.75,
+        1,
+        0.25,
+        -1,
+        0.5
+      ]
+    },
+    {
+      "first_frame": 9,
+      "status": "ok",
+      "native_error": 0,
+      "timestamp": null,
+      "samples": [
+        0.375,
+        -0.5,
+        0.125,
+        0.75
+      ]
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+# SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Exercise the installed host entry point without resolving a physical provider."""
+import copy
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+
+def verify(command, lab, work):
+    graph = lab / "capture.s7diagram"
+    source = lab / "stereo.json"
+    model = json.loads(graph.read_text())
+    original = graph.read_bytes()
+    record = json.loads(source.read_bytes())
+    # Explicit vectors distinguish channel order, signed values and the nonzero delay initial state.
+    left = [.5, -.5, 0, -.125, .75, -.625, .25, 1, -1, .375, .125]
+    right = [-.25, .125, 1, -1, 0, .5, -.75, .25, .5, -.5, .75]
+    expected = [(left[n-1] if n else .25)-.5*r for n, r in enumerate(right)]
+
+    def run(*args, error=None):
+        p = subprocess.run([*command, *map(str, args)], cwd=work, text=True, capture_output=True, timeout=20)
+        if error:
+            assert p.returncode != 0 and error in p.stdout+p.stderr, (args, p)
+        else:
+            assert p.returncode == 0, (args, p.stderr)
+        return p.stdout
+
+    def output(count):
+        rows = [line.split() for line in (work/"processed.dat").read_text().splitlines() if not line.startswith("#")]
+        assert [(int(n), float(v)) for n, v in rows] == list(enumerate(expected[:count]))
+
+    run("--check", graph)
+    run("--check", graph, "--audio-input", "portaudio", "br-a-offline-selector")
+    run("--run", graph, "--frames", 11, error="hardware backend unavailable: unbound")
+    run("--run", graph, "--frames", 11, "--audio-input", "portaudio", "unused", "--replay-audio", source,
+        error="select distinct capture modes")
+    run("--check", graph, "--replay-audio", source)
+    assert not (work/"processed.dat").exists()
+    rec = work/"rec.json"
+    log = run("--run", graph, "--frames", 11, "--replay-audio", source, "--record-audio", rec)
+    assert "backend=audio-replay" in log and "recorded_segment=3 recorded_clock=synthetic-clock" in log
+    assert "status=ok graph_frames=11 transferred_frames=11 playback_frames=0" in log
+    output(11)
+    produced = json.loads(rec.read_text())
+    assert {k: v for k, v in produced.items() if k != "chunks"} == {k: v for k, v in record.items() if k != "chunks"}
+    chunks = produced["chunks"]
+    assert [c["first_frame"] for c in chunks] == [0, 2, 6, 9]
+    assert [c["timestamp"] for c in chunks] == [None, record["chunks"][1]["timestamp"], None, None]
+    assert all(c["status"] == "ok" and c["native_error"] == 0 for c in chunks)
+    assert [s for c in chunks for s in c["samples"]] == [v for pair in zip(left, right) for v in pair]
+    for count in (5, 11):
+        run("--run", graph, "--replay-audio", rec, "--frames", count)
+        output(count)
+    run("--run", graph, "--frames", 12, "--replay-audio", rec, error="end of segment")
+    output(11)
+    run("--run", graph, "--frames", 11, "--replay-audio", "absent", error="cannot open audio recording")
+    run("--run", graph, "--frames", 11, "--replay-audio", source, "--record-audio", rec, error="new recording path")
+    run("--run", graph, "--frames", 11, "--replay-audio", source, "--provider-library", "unavailable",
+        error="excludes device discovery and provider modules")
+    run("--devices", "portaudio", "--replay-audio", source, error="excludes device discovery")
+
+    bad = work/"bad.json"
+    for key, value, message in [("frame_rate", [44100, 1], "rate mismatch"),
+                                ("channels", ["1", "0"], "channel layout mismatch"),
+                                ("sample_type", "F64", "unsupported audio recording format")]:
+        bad.write_text(json.dumps({**record, key: value}))
+        run("--check", graph, "--replay-audio", bad, error=message)
+    for key, value, message in [("first_frame", 3, "frame position mismatch"), ("samples", [0], "interleaved frames"),
+                                ("status", "source overflow", "data after terminal chunk")]:
+        invalid = copy.deepcopy(record)
+        invalid["chunks"][1][key] = value
+        bad.write_text(json.dumps(invalid))
+        run("--check", graph, "--replay-audio", bad, error=message)
+    for status in ("source overflow", "continuity lost", "disconnected", "cancelled", "timeout"):
+        failed = copy.deepcopy(record)
+        failed["clock_domain"] = ""
+        failed["chunks"] = failed["chunks"][:1]
+        failed["chunks"][0].update(status=status, native_error=17)
+        bad.write_text(json.dumps(failed))
+        archive = work/"failed.json"
+        log = run("--run", graph, "--frames", 11, "--replay-audio", bad, "--record-audio", archive,
+                  error=f"status={status} graph_frames=2 transferred_frames=2 playback_frames=0")
+        assert "recorded_clock=unknown" in log and "native_error=17" in log
+        output(2)
+        assert json.loads(archive.read_text()) == failed
+        archive.unlink()
+
+    # Even a valid duplex model cannot resolve a playback endpoint in replay mode.
+    endpoints = model["schema"]["elements"]
+    sink = copy.deepcopy(endpoints[0])
+    sink.update(id="physical-output", type="AudioSink")
+    endpoints.append(sink)
+    for port in (0, 1):
+        model["schema"]["connections"].append(dict(from_element="capture", from_port=port,
+                                                    to_element="physical-output", to_port=port))
+    bad.write_text(json.dumps(model))
+    run("--run", bad, "--frames", 11, "--replay-audio", rec, error="single F32 capture boundary")
+    assert graph.read_bytes() == original
+
+
+def sdk_roundtrip(command, lab, provider, work):
+    graph = lab / "capture.s7diagram"
+    original = graph.read_bytes()
+    def run(*options):
+        result = subprocess.run([*command, "--run", str(graph), "--frames", "11", *options],
+                                cwd=work, capture_output=True, text=True, timeout=20)
+        assert result.returncode == 0, result.stderr
+    run("--audio-input", "sdk-test", "br-a-stereo", "--provider-library", str(provider), "--record-audio", "captured.json")
+    file = work/"processed.dat"
+    initial = file.read_bytes()
+    rows = [line.split() for line in file.read_text().splitlines() if not line.startswith("#")]
+    expected = [(.25 if n == 0 else ((n-1)%8)/8) + (n%4)/8 for n in range(11)]
+    assert [(int(n), float(v)) for n, v in rows] == list(enumerate(expected))
+    capture = json.loads((work/"captured.json").read_text())
+    assert (capture["source_backend"], capture["source_device"], capture["stream_id"]) == ("sdk-test", "br-a-stereo", "sdk-session")
+    assert [c["first_frame"] for c in capture["chunks"]] == [0, 3, 6, 9]
+    for c in capture["chunks"]:
+        assert c["timestamp"] == dict(nanoseconds=c["first_frame"]*1000, domain="sdk-test-clock", origin="fixture arrival")
+    file.unlink()
+    run("--replay-audio", "captured.json")
+    assert file.read_bytes() == initial and graph.read_bytes() == original
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        if sys.argv[2:3] == ["--sdk-provider"]:
+            sdk_roundtrip(sys.argv[4:], Path(sys.argv[1]), Path(sys.argv[3]), Path(tmp))
+        else:
+            verify(sys.argv[2:], Path(sys.argv[1]), Path(tmp))

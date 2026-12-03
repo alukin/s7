@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <s7/hardware_plugin.hpp>
 #include <thread>
+#include <cstring>
 namespace hw=s7::hardware;
 class Stream final : public hw::Stream, public hw::FinitePlayback {
 public:
@@ -14,7 +15,20 @@ public:
     ~Stream() override {stop();}
     void do_start() override {}
     void do_stop() noexcept override {}
-    hw::Transfer do_read(std::span<std::byte>,std::size_t,hw::Deadline d,std::stop_token st) override {
+    std::size_t position_{};
+    hw::Transfer do_read(std::span<std::byte> buffer,std::size_t requested,hw::Deadline d,std::stop_token st) override {
+        if (descriptor().actual.device == "br-a-stereo") {
+            if (descriptor().actual.type != s7::SignalType::F32 || descriptor().actual.channels.size() != 2)
+                return {0,hw::Status::InvalidConfiguration};
+            const auto count = std::min(requested, std::size_t{3});
+            const auto first = position_;
+            for (std::size_t i = 0; i < count; ++i, ++position_) {
+                const float frame[] = {float(position_%8)/8, -float(position_%4)/4};
+                std::memcpy(buffer.data()+i*sizeof(frame), frame, sizeof(frame));
+            }
+            return {count, hw::Status::Ok, first, hw::Timestamp{static_cast<std::int64_t>(first)*1000,
+                    "sdk-test-clock", "fixture arrival"}};
+        }
         while(!cancelled() && !st.stop_requested() && std::chrono::steady_clock::now()<d)
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         return {0,cancelled()||st.stop_requested()?hw::Status::Cancelled:hw::Status::Timeout,0,{}};
