@@ -21,11 +21,30 @@ public:
 private:
     static std::mutex& mutex() { static std::mutex m; return m; }
 };
+std::string device_label(const PaDeviceInfo& info) {
+    const auto* host = Pa_GetHostApiInfo(info.hostApi);
+    return std::string(host ? host->name : "PortAudio") + ": " + info.name;
+}
+
 PaDeviceIndex select_device(const Request& r) {
     if (r.device=="default") return r.direction==Direction::Capture?Pa_GetDefaultInputDevice():Pa_GetDefaultOutputDevice();
+    if (r.device.starts_with("name:")) {
+        const auto label = std::string_view(r.device).substr(5);
+        const auto count = Pa_GetDeviceCount();
+        if (count < 0) Context::check(count);
+        PaDeviceIndex match = paNoDevice;
+        for (PaDeviceIndex i = 0; i < count; ++i) {
+            const auto* info = Pa_GetDeviceInfo(i);
+            if (!info || device_label(*info) != label) continue;
+            if (match != paNoDevice) throw std::invalid_argument("ambiguous PortAudio device: " + r.device);
+            match = i;
+        }
+        if (match == paNoDevice) throw std::invalid_argument("PortAudio device unavailable: " + r.device);
+        return match;
+    }
     int value=-1;const auto p=std::from_chars(r.device.data(),r.device.data()+r.device.size(),value);
     if (p.ec!=std::errc{} || p.ptr!=r.device.data()+r.device.size() || value<0)
-        throw std::invalid_argument("PortAudio device must be default or an enumeration index");
+        throw std::invalid_argument("PortAudio device must be default, an enumeration index or name:<host>: <device>");
     return value;
 }
 Descriptor describe(const Request& r,PaDeviceIndex index) {
@@ -47,14 +66,22 @@ PaStreamParameters parameters(const Request& r, PaDeviceIndex index) {
     PaStreamParameters p{}; p.device=index; p.channelCount=static_cast<int>(r.channels.size());
     p.sampleFormat=r.type==SignalType::F32?paFloat32:r.type==SignalType::I16?paInt16:paInt32;
     p.suggestedLatency=capture?info->defaultLowInputLatency:info->defaultLowOutputLatency;
+    if (const auto option = r.options.find("latency_frames"); option != r.options.end()) {
+        const auto& text = option->second;
+        unsigned frames{};
+        const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), frames);
+        if (error != std::errc{} || end != text.data() + text.size() || !frames)
+            throw std::invalid_argument("PortAudio latency_frames must be a positive integer");
+        p.suggestedLatency = frames / r.rate.to_hz();
+    }
     return p;
 }
 
 void validate_request(const Request& r) {
     if (r.backend != "portaudio") throw std::invalid_argument("PortAudio backend mismatch");
     detail::validate_audio(r);
-    if (std::ranges::any_of(r.options, [](const auto& option) { return option.first != "underrun"; }))
-        throw std::invalid_argument("PortAudio supports the underrun option on playback");
+    if (std::ranges::any_of(r.options, [](const auto& option) { return option.first != "underrun" && option.first != "latency_frames"; }))
+        throw std::invalid_argument("PortAudio supports latency_frames and playback underrun options");
     detail::playback_refill_frames(r);
 }
 
@@ -226,8 +253,7 @@ public:
         auto count=Pa_GetDeviceCount(); if (count<0) Context::check(count);
         std::vector<DeviceInfo> result;
         for (PaDeviceIndex i=0;i<count;++i) if (const auto* d=Pa_GetDeviceInfo(i)) {
-            const auto* host=Pa_GetHostApiInfo(d->hostApi);
-            result.push_back({"portaudio",std::to_string(i),std::string(host?host->name:"")+": "+d->name,
+            result.push_back({"portaudio",std::to_string(i),device_label(*d),
                 "OS enumeration index; unstable between runs",d->maxInputChannels?Support::Supported:Support::Unsupported,
                 d->maxOutputChannels?Support::Supported:Support::Unsupported});
         }
@@ -276,9 +302,7 @@ std::vector<AudioInputDevice> portaudio_inputs() {
     for (PaDeviceIndex i = 0; i < count; ++i) {
         const auto* info = Pa_GetDeviceInfo(i);
         if (info && info->maxInputChannels > 0) {
-            const auto* host = Pa_GetHostApiInfo(info->hostApi);
-            devices.push_back({"portaudio", std::to_string(i),
-                std::string(host ? host->name : "PortAudio") + ": " + info->name,
+            devices.push_back({"portaudio", std::to_string(i), device_label(*info),
                 static_cast<unsigned>(info->maxInputChannels)});
         }
     }

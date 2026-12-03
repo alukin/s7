@@ -11,6 +11,8 @@ namespace s7::audio { std::unique_ptr<hardware::Provider> portaudio_provider(); 
 namespace {
 struct FakeStream {PaStreamCallback* callback;void* user;bool stopped=true;PaStreamInfo info;};
 FakeStream* active=nullptr;int initialized=0,opened=0;bool wrong_rate=false; bool native_active=false;
+int device_count = 1;
+double requested_input_latency{}, requested_output_latency{};
 FakeStream& get(PaStream* s){return *reinterpret_cast<FakeStream*>(s);}
 const PaDeviceInfo device{2,"Fake audio only",0,2,2,0.001,0.001,0.01,0.01,48000};
 const PaHostApiInfo host{1,paInDevelopment,"Fake host",1,0,0};
@@ -23,10 +25,10 @@ extern "C" {
 PaError Pa_Initialize(){++initialized;return paNoError;}
 PaError Pa_Terminate(){--initialized;return paNoError;}
 const char* Pa_GetErrorText(PaError){return "fake error";}
-PaDeviceIndex Pa_GetDeviceCount(){return 1;}
+PaDeviceIndex Pa_GetDeviceCount(){return device_count;}
 PaDeviceIndex Pa_GetDefaultInputDevice(){return 0;}
 PaDeviceIndex Pa_GetDefaultOutputDevice(){return 0;}
-const PaDeviceInfo* Pa_GetDeviceInfo(PaDeviceIndex i){return i==0?&device:nullptr;}
+const PaDeviceInfo* Pa_GetDeviceInfo(PaDeviceIndex i){return i>=0 && i<device_count?&device:nullptr;}
 const PaHostApiInfo* Pa_GetHostApiInfo(PaHostApiIndex i){return i==0?&host:nullptr;}
 PaError Pa_IsFormatSupported(const PaStreamParameters* in,const PaStreamParameters* out,double rate){
     const auto* p=in?in:out;assert(p); if (in && out) assert(in->device == out->device);
@@ -34,7 +36,10 @@ PaError Pa_IsFormatSupported(const PaStreamParameters* in,const PaStreamParamete
 }
 PaError Pa_OpenStream(PaStream** result,const PaStreamParameters* in,const PaStreamParameters* out,double rate,
                       unsigned long frames,PaStreamFlags flags,PaStreamCallback* callback,void* user){
-    assert(in || out);assert(frames==4 && flags==(paClipOff|paDitherOff));
+    assert(in || out);
+    requested_input_latency = in ? in->suggestedLatency : 0;
+    requested_output_latency = out ? out->suggestedLatency : 0;
+    assert(frames==4 && flags==(paClipOff|paDitherOff));
     auto* stream=new FakeStream{callback,user,true,{1,0.001,0.001,rate+(wrong_rate?1:0)}};
     *result=reinterpret_cast<PaStream*>(stream);active=stream;++opened;return paNoError;
 }
@@ -89,12 +94,41 @@ int main(int argc, char** argv){
         active->callback(nullptr,output,4,&time,0,active->user);
         assert(std::memcmp(output,values,sizeof(values))==0);
     }
+    {
+        auto r = request(Direction::Capture);
+        r.options["latency_frames"] = "64";
+        auto stream = provider->prepare(r);
+        assert(requested_input_latency == 64.0 / 48000.0);
+        stream.reset();
+        for (const auto invalid : {"0", "-1", "64ms"}) {
+            r.options["latency_frames"] = invalid;
+            rejects([&]{ provider->prepare(r); });
+        }
+    }
+    {
+        auto r = request(Direction::Capture);
+        r.device = "name:" + devices.front().label;
+        assert(provider->prepare(r)->descriptor().actual.device == r.device);
+        device_count = 2;
+        rejects([&]{ provider->prepare(r); });
+        device_count = 1;
+        r.device = "name:Fake host: missing";
+        rejects([&]{ provider->prepare(r); });
+    }
     auto& duplex = dynamic_cast<DuplexProvider&>(*provider);
     {
         auto out = request(Direction::Playback);
         out.block_frames = out.queue_frames = 2;
         rejects([&]{ duplex.prepare_duplex(request(Direction::Capture), out); });
         assert(initialized == 0 && opened == 0);
+    }
+    {
+        auto in = request(Direction::Capture);
+        auto out = request(Direction::Playback);
+        in.options["latency_frames"] = "32";
+        out.options["latency_frames"] = "64";
+        auto pair = duplex.prepare_duplex(in, out);
+        assert(requested_input_latency == 32.0 / 48000.0 && requested_output_latency == 64.0 / 48000.0);
     }
     using Frame = std::array<std::int16_t, 2>;
     std::ifstream pcm(argv[1]);

@@ -78,7 +78,7 @@ providers or opening hardware. It cannot qualify device-specific capabilities.
 `--devices` explicitly invokes provider discovery. PipeWire currently reports
 only its policy-selected `default` target; obtain other node names/object.serial
 selectors with `pw-dump`. PortAudio discovery reports host API, device name and
-unstable enumeration index. Soapy requires an explicit driver/device selector;
+unstable enumeration index. PortAudio also accepts `name:<host>: <device>` using the exact label from `s7hw --devices portaudio`. Missing or ambiguous names fail during preparation. Soapy requires an explicit driver/device selector;
 there is no default-first-radio selection.
 
 `--run` explicitly prepares and activates capture, playback or RF transmission,
@@ -160,6 +160,14 @@ OS conversion and server resampling are unknown unless independently qualified;
 the adapters make no strict-native PCM guarantee. PortAudio uses its callback
 status flags; PipeWire checks negotiated application parameters, buffer/chunk
 bounds, discontinuity/corruption flags and stream disconnection.
+
+PortAudio accepts an optional string-valued `latency_frames` in each
+direction's `options`, for example `{"latency_frames":"96"}`. This is a
+positive integer host-buffer latency request in frames at the nominal
+sample rate. Omitting it uses the device's default low latency. The host
+can round the request. Duplex runs report the input and output latency
+readbacks in seconds. Set `block_frames` for the application transfer size
+and the playback `queue_frames` for its startup lead independently.
 
 PipeWire and PortAudio playback accept string-valued
 `options.underrun="rebuffer"`. When audio runs short, the callback emits

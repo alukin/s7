@@ -317,6 +317,7 @@ nested schemas, vector wires and optional in-graph analysis plugins.
 
 ## Audio
 
+- [Live guitar equalizer](audio/mp3_audio_guitar_eq.s7diagram) routes the first MP3-Audio input through five EQ bands to both outputs at 48 kHz. The tested PipeWire launch setting is `PIPEWIRE_QUANTUM=128/48000`.
 - [Live microphone spectrum](audio/microphone_spectrum.s7diagram) and [run guide](audio/microphone_spectrum.md)
 - [Two-node audio equalizer (G2)](audio/two_node_equalizer.s7diagram) and [run guide](audio/two_node_equalizer.md): a 48 kHz programme on one runtime node, the bundled AudioEqualizer and recordings on another, every sample checked
 - [Live SDR spectrum](sdr/live_spectrum.s7diagram) and [run guide](sdr/LIVE_SPECTRUM.md)

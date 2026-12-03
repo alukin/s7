@@ -218,6 +218,17 @@ counted):
   - **Choice:** the A → B → A round trip is due once per block of audio
     samples (for example 64) instead of once per sample. The loop stays
     lockstep at block granularity: no pipelined stream (option A) is added.
+  - Batch at the audio I/O boundaries only. A device read or write moves
+    a block. An explicit network boundary sends or receives a packet.
+    Inside the diagram, each frame still advances the causal graph by one
+    sample period. For interactive audio, bound each S7 I/O block or
+    packet to **10 ms** of samples. Count simultaneous channel frames. At 48 kHz the ceiling
+    is 480 frames per packet, regardless of channel count. Start local
+    monitoring experiments at 64 or 128 frames (1.33 or 2.67 ms). A full
+    10 ms packet consumes almost the entire 10 ms analog latency budget
+    while its earliest frame waits for the others. Account separately
+    for device queues, transport and processing. Send a short final
+    packet with its actual frame count.
   - **Why:** the per-sample budget is 20.8 µs at 48 kHz for a round trip.
     The measured one-way packet latency over loopback mTLS on the
     development host was p50 0.256 ms and p99 0.505 ms (transport lab,

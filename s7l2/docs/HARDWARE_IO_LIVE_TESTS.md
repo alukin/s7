@@ -143,3 +143,43 @@ callback. At 48 kHz, the 192-frame startup delay places the first graph
 output 4 ms into the application output stream. The driver values describe
 its own buffering. Analog input-to-output latency requires a wired
 identity run and an independent measurement reference.
+
+## MP3-Audio guitar equalizer screening
+
+On 2026-12-03 the five-band AudioEqualizer ran locally with the MP3-Audio
+USB interface supplying both capture and playback. The Linux USB descriptor
+and both open ALSA endpoints reported stereo I16 at 48 kHz. The PortAudio
+JACK client used the PipeWire route named `MP3-Audio Pro`. Inspection of
+active links confirmed both physical capture ports and both physical playback
+ports. Channel 0 fed the equalizer. A zero gain after the equalizer muted
+its contribution during testing.
+
+The shared graph's observed period was 1024 frames (21.33 ms). With that
+application block and a 3072-frame playback queue, the run processed and
+drained all 96,017 frames with zero emergency output. Requests for 128,
+96, 64 and 48 application frames with two-block playback queues all
+underflowed at startup on this route. A client latency suggestion also
+failed to produce a clean low-latency run. Smaller S7 I/O blocks alone
+therefore did not establish a playable configuration. Test a shorter
+negotiated device/graph period and confirm it during streaming before
+measuring the processed analog path against the 4–5 ms guitar target.
+
+With the shared PipeWire period set to 64 frames, the muted guitar diagram
+underran with a 128-frame playback queue. Increasing the queue to 192
+frames delayed the underrun until 261,248 graph frames. At a 128-frame
+period and 256-frame playback queue, all 480,017 frames passed with zero
+emergency output. The shared period override was restored to its previous
+value. A second 480,017-frame run passed using the client-scoped launch
+setting `PIPEWIRE_QUANTUM=128/48000`. The
+[Studio guitar diagram](../examples/audio/mp3_audio_guitar_eq.s7diagram)
+uses this second block and queue configuration, starts with flat EQ and
+sets monitor gain to 0.25. The analog latency target is still unmeasured.
+
+In the audible trial, the player reported good sound with MP3-Audio in
+both directions. With Pocket Master capturing at 44.1 kHz and MP3-Audio
+playing at 48 kHz, the player heard intermittent clicks while playing.
+One run stopped on playback underrun. During a separate 11-second
+observation, the aligned S7 output followed the PipeWire capture signal
+at the configured gain of 0.25, with a peak residual of −92.6 dBFS.
+The clicks' origin remains unresolved. Further analog latency measurements
+are deferred until a single professional interface is available.
