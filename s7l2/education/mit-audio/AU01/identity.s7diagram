@@ -1,0 +1,116 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "au01_pcm16_identity",
+  "dt": 2.0833333333333333e-05,
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 297,
+    "height_mm": 210
+  },
+  "schema": {
+    "name": "au01_pcm16_identity",
+    "elements": [
+      {
+        "id": "capture",
+        "type": "WavSource",
+        "params": {
+          "file_path": "stereo.wav",
+          "sample_rate_hz": 48000,
+          "channels": 2
+        }
+      },
+      {
+        "id": "playback",
+        "type": "WavSink",
+        "params": {
+          "file_path": "output.wav",
+          "sample_rate_hz": 48000,
+          "channels": 2,
+          "frame_count": 17
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "capture",
+        "from_port": 0,
+        "to_element": "playback",
+        "to_port": 0
+      },
+      {
+        "from_element": "capture",
+        "from_port": 1,
+        "to_element": "playback",
+        "to_port": 1
+      }
+    ],
+    "dt": 2.0833333333333333e-05
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "capture",
+        "position": [
+          6,
+          12
+        ],
+        "title": "PCM16 WAV input"
+      },
+      {
+        "id": "playback",
+        "position": [
+          29,
+          12
+        ],
+        "title": "PCM16 WAV output"
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "playback",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "playback",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": [],
+  "description": "Stereo PCM16 WAV identity at 48 kHz. The left and right samples each travel on their own wire.",
+  "studio_run": {
+    "runtime_seconds": 0.0003541666666666667
+  }
+}

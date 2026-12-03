@@ -4,6 +4,7 @@
 #include "s7/io.hpp"
 #include "s7/metadata_json.hpp"
 #include "io_metadata.hpp"
+#include "wav_elements.hpp"
 
 #include <utility>
 
@@ -11,6 +12,7 @@ namespace s7 {
 
 void register_io_elements(ElementRegistry& registry) {
     static const ElementMetadataLibrary metadata(resources::io_metadata);
+    io::register_wav_elements(registry, metadata);
     for (const std::string name : {"RecordedSource", "RecordingSink"}) {
         if (registry.find(name)) continue;
         const bool sink=name=="RecordingSink";

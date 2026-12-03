@@ -162,6 +162,22 @@ descriptions use `RecordingSink<T>`. The C++ real/complex aliases are
 `s7::io::RealRecordingSink`, `ComplexRecordingSink`, `RealRecordedSource` and
 `ComplexRecordedSource`.
 
+## PCM16 WAV
+
+`WavSource` and `WavSink` exchange one signed I16 sample per channel per
+graph step. Set `file_path`, `channels` (1 or 2) and `sample_rate_hz` on
+both elements. For real-time-equivalent playback, use one step per sample
+period. The source checks the RIFF/WAVE PCM header against these parameters
+and reports an error if the graph requests another frame after EOF. The
+sample rate in the header describes the samples. Neither element resamples.
+
+The sink also requires a positive `frame_count`. It writes to a temporary
+file alongside the destination, publishes the completed WAV on the final
+frame, and discards unfinished output on teardown. File I/O uses blocks of
+up to 256 frames, including a short final block. Schema validation leaves
+both paths untouched. See the [AU01 example and regression](../education/mit-audio/VERIFICATION_MATRIX.md#au01-offline-evidence)
+and the [RIFF format reference](https://learn.microsoft.com/en-us/windows/win32/xaudio2/resource-interchange-file-format--riff-).
+
 ## Verification
 
 ```bash

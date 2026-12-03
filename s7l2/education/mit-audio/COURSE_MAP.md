@@ -29,10 +29,10 @@ FILE/LIVE run with exact hardware and latency evidence.
 
 ## Levels and implementation order
 
-- **First vertical slice: AU02 identity pass-through**. It may need
-  core runtime development **before** its student diagram can execute
-  through real audio. Implement AU01 deterministic WAV fixture support
-  in parallel as the reproducible audio test substrate.
+- **First vertical slice: AU02 identity pass-through**. AU02 now has offline and PortAudio
+  device checks. AU01 uses the same sample pairs for its verified WAV
+  identity diagram. See the [verification matrix](VERIFICATION_MATRIX.md)
+  for the remaining playback and qualification work.
 - **Core effects: AU03/AU04/AU06/AU07.** With a proven full-duplex base,
   these produce an audible, useful guitar signal-processing chain.
 - **Advanced effects: AU05/AU08–AU11.** These deliberately stress causal

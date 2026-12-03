@@ -188,6 +188,140 @@
         "type_rule": "",
         "count_parameter": ""
       }
+    },
+    {
+      "type_name": "WavSource",
+      "display_name": "WAV Source",
+      "description": "Read one PCM16 WAV frame per step at the declared rate.",
+      "category": "io",
+      "version": "1.0.0",
+      "tags": [
+        "audio"
+      ],
+      "input_ports": [],
+      "output_ports": [],
+      "parameters": [
+        {
+          "name": "file_path",
+          "type": "string",
+          "description": "WAV file on the executing node",
+          "default": null,
+          "required": true,
+          "enum_values": []
+        },
+        {
+          "name": "channels",
+          "type": "int",
+          "description": "One mono channel or two ordered stereo channels",
+          "default": 2,
+          "required": false,
+          "enum_values": [],
+          "min": 1,
+          "max": 2
+        },
+        {
+          "name": "sample_rate_hz",
+          "type": "int",
+          "description": "PCM frames per second",
+          "default": 48000,
+          "required": false,
+          "enum_values": [],
+          "min": 1
+        }
+      ],
+      "type_variables": [],
+      "visual": {
+        "shape": "circle",
+        "color": "#42A5F5",
+        "max_width": 110,
+        "max_height": 52,
+        "icon_name": ""
+      },
+      "variadic_inputs": {
+        "enabled": false,
+        "min_count": 0,
+        "max_count": 0,
+        "port_name_template": "",
+        "signal_type": "F64",
+        "type_rule": "",
+        "count_parameter": ""
+      },
+      "variadic_outputs": {
+        "enabled": true,
+        "min_count": 1,
+        "max_count": 2,
+        "port_name_template": "ch{index}",
+        "signal_type": "I16",
+        "type_rule": "",
+        "count_parameter": "channels"
+      }
+    },
+    {
+      "type_name": "WavSink",
+      "display_name": "WAV Sink",
+      "description": "Write a finite PCM16 WAV capture, publishing only the completed file.",
+      "category": "io",
+      "version": "1.0.0",
+      "tags": [
+        "audio"
+      ],
+      "input_ports": [],
+      "output_ports": [],
+      "parameters": [
+        {
+          "name": "file_path",
+          "type": "string",
+          "description": "WAV file on the executing node",
+          "default": null,
+          "required": true,
+          "enum_values": []
+        },
+        {
+          "name": "channels",
+          "type": "int",
+          "description": "One mono channel or two ordered stereo channels",
+          "default": 2,
+          "required": false,
+          "enum_values": [],
+          "min": 1,
+          "max": 2
+        },
+        {
+          "name": "sample_rate_hz",
+          "type": "int",
+          "description": "PCM frames per second",
+          "default": 48000,
+          "required": false,
+          "enum_values": [],
+          "min": 1
+        },
+        {
+          "name": "frame_count",
+          "type": "int",
+          "description": "Publish the WAV file after this many frames",
+          "default": null,
+          "required": true,
+          "enum_values": [],
+          "min": 1
+        }
+      ],
+      "type_variables": [],
+      "visual": {
+        "shape": "box",
+        "color": "#42A5F5",
+        "max_width": 110,
+        "max_height": 52,
+        "icon_name": ""
+      },
+      "variadic_inputs": {
+        "enabled": true,
+        "min_count": 1,
+        "max_count": 2,
+        "port_name_template": "ch{index}",
+        "signal_type": "I16",
+        "type_rule": "",
+        "count_parameter": "channels"
+      }
     }
   ]
 }

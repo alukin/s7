@@ -1,7 +1,8 @@
 # MIT-aligned Audio DSP and Low-Latency Sound Effects in S7
 
-**Status: planning proposal, 2026-11-20. Zero AU labs have been implemented,
-audibly demonstrated or qualified under this track.**
+**AU01 has a verified offline WAV identity diagram. AU02 has offline duplex
+regressions and PortAudio device checks. Student qualification remains open.**
+See the [verification matrix](VERIFICATION_MATRIX.md) for the evidence.
 
 This is an **original S7 educational/engineering course**, not an official MIT
 course, a reproduction of MIT assignments, or an MIT-endorsed project.

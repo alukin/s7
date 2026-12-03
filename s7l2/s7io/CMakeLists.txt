@@ -3,6 +3,7 @@
 
 add_library(s7io STATIC
     src/io.cpp
+    src/wav_elements.cpp
 )
 
 target_include_directories(s7io PUBLIC
@@ -25,3 +26,9 @@ add_test(NAME s7io_smoke COMMAND s7io_smoke)
 s7_add_test_executable(s7io_replay_smoke tests/replay_smoke.cpp)
 target_link_libraries(s7io_replay_smoke PRIVATE s7io)
 add_test(NAME s7io_replay_smoke COMMAND s7io_replay_smoke)
+
+if(Python3_Interpreter_FOUND)
+    add_test(NAME s7io_wav_identity
+        COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/wav_identity.py"
+                ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
+endif()

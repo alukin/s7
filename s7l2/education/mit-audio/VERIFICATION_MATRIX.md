@@ -1,6 +1,6 @@
 # MIT Audio — independent numerical and real-time verification
 
-**AU02 has an offline duplex regression and finite PortAudio device checks. Analog latency and student qualification remain open.**
+**AU01 has a verified PCM16 WAV round trip. AU02 has an offline duplex regression and finite PortAudio device checks. Analog latency and student qualification remain open.**
 
 All qualification follows the shared [LAB_STANDARD](../LAB_STANDARD.md).
 A saved graph is the object under test, not a hand-coded substitute.
@@ -64,7 +64,7 @@ does not replace objective correctness.
 | Labs | Status | Initial qualified milestone |
 | --- | --- | --- |
 | AU02 | Offline identity and delay passed. PortAudio duplex device checks passed | Analog identity loopback, latency and student workflow open |
-| AU01 | Proposed | Exact synthetic WAV read/write, dry run and output drain |
+| AU01 | PCM16 identity and offscreen stereo spectrum passed. Listener confirmed clean, audible MP3-Audio playback at −24 dBFS | Standalone drain failed the queued-device check. Perceived channel order and student workflow open |
 | AU03, AU04, AU06, AU07 | Proposed | Independent DSP recurrences and safe live variants |
 | AU05, AU08–AU11 | Proposed | Reference interpolation, time-varying state, feedback and frame tests |
 | AU12 | Proposed | Combined pedalboard and cross-backend load/latency report |
@@ -74,6 +74,51 @@ device, buffer size, effective sample rate, fixture, expected result,
 measured result, failure case and operator approval for each promotion.
 **Do not mark any AU lab qualified until both required tests and evidence
 exist.** This course is designed to expose S7 runtime defects, not hide them.
+
+## AU01 offline evidence
+
+The [identity diagram](AU01/identity.s7diagram) connects both channels of a
+48 kHz [stereo WAV](AU01/stereo.wav) directly to a WAV sink. The fixture
+contains the 17 signed sample pairs in the [AU02 reference](AU02/stereo.pcm16.txt).
+Relative file paths resolve in the executing process’s working directory.
+
+From the s7l2 directory, run the headless regression with Python 3 available.
+
+```sh
+cmake --build build --target s7runtime
+ctest --test-dir build -R '^s7io_wav_identity$' --output-on-failure
+```
+
+An offscreen Studio run with the diagram’s saved settings completed all 17
+steps and produced a byte-for-byte copy of the input WAV.
+
+The CLI test decodes the result independently with Python and compares every
+frame in channel order. It also exercises mono input, a full block plus a
+partial block, truncated files, premature EOF, and validation without file I/O.
+
+### AU01 spectrum and standalone playback checks
+
+At 48 kHz, an 8192-frame stereo PCM16 WAV contained a 562.5 Hz sine at
+−18 dBFS on the left and a 937.5 Hz sine at −24 dBFS on the right.
+Each channel passed through a normalized I16-to-F64 Convert into its own
+Studio LiveSpectrum observer. With a 4096-sample periodic Hann window, the
+offscreen viewers reported −18.000015 and −23.999914 dBFS at the expected
+frequencies. An independent NumPy FFT on the quantized WAV samples agreed
+within 0.000001 dB.
+
+A deterministic playback device kept one submitted block queued. For a
+17-frame stereo WAV with distinct final samples and seven-frame blocks,
+S7 submitted all 17 frames exactly once, reported success, and stopped the
+device with three frames pending. Only the first 14 reached the simulated
+output. Standalone playback still needs a bounded drain before stop.
+
+The Studio playback run directed 158417 stereo PCM16 frames to MP3-Audio
+Pro through native PipeWire at 48 kHz. The listening sequence used two
+successive −30 dBFS tones, left then right, with fades and trailing silence.
+On replay at −24 dBFS, PipeWire linked S7 left and right to MP3-Audio
+AUX0 and AUX1, respectively. The listener reported clean, audible sound.
+Trailing silence makes this listening check insensitive to loss of the final
+queued frames.
 
 ## AU02 offline evidence
 
@@ -97,8 +142,7 @@ and a write limit of 2. The fixture checks the drained frames on both
 channels against the input and its exact one-sample shift. Additional
 cases exercise mismatched clock and negotiated rate, a partial disconnect,
 a short write with underrun, cancellation and an expired drain. This
-evidence covers digital sample mapping. Analog latency and WAV decoding
-require separate tests.
+evidence covers digital sample mapping. AU01 covers WAV decoding. Analog latency still requires a physical loopback measurement.
 
 The PortAudio callback test runs the same stereo samples with device
 callbacks of 2, 3 and 4 frames. It checks the startup silence, both

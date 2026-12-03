@@ -1451,7 +1451,7 @@ std::vector<std::filesystem::path> RuntimeService::output_files() const {
     std::vector<std::filesystem::path> files;
 
     for (const auto& element : definition_.elements) {
-        if (element.type == "RecordingSink") {
+        if (element.type == "RecordingSink" || element.type == "WavSink") {
             const auto params_it = element.params.find("file_path");
             if (params_it != element.params.end() && params_it->value().is_string()) {
                 files.emplace_back(params_it->value().as_string().c_str());
