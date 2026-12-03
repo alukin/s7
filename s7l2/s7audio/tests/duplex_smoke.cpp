@@ -24,13 +24,16 @@ struct ServiceTimes {
     std::vector<double> microseconds;
 };
 
+enum class NegotiationFault { None, Rate, Clock, UnknownClock, Session };
+
 struct Fixture {
     std::vector<Frame> input, queued, rendered;
     std::size_t read_limit{4}, write_limit{2}, cursor{};
     Status read_status{Status::Ok}, write_status{Status::Ok}, drain_status{Status::Ok};
     int opens{}, stops{}, drains{};
     ServiceTimes* timing{};
-    bool armed{}, active{}, wrong_clock{}, wrong_rate{}, fail_activation{};
+    bool armed{}, active{}, fail_activation{};
+    NegotiationFault fault{};
 };
 
 class Endpoint final : public Stream {
@@ -39,10 +42,11 @@ public:
         Descriptor descriptor;
         descriptor.actual = request;
         descriptor.session_id = "fixture-session";
-        descriptor.clock_id = "fixture-clock";
+        descriptor.clock_id = fixture.fault == NegotiationFault::UnknownClock ? "" : "fixture-clock";
         if (request.direction == Direction::Playback) {
-            if (fixture.wrong_clock) descriptor.clock_id = "other-clock";
-            if (fixture.wrong_rate) descriptor.actual.rate = {44100, 1};
+            if (fixture.fault == NegotiationFault::Session) descriptor.session_id = "other-session";
+            if (fixture.fault == NegotiationFault::Clock) descriptor.clock_id = "other-clock";
+            if (fixture.fault == NegotiationFault::Rate) descriptor.actual.rate = {44100, 1};
         }
         return descriptor;
     }()), fixture_(fixture) {}
@@ -220,10 +224,10 @@ int main(int argc, char** argv) {
             }
         }
     }
-    for (bool wrong_rate : {false, true}) {
+    for (const auto fault : {NegotiationFault::Rate, NegotiationFault::Clock,
+                             NegotiationFault::UnknownClock, NegotiationFault::Session}) {
         Fixture fixture{samples};
-        fixture.wrong_clock = !wrong_rate;
-        fixture.wrong_rate = wrong_rate;
+        fixture.fault = fault;
         Run run(load(dir / "identity.s7diagram"));
         try { run.prepare([&](auto) { return std::make_unique<Device>(fixture); }); assert(false); }
         catch (const std::invalid_argument&) {}

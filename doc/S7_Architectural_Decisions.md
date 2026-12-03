@@ -1481,6 +1481,48 @@ contradicted this:
 
 ------------------------------------------------------------------------
 
+# ADR-031
+
+## Capture-driven hardware runs and audio playback ownership
+
+**Proposed for review, 2026-12-03.** This extends ADR-026's initial
+single-boundary scope. The scalar audio and slower-monitor profiles below
+already run in the headless host. The release still requires deadline
+reporting and device qualification.
+
+| Saved graph | Pacing and ownership |
+| --- | --- |
+| Scalar capture with downstream processing | Each valid input frame advances one causal step. Slower domains advance through their explicit graph rate boundaries. |
+| Equal-rate AudioSource and AudioSink | Select the same backend and device. One provider prepares both endpoints together. Validate both negotiated requests, identical session IDs and a shared nonempty clock ID before activation. Arm playback before starting capture. |
+| Capture feeding a slower AudioSink | Admit one output at an integer divisor of the input rate. Count output from its own graph domain starting at tick zero. The endpoints own independent clocks and queues. Sustained drift can produce an xrun. |
+| Standalone finite audio playback | Queue capacity paces the producer. Declare the final frame count, prefill, activate and drain the accepted tail. |
+
+The execution owner copies complete frames between bounded device buffers and
+the graph. Only this owner steps or observes the runtime. A partial read can
+return a valid prefix with a terminal error. Process that prefix once. On a
+short write, advance by the accepted count and submit only the remaining
+suffix under the original transfer deadline. Stop both endpoints if preparation
+or activation fails after ownership has transferred. After a graph fault,
+restart with a new run and segment. A physical write already accepted remains
+accounted for even if a subsequent step fails.
+
+Use model ticks to order graph work, stream positions for delivered or
+accepted frames, and host monotonic time for transfer deadlines. Report
+provider timeouts separately from observed host deadline overruns. Physical
+latency needs a measured input/output relationship and a qualified clock.
+An independently owned RX or TX endpoint may serve its own run. Combining
+independent RX and TX clocks in one graph would require a separate decision
+on synchronization, buffering and discontinuities.
+
+The [AU02 duplex contract](../s7l2/docs/LOCAL_AUDIO_LOOP_DESIGN.md#10-au02-single-node-duplex-contract)
+and [device-free conformance test](../s7l2/s7audio/tests/duplex_smoke.cpp)
+cover partial transfers, delayed output, startup, drain and cancellation.
+The rejection cases exercise a different negotiated rate, different clocks,
+two unknown clocks and different sessions with the same clock. Each must
+release both endpoints before either one starts.
+
+------------------------------------------------------------------------
+
 # Summary
 
 The current S7 architecture is based on the following accepted principles:
