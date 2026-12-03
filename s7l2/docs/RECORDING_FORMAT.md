@@ -146,6 +146,9 @@ execution step opens/truncates it, writes the header and first sample. Subsequen
 samples are buffered; every 1024 samples the sink flushes and checks stream
 errors. C++ callers can also call `flush()` explicitly. Destruction closes the
 stream and flushes its buffer. A flush is not an `fsync` durability guarantee.
+If a graph step fails after the sink has attempted file output, the sink refuses
+a retry. Inspect the file before starting a new run. Replay sources present the
+same sample again when a downstream element fails and the runtime retries.
 Finish recording before loading it for replay.
 
 Replay preloads and validates the entire file during construction. It then

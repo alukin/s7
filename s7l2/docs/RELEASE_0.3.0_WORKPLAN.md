@@ -20,6 +20,37 @@ This plan owns the 0.3.0 **qualification matrix**, subject to the formal
 mark their tests passed. Completed 0.2.0 content is a regression baseline.
 The ongoing 0.3.0 feature/backlog research remains in RELEASE_0.3.0.md.
 
+## Implementation kickoff (2026-12-03)
+
+Use the [published 0.2.0 release](RELEASE_0.2.0_NOTES.md) at
+`v0.2.0` (`30904c2`) as the regression baseline. The first engineering
+milestone is **AU02 local identity monitoring at 48 kHz**. A known input
+should pass through a saved S7 diagram to playback with an explainable
+sample delay. This exercises device ownership, causal execution and replay
+before effects or a network round trip complicate diagnosis.
+
+| Order | Work item | Evidence to review |
+| --- | --- | --- |
+| 1 | Trace capture, graph stepping and playback in [the hardware runner](../s7hardware/src/hardware.cpp) and its [smoke tests](../s7hardware/tests/hardware_smoke.cpp). It already supports capture feeding an AudioSink at a slower integer-divisor rate. Specify the new same-rate, single-session path, including who owns the clock, buffers, stop/drain and already-submitted output. Record the decision alongside the existing [network loop decisions L1–L6](LOCAL_AUDIO_LOOP_DESIGN.md#9-decisions-maintainer). | A reviewed ownership table and test cases for startup, partial transfers, stalls, rate mismatch and device loss. Existing capture, playback and slower-rate AudioSink paths retain their regression coverage. |
+| 2 | Build the offline portion of AU01 and AU02 together. Use a small known PCM fixture with distinguishable channels, a saved identity diagram, and a fake full-duplex provider. Exercise a delayed signal as a regression for state across block boundaries. | The production runner reproduces the expected samples, channel order, delay and final tail across different transfer sizes. Mismatched rates and interrupted transfers produce the specified outcomes. Replay and validation open zero devices. Record the diagram, fixture and command in the [audio verification matrix](../education/mit-audio/VERIFICATION_MATRIX.md). |
+| 3 | Connect the same AU02 processing diagram to one explicitly selected full-duplex audio interface. Keep the device callback bounded and execute the causal graph on its host. | Record the negotiated rate, buffer sizes, xruns and analog loopback latency distribution using the [audio measurement profile](../education/mit-audio/REALTIME_PROFILE.md). The 10 ms target is evaluated against measurements. Until a physical run is recorded, report only the offline result. |
+
+**Work that can start alongside AU02.** Use SDR01–SDR03 to exercise
+recorded complex-IQ fixtures and independent numerical references. Start
+VID01 from the [existing video graph tests](../s7video/tests/graph_smoke.cpp)
+and an odd-width frame with padding and independently computed pixels.
+Use those audio and video fixtures for the first synthetic GStreamer paths
+(GS-A1 and GS-V1) once the buffer and clock contracts are agreed. Track
+SNI for DNS-based TLS clients independently under the [release contract](RELEASE_0.3.0.md#security-work-after-020-maintainer-2026-11-30).
+
+**After the first milestone.** Extend the local path to the networked audio
+loop under L1–L6. Develop the remaining lab groups in phases B–D below,
+and qualify the corresponding live audio, radio and camera profiles on
+named hardware. Close H8 with same-diagram replay/live comparisons for
+all three media types. H7 then repeats the integrated checks on one pinned
+candidate and its installed packages. Native Windows qualification remains scheduled
+for 0.2.1.
+
 ## Objective
 
 > Complete and independently qualify **24 SDR + 12 audio teaching labs**,
@@ -253,8 +284,7 @@ Contract and exit criteria:
 | VID01–VID04 | Newly specified; **not implemented/qualified** | Small synthetic frame + layout/EOS fault test |
 | GStreamer audio and video | **Mandatory H6; not implemented/qualified** | Production appsrc/appsink S7 paths with GS-A1/A2, GS-V1/V2 and GS-X evidence |
 | H8 hardware/model boundary and replay | **New gate; not qualified** | BR-A/BR-S/BR-V same-model replay/live profiles and no-device negatives |
-
-| Hardware-oriented runtime | Existing single-boundary provider baseline; **new contracts open** | ADR + fake two-boundary / duplex conformance and deadline reporting |
+| Hardware-oriented runtime | Capture, playback and slower-rate AudioSink baseline; **new contracts open** | ADR + fake two-boundary / duplex conformance and deadline reporting |
 | Candidate release artifacts | Not prepared | Gate-specific evidence pinned to the same source and package revision |
 
 The [native compiler (0.4.0)](RELEASE_0.4.0.md),

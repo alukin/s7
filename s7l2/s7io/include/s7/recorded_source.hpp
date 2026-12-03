@@ -50,6 +50,7 @@ public:
         register_output(0, port_names::out, detail::SignalTraits<T>::type, &output_);
     }
     void step() override {
+        step_start_ = index_;
         if (index_ == samples_.size()) {
             if (end_ == ReplayEnd::Error) throw std::runtime_error("RecordedSource reached end of recording.");
             if (end_ == ReplayEnd::Hold) { output_ = samples_.back(); return; }
@@ -57,6 +58,7 @@ public:
         }
         output_ = samples_[index_++];
     }
+    void on_step_repeats() noexcept override { index_ = step_start_; }
     [[nodiscard]] std::optional<Rate> declared_rate() const override { return rate_; }
     [[nodiscard]] const std::string& description() const { return description_; }
 private:
@@ -65,6 +67,7 @@ private:
     ReplayEnd end_;
     std::vector<T> samples_;
     std::size_t index_{};
+    std::size_t step_start_{};
     T output_{};
 };
 /// Buffered matching sink. Opening/truncation is deferred until its first step.

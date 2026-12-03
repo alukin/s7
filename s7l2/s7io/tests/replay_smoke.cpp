@@ -41,9 +41,15 @@ template <typename T> void playback(const std::filesystem::path& path, bool bina
         require(source.has_state(),"Replay has state");
         require(source.declared_rate()==s7::Rate::from_hz(8),"Replay pins its model rate");
         require(sample(source)==a&&sample(source)==b,"Replay first and last sample");
+        source.on_step_repeats();
+        require(sample(source)==b,"Retry lost the last sample");
         if(behavior==ReplayEnd::Error) rejects([&] {source.step();});
-        else for(int n=0;n<10;++n)
-            require(sample(source)==(behavior==ReplayEnd::Hold||n%2 ? b : a),"Hold/repeat boundary behavior");
+        else for(int n=0;n<10;++n) {
+            const auto expected = behavior==ReplayEnd::Hold || n%2 ? b : a;
+            require(sample(source)==expected,"Hold/repeat boundary behavior");
+            source.on_step_repeats();
+            require(sample(source)==expected,"Retry changed the held or repeated sample");
+        }
     }
     // Registration is idempotent and the actual factory works through the compiler.
     auto& registry=s7::ElementRegistry::instance();
@@ -116,6 +122,53 @@ void registered_sink(const std::filesystem::path& path) {
     }
 }
 
+class RejectOnce final : public s7::Element {
+public:
+    RejectOnce() : Element("RejectOnce", true) {
+        register_input(0, "in", s7::SignalType::F64, nullptr);
+    }
+    void step() override {
+        if (reject_) {
+            reject_ = false;
+            throw std::runtime_error("injected downstream failure");
+        }
+    }
+private:
+    bool reject_{true};
+};
+
+void retry_recording(const std::filesystem::path& path) {
+    using namespace s7::io;
+    {
+        RealRecordingSink sink(path, 8);
+        double value = 1;
+        const s7::InputBinding binding = &value;
+        sink.bind_inputs(std::span(&binding, 1));
+        sink.step();
+        value = 2;
+        sink.step();
+        sink.on_step_repeats();
+        rejects([&] { sink.step(); });
+    }
+    for (bool preloaded : {false, true}) {
+        s7::Schema schema("replay retry");
+        schema.add_element("source", [=]() -> std::unique_ptr<s7::Element> {
+            if (preloaded) return std::make_unique<RealRecordedSource>(path);
+            return std::make_unique<RealCompactBinaryFileSource>(path);
+        });
+        schema.add_element("reject", [] { return std::make_unique<RejectOnce>(); });
+        schema.connect("source", 0, "reject", 0);
+        s7::NodeRuntime runtime(s7::Compiler::compile(schema));
+        rejects([&] { runtime.step(); });
+        require(runtime.step_count() == 0, "Failed step advanced model time");
+        for (const double expected : {1., 2.}) {
+            runtime.step();
+            require(runtime.real_output_of("source") == expected, "Retry skipped a recording sample");
+        }
+        rejects([&] { runtime.step(); }); // The sink wrote exactly two samples.
+    }
+}
+
 void binary_header(const std::filesystem::path& path) {
     using namespace s7::io;
     // Independent on-disk fixture: v3, F64, header size 41, rate 8/1,
@@ -174,6 +227,7 @@ int main() {
         registered_sink(temp.dir/"registered.s7bin");
         text_line_endings<s7::RealValue>(temp.dir/"newlines-real.dat");
         text_line_endings<s7::ComplexValue>(temp.dir/"newlines-complex.dat");
+        retry_recording(temp.dir/"retry.s7bin");
         binary_header(temp.dir/"header.s7bin");
         invalid(temp.dir/"invalid.dat");
         std::cout<<"Recording replay: real/complex formats, EOF modes, registry and malformed data passed\n";

@@ -39,12 +39,17 @@ std::uint64_t Rate::first_step_at_ns(const std::int64_t time_ns) const
 {
     if (time_ns <= 0) return 0;
     using boost::multiprecision::uint256_t;
-    const uint256_t per_second = uint256_t(denominator) * 1'000'000'000u;
-    auto step = ((uint256_t(static_cast<std::uint64_t>(time_ns)) * numerator + per_second - 1) / per_second).convert_to<std::uint64_t>();
-    // Rounding each step time to ns can move the boundary by one step.
-    while (step > 0 && step_time_ns(step - 1) >= time_ns) --step;
-    while (step_time_ns(step) < time_ns) ++step;
-    return step;
+    // Invert the rounded timestamp directly: step * scale + numerator/2
+    // must reach time_ns * numerator. Several steps can share one ns.
+    if (!numerator || !denominator) throw std::invalid_argument("A rate must be positive.");
+    const uint256_t scale = uint256_t(denominator) * 1'000'000'000u;
+    const uint256_t threshold = uint256_t(time_ns) * numerator - numerator / 2;
+    const uint256_t step = (threshold + scale - 1) / scale;
+    if (step > std::numeric_limits<std::uint64_t>::max())
+        throw std::overflow_error("Model step exceeds the unsigned 64-bit range.");
+    const auto index = step.convert_to<std::uint64_t>();
+    static_cast<void>(step_time_ns(index)); // The next timestamp must also be representable.
+    return index;
 }
 
 std::optional<std::uint64_t> Rate::whole_samples(const double seconds) const

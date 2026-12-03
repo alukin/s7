@@ -4,36 +4,45 @@
 #include "s7spectral/spectral_window.hpp"
 #include <stdexcept>
 #include <numbers>
+#include <array>
+#include <complex>
+#include <numeric>
 
 namespace s7spectral {
 
-SpectralWindow::SpectralWindow(size_t size, WindowType type)
-    : normalization_(1.0f), type_(type)
+namespace {
+// Symmetric cosine-series windows. Coefficients include the alternating signs.
+std::array<double, 4> cosine_series(WindowType type)
 {
-    coefficients_.resize(size);
-
     switch (type) {
-        case WindowType::RECTANGULAR:
-            compute_rectangular(size);
-            break;
-        case WindowType::HANN:
-            compute_hann(size);
-            break;
-        case WindowType::HAMMING:
-            compute_hamming(size);
-            break;
-        case WindowType::BLACKMAN:
-            compute_blackman(size);
-            break;
-        case WindowType::BLACKMAN_HARRIS:
-            compute_blackman_harris(size);
-            break;
-        case WindowType::NUTTALL:
-            compute_nuttall(size);
-            break;
-        default:
-            throw std::invalid_argument("Unknown window type");
+    case WindowType::RECTANGULAR: return {1, 0, 0, 0};
+    case WindowType::HANN: return {.5, -.5, 0, 0};
+    case WindowType::HAMMING: return {.54, -.46, 0, 0};
+    case WindowType::BLACKMAN: return {.42, -.5, .08, 0};
+    case WindowType::BLACKMAN_HARRIS: return {.35875, -.48829, .14128, -.01168};
+    case WindowType::NUTTALL: return {.355768, -.487396, .144232, -.012604};
     }
+    throw std::invalid_argument("Unknown window type");
+}
+} // namespace
+
+SpectralWindow::SpectralWindow(size_t size, WindowType type)
+{
+    if (!size) throw std::invalid_argument("A spectral window needs at least one sample.");
+    const auto terms = cosine_series(type);
+    coefficients_.assign(size, 1.0f);
+    if (size > 1 && type != WindowType::RECTANGULAR) {
+        for (size_t i = 0; i < size; ++i) {
+            const double phase = 2 * std::numbers::pi * i / (size - 1);
+            double weight = terms[0];
+            for (size_t k = 1; k < terms.size(); ++k)
+                weight += terms[k] * std::cos(k * phase);
+            coefficients_[i] = static_cast<float>(weight);
+        }
+        if (type == WindowType::HANN || type == WindowType::BLACKMAN || type == WindowType::NUTTALL)
+            coefficients_.front() = coefficients_.back() = 0.0f;
+    }
+    normalization_ = static_cast<float>(std::accumulate(coefficients_.begin(), coefficients_.end(), 0.0) / size);
 }
 
 void SpectralWindow::apply(float* signal, size_t length) const {
@@ -46,124 +55,19 @@ void SpectralWindow::apply(float* signal, size_t length) const {
     }
 }
 
-void SpectralWindow::compute_rectangular(size_t size) {
-    for (size_t i = 0; i < size; ++i) {
-        coefficients_[i] = 1.0f;
-    }
-    normalization_ = 1.0f;
-}
-
-void SpectralWindow::compute_hann(size_t size) {
-    const float pi = std::numbers::pi_v<float>;
-    float sum = 0.0f;
-
-    for (size_t i = 0; i < size; ++i) {
-        float w = 0.5f * (1.0f - std::cos(2.0f * pi * i / (size - 1)));
-        coefficients_[i] = w;
-        sum += w;
-    }
-
-    normalization_ = sum / size;
-}
-
-void SpectralWindow::compute_hamming(size_t size) {
-    const float pi = std::numbers::pi_v<float>;
-    const float alpha = 0.54f;
-    const float beta = 0.46f;
-    float sum = 0.0f;
-
-    for (size_t i = 0; i < size; ++i) {
-        float w = alpha - beta * std::cos(2.0f * pi * i / (size - 1));
-        coefficients_[i] = w;
-        sum += w;
-    }
-
-    normalization_ = sum / size;
-}
-
-void SpectralWindow::compute_blackman(size_t size) {
-    const float pi = std::numbers::pi_v<float>;
-    const float a0 = 0.42f;
-    const float a1 = 0.5f;
-    const float a2 = 0.08f;
-    float sum = 0.0f;
-
-    for (size_t i = 0; i < size; ++i) {
-        float w = a0
-                - a1 * std::cos(2.0f * pi * i / (size - 1))
-                + a2 * std::cos(4.0f * pi * i / (size - 1));
-        coefficients_[i] = w;
-        sum += w;
-    }
-
-    normalization_ = sum / size;
-}
-
-void SpectralWindow::compute_blackman_harris(size_t size) {
-    const float pi = std::numbers::pi_v<float>;
-    const float a0 = 0.35875f;
-    const float a1 = 0.48829f;
-    const float a2 = 0.14128f;
-    const float a3 = 0.01168f;
-    float sum = 0.0f;
-
-    for (size_t i = 0; i < size; ++i) {
-        float w = a0
-                - a1 * std::cos(2.0f * pi * i / (size - 1))
-                + a2 * std::cos(4.0f * pi * i / (size - 1))
-                - a3 * std::cos(6.0f * pi * i / (size - 1));
-        coefficients_[i] = w;
-        sum += w;
-    }
-
-    normalization_ = sum / size;
-}
-
-void SpectralWindow::compute_nuttall(size_t size) {
-    const float pi = std::numbers::pi_v<float>;
-    const float a0 = 0.355768f;
-    const float a1 = 0.487396f;
-    const float a2 = 0.144232f;
-    const float a3 = 0.012604f;
-    float sum = 0.0f;
-
-    for (size_t i = 0; i < size; ++i) {
-        float w = a0
-                - a1 * std::cos(2.0f * pi * i / (size - 1))
-                + a2 * std::cos(4.0f * pi * i / (size - 1))
-                - a3 * std::cos(6.0f * pi * i / (size - 1));
-        coefficients_[i] = w;
-        sum += w;
-    }
-
-    normalization_ = sum / size;
-}
-
 float SpectralWindow::scallop_loss_db() const {
-    // Peak amplitude at frequency halfway between bin centers
-    // Varies by window type
-    switch (type_) {
-        case WindowType::RECTANGULAR:
-            return -3.99f;  // dB
-        case WindowType::HANN:
-            return -1.42f;
-        case WindowType::HAMMING:
-            return -1.30f;
-        case WindowType::BLACKMAN:
-            return -1.10f;
-        case WindowType::BLACKMAN_HARRIS:
-            return -0.77f;
-        case WindowType::NUTTALL:
-            return -0.80f;
-        default:
-            return -1.0f;
-    }
+    // Half-bin response relative to DC, using the actual finite window.
+    const double dc = std::accumulate(coefficients_.begin(), coefficients_.end(), 0.0);
+    if (dc == 0) throw std::domain_error("Scalloping loss is undefined for a zero-sum window.");
+    std::complex<double> response{};
+    const double step = std::numbers::pi / coefficients_.size();
+    for (size_t i = 0; i < coefficients_.size(); ++i)
+        response += static_cast<double>(coefficients_[i]) * std::polar(1.0, step * i);
+    return static_cast<float>(20.0 * std::log10(std::abs(response / dc)));
 }
 
 float SpectralWindow::coherent_gain() const {
-    // Peak amplitude for constant input
-    // Normalized by window normalization
-    return 1.0f / normalization_;
+    return normalization_;
 }
 
 } // namespace s7spectral

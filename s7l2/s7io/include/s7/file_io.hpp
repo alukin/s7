@@ -317,6 +317,8 @@ public:
     }
 
     void step() override {
+        if (faulted_) throw std::runtime_error("Recording cannot resume after a failed step with file output.");
+        write_attempted_ = false;
         const auto value = read_input<T>(0);
         if constexpr (std::is_same_v<T,RealValue>) {
             if (math::isnan(value)||math::isinf(value)) throw std::domain_error("Recording samples must be finite.");
@@ -327,11 +329,15 @@ public:
         if (!stream_.is_open()) {
             stream_.open(file_path_,std::ios::out | mode_);
             if (!stream_) throw std::runtime_error("Could not open recording for writing: '"+file_path_.string()+"'.");
+            write_attempted_ = true;
             format_->write_header(stream_);
         }
-        format_->write_sample(stream_, sample_index_++, value);
+        write_attempted_ = true;
+        format_->write_sample(stream_, sample_index_, value);
+        ++sample_index_;
         if (sample_index_ % 1024 == 0) flush();
     }
+    void on_step_repeats() noexcept override { faulted_ = write_attempted_; }
     void flush() {
         if (!stream_.is_open()) return;
         stream_.flush();
@@ -345,6 +351,9 @@ protected:
     std::ios::openmode mode_;
     std::ofstream stream_;
     std::uint64_t sample_index_{0};
+private:
+    bool write_attempted_{};
+    bool faulted_{};
 };
 
 template <typename T>
@@ -370,11 +379,21 @@ public:
     }
 
     void step() override {
+        if (retry_sample_) {
+            output_value_ = last_sample_;
+            retry_sample_ = false;
+            return;
+        }
+        if (read_failed_) throw std::runtime_error("File source cannot resume after a failed read.");
+        read_failed_ = true;
         if (!format_->read_sample(stream_, sample_index_, output_value_)) {
             throw std::runtime_error("Unexpected end of file while reading: '" + file_path_.string() + "'.");
         }
+        last_sample_ = output_value_;
+        read_failed_ = false;
     }
 
+    void on_step_repeats() noexcept override { retry_sample_ = !read_failed_; }
     [[nodiscard]] std::optional<Rate> declared_rate() const override { return format_->rate(); }
 protected:
     std::filesystem::path file_path_;
@@ -382,6 +401,10 @@ protected:
     std::ifstream stream_;
     T output_value_{};
     std::uint64_t sample_index_{0};
+private:
+    T last_sample_{};
+    bool read_failed_{};
+    bool retry_sample_{};
 };
 
 template <typename T>

@@ -95,6 +95,7 @@ private:
     const Descriptor descriptor_;
     State state_{State::Prepared};
     std::atomic<bool> cancelled_{};
+    bool stopped_{}; // Owner thread only, independent of the latched fault state.
     std::uint64_t position_{};
     Status fault_{Status::Ok};
     int fault_native_error_{};

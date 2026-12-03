@@ -148,6 +148,43 @@ void check_vector_fft()
 } // namespace
 int main() try {
     check_vector_fft();
+    {
+        using namespace s7spectral;
+        // Four-point symmetric Hann is [0, 3/4, 3/4, 0]. Its two
+        // nonzero half-bin phasors differ by pi/4.
+        SpectralWindow hann(4, WindowType::HANN);
+        near(hann.coherent_gain(), 0.375, 1e-6);
+        near(hann.scallop_loss_db(), 20 * std::log10(std::cos(std::numbers::pi / 8)), 1e-6);
+        near(SpectralWindow(1).coherent_gain(), 1.);
+        rejects([] { SpectralWindow empty(0); });
+        rejects([] { static_cast<void>(SpectralWindow(2).scallop_loss_db()); });
+
+        // Five-point symmetric windows are [edge, quarter, 1, quarter, edge].
+        struct WindowCase { WindowType type; double edge, quarter; };
+        for (const auto& w : std::array{
+                 WindowCase{WindowType::RECTANGULAR, 1, 1}, WindowCase{WindowType::HANN, 0, .5},
+                 WindowCase{WindowType::HAMMING, .08, .54}, WindowCase{WindowType::BLACKMAN, 0, .34},
+                 WindowCase{WindowType::BLACKMAN_HARRIS, .00006, .21747}, WindowCase{WindowType::NUTTALL, 0, .211536}}) {
+            const SpectralWindow window(5, w.type);
+            const double dc = 1 + 2 * (w.edge + w.quarter);
+            const double half = 1 + 2 * w.quarter * std::cos(std::numbers::pi / 5)
+                                  + 2 * w.edge * std::cos(2 * std::numbers::pi / 5);
+            near(window.coherent_gain(), dc / 5, 1e-6);
+            near(window.scallop_loss_db(), 20 * std::log10(half / dc), 1e-6);
+        }
+
+        WindowedFFT fft(64, 64, 64, WindowType::RECTANGULAR);
+        double input{};
+        const s7::InputBinding binding = &input;
+        fft.bind_inputs({&binding, 1});
+        for (int n = 0; n < 64; ++n) {
+            const double phase = 2 * std::numbers::pi * n / 64;
+            input = 4 + 2 * std::cos(phase) + 0.4 * std::cos(2 * phase);
+            fft.step();
+        }
+        near(*static_cast<const double*>(fft.outputs()[0]), 1., 1e-6);
+        near(*static_cast<const double*>(fft.outputs()[1]), 2., 1e-6);
+    }
     for (double rate : {1024., 2048.}) {
         s7::Schema mismatch("mismatched-fft"); mismatch.set_rate(s7::Rate::from_hz(rate));
         mismatch.add_element("source", [rate] { return std::make_unique<s7::AnalogOscillator>(1, 32, rate); });

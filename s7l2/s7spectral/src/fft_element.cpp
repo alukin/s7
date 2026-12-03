@@ -96,7 +96,7 @@ void WindowedFFT::compute_fft()
         const double centre = std::log(magnitude(peak) + 1e-30);
         const double right = std::log(magnitude(peak + 1) + 1e-30);
         const double denominator = left - 2.0 * centre + right;
-        if (denominator < 0.0) {
+        if (centre >= left && centre >= right && denominator < 0.0) {
             offset = 0.5 * (left - right) / denominator;
         }
     }

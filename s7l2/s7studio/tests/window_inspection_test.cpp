@@ -84,6 +84,12 @@ private slots:
         QVERIFY(measurementReadout(d, 0, 2).contains("derived bins/lags"));
         QVERIFY(measurementReadout(d, 0, 2).contains("Raw latest-transform input"));
         QVERIFY(!d.settings["average_history_raw_available"].toBool());
+        r.firstStep += 32;
+        r.averageFirstStep = f->steps.front();
+        QVERIFY(spectrumWindowSnapshot(r).settings["average_history_raw_available"].toBool());
+        r.settings.peakHold = true;
+        r.holdFirstStep = f->steps.front()-1;
+        QVERIFY(!spectrumWindowSnapshot(r).settings["average_history_raw_available"].toBool());
         PairResult p; p.state = PairResult::State::Ready; p.frame = f; p.kind = PairKind::Correlation;
         p.firstStep = r.firstStep; p.lastStep = r.lastStep; p.lags = {-1, 0, 1}; p.correlations = {0, 1, .5}; p.peakIndex = 1;
         d = pairWindowSnapshot(p); QCOMPARE(d.axisUnit, QString("samples")); QVERIFY(cursorReadout(d, 0, 2).contains("Δlag_time=0.001953125 s"));

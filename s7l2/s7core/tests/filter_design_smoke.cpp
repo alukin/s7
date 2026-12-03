@@ -480,6 +480,15 @@ int main()
 {
     try {
         s7::register_builtin_elements(s7::ElementRegistry::instance());
+        // At tiny ripple, 10^(r/10)-1 rounds to zero if evaluated by
+        // subtraction. Choose T8(x) large enough for its effect to be measurable.
+        const fd::PrototypeSpec tiny{fd::Response::Chebyshev1, fd::Band::Lowpass, 8, 100, 0, 0, 1e-20};
+        const s7::Rate rate{48000, 1};
+        const auto sections = fd::design(tiny, rate);
+        const auto t = chebyshev_t(8, normalized(tiny, 1000, 48000));
+        const auto eps2 = std::log(10.0L) * 1e-21L; // First-order error below 1e-41.
+        check_close(std::norm(fd::response_at(sections, 1000, rate)), 1 / (1 + eps2 * t * t),
+                    1e-9L, 1e-12L, "tiny Chebyshev ripple");
         prototype_identity();
         scipy_fixture();
         biquad_identity();

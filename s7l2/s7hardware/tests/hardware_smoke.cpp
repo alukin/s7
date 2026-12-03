@@ -90,6 +90,23 @@ int main() {
     { auto t=std::make_shared<Trace>();t->prefill=10;Run run(graph(request(Direction::Playback)),resolve(t));
       const auto result=run.execute(23,std::chrono::milliseconds(10));assert(result.status==Status::Ok && t->accepted_at_start==10);
       for(std::size_t i=0;i<46;++i)assert(t->accepted[i]==static_cast<float>(i)); }
+    {
+        auto trace = std::make_shared<Trace>();
+        trace->prefill = 10;
+        Run run(graph(request(Direction::Playback)), resolve(trace));
+        const auto result = run.execute(4, std::chrono::milliseconds(10));
+        assert(result.status == Status::Ok && result.transferred_frames == 4);
+        assert(trace->start == 1 && trace->accepted_at_start == 4);
+    }
+    {
+        auto trace = std::make_shared<Trace>();
+        Run run(graph(request(Direction::Playback)), resolve(trace));
+        std::stop_source stop;
+        const auto result = run.execute(4, std::chrono::milliseconds(10), stop.get_token(),
+            [&](std::uint64_t step) { if (step == 1) stop.request_stop(); });
+        assert(result.status == Status::Cancelled && result.transferred_frames == 0);
+        assert(trace->start == 0 && trace->accepted.empty());
+    }
     for(const auto block:{1u,3u,7u,16u}) {
         auto t=std::make_shared<Trace>();auto cfg=r;cfg.block_frames=block;
         Schema s("delay scalar equivalence");s.add_element("io",[cfg]{return std::make_unique<Source>(cfg);});
@@ -115,5 +132,16 @@ int main() {
       assert(s.read(b.bytes(),1,Deadline::max()).status==Status::Cancelled); s.stop(); rejects([&]{s.start();}); }
     { auto t=std::make_shared<Trace>(); Schema s("two clocks"); s.add_element("a",[r]{return std::make_unique<Source>(r);});
       s.add_element("b",[r]{return std::make_unique<Source>(r);}); rejects([&]{Run run(Compiler::compile(s),resolve(t));}); assert(t->prepare==0); }
+    for (Status terminal_status : {Status::Ok, Status::Disconnected}) {
+        auto trace = std::make_shared<Trace>();
+        trace->limit = 1;
+        trace->last = terminal_status;
+        {
+            Run run(graph(r), resolve(trace));
+            const auto result = run.execute(1, std::chrono::milliseconds(10));
+            assert(result.status == terminal_status && trace->stop == 1);
+        }
+        assert(trace->stop == 1);
+    }
     std::cout<<"hardware contract, scalar equivalence, partial I/O and faults passed\n";
 }

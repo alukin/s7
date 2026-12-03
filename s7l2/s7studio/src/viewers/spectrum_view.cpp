@@ -23,8 +23,9 @@
 namespace s7studio::viewers {
 using namespace analysis;
 namespace {
-QString quantityUnitFor(const QString& unit, SpectrumQuantity quantity)
+QString quantityUnitFor(const QString& declared, SpectrumQuantity quantity)
 {
+    const auto unit = declared.isEmpty() ? QStringLiteral("[unit unspecified]") : declared;
     switch (quantity) {
     case SpectrumQuantity::Amplitude: return unit;
     case SpectrumQuantity::Power: return unit + "²";
@@ -256,8 +257,7 @@ QString SpectrumView::quantityUnit() const
         for (const auto& trace : result_->traces) units.insert(trace.unit);
         if (units.size() > 1) return QStringLiteral("[mixed units]");
     }
-    const auto unit = !result_ || result_->unit.isEmpty() ? QStringLiteral("[unit unspecified]") : result_->unit;
-    return quantityUnitFor(unit, settings().quantity);
+    return quantityUnitFor(result_ ? result_->unit : QString(), settings().quantity);
 }
 QString SpectrumView::binText(std::size_t i) const
 {
@@ -267,9 +267,7 @@ QString SpectrumView::binText(std::size_t i) const
     if (!result_->traces.empty()) {
         for (const auto& trace : result_->traces) {
             const auto name = frame_->channels[static_cast<qsizetype>(trace.channel)].name;
-            auto unit = trace.unit.isEmpty() ? QStringLiteral("[unit unspecified]") : trace.unit;
-            if (result_->settings.quantity == SpectrumQuantity::Power) unit += QStringLiteral("²");
-            else if (result_->settings.quantity == SpectrumQuantity::Psd) unit += QStringLiteral("²/Hz");
+            const auto unit = quantityUnitFor(trace.unit, result_->settings.quantity);
             text += QStringLiteral("\n%1 = %2 %3").arg(name).arg(trace.values[i], 0, 'g', 5).arg(unit);
             if (scale_->currentIndex() == 1) {
                 const double db = spectrumDecibels(trace.values[i], result_->settings.quantity, reference_->value());
@@ -383,9 +381,11 @@ void SpectrumView::render(bool fit)
             QStringList peaks;
             for (const auto& trace : result.traces) {
                 const auto peak = static_cast<std::size_t>(std::max_element(trace.values.begin(), trace.values.end())-trace.values.begin());
-                peaks << QStringLiteral("%1 peak • %2 Hz • %3")
+                const auto unit = quantityUnitFor(trace.unit, result.settings.quantity);
+                peaks << QStringLiteral("%1 peak • %2 Hz • %3 %4")
                     .arg(frame_->channels[static_cast<qsizetype>(trace.channel)].name)
-                    .arg(result.frequencies[peak], 0, 'g', 5).arg(trace.values[peak], 0, 'g', 5);
+                    .arg(result.frequencies[peak] + frequencyOffset_->value(), 0, 'g', 10)
+                    .arg(trace.values[peak], 0, 'g', 5).arg(unit);
             }
             markerText_->setText(peaks.join(QLatin1Char('\n')));
         } else markerText_->setText((marker_->currentIndex() == 1 ? "Fixed marker • " : "Peak marker • ") + binText(index));

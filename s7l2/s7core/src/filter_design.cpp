@@ -79,7 +79,7 @@ Zpk butterworth(const int n)
 // Passband ripple between 0 and -ripple dB up to 1 rad/s.
 Zpk chebyshev1(const int n, const long double ripple_db)
 {
-    const long double epsilon = std::sqrt(std::pow(10.0L, ripple_db / 10) - 1);
+    const long double epsilon = std::sqrt(std::expm1(ripple_db * (std::numbers::ln10_v<long double> / 10)));
     const long double mu = std::asinh(1 / epsilon) / n;
     Zpk prototype;
     for (int m = -n + 1; m < n; m += 2) prototype.p.push_back(-std::sinh(Complex(mu, kPi * m / (2.0L * n))));

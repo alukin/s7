@@ -47,7 +47,8 @@ void validate(const WindowSnapshot& d)
         f.times.size() != f.steps.size() || f.values.size() != f.steps.size()*static_cast<std::size_t>(f.channels.size()))
         throw std::invalid_argument("Inconsistent raw acquisition frame.");
     for (const auto& c : d.columns) if (c.values.size() != d.axis.size()) throw std::invalid_argument("Inconsistent displayed columns.");
-    if ((!d.steps.empty() && d.steps.size() != d.axis.size()) || (!d.times.empty() && d.times.size() != d.axis.size()))
+    if (d.steps.size() != d.times.size() || (!d.steps.empty() && d.steps.size() != d.axis.size()) ||
+        (!d.displayAxisName.isEmpty() && d.displayX.size() != d.axis.size()))
         throw std::invalid_argument("Inconsistent displayed positions.");
 }
 void interval(WindowSnapshot& d, std::int64_t first, std::int64_t last) { d.inputFirstStep = first; d.inputLastStep = last; }
@@ -118,6 +119,10 @@ WindowSnapshot spectrumWindowSnapshot(const SpectrumResult& r)
     const auto u = r.settings.quantity == SpectrumQuantity::Amplitude ? r.unit : r.unit+(r.settings.quantity == SpectrumQuantity::Power ? "²" : "²/Hz");
     d.columns.push_back({"linear_value", u, r.values});
     if (!r.peakHold.empty()) d.columns.push_back({"linear_peak_hold", u, r.peakHold});
+    const auto historyStart = r.settings.peakHold ? std::min(r.averageFirstStep, r.holdFirstStep) : r.averageFirstStep;
+    // Every contributing window was checked for contiguous samples by the analyzer.
+    const bool historyRetained = r.frame && !r.frame->steps.empty() &&
+        r.frame->steps.front() <= historyStart && r.frame->steps.back() >= r.lastStep;
     d.settings = {{"N", static_cast<int>(r.size)}, {"channel", static_cast<int>(r.settings.channel)}, {"quadrature", static_cast<int>(r.settings.quadrature)},
         {"iq", r.settings.iq}, {"declared_unit", r.settings.declaredUnit}, {"window", static_cast<int>(r.settings.window)},
         {"window_names", QJsonArray{"rectangular", "hann", "hamming", "blackman", "blackman-harris"}},
@@ -128,7 +133,7 @@ WindowSnapshot spectrumWindowSnapshot(const SpectrumResult& r)
         {"average_first_step", QString::number(r.averageFirstStep)}, {"hold_first_step", QString::number(r.holdFirstStep)},
         {"skipped_hops", QString::number(r.skippedHops)}, {"coherent_gain", exactNumber(r.coherentGain)}, {"enbw_hz", exactNumber(r.enbw)},
         {"bin_spacing_hz", exactNumber(r.binSpacing)}, {"normalization", "amplitude=abs(DFT)/sum(w); power=abs(DFT)^2/(N*sum(w^2)); psd=abs(DFT)^2/(Fs*sum(w^2)); real interior bins doubled"},
-        {"average_history_raw_available", r.averageFirstStep >= r.firstStep && r.holdFirstStep >= r.firstStep}};
+        {"average_history_raw_available", historyRetained}};
     interval(d, r.firstStep, r.lastStep); return d;
 }
 WindowSnapshot pairWindowSnapshot(const PairResult& r)
@@ -223,7 +228,7 @@ QString measurementReadout(const WindowSnapshot& d, std::size_t a, std::size_t b
         const auto input = timeWindow(d.raw);
         const auto first = static_cast<std::size_t>(std::lower_bound(input.steps.begin(), input.steps.end(), d.inputFirstStep)-input.steps.begin());
         const auto end = static_cast<std::size_t>(std::upper_bound(input.steps.begin(), input.steps.end(), d.inputLastStep)-input.steps.begin());
-        lines << QStringLiteral("Raw latest-transform input • steps %1–%2 (earlier averaging/hold input is not retained here)").arg(d.inputFirstStep).arg(d.inputLastStep);
+        lines << QStringLiteral("Raw latest-transform input • steps %1–%2").arg(d.inputFirstStep).arg(d.inputLastStep);
         if (end > first) for (const auto& c : input.columns) lines << statsText(c, regionStatistics(c.values, first, end-1), &input);
         else lines << "Raw transform input unavailable.";
     }

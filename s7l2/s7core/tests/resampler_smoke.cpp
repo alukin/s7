@@ -85,6 +85,13 @@ void interpolation_orders() {
 }
 
 void anti_aliasing() {
+    // At 2:1 and 60 dB the estimate is 74 taps, rounded up to 75.
+    require(s7::resampling::design_anti_aliasing({2, 1}, {1, 1}, 60, 75).size() == 75,
+            "Odd filter cap should admit the designed kernel");
+    bool refused = false;
+    try { static_cast<void>(s7::resampling::design_anti_aliasing({2, 1}, {1, 1}, 60, 74)); }
+    catch (const std::invalid_argument&) { refused = true; }
+    require(refused, "Resampler exceeded the even filter cap");
     const auto in = s7::Rate::from_hz(8000), out = s7::Rate::from_hz(1000);
     std::size_t delay = 0;
     const auto tone = [](double hz) {

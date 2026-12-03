@@ -43,7 +43,9 @@ std::vector<long double> design_anti_aliasing(const Rate& input, const Rate& out
     const long double omega = 2 * std::numbers::pi_v<long double> * transition / fs_in;
     const long double beta = a > 50 ? 0.1102L * (a - 8.7L) : a >= 21 ? 0.5842L * std::pow(a - 21, 0.4L) + 0.07886L * (a - 21) : 0;
     const long double estimate = std::ceil((a - 8) / (2.285L * omega)) + 1;
-    if (!(estimate <= static_cast<long double>(max_taps))) {
+    // The actual kernel must be odd, so an even cap admits one fewer tap.
+    const auto largest_odd = max_taps == 0 ? 0 : max_taps - (max_taps % 2 == 0);
+    if (!(estimate >= 1 && estimate <= static_cast<long double>(largest_odd))) {
         throw std::invalid_argument("Resampler anti-aliasing filter from " + input.to_string() + " to " + output.to_string() +
                                     " would need more than " + std::to_string(max_taps) + " taps.");
     }

@@ -1354,6 +1354,13 @@ private slots:
         QTRY_VERIFY(spectrum->result().has_value());
         QCOMPARE(spectrum->result()->state, analysis::SpectrumResult::State::Ready);
         QTRY_COMPARE(spectrum->result()->traces.size(), std::size_t(3));
+        auto* offset = spectrum->findChild<QDoubleSpinBox*>("spectrum.frequencyOffset");
+        auto* marker = spectrum->findChild<QLabel*>("spectrum.markerText");
+        QVERIFY(offset && marker);
+        offset->setValue(1000);
+        QVERIFY(marker->text().contains("a peak • 1025 Hz"));
+        QVERIFY(marker->text().contains("[unit unspecified]"));
+        offset->setValue(0);
         auto* allInputs = spectrum->findChild<QCheckBox*>(QStringLiteral("spectrum.allInputs"));
         QVERIFY(allInputs && allInputs->isChecked());
         QVERIFY(!spectrum->plotView()->bridge()->instrumentTheme);
@@ -1433,6 +1440,12 @@ private slots:
         QCOMPARE(spectrum->result()->firstStep, std::int64_t(960));
         viewer.resize(900, 520);
         QTRY_VERIFY(spectrum->plotView()->width() >= 550);
+        auto* runSelector = viewer.findChild<QComboBox*>("scope.analysisRun");
+        QVERIFY(runSelector);
+        auto* fromLabel = viewer.findChild<QLabel*>("scope.analysisFromLabel");
+        QVERIFY(fromLabel);
+        QVERIFY(runSelector->geometry().right() < fromLabel->geometry().left());
+        QVERIFY(fromLabel->geometry().right() < intervalStart->geometry().left());
         capture(&viewer, "scope-analysis-compact-900", true);
         auto nextRun = std::make_shared<observation::ObservationSource>(43);
         const auto nextChannel = nextRun->channel(QStringLiteral("analysis/a"));

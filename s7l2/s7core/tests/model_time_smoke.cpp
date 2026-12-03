@@ -119,6 +119,9 @@ void step_times() {
         const auto step = audio.first_step_at_ns(time);
         require(audio.step_time_ns(step) >= time && (step == 0 || audio.step_time_ns(step - 1) < time), "First step at time");
     }
+    const auto fast = s7::Rate::reduced(10'000'000'000'000'000'000ull, 1);
+    require(fast.first_step_at_ns(1) == 5'000'000'000ull, "First step on a rounded timestamp plateau");
+    rejects<std::overflow_error>([&] { static_cast<void>(fast.first_step_at_ns(2'000'000'000)); });
     rejects<std::overflow_error>([] { static_cast<void>(s7::Rate::from_hz(1).step_time_ns(10'000'000'000ull)); });
 }
 int main() try {

@@ -6,14 +6,19 @@ The reference **third-party plugin**: it is built out of tree against the instal
 
 | Element | Inputs | Outputs | Parameters (defaults) |
 |---|---|---|---|
-| `WindowedFFT` | `in` (F64) | `peak_frequency_hz`, `peak_amplitude` (F64) | `fft_size` 1024 (power of 2), `hop_size` 512, `sample_rate_hz` 44100, `window_type` HANN (RECTANGULAR, HANN, HAMMING, BLACKMAN, BLACKMAN_HARRIS, NUTTALL) |
+| `WindowedFFT` | `in` (F64) | `peak_frequency_hz`, `peak_amplitude` (F64) | `fft_size` 1024 (power of 2), `hop_size` 512, `window_type` HANN (RECTANGULAR, HANN, HAMMING, BLACKMAN, BLACKMAN_HARRIS, NUTTALL) |
 
-Every `hop_size` samples, once `fft_size` samples are buffered, `WindowedFFT` transforms the latest window (FFTW, single precision) and outputs the dominant frequency, refined by parabolic interpolation between bins, and the amplitude at the peak bin. The amplitude is subject to the window's scalloping loss (up to about 15% for HANN when the frequency falls between bins). Outputs that carry the whole spectrum wait for block/frame signal types in the runtime.
+Once a full window is available, `WindowedFFT` reports the strongest non-DC
+bin every `hop_size` samples at the graph's sample rate. It uses parabolic
+interpolation of log magnitude when the selected bin is a local peak between
+two neighbours. Amplitude is measured at the selected bin. The normalization
+doubles real interior bins and counts Nyquist once.
+[Quadratic interpolation of spectral peaks, Julius O. Smith](https://www.dsprelated.com/freebooks/sasp/Quadratic_Interpolation_Spectral_Peaks.html)
 
-`sample_rate_hz` pins the element's graph rate. A connected source with a
-different rate is a validation error; set the FFT rate to the experiment's
-rate or insert an explicit Resampler. Real interior FFT bins use a factor of
-two for peak amplitude; Nyquist uses a factor of one.
+For these symmetric windows, coherent gain is the mean of the actual window
+coefficients. The half-bin scalloping loss is the half-bin magnitude divided
+by the DC magnitude, expressed in dB. Both depend on the window length.
+[Harris, *On the Use of Windows for Harmonic Analysis with the Discrete Fourier Transform*](https://doi.org/10.1109/PROC.1978.10837)
 
 ### Correlation and whole-frame 2D processing (2026-11-30)
 

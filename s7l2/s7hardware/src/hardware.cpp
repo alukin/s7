@@ -67,6 +67,8 @@ void Stream::start() {
     catch (...) { state_ = State::Faulted; fault_ = Status::BackendError; stop(); throw; }
 }
 void Stream::stop() noexcept {
+    if (stopped_) return;
+    stopped_ = true;
     cancel();
     { BackendCallGuard guard;do_stop(); }
     if (state_ != State::Faulted) state_ = State::Stopped;
@@ -210,6 +212,29 @@ std::unique_ptr<Stream> prepare_stream(Provider* provider, const Request& r) {
     }
     return stream;
 }
+
+// A provider can accept a prefix on any write. Advance only by that prefix,
+// and activate as soon as prefill is reached, even in the middle of a block.
+void submit_playback(Stream& stream, std::span<const std::byte> block, Deadline deadline,
+                     std::stop_token stop, std::uint64_t& accepted, RunStats& stats) {
+    const auto stride = stream.descriptor().actual.frame_bytes();
+    const auto prefill = stream.descriptor().startup_prefill_frames;
+    while (!block.empty()) {
+        auto pending = block.size() / stride;
+        if (accepted < prefill) pending = std::min<std::uint64_t>(pending, prefill - accepted);
+        const auto out = stream.write(block, pending, deadline, stop);
+        accepted += out.frames;
+        if (out.status != Status::Ok || !out.frames) {
+            stats.status = out.status == Status::Ok ? Status::BackendError : out.status;
+            stats.native_error = out.native_error;
+            return;
+        }
+        block = block.subspan(out.frames * stride);
+        if (stream.state() == State::Prepared && accepted == prefill && !stop.stop_requested() && !stream.cancelled())
+            stream.start();
+    }
+}
+
 }
 
 bool has_hardware_boundary(const ExecutableGraph& g) {
@@ -307,7 +332,6 @@ RunStats Run::execute_capture(std::uint64_t frames, std::chrono::milliseconds ti
         // ticks on the same model-time grid used by NodeRuntime.
         return ticks ? (ticks-1)/audio_divisor_+1 : 0;
     };
-    const auto prefill=audio_stream_ ? audio_stream_->descriptor().startup_prefill_frames : 0;
     const auto audio_stride=audio_sink_ ? audio_sink_->request().frame_bytes() : 0;
     auto block_limit=boundary.request().block_frames;
     if (audio_sink_ && (block_limit-1)/audio_divisor_+1 > audio_sink_->request().block_frames)
@@ -329,20 +353,8 @@ RunStats Run::execute_capture(std::uint64_t frames, std::chrono::milliseconds ti
                 if (count) {
                     audio_sink_->unstage();
                     const auto deadline=std::chrono::steady_clock::now()+timeout;
-                    for (std::size_t sent=0;sent<count && !interrupted();) {
-                        auto pending=count-sent;
-                        if (stats.playback_frames<prefill) pending=std::min(pending,prefill-stats.playback_frames);
-                        const auto out=audio_stream_->write(audio_block_.bytes().subspan(sent*audio_stride),pending,deadline,st);
-                        sent+=out.frames;
-                        stats.playback_frames+=out.frames;
-                        if (out.status!=Status::Ok || !out.frames) {
-                            stats.status=out.status==Status::Ok ? Status::BackendError : out.status;
-                            stats.native_error=out.native_error;
-                            break;
-                        }
-                        if (audio_stream_->state()==State::Prepared && stats.playback_frames==prefill && !interrupted())
-                            audio_stream_->start();
-                    }
+                    submit_playback(*audio_stream_, audio_block_.bytes().first(count * audio_stride),
+                                    deadline, st, stats.playback_frames, stats);
                 }
             }
             if (input.status!=Status::Ok || !input.frames) {
@@ -372,33 +384,24 @@ RunStats Run::execute(std::uint64_t frames, std::chrono::milliseconds timeout, s
     RunStats stats;
     const auto& r=request();
     if (r.direction==Direction::Capture) return execute_capture(frames,timeout,st,observe);
-    bool started=false;
-    std::size_t prefilled=0;
+    const auto prefill = stream_->descriptor().startup_prefill_frames;
+    std::stop_callback cancel_playback(st, [this] { cancel(); });
     try {
         while (stats.graph_frames<frames && !st.stop_requested() && !stream_->cancelled()) {
             auto count=static_cast<std::size_t>(std::min<std::uint64_t>(r.block_frames, frames-stats.graph_frames));
-            if (!started)
-                count=std::min(count,stream_->descriptor().startup_prefill_frames-prefilled);
-            if (count) {
-                boundary.stage(block_.bytes(),count);
-                step_to(stats,stats.graph_frames+count,observe);
-                boundary.unstage();
-            }
-            std::size_t sent=0;
-            const auto deadline=std::chrono::steady_clock::now()+timeout;
-            while (sent<count) {
-                auto out=stream_->write(block_.bytes().subspan(sent*r.frame_bytes()),count-sent,deadline,st);
-                stats.transferred_frames+=out.frames; sent+=out.frames;
-                if (out.status!=Status::Ok || !out.frames) { stats.status=out.status==Status::Ok?Status::BackendError:out.status;stats.native_error=out.native_error; break; }
-            }
-            if (stats.status!=Status::Ok) break;
-            if (!started) prefilled+=sent;
-            if (!started && (prefilled==stream_->descriptor().startup_prefill_frames || stats.graph_frames==frames)) {
-                if (st.stop_requested() || stream_->cancelled()) { stats.status=Status::Cancelled; break; }
-                stream_->start(); started=true;
-            }
+            if (stats.transferred_frames < prefill)
+                count = std::min<std::uint64_t>(count, prefill - stats.transferred_frames);
+            auto block = block_.bytes().first(count * r.frame_bytes());
+            boundary.stage(block, count);
+            step_to(stats, stats.graph_frames + count, observe);
+            boundary.unstage();
+            submit_playback(*stream_, block, std::chrono::steady_clock::now() + timeout,
+                            st, stats.transferred_frames, stats);
+            if (stats.status != Status::Ok) break;
         }
         if (st.stop_requested() || stream_->cancelled()) stats.status=Status::Cancelled;
+        else if (stats.status == Status::Ok && stream_->state() == State::Prepared)
+            stream_->start(); // A finite run can end before the normal prefill threshold.
     } catch (...) {
         boundary.on_step_failure(); boundary.unstage(); stream_->stop(); throw;
     }

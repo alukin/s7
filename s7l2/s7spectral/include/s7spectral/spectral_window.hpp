@@ -31,10 +31,10 @@ public:
     // Get window coefficients
     [[nodiscard]] const std::vector<float>& coefficients() const { return coefficients_; }
 
-    // Get window normalization factor (for power preservation)
+    // Mean coefficient (amplitude normalization for a bin-centred tone)
     [[nodiscard]] float normalization_factor() const { return normalization_; }
 
-    // Get scallop loss (frequency bin amplitude response)
+    // Half-bin amplitude relative to DC in dB. Undefined for zero-sum windows.
     [[nodiscard]] float scallop_loss_db() const;
 
     // Get coherent gain (for constant input)
@@ -43,14 +43,6 @@ public:
 private:
     std::vector<float> coefficients_;
     float normalization_;
-    WindowType type_;
-
-    void compute_rectangular(size_t size);
-    void compute_hann(size_t size);
-    void compute_hamming(size_t size);
-    void compute_blackman(size_t size);
-    void compute_blackman_harris(size_t size);
-    void compute_nuttall(size_t size);
 };
 
 } // namespace s7spectral
