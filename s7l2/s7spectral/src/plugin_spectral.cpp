@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT-0
 
 #include "s7spectral/audio_block_psd.hpp"
+#include "s7spectral/block_convolver.hpp"
 #include "s7spectral/correlation.hpp"
 #include "s7spectral/image2d.hpp"
 #include "s7spectral/fft_element.hpp"
@@ -25,7 +26,7 @@
 
 static const S7PluginInfo plugin_info{
     .api_version = S7_PLUGIN_API_VERSION,
-    .element_count = 9,
+    .element_count = 10,
     .plugin_name = "s7spectral",
     .plugin_version = "1.0.0",
     .author = "S7 Project",
@@ -37,8 +38,8 @@ static const char plugin_manifest_json[] = R"json(
   "plugin_version": "1.0.0",
   "author": "S7 Project",
   "description": "Spectral analysis elements; reference out-of-tree plugin.",
-  "element_count": 9,
-  "elements": ["WindowedFFT", "FourierCoefficient", "VectorFFT", "VectorPSD", "AudioBlockPSD", "CrossCorrelation", "ArgMax", "Conv2D", "FFT2D"]
+  "element_count": 10,
+  "elements": ["WindowedFFT", "FourierCoefficient", "VectorFFT", "VectorPSD", "AudioBlockPSD", "CrossCorrelation", "ArgMax", "Conv2D", "FFT2D", "FFTBlockConvolver"]
 }
 )json";
 
@@ -82,6 +83,20 @@ void s7_register_elements(void* registry_ptr)
         "FourierCoefficient", [](const s7::ElementCreationContext& ctx) {
             return std::make_unique<s7spectral::FourierCoefficient>(ctx.get_real("frequency_hz"),ctx.get_real("window_time"),ctx.get_real("hop_time"));
         }, metadata.at("FourierCoefficient")));
+    if (!registry->find("FFTBlockConvolver")) registry->register_element(s7::ElementDescriptor(
+        "FFTBlockConvolver", [](const s7::ElementCreationContext& ctx) {
+            std::vector<double> taps;
+            if (ctx.has_param("taps")) {
+                const auto& values = ctx.params.at("taps").as_array();
+                taps.reserve(values.size());
+                for (const auto& value : values) taps.push_back(value.to_number<double>());
+            } else {
+                taps.push_back(1.);
+            }
+            return std::make_unique<s7spectral::FFTBlockConvolver>(
+                ctx.has_param("fft_size") ? ctx.get_int("fft_size") : 128,
+                ctx.has_param("block_size") ? ctx.get_int("block_size") : 64, taps);
+        }, metadata.at("FFTBlockConvolver")));
     if (!registry->find("VectorFFT")) registry->register_element(s7::ElementDescriptor(
         "VectorFFT", [](const s7::ElementCreationContext& ctx) {
             return std::make_unique<s7spectral::VectorFFT>(

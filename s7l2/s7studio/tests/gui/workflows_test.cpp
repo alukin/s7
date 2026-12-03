@@ -3442,6 +3442,53 @@ private slots:
             capture(scope, swapped ? "SDR21-swapped" : "SDR21-tracking", true);
         }
     }
+    void educationAudioFftConvolution() {
+        const auto plugin = qEnvironmentVariable("S7_EDUCATION_SPECTRAL_PLUGIN");
+        if (!QFileInfo::exists(plugin)) QSKIP("AU11 requires the optional s7spectral SDK plugin");
+        const auto priorPath = qgetenv("S7_PLUGIN_PATH");
+        const auto previous = QDir::currentPath();
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto restore = qScopeGuard([&] {
+            QDir::setCurrent(previous);
+            if (priorPath.isNull()) qunsetenv("S7_PLUGIN_PATH");
+            else qputenv("S7_PLUGIN_PATH", priorPath);
+        });
+        qputenv("S7_PLUGIN_PATH", QFileInfo(plugin).absolutePath().toLocal8Bit());
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-audio/AU11"));
+        QVERIFY(QDir::setCurrent(work.path()));
+        QVERIFY(QFile::copy(lab.filePath("input.wav"), "input.wav"));
+        QVERIFY(fileAction("action.open", lab.filePath("convolve.s7diagram")));
+        for (int block : {8, 4}) {
+            if (block == 4) {
+                editTeachingNumber("fft", "block_size", block);
+                QVERIFY(!QTest::currentTestFailed());
+                const auto edited = work.filePath("short-block.s7diagram");
+                QVERIFY(fileAction("action.saveAs", edited));
+                QVERIFY(fileAction("action.open", edited));
+            }
+            TeachingScopes scopes;
+            openTeachingScopes({"scope"}, scopes);
+            runTeachingProfile(.020, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            auto* scope = scopes.value("scope").data();
+            QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            const auto& traces = scope->recording().series();
+            QCOMPARE(traces.size(), 2);
+            for (const auto& trace : traces) {
+                QCOMPARE(trace.value.size(), 960);
+                if (trace.channelName == "block ready") {
+                    for (int n = 0; n < 960; ++n)
+                        QCOMPARE(trace.value[n], double((n+1)%block == 0));
+                } else {
+                    QCOMPARE(trace.channelName, QString("filtered"));
+                    QVERIFY(std::abs(trace.value[7+block-1]-7000./32768.) < 1e-5);
+                    QVERIFY(std::abs(trace.value[929+block-1]+6000./32768.) < 1e-5);
+                }
+            }
+        }
+    }
     void educationSdrOfdm() {
         const auto plugin = qEnvironmentVariable("S7_EDUCATION_SPECTRAL_PLUGIN");
         if (!QFileInfo::exists(plugin)) QSKIP("SDR20 requires the optional s7spectral SDK plugin");

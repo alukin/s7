@@ -4,6 +4,92 @@
   "library": "s7spectral",
   "elements": [
     {
+      "type_name": "FFTBlockConvolver",
+      "display_name": "FFT Block Convolver",
+      "description": "Overlap-save linear FIR with precomputed tap spectrum. Returns one sample per tick with block_size minus one samples of delay. Feed zeros after the recording to render the tail.",
+      "category": "signal_processing",
+      "version": "1.0.0",
+      "tags": [
+        "fft",
+        "convolution",
+        "overlap-save"
+      ],
+      "input_ports": [
+        {
+          "name": "in",
+          "description": "Input signal",
+          "type": "F64",
+          "optional": false,
+          "type_rule": ""
+        }
+      ],
+      "output_ports": [
+        {
+          "name": "out",
+          "description": "Filtered sample",
+          "type": "F64",
+          "optional": false,
+          "type_rule": ""
+        },
+        {
+          "name": "block_ready",
+          "description": "One on the first output tick of each computed block, zero otherwise",
+          "type": "F64",
+          "optional": false,
+          "type_rule": ""
+        }
+      ],
+      "parameters": [
+        {
+          "name": "fft_size",
+          "type": "int",
+          "description": "Radix-2 transform length in samples",
+          "default": 128,
+          "min": 2,
+          "max": 1048576,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "block_size",
+          "type": "int",
+          "description": "New input samples collected per transform",
+          "default": 64,
+          "min": 1,
+          "max": 1048576,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "taps",
+          "type": "array",
+          "description": "Real FIR impulse response in sample order",
+          "default": [
+            1
+          ],
+          "required": false,
+          "enum_values": []
+        }
+      ],
+      "type_variables": [],
+      "visual": {
+        "shape": "box",
+        "color": "#9C27B0",
+        "max_width": 120,
+        "max_height": 50,
+        "icon_name": "waveform"
+      },
+      "variadic_inputs": {
+        "enabled": false,
+        "min_count": 0,
+        "max_count": 0,
+        "port_name_template": "",
+        "signal_type": "F64",
+        "type_rule": "",
+        "count_parameter": ""
+      }
+    },
+    {
       "type_name": "WindowedFFT",
       "display_name": "Windowed FFT",
       "description": "Estimates the strongest non-DC frequency and amplitude from a sliding FFT window. Outputs start at zero, update after a full window and then every hop_size samples, and hold between transforms. F64 input is converted to single precision for FFTW; frequency interpolation and window scalloping limit accuracy. The frequency output is in Hz of the run's rate, which the element follows.",

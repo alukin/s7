@@ -9,6 +9,7 @@
 #include <limits>
 #include <s7/core.hpp>
 #include <s7spectral/analysis.hpp>
+#include <s7spectral/block_convolver.hpp>
 #include <s7spectral/fourier_element.hpp>
 #include <s7spectral/vector_fft.hpp>
 #if defined(__ELF__)
@@ -147,6 +148,24 @@ void check_vector_fft()
 }
 } // namespace
 int main() try {
+    {
+        constexpr std::array taps{.5, -.25};
+        s7spectral::FFTBlockConvolver fir(8, 4, taps);
+        double sample{};
+        const s7::InputBinding binding = &sample;
+        fir.bind_inputs({&binding, 1});
+        const auto outputs = fir.outputs();
+        for (int n = 0; n < 40; ++n) {
+            sample = -1000-n;
+            fir.step();
+            fir.on_step_repeats();
+            sample = n+1;
+            fir.step();
+            const int index = n-3;
+            near(*static_cast<const double*>(outputs[0]), index < 0 ? 0. : .5*(index+1)-.25*index);
+            near(*static_cast<const double*>(outputs[1]), (n+1)%4 == 0 ? 1. : 0.);
+        }
+    }
     check_vector_fft();
     {
         using namespace s7spectral;

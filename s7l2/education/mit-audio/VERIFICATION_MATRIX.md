@@ -73,7 +73,7 @@ does not replace objective correctness.
 | AU08 | Modulated chorus and feedback flanger verified with file, native Studio and fake duplex runs | Physical audio and candidate qualification open |
 | AU09 | Tremolo sidebands and vibrato pitch verified in finite files, Studio and fake duplex | Physical audio and candidate qualification open |
 | AU10 | Linear resampling and short-time overlap-add checked with tones, chirps and transients in files, Studio and fake duplex | Physical audio and candidate qualification open |
-| AU11 | Proposed | Reference interpolation, time-varying state, feedback and frame tests |
+| AU11 | Direct and overlap-save file renders checked against direct convolution and quadratic DFT | Optional live and release-candidate qualification open |
 | AU12 | Proposed | Combined pedalboard and cross-backend load/latency report |
 
 Log exact code commit, test command, machine/toolchain, tested backend,
@@ -282,3 +282,9 @@ Native Studio checked both control traces and both rendered channels before and 
 The [saved lab](AU10/README.md) compared causal delayed reads with independent whole-record resampling and triangular frame synthesis. Seven successful profiles matched all 12,000 stereo samples within PCM rounding. The linear path measured 750 Hz at double duration. Overlap-add retained the 1,500 Hz tone at double duration or shifted it to 2,250 Hz at either double or original duration. Compressing marker spacing from 20 to 16 ms preserved the 1,500 Hz granular tone while resampling raised it to 1,875 Hz. Playback chirp frequency error stayed below 0.86 Hz in the measured interior.
 
 The saved granular impulse occupied a 193-sample span, falling to 65 samples with a shorter hop. An incompatible hop produced cancellation at equal-weight crossovers. Identity reproduced both delayed channels exactly. A forward read without sufficient buffered input faulted the graph. Native Studio verified the saved and reopened pitch edit. A relocated native installation reproduced the file checks. Three fake duplex chunk sizes reproduced the stretch, pitch-edited and compression renders through final drain. Physical and release-candidate qualification remain open.
+
+## AU11 · FFT block convolution
+
+The [AU11 lab](AU11/README.md) records 960 stereo PCM samples at 48 kHz. The saved eight-sample block adds seven ticks of delay. The four-sample block adds three. Both filters cancel the steady 6 kHz tone. The final signed impulse retains its complete tail. A nine-tap asymmetric filter spans multiple seven-sample blocks, and a single-sample block exercises zero added delay. The direct reference bounds every PCM error to half a count. The SDK smoke test retries every tick with a changed input, including ticks that run a transform.
+
+Native Studio opened the saved graph, changed the block size from eight to four, saved and reopened the edit, and verified the strobe on every tick and both impulse arrivals. Native Linux verification used the out-of-tree spectral SDK fixture and a relocated runtime/plugin install. Physical device latency, sustained load and release-candidate packaging remain open.

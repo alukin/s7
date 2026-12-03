@@ -1,0 +1,391 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "au11_fft_convolution",
+  "description": "Compare direct FIR and overlap-save FFT filtering on a signed fixture.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.02
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 550,
+    "height_mm": 260
+  },
+  "schema": {
+    "name": "au11_fft_convolution",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "source",
+        "type": "WavSource",
+        "params": {
+          "file_path": "input.wav",
+          "channels": 1,
+          "sample_rate_hz": 48000
+        }
+      },
+      {
+        "id": "input",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "direct",
+        "type": "FirFilter",
+        "params": {
+          "taps": [
+            0.5,
+            0,
+            0,
+            0,
+            0.5
+          ],
+          "design_rate_hz": 48000
+        }
+      },
+      {
+        "id": "fft",
+        "type": "FFTBlockConvolver",
+        "params": {
+          "taps": [
+            0.5,
+            0,
+            0,
+            0,
+            0.5
+          ],
+          "fft_size": 16,
+          "block_size": 8
+        }
+      },
+      {
+        "id": "direct_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        }
+      },
+      {
+        "id": "fft_pcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        }
+      },
+      {
+        "id": "sink",
+        "type": "WavSink",
+        "params": {
+          "file_path": "output.wav",
+          "sample_rate_hz": 48000,
+          "channels": 2,
+          "frame_count": 960
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "source",
+        "from_port": 0,
+        "to_element": "input",
+        "to_port": 0
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "direct",
+        "to_port": 0
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "fft",
+        "to_port": 0
+      },
+      {
+        "from_element": "direct",
+        "from_port": 0,
+        "to_element": "direct_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "fft",
+        "from_port": 0,
+        "to_element": "fft_pcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "direct_pcm",
+        "from_port": 0,
+        "to_element": "sink",
+        "to_port": 0
+      },
+      {
+        "from_element": "fft_pcm",
+        "from_port": 0,
+        "to_element": "sink",
+        "to_port": 1
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "source",
+        "title": "Signed test signal",
+        "position": [
+          2,
+          12
+        ]
+      },
+      {
+        "id": "input",
+        "title": "Normalized amplitude",
+        "position": [
+          20,
+          12
+        ]
+      },
+      {
+        "id": "direct",
+        "title": "Time-domain FIR",
+        "position": [
+          38,
+          3
+        ]
+      },
+      {
+        "id": "fft",
+        "title": "Overlap-save FIR",
+        "position": [
+          38,
+          21
+        ]
+      },
+      {
+        "id": "direct_pcm",
+        "title": "direct PCM",
+        "position": [
+          58,
+          3
+        ]
+      },
+      {
+        "id": "fft_pcm",
+        "title": "fft PCM",
+        "position": [
+          58,
+          21
+        ]
+      },
+      {
+        "id": "sink",
+        "title": "Direct and FFT outputs",
+        "position": [
+          78,
+          10
+        ]
+      },
+      {
+        "id": "scope",
+        "type": "Scope",
+        "observer": true,
+        "title": "FFT output and block completion",
+        "position": [
+          70,
+          35
+        ],
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "filtered",
+            "block ready"
+          ],
+          "channel_units": [
+            "FS",
+            "flag"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "source",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "input",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "direct",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "fft",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "direct",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "direct_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "fft",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "fft_pcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "direct_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sink",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "fft_pcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sink",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "fft",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "fft",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}
