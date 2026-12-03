@@ -3065,6 +3065,59 @@ private slots:
         QSKIP("SDR09 requires the s7radio plugin");
 #endif
     }
+    void educationSdrOok() {
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR10"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto originalDir = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(originalDir); });
+        QVERIFY(QDir::setCurrent(work.path()));
+        QVERIFY(QFile::copy(lab.filePath("symbols.wav"), work.filePath("symbols.wav")));
+        QVERIFY(fileAction("action.open", lab.filePath("modulate.s7diagram")));
+        runTeachingProfile(.016, 48000);
+        QVERIFY(!QTest::currentTestFailed());
+        QVERIFY(QFile::rename("generated.wav", "carrier.wav"));
+        QVERIFY(fileAction("action.open", lab.filePath("detect.s7diagram")));
+        auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>();
+        QVERIFY(runner);
+        for (int slope : {0, 8}) {
+            if (slope) {
+                editTeachingNumber("slope", "value", slope);
+                QVERIFY(!QTest::currentTestFailed());
+                const auto file = work.filePath("drift.s7diagram");
+                QVERIFY(fileAction("action.saveAs", file));
+                QVERIFY(fileAction("action.open", file));
+            }
+            TeachingScopes scopes;
+            openTeachingScopes({"scope"}, scopes);
+            QVERIFY(!QTest::currentTestFailed());
+            auto* scope = scopes.value("scope").data();
+            runTeachingProfile(.016, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            QTRY_VERIFY(scope->source() && scope->source() == runner->recordedSource() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            const auto& traces = scope->recording().series();
+            QCOMPARE(traces.size(), 3);
+            const QString frame = QStringLiteral("000000001111100110101001101011001010101101001101");
+            for (const auto& trace : traces) {
+                QCOMPARE(trace.value.size(), 768);
+                const bool marker = trace.channelName == "marker";
+                QCOMPARE(trace.channelUnit, marker ? QString("1") : QString("FS"));
+                for (int n = 0; n < 768; ++n) {
+                    double expected = 0;
+                    if (marker) expected = n % 192 == 83 && (!slope || n < 375);
+                    else if (trace.channelName == "threshold") expected = .062502 + slope * n / 48000.;
+                    else {
+                        QCOMPARE(trace.channelName, QString("sample"));
+                        for (int k = 0; k < 4 && k <= n; ++k)
+                            if (frame[((n-k)/4) % frame.size()] == '1') expected += .125 / 4;
+                    }
+                    QVERIFY(std::abs(trace.value[n] - expected) < 1e-10);
+                }
+            }
+            capture(scope, slope ? "SDR10-drift" : "SDR10-fixed", true);
+        }
+    }
     void educationSdrGainControl() {
         const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR07"));
         QTemporaryDir work;

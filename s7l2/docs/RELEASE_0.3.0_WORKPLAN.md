@@ -285,7 +285,7 @@ Contract and exit criteria:
 
 | Item | Recorded status | Next test milestone |
 | --- | --- | --- |
-| SDR01–SDR24 | SDR01–SDR09 have headless and Studio evidence for receiver fundamentals and AM/FM detection. [SDR evidence](../education/mit-sdr/VERIFICATION_MATRIX.md#sdr09--fm-discrimination-and-deviation) | SDR10 OOK/ASK preamble and threshold detection, plus separate hardware and candidate qualification |
+| SDR01–SDR24 | SDR01–SDR10 have headless and Studio evidence for receiver fundamentals, AM/FM and OOK/ASK detection. [SDR evidence](../education/mit-sdr/VERIFICATION_MATRIX.md#sdr10--ookask-symbol-decisions-and-preamble-detection) | SDR11 binary FSK and continuous-phase modulation, plus separate hardware and candidate qualification |
 | AU01–AU12 | Curriculum documented; **12 release targets, not qualified** | Common-clock fake duplex, then physical identity loopback |
 | VID01 | Exact RGB24 and YUY2 grayscale crops verified on Fedora 45 with the installed plugin and saved schema. [Fixture and evidence](VIDEO_IO_FRAME_DESIGN.md#vid01-packed-frame-fidelity) | Repeat on release candidate |
 | VID02 | Finite replay, timestamps, bounded observation, early stop, final drain, truncation and rate conflict verified on Fedora 45. [Evidence](VIDEO_IO_FRAME_DESIGN.md#vid02-finite-frame-lifecycle) | Repeat on release candidate |

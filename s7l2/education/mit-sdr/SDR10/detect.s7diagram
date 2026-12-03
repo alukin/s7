@@ -1,0 +1,905 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "sdr10_detect",
+  "description": "Detect OOK with a coherent symbol average and a 13-bit preamble matcher.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.016
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 1200,
+    "height_mm": 420
+  },
+  "schema": {
+    "name": "sdr10_detect",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "capture",
+        "type": "WavSource",
+        "params": {
+          "file_path": "carrier.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000
+        }
+      },
+      {
+        "id": "i",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "q",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "iq",
+        "type": "ReImToComplex",
+        "params": {
+          "type": "C64"
+        }
+      },
+      {
+        "id": "lo",
+        "type": "FrequencyShifter",
+        "params": {
+          "type": "C64",
+          "shift_hz": -12000
+        }
+      },
+      {
+        "id": "real",
+        "type": "ComplexToReIm",
+        "params": {
+          "type": "C64"
+        }
+      },
+      {
+        "id": "mean",
+        "type": "FirFilter",
+        "params": {
+          "taps": [
+            0.25,
+            0.25,
+            0.25,
+            0.25
+          ]
+        }
+      },
+      {
+        "id": "slope",
+        "type": "Constant",
+        "params": {
+          "value": 0
+        }
+      },
+      {
+        "id": "threshold",
+        "type": "EulerIntegrator",
+        "params": {
+          "initial_value": 0.062502
+        }
+      },
+      {
+        "id": "bit",
+        "type": "Comparator",
+        "params": {
+          "operation": "gt"
+        }
+      },
+      {
+        "id": "sync",
+        "type": "FirFilter",
+        "params": {
+          "taps": [
+            1,
+            0,
+            0,
+            0,
+            -1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            -1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            -1,
+            0,
+            0,
+            0,
+            -1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        }
+      },
+      {
+        "id": "ones",
+        "type": "Constant",
+        "params": {
+          "value": 9
+        }
+      },
+      {
+        "id": "match",
+        "type": "Comparator",
+        "params": {
+          "operation": "eq"
+        }
+      },
+      {
+        "id": "clock",
+        "type": "PulseGenerator",
+        "params": {
+          "frequency_hz": 12000,
+          "duty": 0.25,
+          "phase": 0.25
+        }
+      },
+      {
+        "id": "event",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "dpcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "value"
+        }
+      },
+      {
+        "id": "mpcm",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "value"
+        }
+      },
+      {
+        "id": "out",
+        "type": "WavSink",
+        "params": {
+          "file_path": "output.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000,
+          "frame_count": 768
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "capture",
+        "from_port": 0,
+        "to_element": "i",
+        "to_port": 0
+      },
+      {
+        "from_element": "capture",
+        "from_port": 1,
+        "to_element": "q",
+        "to_port": 0
+      },
+      {
+        "from_element": "i",
+        "from_port": 0,
+        "to_element": "iq",
+        "to_port": 0
+      },
+      {
+        "from_element": "q",
+        "from_port": 0,
+        "to_element": "iq",
+        "to_port": 1
+      },
+      {
+        "from_element": "iq",
+        "from_port": 0,
+        "to_element": "lo",
+        "to_port": 0
+      },
+      {
+        "from_element": "lo",
+        "from_port": 0,
+        "to_element": "real",
+        "to_port": 0
+      },
+      {
+        "from_element": "real",
+        "from_port": 0,
+        "to_element": "mean",
+        "to_port": 0
+      },
+      {
+        "from_element": "slope",
+        "from_port": 0,
+        "to_element": "threshold",
+        "to_port": 0
+      },
+      {
+        "from_element": "mean",
+        "from_port": 0,
+        "to_element": "bit",
+        "to_port": 0
+      },
+      {
+        "from_element": "threshold",
+        "from_port": 0,
+        "to_element": "bit",
+        "to_port": 1
+      },
+      {
+        "from_element": "bit",
+        "from_port": 0,
+        "to_element": "sync",
+        "to_port": 0
+      },
+      {
+        "from_element": "sync",
+        "from_port": 0,
+        "to_element": "match",
+        "to_port": 0
+      },
+      {
+        "from_element": "ones",
+        "from_port": 0,
+        "to_element": "match",
+        "to_port": 1
+      },
+      {
+        "from_element": "match",
+        "from_port": 0,
+        "to_element": "event",
+        "to_port": 0
+      },
+      {
+        "from_element": "clock",
+        "from_port": 0,
+        "to_element": "event",
+        "to_port": 1
+      },
+      {
+        "from_element": "event",
+        "from_port": 0,
+        "to_element": "mpcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "bit",
+        "from_port": 0,
+        "to_element": "dpcm",
+        "to_port": 0
+      },
+      {
+        "from_element": "dpcm",
+        "from_port": 0,
+        "to_element": "out",
+        "to_port": 0
+      },
+      {
+        "from_element": "mpcm",
+        "from_port": 0,
+        "to_element": "out",
+        "to_port": 1
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "capture",
+        "title": "Recorded OOK",
+        "position": [
+          2,
+          16
+        ]
+      },
+      {
+        "id": "i",
+        "title": "I in FS",
+        "position": [
+          20,
+          9
+        ]
+      },
+      {
+        "id": "q",
+        "title": "Q in FS",
+        "position": [
+          20,
+          24
+        ]
+      },
+      {
+        "id": "iq",
+        "title": "Complex input",
+        "position": [
+          38,
+          16
+        ]
+      },
+      {
+        "id": "lo",
+        "title": "Remove carrier",
+        "position": [
+          55,
+          16
+        ]
+      },
+      {
+        "id": "real",
+        "title": "In phase",
+        "position": [
+          74,
+          16
+        ]
+      },
+      {
+        "id": "mean",
+        "title": "Symbol average",
+        "position": [
+          92,
+          16
+        ]
+      },
+      {
+        "id": "slope",
+        "title": "Threshold drift (FS/s)",
+        "position": [
+          54,
+          33
+        ]
+      },
+      {
+        "id": "threshold",
+        "title": "Decision threshold",
+        "position": [
+          74,
+          33
+        ]
+      },
+      {
+        "id": "bit",
+        "title": "Binary decision",
+        "position": [
+          111,
+          19
+        ]
+      },
+      {
+        "id": "sync",
+        "title": "Preamble correlation",
+        "position": [
+          130,
+          27
+        ]
+      },
+      {
+        "id": "ones",
+        "title": "Perfect score",
+        "position": [
+          130,
+          42
+        ]
+      },
+      {
+        "id": "match",
+        "title": "Exact match",
+        "position": [
+          148,
+          27
+        ]
+      },
+      {
+        "id": "clock",
+        "title": "Symbol end",
+        "position": [
+          149,
+          45
+        ]
+      },
+      {
+        "id": "event",
+        "title": "Frame marker",
+        "position": [
+          167,
+          32
+        ]
+      },
+      {
+        "id": "dpcm",
+        "title": "Bit code",
+        "position": [
+          167,
+          9
+        ]
+      },
+      {
+        "id": "mpcm",
+        "title": "Marker code",
+        "position": [
+          185,
+          32
+        ]
+      },
+      {
+        "id": "out",
+        "title": "Decisions and markers",
+        "position": [
+          202,
+          18
+        ]
+      },
+      {
+        "id": "scope",
+        "type": "Scope",
+        "title": "Sample, threshold and frame marker",
+        "position": [
+          106,
+          53
+        ],
+        "observer": true,
+        "params": {
+          "channel_count": 3,
+          "channel_names": [
+            "sample",
+            "threshold",
+            "marker"
+          ],
+          "channel_units": [
+            "FS",
+            "FS",
+            "1"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "iq",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "iq",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "iq",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "lo",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "lo",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "real",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "real",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mean",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "slope",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "threshold",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "mean",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "bit",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "threshold",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "bit",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "bit",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "sync",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "sync",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "match",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "ones",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "match",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "match",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "event",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "clock",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "event",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "event",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mpcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "bit",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "dpcm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "dpcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "mpcm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "out",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "mean",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "port": [
+            "threshold",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "port": [
+            "event",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}

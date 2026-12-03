@@ -41,7 +41,7 @@ claimed, not assume numerically recorded samples match rendering.
 | Batch | Lab IDs | Status | Next independently checkable milestone |
 | --- | --- | --- | --- |
 | A: I/Q and RF fundamentals | SDR01–SDR07 | Seven saved labs exercised headlessly and in Studio on Fedora 45 | Qualify advertised RX modes and repeat on pinned release packages |
-| B: Waveforms/detectors | SDR08–SDR15 | SDR08 AM and SDR09 FM diagrams exercised headlessly and in Studio | SDR10 OOK/ASK preamble and threshold detection, followed by the remaining waveform and detector labs |
+| B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR10 exercised headlessly and in Studio, including multi-seed OOK BER | SDR11 binary FSK and continuous-phase modulation, followed by the remaining waveform and detector labs |
 | C: Synchronization and OFDM | SDR16–SDR21 | `proposed` | Declare frame/rate/clock contracts; independently verify timing/CFO and small-size DFT |
 | D: Physical receiver and advanced bench | SDR22–SDR24 | `proposed` | RX/device inventory and safety fixture; synthetic ADS-B parity; separate clock stress models |
 
@@ -246,4 +246,22 @@ Studio generated and replayed the finite FM recording, edited the receiver devia
 
 ```sh
 ctest --test-dir build-release -R '^(s7radio_sdr_fm_deviation|s7studio_gui_education_media)$' --output-on-failure
+```
+
+## SDR10 · OOK/ASK symbol decisions and preamble detection
+
+The [saved OOK/ASK graphs and verifier](SDR10/README.md) generated all 768 complex samples of the reference recording exactly. At the saved threshold the receiver decoded all 192 bits and reported four preamble ends at input indices 83, 275, 467 and 659. A drift of 8 FS/s produced 48 wrong bits and removed the final two markers. Raising the off level to 0.09375 FS for two-level ASK produced 100 errors with the OOK threshold. Moving the threshold to the new midpoint (plus 0.000002 FS) restored all bits and markers.
+
+Each SNR profile exercised 16,384 equiprobable bits across eight seeded trials with independent I/Q noise. The independent verifier checked each sample decision and symbol-end marker, including accidental preambles in the random payload.
+
+| Eb/N0 | Errors | Measured BER | 99.9% Wilson interval | Ideal midpoint BER |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 dB | 2,572 | 0.15698 | 0.14786–0.16656 | 0.15866 |
+| 4 dB | 916 | 0.05591 | 0.05029–0.06211 | 0.05650 |
+| 8 dB | 107 | 0.00653 | 0.00476–0.00895 | 0.00600 |
+
+Studio ran the saved modulator, replayed its output and compared all 768 displayed sample, threshold and marker values with the reference. The drift run used a saved and reopened edit. All headless profiles passed on Fedora 45 in the build tree and from a relocated runtime/SDK install. The model assumes known carrier phase and symbol cadence. The physical coax run and pinned release-candidate checks remain open.
+
+```sh
+ctest --test-dir build-release -R '^(s7io_sdr_ook|s7studio_gui_education_media)$' --output-on-failure
 ```
