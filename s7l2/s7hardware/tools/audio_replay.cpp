@@ -5,6 +5,12 @@
 #include <cmath>
 #include <cstring>
 #include <fstream>
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 namespace s7::hardware {
 namespace {
@@ -222,11 +228,23 @@ void AudioRecording::save(const std::filesystem::path& path, const RunStats& res
     text.pop_back();
     text += ",\"chunks\":[" + chunks_ + "]}\n";
     if (text.size() > recording_limit) throw std::runtime_error("audio recording exceeds 4 MiB");
+#if defined(_WIN32)
+    // The MinGW filebuf may reject noreplace even on a fresh destination.
+    const auto file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE)
+        throw std::system_error(GetLastError(), std::system_category(), "cannot create new audio recording");
+    DWORD written = 0;
+    const bool complete = WriteFile(file, text.data(), static_cast<DWORD>(text.size()), &written, nullptr)
+                       && written == text.size();
+    const bool closed = CloseHandle(file);
+    if (!complete || !closed) {
+#else
     std::ofstream file(path, std::ios::binary | std::ios::noreplace);
     if (!file) throw std::runtime_error("cannot create new audio recording: " + path.string());
     file.write(text.data(), text.size());
     file.close();
     if (!file) {
+#endif
         std::error_code ec;
         std::filesystem::remove(path, ec);
         throw std::runtime_error("failed to write audio recording");

@@ -211,7 +211,7 @@ if(S7_BUILD_SDR)
 endif()
 if(Python3_Interpreter_FOUND)
     add_test(NAME s7hardware_audio_capture_replay
-        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/s7hardware/tests/audio_capture_replay.py"
+        COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/s7hardware/tests/audio_capture_replay.py"
                 "${PROJECT_SOURCE_DIR}/examples/hardware/br-a" ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7hw>)
 endif()
 set(S7_HARDWARE_EXAMPLES audio_capture audio_playback)
@@ -263,7 +263,7 @@ if((UNIX AND NOT APPLE AND NOT CMAKE_CROSSCOMPILING) OR (WIN32 AND CMAKE_CROSSCO
         -P ${PROJECT_SOURCE_DIR}/s7hardware/tests/sdk_smoke.cmake)
     if(Python3_Interpreter_FOUND)
         set_tests_properties(s7hardware_sdk_smoke PROPERTIES FIXTURES_SETUP hardware_sdk_provider)
-        add_test(NAME s7hardware_audio_sdk_capture COMMAND Python3::Interpreter
+        add_test(NAME s7hardware_audio_sdk_capture COMMAND "${Python3_EXECUTABLE}"
             "${PROJECT_SOURCE_DIR}/s7hardware/tests/audio_capture_replay.py" "${PROJECT_SOURCE_DIR}/examples/hardware/br-a"
             --sdk-provider "${PROJECT_BINARY_DIR}/s7hardware-sdk-test/consumer/${CMAKE_SHARED_MODULE_PREFIX}test_provider${CMAKE_SHARED_MODULE_SUFFIX}"
             ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7hw>)
