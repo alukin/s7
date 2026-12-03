@@ -47,34 +47,28 @@ auto node_part(const boost::json::object& diagram, const std::string& uuid) -> N
     return part;
 }
 
-[[nodiscard]] auto now_utc_iso8601() -> std::string
+[[nodiscard]] auto utc_iso8601(std::chrono::system_clock::time_point time) -> std::string
 {
-    const auto now = std::chrono::system_clock::now();
-    const std::time_t now_time = std::chrono::system_clock::to_time_t(now);
+    const auto stamp = std::chrono::system_clock::to_time_t(time);
     std::tm tm{};
 #if defined(_WIN32)
-    gmtime_s(&tm, &now_time);
+    gmtime_s(&tm, &stamp);
 #else
-    gmtime_r(&now_time, &tm);
+    gmtime_r(&stamp, &tm);
 #endif
     std::ostringstream out;
     out << std::put_time(&tm, "%Y-%m-%dT%H:%M:%SZ");
     return out.str();
 }
 
+[[nodiscard]] auto now_utc_iso8601() -> std::string
+{
+    return utc_iso8601(std::chrono::system_clock::now());
+}
+
 [[nodiscard]] auto plus_seconds_iso8601(const std::chrono::seconds seconds) -> std::string
 {
-    const auto then = std::chrono::system_clock::now() + seconds;
-    const std::time_t then_time = std::chrono::system_clock::to_time_t(then);
-    std::tm tm{};
-#if defined(_WIN32)
-    gmtime_s(&tm, &then_time);
-#else
-    gmtime_r(&then_time, &tm);
-#endif
-    std::ostringstream out;
-    out << std::put_time(&tm, "%Y-%m-%dT%H:%M:%SZ");
-    return out.str();
+    return utc_iso8601(std::chrono::system_clock::now() + seconds);
 }
 
 [[nodiscard]] auto as_string(const boost::json::object& object, const std::string& key) -> std::optional<std::string>
@@ -1025,14 +1019,15 @@ auto ControlPlane::handle_peer_announce(const boost::json::object& request) -> b
     const bool known = peers_.contains(*endpoint);
     auto& peer = peers_[*endpoint];
     peer.reachability = "online";
-    peer.last_seen_at = now_utc_iso8601();
+    const auto seen = options_.peer_clock();
+    peer.last_seen_at = utc_iso8601(seen);
     peer.last_failure_at = std::nullopt;
     // An announce is unauthenticated (SECURITY_TODO S2): it never changes what
     // the node was configured with. A configured seed keeps its identity; an
     // announce only shows it alive.
     bool changed = !known;
     if (!peer.configured_seed) {
-        peer.expires_at = plus_seconds_iso8601(options_.peer_hint_ttl);
+        peer.expires_at = utc_iso8601(seen + options_.peer_hint_ttl);
         const auto node_uuid = as_string(self, "node_uuid");
         const auto node_name = as_string(self, "node_name");
         changed = changed || peer.node_uuid != node_uuid || peer.node_name != node_name ||
@@ -1631,7 +1626,7 @@ auto ControlPlane::handle_recover_stream(const boost::json::object& request) -> 
 
 void ControlPlane::expire_peers_locked()
 {
-    const auto now = now_utc_iso8601();
+    const auto now = utc_iso8601(options_.peer_clock());
     std::erase_if(peers_, [&](const auto& entry) {
         return !entry.second.configured_seed && entry.second.expires_at <= now;
     });
@@ -1667,7 +1662,7 @@ void ControlPlane::load_peers_from_disk()
         const auto expires = as_string(item.as_object(), "expires_at").value_or("");
         // Configured seeds are re-added from node configuration on startup.
         // Persisted hints without an expiry are not retained indefinitely.
-        if (expires.empty() || expires <= now_utc_iso8601()) continue;
+        if (expires.empty() || expires <= utc_iso8601(options_.peer_clock())) continue;
         auto& peer = peers_[*endpoint];
         peer.expires_at = expires;
         peer.endpoint = *endpoint;
@@ -1693,7 +1688,7 @@ void ControlPlane::persist_peers_to_disk() const
     for (const auto& [_, peer] : peers_) {
         boost::json::object item;
         item["endpoint"] = peer.endpoint;
-        item["expires_at"] = peer.configured_seed ? plus_seconds_iso8601(options_.peer_hint_ttl) : peer.expires_at;
+        item["expires_at"] = peer.configured_seed ? utc_iso8601(options_.peer_clock() + options_.peer_hint_ttl) : peer.expires_at;
         item["node_uuid"] = peer.node_uuid ? boost::json::value(*peer.node_uuid) : boost::json::value(nullptr);
         item["node_name"] = peer.node_name ? boost::json::value(*peer.node_name) : boost::json::value(nullptr);
         item["certificate"] = certificate_object(peer.identity_certificate_common_name,
