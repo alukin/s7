@@ -3227,6 +3227,47 @@ private slots:
             capture(scope, shifted ? "SDR15-shifted" : "SDR15-aligned", true);
         }
     }
+    void educationSdrEqualization() {
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR19"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto previous = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
+        QVERIFY(QDir::setCurrent(work.path()));
+        for (const auto name : {"received.wav","pilot.wav"})
+            QVERIFY(QFile::copy(lab.filePath(name), name));
+        QVERIFY(fileAction("action.open", lab.filePath("equalize.s7diagram")));
+        for (bool enabled : {true,false}) {
+            if (!enabled) {
+                editTeachingNumber("enabled", "value", 0);
+                QVERIFY(!QTest::currentTestFailed());
+                const auto edited = work.filePath("bypass.s7diagram");
+                QVERIFY(fileAction("action.saveAs", edited));
+                QVERIFY(fileAction("action.open", edited));
+            }
+            TeachingScopes scopes;
+            openTeachingScopes({"scope"}, scopes);
+            QVERIFY(!QTest::currentTestFailed());
+            runTeachingProfile(.016, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            auto* scope = scopes.value("scope").data();
+            QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            const auto& traces = scope->recording().series();
+            QCOMPARE(traces.size(), 2);
+            for (const auto& trace : traces) {
+                const bool corrected = trace.channelName == "output I" && enabled;
+                QVERIFY(trace.channelName == "output I" || trace.channelName == "received I");
+                QCOMPARE(trace.channelUnit, QString("FS"));
+                QCOMPARE(trace.value.size(), 768);
+                for (int n = 256; n < 768; ++n) {
+                    const double amplitudeError = std::abs(std::abs(trace.value[n]) - .125);
+                    QVERIFY(std::abs(amplitudeError - (corrected ? 0. : .078125)) < 1e-12);
+                }
+            }
+            capture(scope, enabled ? "SDR19-equalized" : "SDR19-bypassed", true);
+        }
+    }
     void educationSdrFrameAcquisition() {
         const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR18"));
         QTemporaryDir work;

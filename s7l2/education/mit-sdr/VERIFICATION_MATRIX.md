@@ -42,7 +42,7 @@ claimed, not assume numerically recorded samples match rendering.
 | --- | --- | --- | --- |
 | A: I/Q and RF fundamentals | SDR01–SDR07 | Seven saved labs exercised headlessly and in Studio on Fedora 45 | Qualify advertised RX modes and repeat on pinned release packages |
 | B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR15 exercised headlessly and in native Studio, including matched-filter timing and aligned BER/SER counters | Operator-qualified CABLE profiles and release-candidate tests |
-| C: Synchronization and OFDM | SDR16–SDR21 | SDR16–SDR18 carrier, symbol timing and frame acquisition exercised headlessly and in native Studio | SDR19 channel estimation and equalization, followed by OFDM |
+| C: Synchronization and OFDM | SDR16–SDR21 | SDR16–SDR19 synchronization, channel estimation and equalization exercised headlessly and in native Studio | SDR20 cyclic-prefix OFDM, followed by pilot tracking |
 | D: Physical receiver and advanced bench | SDR22–SDR24 | `proposed` | RX/device inventory and safety fixture; synthetic ADS-B parity; separate clock stress models |
 
 There are **24 planned lab IDs**, and **zero new qualified SDR diagrams**
@@ -330,3 +330,10 @@ Native Studio ran the graph, saved and reopened the feedback edit, and verified 
 The [acquisition graph and verifier](SDR18/README.md) checked every correlation score, preamble end, payload count, completion, abort, origin and decoded byte. The exact threshold decoded three complete packets. A payload gap at index 203 aborted the packet starting at 188, a preamble gap suppressed the candidate at 279 and EOF left four missing payload symbols for origin 751. Moving a gap through each of the 21 positions of a frame preserved acquisition of the immediately following intact packet.
 
 Lowering the threshold from 13 to 11 recovered the damaged packet at 103, accepted the decoy at 475 and admitted four background windows. Exhaustive isolated-word replay accepted exactly 1 and 14 of the 8,192 possible words respectively. Native Studio verified the score and event traces after saving and reopening the threshold edit. A relocated native runtime/SDK reproduced the numeric cases. Physical CABLE and release-candidate qualification remain open.
+
+
+## SDR19 · Two-path estimation and equalization
+
+The [training graph and verifier](SDR19/README.md) recovered both clean real two-tap channels from 64 observations. An independent orthogonalized fit checked both normal equations. An explicit convolution with the geometric inverse impulse response matched every exported I/Q sample, including training handoff. For the saved channel (1, 0.625), the RMS axis error on the final 512 samples was zero at PCM resolution and 0.625 of the symbol amplitude in bypass.
+
+With the same seeded noise, the saved channel produced normalized RMS error 0.010006. A deep-notch channel (1, −127/128) produced 0.117026. Rank-deficient training and a stronger delayed path both produced an invalid status and raw passthrough. Native Studio saved and reopened the bypass edit and verified both amplitude traces. A relocated native runtime/SDK reproduced all seven cases. Evidence covers simulation and finite I/Q playback. Physical CABLE and release-candidate qualification remain open.
