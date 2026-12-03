@@ -167,6 +167,29 @@ of a numeric U8 wire, media timing and rollback after a downstream fault.
 The headless runtime loaded the installed plugin and executed five steps.
 Studio showed the codec type and configured dimensions on the encoded wire.
 
+#### VID02 finite frame lifecycle
+
+The saved [recording](../s7video/examples/schema_mjpeg_roundtrip.json) and
+[replay](../s7video/examples/schema_mjpeg_replay.json) graphs exercise five
+65 × 33 Gray8 frames at 25 Hz. The file smoke test compares each complete
+encoded packet byte for byte, checks decoded source ID 12, epoch 0 and
+sequence 1–5, and verifies presentation ticks 0–4 with a 25 Hz timebase.
+These are replay timestamps derived from the declared rate.
+
+With one decoded-frame observation slot (2,145 bytes), a consumer holds
+frame 1 while the producer commits frames 2–4. The retained pixels stay
+unchanged. The mailbox reports three admission skips and zero replacements.
+Once the consumer releases frame 1, the producer publishes frame 5 with
+EOF set. After the producer stops, the consumer drains frame 5 exactly
+once. This checks decoded-frame observation backpressure and gap reporting.
+
+A separate recorder run stops after two packets. The remaining file suffix
+replays as exactly three complete packets. Removing the final JPEG marker
+faults replay after four commits. A 30 Hz consumer connected directly to
+the 25 Hz source fails rate validation before execution. Run
+`ctest --test-dir /tmp/s7-video-build -R '^s7video_file_smoke$' --output-on-failure`
+with the SDK build described above.
+
 #### Record and replay a raw MJPEG file
 
 From a writable working directory, run the installed recorder with the absolute

@@ -288,7 +288,8 @@ Contract and exit criteria:
 | SDR01–SDR24 | Curriculum documented; **24 release targets, not qualified** | Implement first deterministic IQ lab group with real diagram oracles |
 | AU01–AU12 | Curriculum documented; **12 release targets, not qualified** | Common-clock fake duplex, then physical identity loopback |
 | VID01 | Exact RGB24 and YUY2 grayscale crops verified on Fedora 45 with the installed plugin and saved schema. [Fixture and evidence](VIDEO_IO_FRAME_DESIGN.md#vid01-packed-frame-fidelity) | Repeat on release candidate |
-| VID02–VID04 | Open | Frame lifecycle, camera and GStreamer bridge checks |
+| VID02 | Finite replay, timestamps, bounded observation, early stop, final drain, truncation and rate conflict verified on Fedora 45. [Evidence](VIDEO_IO_FRAME_DESIGN.md#vid02-finite-frame-lifecycle) | Repeat on release candidate |
+| VID03–VID04 | Open | Camera and GStreamer bridge checks |
 | GStreamer audio and video | **Mandatory H6; not implemented/qualified** | Production appsrc/appsink S7 paths with GS-A1/A2, GS-V1/V2 and GS-X evidence |
 | H8 hardware/model boundary and replay | **New gate; not qualified** | BR-A/BR-S/BR-V same-model replay/live profiles and no-device negatives |
 | Hardware-oriented runtime | Capture, playback and slower-rate AudioSink baseline; **new contracts open** | ADR + fake two-boundary / duplex conformance and deadline reporting |

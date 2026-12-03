@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
 
 #include <s7/array_port.hpp>
+#include <s7/array_mailbox.hpp>
 #include <s7/builtin_element_registry.hpp>
 #include <s7/compiler.hpp>
 #include <s7/plugin_loader.hpp>
@@ -114,8 +115,80 @@ void checkSavedGraph(const boost::json::object& json)
     }
 }
 
+// A stopped reader holds the only observation slot while the graph keeps decoding.
+void checkVid02Stall(const boost::json::object& replay)
+{
+    s7::ArrayMailbox mailbox;
+    {
+        auto schema = s7::SchemaLibraryLoader::build_schema(replay);
+        s7::NodeRuntime player(s7::Compiler::compile(schema));
+        s7::ArrayPool::Retention admission;
+        player.step();
+        const auto* shape = player.array_output_descriptor("decode", 0);
+        require(shape && shape->byte_size() == 65 * 33 &&
+                player.admit_array_output("decode", 0, admission, 1, shape->byte_size()),
+                "could not reserve a single decoded frame");
+        mailbox.offer(player.try_retain_array_output("decode", 0, admission));
+        auto held = mailbox.take();
+        require(held && held->value.origin == s7::ArraySourceOccurrence{12, 0, 1}, "reader missed first frame");
+        const auto firstPixels = held->value.lease.values<s7::SignalType::U8>();
+        const std::vector<std::uint8_t> copy(firstPixels.begin(), firstPixels.end());
+        for (unsigned step = 2; step <= 4; ++step) {
+            player.step();
+            auto next = player.try_retain_array_output("decode", 0, admission);
+            require(!next && next.error() == s7::ArrayPoolError::Exhausted,
+                    "stalled reader exceeded its one-frame allocation");
+            mailbox.offer(std::move(next));
+            require(player.committed_array_step("decode", 0) == step && !player.output_of<s7::SignalType::U8>("file", 1),
+                    "observation backpressure interrupted decoding");
+            require(std::ranges::equal(held->value.lease.values<s7::SignalType::U8>(), copy),
+                    "stalled reader's pixels changed");
+        }
+        held.reset();
+        player.step();
+        require(player.output_of<s7::SignalType::U8>("file", 1) == 1, "last frame did not signal EOF");
+        mailbox.offer(player.try_retain_array_output("decode", 0, admission));
+    }
+    // Producer is stopped. Drain the last queued lease exactly once.
+    const auto final = mailbox.take();
+    const auto counts = mailbox.counters();
+    require(final && final->domain_step == 5 && final->value.origin == s7::ArraySourceOccurrence{12, 0, 5} &&
+            final->value.media_timing == s7::ArrayMediaTiming{s7::MediaPresentationTime{4, {25, 1}}, false} &&
+            final->value.lease.view().bytes().size() == 65 * 33, "could not drain final decoded frame");
+    require(counts.admission_skips == 3 && counts.replaced == 0 && !mailbox.take(),
+            "viewer gap accounting or final drain incorrect");
+    mailbox.close();
+}
+
+class FixedRateFrameConsumer final : public s7::ArrayElement {
+public:
+    FixedRateFrameConsumer() : ArrayElement("FixedRateFrameConsumer")
+    {
+        register_array_input("in", s7::ArrayDescriptor(s7::SignalType::U8, std::array<std::int64_t, 2>{33, 65}));
+    }
+    std::optional<s7::Rate> declared_rate() const override { return s7::Rate{30, 1}; }
+    void step() override {}
+};
+
+void checkVid02RateConflict(const boost::json::object& replay)
+{
+    auto schema = s7::SchemaLibraryLoader::build_schema(replay);
+    schema.add_element("display", [] { return std::make_unique<FixedRateFrameConsumer>(); });
+    schema.connect("decode", 0, "display", 0);
+    try { static_cast<void>(s7::Compiler::compile_experimental_arrays(schema)); }
+    catch (const std::invalid_argument& error) {
+        const std::string_view message = error.what();
+        require(message.contains("Rate conflict") && message.contains("25 Hz") && message.contains("30 Hz"),
+                error.what());
+        return;
+    }
+    throw std::runtime_error("25 Hz source and 30 Hz consumer compiled in the same frame domain");
+}
+
 void checkReplay(const boost::json::object& recording, boost::json::object replay, const char* truncated)
 {
+    checkVid02RateConflict(replay);
+    checkVid02Stall(replay);
     auto source = s7::SchemaLibraryLoader::build_schema(recording);
     auto playback = s7::SchemaLibraryLoader::build_schema(replay);
     s7::NodeRuntime original(s7::Compiler::compile(source));
