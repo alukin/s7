@@ -1,9 +1,9 @@
 # Real-time audio execution profile — proposed architecture and measurement plan
 
-**Design proposal, not implemented or benchmarked (2026-11-20).**
-Existing `s7audio` exposes separate source/sink providers, and the current
-`s7hardware::Run` permits **one boundary and one exact rate domain**.
-Changing that is an explicit architectural decision, **not a minor lab fix**.
+The single-node PortAudio profile implements same-rate capture and playback
+on one stream. The offline reference and finite live device checks are
+recorded in the [verification matrix](VERIFICATION_MATRIX.md#au02-offline-evidence).
+The analog latency budget below remains a measurement target.
 Consult [hardware contract](../../../doc/S7_Hardware_IO_Contract.md),
 [ADR history](../../../doc/S7_Architectural_Decisions.md),
 [hardware implementation guide](../../docs/HARDWARE_IO.md)

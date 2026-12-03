@@ -375,7 +375,10 @@ RunStats Run::execute_capture(std::uint64_t frames, std::chrono::milliseconds ti
 
     try {
         if (!interrupted()) {
-            if (audio_divisor_ == 1) audio_stream_->start();
+            if (audio_divisor_ == 1) {
+                dynamic_cast<DuplexProvider&>(*provider_).set_frame_limit(frames);
+                audio_stream_->start();
+            }
             if (!interrupted()) stream_->start();
         }
         while (stats.graph_frames<frames && !interrupted()) {

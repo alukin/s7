@@ -5,10 +5,12 @@
 #include <cassert>
 #include <cstring>
 #include <iostream>
+#include <array>
+#include <fstream>
 namespace s7::audio { std::unique_ptr<hardware::Provider> portaudio_provider(); }
 namespace {
 struct FakeStream {PaStreamCallback* callback;void* user;bool stopped=true;PaStreamInfo info;};
-FakeStream* active=nullptr;int initialized=0,opened=0;bool wrong_rate=false;
+FakeStream* active=nullptr;int initialized=0,opened=0;bool wrong_rate=false; bool native_active=false;
 FakeStream& get(PaStream* s){return *reinterpret_cast<FakeStream*>(s);}
 const PaDeviceInfo device{2,"Fake audio only",0,2,2,0.001,0.001,0.01,0.01,48000};
 const PaHostApiInfo host{1,paInDevelopment,"Fake host",1,0,0};
@@ -27,22 +29,24 @@ PaDeviceIndex Pa_GetDefaultOutputDevice(){return 0;}
 const PaDeviceInfo* Pa_GetDeviceInfo(PaDeviceIndex i){return i==0?&device:nullptr;}
 const PaHostApiInfo* Pa_GetHostApiInfo(PaHostApiIndex i){return i==0?&host:nullptr;}
 PaError Pa_IsFormatSupported(const PaStreamParameters* in,const PaStreamParameters* out,double rate){
-    const auto* p=in?in:out;assert(p && (in==nullptr)!=(out==nullptr));
+    const auto* p=in?in:out;assert(p); if (in && out) assert(in->device == out->device);
     return p->sampleFormat==paInt16 && rate==48000?paFormatIsSupported:paSampleFormatNotSupported;
 }
 PaError Pa_OpenStream(PaStream** result,const PaStreamParameters* in,const PaStreamParameters* out,double rate,
                       unsigned long frames,PaStreamFlags flags,PaStreamCallback* callback,void* user){
-    assert((in==nullptr)!=(out==nullptr));assert(frames==4 && flags==(paClipOff|paDitherOff));
+    assert(in || out);assert(frames==4 && flags==(paClipOff|paDitherOff));
     auto* stream=new FakeStream{callback,user,true,{1,0.001,0.001,rate+(wrong_rate?1:0)}};
     *result=reinterpret_cast<PaStream*>(stream);active=stream;++opened;return paNoError;
 }
 PaError Pa_CloseStream(PaStream* s){if(active==&get(s))active=nullptr;delete &get(s);--opened;return paNoError;}
 const PaStreamInfo* Pa_GetStreamInfo(PaStream* s){return &get(s).info;}
-PaError Pa_StartStream(PaStream* s){get(s).stopped=false;return paNoError;}
+PaError Pa_StartStream(PaStream* s){get(s).stopped=false;native_active=true;return paNoError;}
+PaError Pa_IsStreamActive(PaStream*){return native_active?1:0;}
 PaError Pa_IsStreamStopped(PaStream* s){return get(s).stopped?1:0;}
 PaError Pa_AbortStream(PaStream* s){get(s).stopped=true;return paNoError;}
 }
-int main(){
+int main(int argc, char** argv){
+    assert(argc == 2);
     using namespace s7;using namespace s7::hardware;
     auto provider=audio::portaudio_provider();assert(initialized==0);
     const auto devices=provider->devices();assert(devices.size()==1 && devices[0].capture==Support::Supported && initialized==0);
@@ -85,7 +89,74 @@ int main(){
         active->callback(nullptr,output,4,&time,0,active->user);
         assert(std::memcmp(output,values,sizeof(values))==0);
     }
+    auto& duplex = dynamic_cast<DuplexProvider&>(*provider);
+    {
+        auto out = request(Direction::Playback);
+        out.block_frames = out.queue_frames = 2;
+        rejects([&]{ duplex.prepare_duplex(request(Direction::Capture), out); });
+        assert(initialized == 0 && opened == 0);
+    }
+    using Frame = std::array<std::int16_t, 2>;
+    std::ifstream pcm(argv[1]);
+    std::vector<Frame> samples;
+    Frame frame{};
+    while (pcm >> frame[0] >> frame[1]) samples.push_back(frame);
+    assert(samples.size() == 17);
+    for (const auto quantum : {2u, 3u, 4u}) {
+        auto pair = duplex.prepare_duplex(request(Direction::Capture), request(Direction::Playback));
+        assert(opened == 1 && pair.capture->descriptor().session_id == pair.playback->descriptor().session_id);
+        duplex.set_frame_limit(samples.size());
+        pair.playback->start();
+        assert(active->stopped);
+        pair.capture->start();
+        std::vector<Frame> output;
+        for (std::size_t begin = 0; ; begin += quantum) {
+            std::array<Frame, 4> in{}, out{};
+            const auto count = begin < samples.size() ? std::min<std::size_t>(quantum, samples.size()-begin) : 0;
+            if (count) std::copy_n(samples.data()+begin, count, in.data());
+            const auto result = active->callback(in.data(), out.data(), quantum, nullptr, 0, active->user);
+            output.insert(output.end(), out.begin(), out.begin()+quantum);
+            if (count) {
+                auto bytes = std::as_writable_bytes(std::span(in));
+                assert(pair.capture->read(bytes, count, Deadline::max()).frames == count);
+                assert(pair.playback->write(bytes, count, Deadline::max()).frames == count);
+            }
+            if (result == paComplete) break;
+            assert(result == paContinue && begin < 32);
+        }
+        assert(output.size() >= 8 + samples.size());
+        for (std::size_t i=0; i<output.size(); ++i)
+            assert(output[i] == (i>=8 && i<8+samples.size() ? samples[i-8] : Frame{}));
+        assert(pair.playback->emergency_output_frames() == 0);
+        assert(duplex.drain_playback(std::chrono::steady_clock::now(), {}).status == Status::Timeout);
+        native_active = false; // The host finishes playing the final callback buffer.
+        assert(duplex.drain_playback(Deadline::max(), {}).status == Status::Ok);
+    }
+    {
+        auto pair = duplex.prepare_duplex(request(Direction::Capture), request(Direction::Playback));
+        duplex.set_frame_limit(12);
+        pair.playback->start();
+        pair.capture->start();
+        Frame out{};
+        assert(active->callback(samples.data(), &out, 1, nullptr, paOutputUnderflow, active->user) == paAbort);
+        assert(duplex.drain_playback(Deadline::max(), {}).status == Status::Underflow);
+    }
+    {
+        auto pair = duplex.prepare_duplex(request(Direction::Capture), request(Direction::Playback));
+        duplex.set_frame_limit(1);
+        pair.playback->start();
+        pair.capture->start();
+        Frame output[4]{};
+        for (int i = 0; i < 2; ++i)
+            assert(active->callback(samples.data(), output, 4, nullptr, 0, active->user) == paContinue);
+        // Input is finished. The worker missed its first output deadline.
+        assert(active->callback(nullptr, output, 4, nullptr, 0, active->user) == paAbort);
+        assert(pair.playback->emergency_output_frames() == 1);
+        assert(duplex.drain_playback(Deadline::max(), {}).status == Status::Underflow);
+    }
     assert(initialized==0 && opened==0);wrong_rate=true;
+    rejects([&]{duplex.prepare_duplex(request(Direction::Capture), request(Direction::Playback));});
+    assert(initialized == 0 && opened == 0);
     rejects([&]{provider->prepare(request(Direction::Capture));});assert(initialized==0 && opened==0);wrong_rate=false;
     auto bad=request(Direction::Capture);bad.channels={"1","0"};rejects([&]{provider->prepare(bad);});assert(initialized==0);
     std::cout<<"production PortAudio adapter passed fake API lifecycle, callbacks, rate readback and cleanup tests\n";

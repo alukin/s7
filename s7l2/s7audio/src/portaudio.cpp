@@ -3,6 +3,8 @@
 #include "callback_stream.hpp"
 #include <s7/hardware_live_run.hpp>
 #include <portaudio.h>
+#include <boost/uuid/random_generator.hpp>
+#include <boost/uuid/uuid_io.hpp>
 #include <charconv>
 #include <mutex>
 
@@ -36,27 +38,48 @@ Descriptor describe(const Request& r,PaDeviceIndex index) {
     if (const auto* host=Pa_GetHostApiInfo(info->hostApi)) d.backend_details["host_api"]=host->name;
     return d;
 }
+PaStreamParameters parameters(const Request& r, PaDeviceIndex index) {
+    const auto* info=Pa_GetDeviceInfo(index);
+    if (!info) throw std::invalid_argument("PortAudio device unavailable");
+    const bool capture=r.direction==Direction::Capture;
+    if (r.channels.size()>static_cast<std::size_t>(capture?info->maxInputChannels:info->maxOutputChannels))
+        throw std::invalid_argument("PortAudio channel selection exceeds device capacity");
+    PaStreamParameters p{}; p.device=index; p.channelCount=static_cast<int>(r.channels.size());
+    p.sampleFormat=r.type==SignalType::F32?paFloat32:r.type==SignalType::I16?paInt16:paInt32;
+    p.suggestedLatency=capture?info->defaultLowInputLatency:info->defaultLowOutputLatency;
+    return p;
+}
+
+void validate_request(const Request& r) {
+    if (r.backend != "portaudio") throw std::invalid_argument("PortAudio backend mismatch");
+    detail::validate_audio(r);
+    if (std::ranges::any_of(r.options, [](const auto& option) { return option.first != "underrun"; }))
+        throw std::invalid_argument("PortAudio supports the underrun option on playback");
+    detail::playback_refill_frames(r);
+}
+
+PaStream* open_stream(const PaStreamParameters* input, const PaStreamParameters* output,
+                      const Request& r, PaStreamCallback* callback, void* owner) {
+    const auto rate = r.rate.to_hz();
+    Context::check(Pa_IsFormatSupported(input, output, rate));
+    PaStream* stream{};
+    Context::check(Pa_OpenStream(&stream, input, output, rate, static_cast<unsigned long>(r.block_frames),
+                                 paClipOff | paDitherOff, callback, owner));
+    const auto* actual = Pa_GetStreamInfo(stream);
+    if (!actual || actual->sampleRate != rate) {
+        Pa_CloseStream(stream);
+        throw std::invalid_argument("PortAudio negotiated a different nominal rate");
+    }
+    return stream;
+}
+
 class PaStreamOwner final : public detail::CallbackStream {
 public:
     PaStreamOwner(const Request& r,std::shared_ptr<Context> context,PaDeviceIndex index)
         : CallbackStream(describe(r,index)), context_(std::move(context)) {
-        detail::validate_audio(r);
-        const auto* info=Pa_GetDeviceInfo(index);
-        if (!info) throw std::invalid_argument("PortAudio device unavailable");
         const bool capture=r.direction==Direction::Capture;
-        if (r.channels.size()>static_cast<std::size_t>(capture?info->maxInputChannels:info->maxOutputChannels))
-            throw std::invalid_argument("PortAudio channel selection exceeds device capacity");
-        PaStreamParameters p{}; p.device=index; p.channelCount=static_cast<int>(r.channels.size());
-        p.sampleFormat=r.type==SignalType::F32?paFloat32:r.type==SignalType::I16?paInt16:paInt32;
-        p.suggestedLatency=capture?info->defaultLowInputLatency:info->defaultLowOutputLatency;
-        Context::check(Pa_IsFormatSupported(capture?&p:nullptr,capture?nullptr:&p,r.rate.to_hz()));
-        Context::check(Pa_OpenStream(&stream_,capture?&p:nullptr,capture?nullptr:&p,r.rate.to_hz(),
-                                    static_cast<unsigned long>(r.block_frames),paClipOff|paDitherOff,&callback,this));
-        const auto* actual=Pa_GetStreamInfo(stream_);
-        if (!actual || actual->sampleRate!=r.rate.to_hz()) {
-            Pa_CloseStream(stream_); stream_=nullptr;
-            throw std::invalid_argument("PortAudio negotiated a different nominal rate");
-        }
+        auto p = parameters(r, index);
+        stream_ = open_stream(capture ? &p : nullptr, capture ? nullptr : &p, r, &callback, this);
     }
     ~PaStreamOwner() override { stop(); if (stream_) Pa_CloseStream(stream_); }
 protected:
@@ -77,7 +100,125 @@ private:
     std::shared_ptr<Context> context_;
     PaStream* stream_{};
 };
-class PortAudio final : public Provider {
+class DuplexSession;
+class DuplexEndpoint final : public detail::CallbackStream {
+public:
+    DuplexEndpoint(Descriptor descriptor, std::shared_ptr<DuplexSession> session)
+        : CallbackStream(std::move(descriptor)), session_(std::move(session)) {}
+    ~DuplexEndpoint() override { stop(); }
+private:
+    void do_start() override;
+    void do_stop() noexcept override;
+    std::shared_ptr<DuplexSession> session_;
+};
+
+// One native callback owns both ring-buffer handoffs. Endpoint destruction
+// closes the stream before either callback target can disappear.
+class DuplexSession : public std::enable_shared_from_this<DuplexSession> {
+public:
+    ~DuplexSession() { close(); }
+    DuplexStreams prepare(const Request& input, const Request& output) {
+        const auto index = select_device(input);
+        if (index != select_device(output)) throw std::invalid_argument("duplex requires one PortAudio device index");
+        auto in = describe(input, index);
+        auto out = describe(output, index);
+        in.session_id = out.session_id = boost::uuids::to_string(boost::uuids::random_generator{}());
+        in.clock_id = out.clock_id = "portaudio:stream:" + in.session_id;
+        startup_ = output.queue_frames;
+        stride_ = output.frame_bytes();
+        const auto pi = parameters(input, index);
+        const auto po = parameters(output, index);
+        stream_ = open_stream(&pi, &po, input, &callback, this);
+        const auto* info = Pa_GetStreamInfo(stream_);
+        in.backend_details["startup_silence_frames"] = std::to_string(startup_);
+        in.backend_details["reported_input_latency_s"] = std::to_string(info->inputLatency);
+        in.backend_details["reported_output_latency_s"] = std::to_string(info->outputLatency);
+        out.backend_details = in.backend_details;
+        auto capture = std::make_unique<DuplexEndpoint>(std::move(in), shared_from_this());
+        auto playback = std::make_unique<DuplexEndpoint>(std::move(out), shared_from_this());
+        capture_ = capture.get();
+        playback_ = playback.get();
+        return {std::move(capture), std::move(playback)};
+    }
+    void limit(std::uint64_t frames) {
+        if (!frames || armed_) throw std::logic_error("set a positive duplex frame limit before activation");
+        input_left_ = output_left_ = frames;
+    }
+    void start(Direction direction) {
+        if (!stream_ || !input_left_) throw std::logic_error("duplex session is not prepared for a finite run");
+        if (direction == Direction::Playback) { armed_ = true; return; }
+        if (!armed_) throw std::logic_error("arm duplex playback before capture");
+        Context::check(Pa_StartStream(stream_));
+    }
+    void close() noexcept {
+        if (!stream_) return;
+        if (Pa_IsStreamStopped(stream_) == 0) Pa_AbortStream(stream_);
+        Pa_CloseStream(stream_);
+        stream_ = nullptr;
+    }
+    DrainResult drain(Deadline deadline, std::stop_token stop) {
+        if (!stream_) return {Status::Disconnected};
+        for (;;) {
+            if (stop.stop_requested() || playback_->cancelled()) return {Status::Cancelled};
+            const auto status = playback_->callback_status();
+            if (status != Status::Ok) return {status, playback_->callback_error()};
+            const auto active = Pa_IsStreamActive(stream_);
+            if (active < 0) return {Status::BackendError, active};
+            if (!active) return {completed_.load(std::memory_order_acquire) ? Status::Ok : Status::Disconnected};
+            const auto now = std::chrono::steady_clock::now();
+            if (now >= deadline) return {Status::Timeout};
+            std::this_thread::sleep_until(std::min(deadline, now + std::chrono::milliseconds(1)));
+        }
+    }
+private:
+    static int callback(const void* in, void* out, unsigned long frames, const PaStreamCallbackTimeInfo*,
+                        PaStreamCallbackFlags flags, void* self) noexcept {
+        return static_cast<DuplexSession*>(self)->process(in, out, frames, flags);
+    }
+    int process(const void* in, void* out, std::size_t frames, PaStreamCallbackFlags flags) noexcept {
+        if (!out || frames > std::numeric_limits<std::size_t>::max() / stride_) return fail(Status::BackendError);
+        std::memset(out, 0, frames * stride_);
+        if (capture_->cancelled() || playback_->cancelled()) return paAbort;
+        if (flags & paOutputUnderflow) return fail(Status::Underflow);
+        if (flags & paOutputOverflow) return fail(Status::ContinuityLost);
+        const auto received = std::min<std::uint64_t>(frames, input_left_);
+        if (received) {
+            if (flags & paInputOverflow) return fail(Status::Overflow);
+            if (flags & paInputUnderflow) return fail(Status::ContinuityLost);
+            capture_->capture(in, received);
+            if (auto status = capture_->callback_status(); status != Status::Ok) return fail(status);
+            input_left_ -= received;
+        }
+        const auto silence = std::min(frames, startup_);
+        startup_ -= silence;
+        const auto count = std::min<std::uint64_t>(frames - silence, output_left_);
+        if (count) {
+            playback_->playback(static_cast<std::byte*>(out) + silence * stride_, count);
+            if (auto status = playback_->callback_status(); status != Status::Ok) return fail(status);
+            output_left_ -= count;
+        }
+        if (output_left_) return paContinue;
+        completed_.store(true, std::memory_order_release);
+        return paComplete;
+    }
+    int fail(Status status) noexcept {
+        capture_->fault(status);
+        playback_->fault(status);
+        return paAbort;
+    }
+    Context context_;
+    PaStream* stream_{};
+    DuplexEndpoint *capture_{}, *playback_{};
+    std::size_t startup_{}, stride_{};
+    std::uint64_t input_left_{}, output_left_{};
+    std::atomic<bool> completed_{};
+    bool armed_{};
+};
+
+void DuplexEndpoint::do_start() { session_->start(descriptor().actual.direction); }
+void DuplexEndpoint::do_stop() noexcept { session_->close(); }
+
+class PortAudio final : public Provider, public DuplexProvider {
 public:
     std::string_view id() const noexcept override { return "portaudio"; }
     std::vector<DeviceInfo> devices() override {
@@ -92,16 +233,39 @@ public:
         }
         return result;
     }
+    DuplexStreams prepare_duplex(const Request& input, const Request& output) override {
+        validate_request(input);
+        validate_request(output);
+        if (input.direction != Direction::Capture || output.direction != Direction::Playback ||
+            input.rate != output.rate || input.device != output.device)
+            throw std::invalid_argument("duplex requires matching input/output device and rate");
+        if (output.queue_frames < input.block_frames)
+            throw std::invalid_argument("duplex playback queue must hold one input callback period");
+        if (detail::playback_refill_frames(output))
+            throw std::invalid_argument("duplex monitoring requires strict underrun reporting");
+        if (!session_.expired()) throw std::logic_error("duplex session already prepared");
+        auto session = std::make_shared<DuplexSession>();
+        auto endpoints = session->prepare(input, output);
+        session_ = session;
+        return endpoints;
+    }
+    void set_frame_limit(std::uint64_t frames) override {
+        auto session = session_.lock();
+        if (!session) throw std::logic_error("no duplex session");
+        session->limit(frames);
+    }
+    DrainResult drain_playback(Deadline deadline, std::stop_token stop) override {
+        auto session = session_.lock();
+        return session ? session->drain(deadline, stop) : DrainResult{Status::Disconnected};
+    }
     std::unique_ptr<Stream> prepare(const Request& r) override {
-        if (r.backend!=id()) throw std::invalid_argument("PortAudio backend mismatch");
-        detail::validate_audio(r);
-        if (std::ranges::any_of(r.options, [](const auto& option) { return option.first!="underrun"; }))
-            throw std::invalid_argument("PortAudio supports the underrun option on playback");
-        detail::playback_refill_frames(r);
+        validate_request(r);
         auto context=std::make_shared<Context>();
         const auto index=select_device(r);
         return std::make_unique<PaStreamOwner>(r,std::move(context),index);
     }
+private:
+    std::weak_ptr<DuplexSession> session_;
 };
 }
 std::vector<AudioInputDevice> portaudio_inputs() {

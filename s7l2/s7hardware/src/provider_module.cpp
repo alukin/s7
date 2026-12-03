@@ -50,6 +50,9 @@ public:
         return {std::make_unique<ModuleStream>(code_, std::move(pair.capture)),
                 std::make_unique<ModuleStream>(code_, std::move(pair.playback))};
     }
+    void set_frame_limit(std::uint64_t frames) override {
+        dynamic_cast<DuplexProvider&>(*provider_).set_frame_limit(frames);
+    }
     DrainResult drain_playback(Deadline deadline, std::stop_token stop) override {
         return dynamic_cast<DuplexProvider&>(*provider_).drain_playback(deadline, stop);
     }

@@ -116,7 +116,8 @@ int main(int argc,char** argv) {
             <<" session="<<d.session_id<<" format="<<s7::signal_type_info(d.actual.type).name<<'\n';
         for (const auto& [key,value]:d.backend_details) {
             // Requested and realized settings (ADR-028); native-format evidence too.
-            if (key.starts_with("channel.")) std::cout<<key<<'='<<value<<'\n';
+            if (key.starts_with("channel.") || key == "startup_silence_frames" || key == "reported_input_latency_s" ||
+                key == "reported_output_latency_s" || key == "selected_device_name") std::cout<<key<<'='<<value<<'\n';
         }
         std::cout<<std::flush;
         std::signal(SIGINT,[](int){interrupted.store(true,std::memory_order_relaxed);});

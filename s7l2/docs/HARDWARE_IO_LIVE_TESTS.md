@@ -124,3 +124,22 @@ do not depend on publishing its source. See the
 [implementation guide](HARDWARE_IO.md) for the initial execution profile and
 remaining features. Results are observations of this bench, not universal
 backend/device qualification.
+
+## AU02 PortAudio duplex device checks
+
+On 2026-12-03 the production runner opened a single ALSA PortAudio
+stream on the Realtek ALC256 analog device (`hw:1,0`). Each run
+captured 48,017 stereo I16 frames at a negotiated 48 kHz. An I16 zero
+constant fed both playback channels, allowing the device lifecycle and
+finite tail to be exercised with silent output.
+
+| Callback frames | Queue and startup silence (frames) | Graph / capture / playback frames | Emergency frames | Driver-reported input / output latency |
+| --- | --- | --- | --- | --- |
+| 128 | 1024 | 48,017 / 48,017 / 48,017 | 0 | 10.67 / 10.67 ms |
+| 64 | 192 | 48,017 / 48,017 / 48,017 | 0 | 8.00 / 8.00 ms |
+
+Both runs returned OK after the stream became inactive following the final
+callback. At 48 kHz, the 192-frame startup delay places the first graph
+output 4 ms into the application output stream. The driver values describe
+its own buffering. Analog input-to-output latency requires a wired
+identity run and an independent measurement reference.

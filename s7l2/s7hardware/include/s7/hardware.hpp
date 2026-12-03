@@ -122,6 +122,8 @@ class DuplexProvider {
 public:
     virtual ~DuplexProvider() = default;
     virtual DuplexStreams prepare_duplex(const Request& capture, const Request& playback) = 0;
+    // Called on the owner thread before arming playback or activating capture.
+    virtual void set_frame_limit(std::uint64_t) {}
     virtual DrainResult drain_playback(Deadline, std::stop_token) = 0;
 };
 

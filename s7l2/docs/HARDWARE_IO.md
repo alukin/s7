@@ -103,8 +103,12 @@ number of frames accepted by the audio provider.
 An equal-rate AudioSource and AudioSink select one backend and device and
 require a provider with the single-session duplex capability. Capture drives
 the graph, and a successful finite run drains the accepted output through
-the backend. The offline AU02 fixture implements this capability. Live
-PortAudio and PipeWire integration is pending. See the
+the backend. PortAudio opens one stream for both directions. Select a device
+with both input and output at the requested rate. Its callback emits exactly
+the playback `queue_frames` of startup silence before frame zero and fills
+the unused part of the final device buffer with silence. The runner counts
+graph output separately and faults on underrun. Native PipeWire duplex
+integration is pending. See the
 [duplex ownership contract](LOCAL_AUDIO_LOOP_DESIGN.md#10-au02-single-node-duplex-contract).
 
 A playback-only run uses a single rate domain. Playback stages scalar graph

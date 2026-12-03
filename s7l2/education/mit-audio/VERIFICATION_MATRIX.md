@@ -1,6 +1,6 @@
 # MIT Audio — independent numerical and real-time verification
 
-**AU02 has an offline duplex regression. Physical and student qualification remain open for AU01–AU12.**
+**AU02 has an offline duplex regression and finite PortAudio device checks. Analog latency and student qualification remain open.**
 
 All qualification follows the shared [LAB_STANDARD](../LAB_STANDARD.md).
 A saved graph is the object under test, not a hand-coded substitute.
@@ -63,7 +63,7 @@ does not replace objective correctness.
 
 | Labs | Status | Initial qualified milestone |
 | --- | --- | --- |
-| AU02 | Offline identity and delay regression implemented | Physical duplex, analog loopback latency and student workflow open |
+| AU02 | Offline identity and delay passed. PortAudio duplex device checks passed | Analog identity loopback, latency and student workflow open |
 | AU01 | Proposed | Exact synthetic WAV read/write, dry run and output drain |
 | AU03, AU04, AU06, AU07 | Proposed | Independent DSP recurrences and safe live variants |
 | AU05, AU08–AU11 | Proposed | Reference interpolation, time-varying state, feedback and frame tests |
@@ -99,3 +99,9 @@ cases exercise mismatched clock and negotiated rate, a partial disconnect,
 a short write with underrun, cancellation and an expired drain. This
 evidence covers digital sample mapping. Analog latency and WAV decoding
 require separate tests.
+
+The PortAudio callback test runs the same stereo samples with device
+callbacks of 2, 3 and 4 frames. It checks the startup silence, both
+channels, final padding, bounded drain and underrun reporting. The
+[device checks](../../docs/HARDWARE_IO_LIVE_TESTS.md#au02-portaudio-duplex-device-checks)
+record host-reported latencies separately from the analog measurement.
