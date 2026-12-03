@@ -1,0 +1,1644 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "sdr13_receive",
+  "description": "Slice each received axis and measure reference-aided RMS EVM over sixteen symbols.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.016
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 1650,
+    "height_mm": 780
+  },
+  "schema": {
+    "name": "sdr13_receive",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "rx",
+        "type": "WavSource",
+        "params": {
+          "file_path": "received.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000
+        }
+      },
+      {
+        "id": "ref",
+        "type": "WavSource",
+        "params": {
+          "file_path": "reference.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000
+        }
+      },
+      {
+        "id": "rx_i",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "rx_q",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "rx_iq",
+        "type": "ReImToComplex",
+        "params": {
+          "type": "C64"
+        }
+      },
+      {
+        "id": "ref_i",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "ref_q",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        }
+      },
+      {
+        "id": "ref_iq",
+        "type": "ReImToComplex",
+        "params": {
+          "type": "C64"
+        }
+      },
+      {
+        "id": "phase",
+        "type": "FrequencyShifter",
+        "params": {
+          "shift_hz": 0,
+          "phase": 0,
+          "type": "C64"
+        }
+      },
+      {
+        "id": "gain",
+        "type": "Gain",
+        "params": {
+          "type": "C64",
+          "factor": [
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "id": "split",
+        "type": "ComplexToReIm",
+        "params": {
+          "type": "C64"
+        }
+      },
+      {
+        "id": "zero",
+        "type": "Constant",
+        "params": {
+          "value": 0
+        }
+      },
+      {
+        "id": "boundary",
+        "type": "Constant",
+        "params": {
+          "value": 0.15811388300841897
+        }
+      },
+      {
+        "id": "i_sign",
+        "type": "Comparator",
+        "params": {
+          "operation": "gt"
+        }
+      },
+      {
+        "id": "i_mag",
+        "type": "MathFunction",
+        "params": {
+          "function": "abs"
+        }
+      },
+      {
+        "id": "i_inner",
+        "type": "Comparator",
+        "params": {
+          "operation": "lt"
+        }
+      },
+      {
+        "id": "i_gray",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            2,
+            1
+          ]
+        }
+      },
+      {
+        "id": "i_code",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "value"
+        }
+      },
+      {
+        "id": "q_sign",
+        "type": "Comparator",
+        "params": {
+          "operation": "gt"
+        }
+      },
+      {
+        "id": "q_mag",
+        "type": "MathFunction",
+        "params": {
+          "function": "abs"
+        }
+      },
+      {
+        "id": "q_inner",
+        "type": "Comparator",
+        "params": {
+          "operation": "lt"
+        }
+      },
+      {
+        "id": "q_gray",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            2,
+            1
+          ]
+        }
+      },
+      {
+        "id": "q_code",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "value"
+        }
+      },
+      {
+        "id": "labels",
+        "type": "WavSink",
+        "params": {
+          "file_path": "labels.wav",
+          "channels": 2,
+          "sample_rate_hz": 48000,
+          "frame_count": 768
+        }
+      },
+      {
+        "id": "error",
+        "type": "Adder",
+        "params": {
+          "type": "C64",
+          "weights": [
+            [
+              1,
+              0
+            ],
+            [
+              -1,
+              0
+            ]
+          ]
+        }
+      },
+      {
+        "id": "magnitude",
+        "type": "ComplexToMagnitudePhase",
+        "params": {
+          "type": "C64"
+        }
+      },
+      {
+        "id": "power",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "mean",
+        "type": "FirFilter",
+        "params": {
+          "taps": [
+            0.0625,
+            0.0625,
+            0.0625,
+            0.0625,
+            0.0625,
+            0.0625,
+            0.0625,
+            0.0625,
+            0.0625,
+            0.0625,
+            0.0625,
+            0.0625,
+            0.0625,
+            0.0625,
+            0.0625,
+            0.0625
+          ],
+          "design_rate_hz": 48000.0
+        }
+      },
+      {
+        "id": "rms",
+        "type": "MathFunction",
+        "params": {
+          "function": "sqrt"
+        }
+      },
+      {
+        "id": "evm",
+        "type": "Gain",
+        "params": {
+          "factor": 4
+        }
+      },
+      {
+        "id": "counts",
+        "type": "Gain",
+        "params": {
+          "factor": 10000
+        }
+      },
+      {
+        "id": "code",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "value"
+        }
+      },
+      {
+        "id": "report",
+        "type": "WavSink",
+        "params": {
+          "file_path": "evm.wav",
+          "channels": 1,
+          "sample_rate_hz": 48000,
+          "frame_count": 768
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "rx",
+        "from_port": 0,
+        "to_element": "rx_i",
+        "to_port": 0
+      },
+      {
+        "from_element": "rx",
+        "from_port": 1,
+        "to_element": "rx_q",
+        "to_port": 0
+      },
+      {
+        "from_element": "rx_i",
+        "from_port": 0,
+        "to_element": "rx_iq",
+        "to_port": 0
+      },
+      {
+        "from_element": "rx_q",
+        "from_port": 0,
+        "to_element": "rx_iq",
+        "to_port": 1
+      },
+      {
+        "from_element": "ref",
+        "from_port": 0,
+        "to_element": "ref_i",
+        "to_port": 0
+      },
+      {
+        "from_element": "ref",
+        "from_port": 1,
+        "to_element": "ref_q",
+        "to_port": 0
+      },
+      {
+        "from_element": "ref_i",
+        "from_port": 0,
+        "to_element": "ref_iq",
+        "to_port": 0
+      },
+      {
+        "from_element": "ref_q",
+        "from_port": 0,
+        "to_element": "ref_iq",
+        "to_port": 1
+      },
+      {
+        "from_element": "rx_iq",
+        "from_port": 0,
+        "to_element": "phase",
+        "to_port": 0
+      },
+      {
+        "from_element": "phase",
+        "from_port": 0,
+        "to_element": "gain",
+        "to_port": 0
+      },
+      {
+        "from_element": "gain",
+        "from_port": 0,
+        "to_element": "split",
+        "to_port": 0
+      },
+      {
+        "from_element": "split",
+        "from_port": 0,
+        "to_element": "i_sign",
+        "to_port": 0
+      },
+      {
+        "from_element": "zero",
+        "from_port": 0,
+        "to_element": "i_sign",
+        "to_port": 1
+      },
+      {
+        "from_element": "split",
+        "from_port": 0,
+        "to_element": "i_mag",
+        "to_port": 0
+      },
+      {
+        "from_element": "i_mag",
+        "from_port": 0,
+        "to_element": "i_inner",
+        "to_port": 0
+      },
+      {
+        "from_element": "boundary",
+        "from_port": 0,
+        "to_element": "i_inner",
+        "to_port": 1
+      },
+      {
+        "from_element": "i_sign",
+        "from_port": 0,
+        "to_element": "i_gray",
+        "to_port": 0
+      },
+      {
+        "from_element": "i_inner",
+        "from_port": 0,
+        "to_element": "i_gray",
+        "to_port": 1
+      },
+      {
+        "from_element": "i_gray",
+        "from_port": 0,
+        "to_element": "i_code",
+        "to_port": 0
+      },
+      {
+        "from_element": "split",
+        "from_port": 1,
+        "to_element": "q_sign",
+        "to_port": 0
+      },
+      {
+        "from_element": "zero",
+        "from_port": 0,
+        "to_element": "q_sign",
+        "to_port": 1
+      },
+      {
+        "from_element": "split",
+        "from_port": 1,
+        "to_element": "q_mag",
+        "to_port": 0
+      },
+      {
+        "from_element": "q_mag",
+        "from_port": 0,
+        "to_element": "q_inner",
+        "to_port": 0
+      },
+      {
+        "from_element": "boundary",
+        "from_port": 0,
+        "to_element": "q_inner",
+        "to_port": 1
+      },
+      {
+        "from_element": "q_sign",
+        "from_port": 0,
+        "to_element": "q_gray",
+        "to_port": 0
+      },
+      {
+        "from_element": "q_inner",
+        "from_port": 0,
+        "to_element": "q_gray",
+        "to_port": 1
+      },
+      {
+        "from_element": "q_gray",
+        "from_port": 0,
+        "to_element": "q_code",
+        "to_port": 0
+      },
+      {
+        "from_element": "i_code",
+        "from_port": 0,
+        "to_element": "labels",
+        "to_port": 0
+      },
+      {
+        "from_element": "q_code",
+        "from_port": 0,
+        "to_element": "labels",
+        "to_port": 1
+      },
+      {
+        "from_element": "gain",
+        "from_port": 0,
+        "to_element": "error",
+        "to_port": 0
+      },
+      {
+        "from_element": "ref_iq",
+        "from_port": 0,
+        "to_element": "error",
+        "to_port": 1
+      },
+      {
+        "from_element": "error",
+        "from_port": 0,
+        "to_element": "magnitude",
+        "to_port": 0
+      },
+      {
+        "from_element": "magnitude",
+        "from_port": 0,
+        "to_element": "power",
+        "to_port": 0
+      },
+      {
+        "from_element": "magnitude",
+        "from_port": 0,
+        "to_element": "power",
+        "to_port": 1
+      },
+      {
+        "from_element": "power",
+        "from_port": 0,
+        "to_element": "mean",
+        "to_port": 0
+      },
+      {
+        "from_element": "mean",
+        "from_port": 0,
+        "to_element": "rms",
+        "to_port": 0
+      },
+      {
+        "from_element": "rms",
+        "from_port": 0,
+        "to_element": "evm",
+        "to_port": 0
+      },
+      {
+        "from_element": "evm",
+        "from_port": 0,
+        "to_element": "counts",
+        "to_port": 0
+      },
+      {
+        "from_element": "counts",
+        "from_port": 0,
+        "to_element": "code",
+        "to_port": 0
+      },
+      {
+        "from_element": "code",
+        "from_port": 0,
+        "to_element": "report",
+        "to_port": 0
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "rx",
+        "title": "received.wav",
+        "position": [
+          2,
+          15
+        ]
+      },
+      {
+        "id": "ref",
+        "title": "reference.wav",
+        "position": [
+          2,
+          83
+        ]
+      },
+      {
+        "id": "rx_i",
+        "title": "rx_i",
+        "position": [
+          24,
+          7
+        ]
+      },
+      {
+        "id": "rx_q",
+        "title": "rx_q",
+        "position": [
+          24,
+          24
+        ]
+      },
+      {
+        "id": "rx_iq",
+        "title": "Complex rx",
+        "position": [
+          47,
+          16
+        ]
+      },
+      {
+        "id": "ref_i",
+        "title": "ref_i",
+        "position": [
+          24,
+          76
+        ]
+      },
+      {
+        "id": "ref_q",
+        "title": "ref_q",
+        "position": [
+          24,
+          93
+        ]
+      },
+      {
+        "id": "ref_iq",
+        "title": "Complex ref",
+        "position": [
+          47,
+          85
+        ]
+      },
+      {
+        "id": "phase",
+        "title": "Phase error",
+        "position": [
+          70,
+          15
+        ]
+      },
+      {
+        "id": "gain",
+        "title": "Receiver gain",
+        "position": [
+          93,
+          15
+        ]
+      },
+      {
+        "id": "split",
+        "title": "Received axes",
+        "position": [
+          116,
+          15
+        ]
+      },
+      {
+        "id": "scope",
+        "title": "Received constellation",
+        "type": "LiveOscilloscope",
+        "observer": true,
+        "position": [
+          139,
+          3
+        ],
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "I",
+            "Q"
+          ],
+          "channel_units": [
+            "FS",
+            "FS"
+          ]
+        }
+      },
+      {
+        "id": "zero",
+        "title": "Sign boundary",
+        "position": [
+          137,
+          58
+        ]
+      },
+      {
+        "id": "boundary",
+        "title": "Inner boundary",
+        "position": [
+          137,
+          74
+        ]
+      },
+      {
+        "id": "i_sign",
+        "title": "Positive i",
+        "position": [
+          160,
+          21
+        ]
+      },
+      {
+        "id": "i_mag",
+        "title": "Absolute i",
+        "position": [
+          159,
+          37
+        ]
+      },
+      {
+        "id": "i_inner",
+        "title": "Inner i",
+        "position": [
+          182,
+          37
+        ]
+      },
+      {
+        "id": "i_gray",
+        "title": "Gray axis code",
+        "position": [
+          204,
+          21
+        ]
+      },
+      {
+        "id": "i_code",
+        "title": "i_code",
+        "position": [
+          227,
+          21
+        ]
+      },
+      {
+        "id": "q_sign",
+        "title": "Positive q",
+        "position": [
+          160,
+          73
+        ]
+      },
+      {
+        "id": "q_mag",
+        "title": "Absolute q",
+        "position": [
+          159,
+          89
+        ]
+      },
+      {
+        "id": "q_inner",
+        "title": "Inner q",
+        "position": [
+          182,
+          89
+        ]
+      },
+      {
+        "id": "q_gray",
+        "title": "Gray axis code",
+        "position": [
+          204,
+          73
+        ]
+      },
+      {
+        "id": "q_code",
+        "title": "q_code",
+        "position": [
+          227,
+          73
+        ]
+      },
+      {
+        "id": "labels",
+        "title": "labels.wav",
+        "position": [
+          250,
+          43
+        ]
+      },
+      {
+        "id": "error",
+        "title": "Received minus reference",
+        "position": [
+          97,
+          96
+        ]
+      },
+      {
+        "id": "magnitude",
+        "title": "Error vector length",
+        "position": [
+          120,
+          96
+        ]
+      },
+      {
+        "id": "power",
+        "title": "Squared error",
+        "position": [
+          143,
+          99
+        ]
+      },
+      {
+        "id": "mean",
+        "title": "Mean over 16 symbols",
+        "position": [
+          165,
+          99
+        ]
+      },
+      {
+        "id": "rms",
+        "title": "RMS vector error",
+        "position": [
+          189,
+          99
+        ]
+      },
+      {
+        "id": "evm",
+        "title": "EVM relative to 0.25 FS",
+        "position": [
+          211,
+          99
+        ]
+      },
+      {
+        "id": "evm_scope",
+        "title": "Reference RMS EVM",
+        "type": "Scope",
+        "observer": true,
+        "position": [
+          235,
+          115
+        ],
+        "params": {
+          "channel_count": 1,
+          "channel_names": [
+            "EVM"
+          ],
+          "channel_units": [
+            "ratio"
+          ]
+        }
+      },
+      {
+        "id": "counts",
+        "title": "EVM in ten-thousandths",
+        "position": [
+          234,
+          97
+        ]
+      },
+      {
+        "id": "code",
+        "title": "code",
+        "position": [
+          257,
+          97
+        ]
+      },
+      {
+        "id": "report",
+        "title": "evm.wav",
+        "position": [
+          279,
+          97
+        ]
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "rx",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "rx_i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "rx",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "rx_q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "rx_i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "rx_iq",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "rx_q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "rx_iq",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "ref",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "ref_i",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "ref",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "ref_q",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "ref_i",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "ref_iq",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "ref_q",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "ref_iq",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "rx_iq",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "phase",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "phase",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gain",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "gain",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "split",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "split",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "split",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "split",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_sign",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "zero",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_sign",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "split",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_mag",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "i_mag",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_inner",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "boundary",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_inner",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w18",
+        "from": {
+          "port": [
+            "i_sign",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_gray",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w19",
+        "from": {
+          "port": [
+            "i_inner",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_gray",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w20",
+        "from": {
+          "port": [
+            "i_gray",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "i_code",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w21",
+        "from": {
+          "port": [
+            "split",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "q_sign",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w22",
+        "from": {
+          "port": [
+            "zero",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_sign",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w23",
+        "from": {
+          "port": [
+            "split",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "q_mag",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w24",
+        "from": {
+          "port": [
+            "q_mag",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_inner",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w25",
+        "from": {
+          "port": [
+            "boundary",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_inner",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w26",
+        "from": {
+          "port": [
+            "q_sign",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_gray",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w27",
+        "from": {
+          "port": [
+            "q_inner",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_gray",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w28",
+        "from": {
+          "port": [
+            "q_gray",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "q_code",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w29",
+        "from": {
+          "port": [
+            "i_code",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "labels",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w30",
+        "from": {
+          "port": [
+            "q_code",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "labels",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w31",
+        "from": {
+          "port": [
+            "gain",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w32",
+        "from": {
+          "port": [
+            "ref_iq",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w33",
+        "from": {
+          "port": [
+            "error",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "magnitude",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w34",
+        "from": {
+          "port": [
+            "magnitude",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "power",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w35",
+        "from": {
+          "port": [
+            "magnitude",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "power",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w36",
+        "from": {
+          "port": [
+            "power",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "mean",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w37",
+        "from": {
+          "port": [
+            "mean",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "rms",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w38",
+        "from": {
+          "port": [
+            "rms",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "evm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w39",
+        "from": {
+          "port": [
+            "evm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "evm_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w40",
+        "from": {
+          "port": [
+            "evm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "counts",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w41",
+        "from": {
+          "port": [
+            "counts",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "code",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w42",
+        "from": {
+          "port": [
+            "code",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "report",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "probes": []
+}

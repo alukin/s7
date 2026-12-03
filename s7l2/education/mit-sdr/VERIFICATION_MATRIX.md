@@ -41,7 +41,7 @@ claimed, not assume numerically recorded samples match rendering.
 | Batch | Lab IDs | Status | Next independently checkable milestone |
 | --- | --- | --- | --- |
 | A: I/Q and RF fundamentals | SDR01–SDR07 | Seven saved labs exercised headlessly and in Studio on Fedora 45 | Qualify advertised RX modes and repeat on pinned release packages |
-| B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR12 exercised headlessly and in Studio, including multi-seed OOK, FSK, BPSK and PAM BER | SDR13 QPSK and 16-QAM, followed by the remaining waveform and detector labs |
+| B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR13 exercised headlessly and in Studio, including multi-seed QPSK/QAM SER and BER | SDR14 pulse shaping and matched filters, followed by the remaining waveform and detector labs |
 | C: Synchronization and OFDM | SDR16–SDR21 | `proposed` | Declare frame/rate/clock contracts; independently verify timing/CFO and small-size DFT |
 | D: Physical receiver and advanced bench | SDR22–SDR24 | `proposed` | RX/device inventory and safety fixture; synthetic ADS-B parity; separate clock stress models |
 
@@ -288,3 +288,10 @@ ctest --test-dir build-release -R '^(s7io_sdr_fsk|s7studio_gui_education_media)$
 The [lab and verifier](SDR12/README.md) reproduced all 768 complex PCM samples from the signed symbols and quarter-rate carrier. The saved receiver matched the independent Euclidean decision for every clean symbol. A π receiver phase error reversed all 96 signed symbols. Studio ran the transmitter and receiver, then saved, reopened and reran the phase edit. The constellation showed four points on the I axis in FS. The final symbol moved from +3/16 to −3/16 FS.
 
 Each SNR used eight seeded trials of 2,048 symbols per alphabet. Measured bit-error rates at 2, 4 and 6 dB were 0.038879, 0.012207 and 0.002441 for BPSK and 0.101593, 0.058777 and 0.028168 for Gray four-level PAM. All six independent Gaussian-region predictions fell within the estimated 99.9% normal intervals computed from per-symbol bit-error fractions. A relocated native runtime/SDK install reproduced the results. Evidence covers simulation, finite I/Q playback and native Studio. Physical CABLE and release-candidate qualification remain open.
+
+
+## SDR13 · Gray QPSK and 16-QAM
+
+The [mapper, receiver and numeric checks](SDR13/README.md) reproduced all 768 complex PCM pairs for each alphabet. The test compares every axis decision with Euclidean distances and every 16-symbol RMS EVM output with a direct complex difference. A quarter turn changed every clean label and gave approximately 141.4% aggregate EVM. A half-gain error yielded approximately 50% EVM in both modes, preserving all QPSK signs and corrupting 75% of 16-QAM words. Native Studio ran the 16-QAM mapper, saved and reopened the phase edit, and verified ordered I/Q pairs and rolling EVM against the known symbols.
+
+At each operating point the headless receiver processed eight independent 2,048-symbol trials. All twelve Gaussian-region predictions fell inside approximate 99.9% intervals based on the sample variance of per-symbol loss. At 6 dB QPSK measured SER 0.004700 and BER 0.002350 (predicted 0.004771 and 0.002388). For 16-QAM the corresponding measurements were 0.108826 and 0.028015 (predicted 0.108378 and 0.027871). The relocated native runtime and SDK reproduced the results. Physical CABLE and release-candidate qualification remain open.

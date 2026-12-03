@@ -3112,6 +3112,76 @@ private slots:
             viewer->close();
         }
     }
+    void educationSdrQam() {
+        using namespace s7studio;
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR13"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto previous = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
+        QVERIFY(QDir::setCurrent(work.path()));
+        for (const auto name : {"sign.wav", "inner.wav", "reference.wav"})
+            QVERIFY(QFile::copy(lab.filePath(name), name));
+        QVERIFY(fileAction("action.open", lab.filePath("map.s7diagram")));
+        runTeachingProfile(.016, 48000);
+        QVERIFY(!QTest::currentTestFailed());
+        QVERIFY(QFile::rename("generated.wav", "received.wav"));
+        QVERIFY(fileAction("action.open", lab.filePath("receive.s7diagram")));
+        for (bool rotated : {false, true}) {
+            if (rotated) {
+                editTeachingNumber("phase", "phase", std::numbers::pi / 2);
+                QVERIFY(!QTest::currentTestFailed());
+                const auto saved = work.filePath("rotated.s7diagram");
+                QVERIFY(fileAction("action.saveAs", saved));
+                QVERIFY(fileAction("action.open", saved));
+            }
+            TeachingScopes scopes;
+            openTeachingScopes({"evm_scope"}, scopes);
+            QVERIFY(!QTest::currentTestFailed());
+            runTeachingProfile(.016, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            auto* scope = scopes.value("evm_scope").data();
+            QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            QCOMPARE(scope->recording().series().size(), 1);
+            const auto& trace = scope->recording().series().first();
+            QCOMPARE(trace.channelUnit, QString("ratio"));
+            QCOMPARE(trace.value.size(), 768);
+            const auto reference = [](qint64 k) {
+                const int levels[] = {-3, -1, 3, 1};
+                const auto label = (5 * (k % 16) + 3 * (k / 16)) % 16;
+                return std::complex<double>(levels[label / 4], levels[label % 4]) / (4 * std::sqrt(10.));
+            };
+            for (int i = 15; i < 768; ++i) {
+                double power = 0;
+                for (int k = i - 15; k <= i; ++k) power += std::norm(reference(k));
+                const double evm = rotated ? std::sqrt(2 * power) : 0.;
+                QVERIFY(std::abs(trace.value[i] - evm) < .0001);
+            }
+            capture(scope, rotated ? "SDR13-rotated-EVM" : "SDR13-EVM", true);
+
+            auto* manager = window_->findChild<viewers::ViewerManager*>();
+            QVERIFY(manager);
+            auto* viewer = dynamic_cast<ui::LiveOscilloscopeWindow*>(manager->openObserver("LiveOscilloscope", "scope"));
+            QVERIFY(viewer);
+            auto* tabs = viewer->findChild<QTabWidget*>("live.views");
+            auto* xy = viewer->findChild<viewers::PairAnalysisView*>("live.constellation");
+            QVERIFY(tabs && xy);
+            tabs->setCurrentIndex(2);
+            QTRY_VERIFY(xy->result() && xy->result()->state == analysis::PairResult::State::Ready);
+            const auto& points = xy->result()->points;
+            QVERIFY(points.size() >= 16);
+            for (const auto& point : points) {
+                const auto symbol = reference(point.step - 1);
+                const double x = symbol.real();
+                const double y = symbol.imag();
+                QVERIFY(std::abs(point.x - (rotated ? -y : x)) < .00002);
+                QVERIFY(std::abs(point.y - (rotated ? x : y)) < .00002);
+            }
+            capture(viewer, rotated ? "SDR13-rotated-grid" : "SDR13-grid", true);
+            viewer->close();
+        }
+    }
     void educationSdrFsk() {
         checkRadioDetector("SDR11", "mark", "shift_hz", -4500., -1500., [](const auto& trace, double shift) {
             const bool mark = trace.channelName == "mark";
