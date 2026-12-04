@@ -288,6 +288,11 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING AND Python3_I
         "${CMAKE_BINARY_DIR}" "${PROJECT_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/s7video-sdk-test")
     set_tests_properties(s7video_sdk_smoke PROPERTIES SKIP_RETURN_CODE 77
         ENVIRONMENT "CXX=${CMAKE_CXX_COMPILER};S7_SANITIZE=${S7_SANITIZE};PYTHON=${Python3_EXECUTABLE}")
+    # Opt-in GStreamer adapters (H6), built as a separate SDK consumer.
+    add_test(NAME s7gstreamer_sdk_smoke COMMAND "${PROJECT_SOURCE_DIR}/tools/test_gstreamer_sdk.sh"
+        "${CMAKE_BINARY_DIR}" "${PROJECT_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/s7gstreamer-sdk-test")
+    set_tests_properties(s7gstreamer_sdk_smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900
+        ENVIRONMENT "CXX=${CMAKE_CXX_COMPILER};S7_SANITIZE=${S7_SANITIZE}")
 endif()
 
 add_subdirectory(s7transport)
