@@ -1,7 +1,10 @@
 # S7 0.3.0 — mandatory GStreamer audio and video integration
 
-**Accepted release objective: 2026-11-20. Planning only; no new production
-GStreamer adapters or qualified graph runs are claimed by this document.**
+**Accepted release objective: 2026-11-20.** The synthetic GS-A1 and GS-V1
+paths have been implemented in the separate [s7gstreamer](../s7gstreamer/README.md)
+library and pass on one development host (2026-12-04, see
+[implementation status](#implementation-status-2026-12-04)). H6 remains open:
+GS-A2, GS-V2, the rest of GS-X and release-candidate qualification are not done.
 
 The maintainer requires GStreamer as an **S7 production integration for
 both audio and video**, not merely as a helper in a video test harness.
@@ -117,9 +120,9 @@ and tests if implemented.
 
 | Boundary | Owner and first supported profile |
 | --- | --- |
-| GS-A1 | An optional Linux GStreamer provider in `s7audio` implements the existing `hardware::Provider` and `DuplexProvider` contracts. The execution host owns the two app endpoints and supplies the explicitly selected finite source and destination. Saved `AudioSource` and `AudioSink` elements share one session. Mono or stereo S16LE is interleaved at 48 kHz, with each signed code copied once per channel. |
+| GS-A1 | **Maintainer decision, 2026-12-04:** GStreamer lives in a separate plugin library, `s7gstreamer`, not in `s7audio`. Its external provider module (ABI v1, backend `gstreamer`) implements the existing `hardware::Provider`, `DuplexProvider` and `FinitePlayback` contracts. The execution host owns the two app endpoints and supplies the explicitly selected finite source and destination. Saved `AudioSource` and `AudioSink` elements share one session. Mono or stereo S16LE is interleaved at 48 kHz, with each signed code copied once per channel. |
 | GS-V1 | A separate whole-frame host feeds one packed U8 buffer into the saved VID01 processing model per frame. The input bridge reads the actual plane offset and row stride. It copies complete rows into owned storage and checks the crop geometry against caps. Output uses the resulting compact Gray8 image, with any destination row padding filled explicitly. |
-| Packaging | The audio provider follows the existing optional-backend configuration and install rules. The video host builds with the optional video module. The disabled configuration must build and run its native regressions with no GStreamer dependency. |
+| Packaging | `s7gstreamer` is built against an installed S7 SDK, like `s7video`. The main build never links GStreamer, so the disabled configuration is the default build. The provider installs to `lib/s7/providers`. The video host `s7gst-video` uses the header-only `s7video` frame-binding interface and loads the `s7video` element plugin at run time. |
 
 For finite audio replay the source sample index defines the software clock
 for the duplex session. The owner pulls with a deadline, validates caps
@@ -159,6 +162,72 @@ after the last sample. These measurements cover the application endpoints.
 GS-A1 and GS-V1 additionally require an intervening S7 graph, negative
 cases and adapter lifecycle checks. [GStreamer appsrc](https://gstreamer.freedesktop.org/documentation/app/appsrc.html)
 and [appsink](https://gstreamer.freedesktop.org/documentation/app/appsink.html).
+
+## Implementation status (2026-12-04)
+
+The commands and fragment rules are in [s7gstreamer/README.md](../s7gstreamer/README.md).
+In summary:
+
+- The provider prepares pipelines without changing their state.
+- Fragments may name only permitted element factories. Converters need
+  explicit permission and are then reported.
+- A capsfilter fixes the exact application format, so a mismatch fails
+  negotiation instead of being converted.
+- Duplex sessions refuse a live capture source until GS-A2 provides
+  same-clock evidence.
+
+The video bridge accepts GstVideoMeta and copies rows using the actual
+offset and stride.
+
+Evidence was gathered on the Ubuntu 26.04 development host with GStreamer
+1.28.2, GCC 16 trunk and Clang. `ctest -R s7gstreamer_sdk_smoke` runs
+`tools/test_gstreamer_sdk.sh`, which builds `s7video` and `s7gstreamer`
+against the installed SDK and runs four tests:
+
+| Test | Result |
+| --- | --- |
+| `s7gst_gs_a1` | `s7hw --run` on the saved [identity, F32 gain and delay diagrams](../s7gstreamer/examples). 17 AU02 stereo frames came through exact for graph blocks of 1, 7 and 16 and source buffers of 1, 7 and 31 frames, in mono and in stereo. Gain matched x·0.5 exactly. The one-sample delay state was preserved across blocks. |
+| `s7gst_gs_a1` negative cases | Rate and format mismatches failed negotiation with `unsupported`. The run also refused a reversed channel order, a converter without permission, a missing element, a missing input file and a live duplex source. Input shorter than the run reported `disconnected` with 17 committed frames. A FIFO source stalled after 7 frames reported `timeout`, and SIGINT reported `cancelled`. `s7hw --check` passed with the input absent. |
+| `s7gst_audio_provider` | Covers module load, reload and backend selection, and discovery of permitted factories only. It checks that prepare activates nothing: a missing file is reported only at start. It also checks partial reads with sample-accurate PTS and finite playback that drains on downstream EOS. Draining before the frame limit is an underflow. Stalled reads time out within their deadline and cancel promptly. |
+| `s7gst_gs_v1` | `s7gst-video` on the saved [BR-V diagram](../s7video/examples/br_v.s7diagram), the same model the file replay uses. Gray8 output, including GStreamer's zeroed row padding, matched an independent calculation for input strides 16, 17 (odd) and 24. A derived limited-range YUY2 model with padded rows was also exact. Rejected cases: full-range YUY2, wrong geometry or format, converters, choosers, missing elements and input, truncated or short input. A stall reports the bounded wait after two frames. `--check` activates nothing. |
+| `s7gst_video_bridge` | appsrc-driven checks: plane offset 4 and stride 20 read from GstVideoMeta, sequence taken from frame offsets, offset gaps and DISCONT flags reported. It also checks truncated planes, renegotiation, stalls, early EOS, colour range and the PTS, sequence and discontinuity carried on GRAY8 output. |
+
+The C++ tests and the video host also passed under AddressSanitizer and
+UndefinedBehaviorSanitizer with leak detection, which found and fixed a
+pipeline reference leak. GS-A1 under a sanitizer needs a sanitized SDK
+(`S7_SANITIZE`) and was not run. ThreadSanitizer was not run.
+
+**GS-V2 camera smoke (2026-12-04, maintainer-authorized).**
+[`gs_v2_camera.py`](../s7gstreamer/tests/gs_v2_camera.py) ran `v4l2src
+device=/dev/video0`, an HP 5MP Camera (UVC), through the saved
+[640×480 YUY2 model](../s7gstreamer/examples/gs_v2_camera.s7diagram). The
+camera negotiated `YUY2 640x480 30/1 colorimetry=2:4:16:1` exactly, with no
+converter. Results from two runs, which agreed:
+
+- All 150 frames were admitted, committed and delivered as 320×240 GRAY8.
+- The source sequence ran 0–150: one lost frame and one reported
+  discontinuity.
+- PTS span 9.148 s, so 16.29 frames/s measured against 30 nominal.
+- Host CPU was 4%.
+
+Since only one sequence number is missing, the camera itself delivered
+about 16 frames/s in that lighting. S7 backpressure would have shown as
+large gaps.
+
+A second concurrent open failed visibly with `S_FMT ... Device or resource
+busy` while the first run completed. A missing device failed visibly.
+
+Not covered: unplugging the camera, permission denial, end-to-end frame
+latency and a display sink.
+
+Still open for H6:
+
+- GS-A2: live audio with physical latency, needing the sound card.
+- GS-V2: unplug and permission cases, plus latency.
+- GS-X installed and native package checks, a Studio route and missing
+  optional plugin cases beyond the element checks.
+- A Fedora 45 run.
+- Repeating every gate on the pinned release candidate.
 
 ## Mandatory acceptance tests
 
