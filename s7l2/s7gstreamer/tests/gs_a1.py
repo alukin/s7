@@ -147,7 +147,7 @@ def negative(work):
         ("converter", variant(playback_pipe="audioconvert ! filesink location=x.s16"), "explicit permission"),
         ("missing element", variant(playback_pipe="nosuchs7sink"), "nosuchs7sink"),
         ("missing input", variant(lambda p: p.replace("gs_a1_input.s16", "absent.s16")), "absent.s16"),
-        ("live duplex", variant(lambda p: "pipewiresrc"), "GS-A2"),
+        ("live duplex", variant(lambda p: "audiotestsrc is-live=true"), "GS-A2"),
     ]
     for name, diagram, text in cases:
         _, err = run(work, diagram, N, expect=1)

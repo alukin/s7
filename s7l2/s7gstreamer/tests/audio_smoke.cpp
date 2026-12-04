@@ -70,7 +70,8 @@ void refused_fragments(Provider& p) {
     };
     require(capture("audiotestsrc ! audioconvert").find("conversion requires explicit permission") != std::string::npos,
             "converter refused without permission");
-    require(capture("autoaudiosrc").find("not permitted") != std::string::npos, "automatic chooser refused");
+    // Only core and plugins-base elements here: CI installs no other plugin set.
+    require(capture("audiotestsrc ! tee").find("not permitted") != std::string::npos, "unlisted element refused");
     require(capture("nosuchs7element").find("nosuchs7element") != std::string::npos, "missing element named");
     require(capture("audiotestsrc", {"1", "0"}).find("interleaved order") != std::string::npos, "channel order refused");
     require(capture("filesink location=x").find("source pad") != std::string::npos, "sink used as source refused");
@@ -96,7 +97,7 @@ void prepare_opens_nothing(Provider& p) {
     require(!error.empty() && s->state() == State::Faulted, "start reports the missing resource: " + error);
     auto& duplex = dynamic_cast<DuplexProvider&>(p);
     const auto live = error_of([&] {
-        duplex.prepare_duplex(request(Direction::Capture, "pipewiresrc"), request(Direction::Playback, "fakesink"));
+        duplex.prepare_duplex(request(Direction::Capture, "audiotestsrc is-live=true"), request(Direction::Playback, "fakesink"));
     });
     require(live.find("GS-A2") != std::string::npos, "live duplex refused before activation: " + live);
 }

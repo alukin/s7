@@ -136,7 +136,7 @@ def negative(work):
         ("geometry", rgb_args(rgb_source(source, width=6, stride=18), sink), "unsupported"),
         ("format", rgb_args(rgb_source(source, fmt="bgr"), sink), "unsupported"),
         ("converter", rgb_args(rgb_source(source), "videoconvert ! " + sink), "explicit permission"),
-        ("chooser", rgb_args(rgb_source(source), "autovideosink"), "not permitted"),
+        ("unlisted element", rgb_args(rgb_source(source), "tee ! " + sink), "not permitted"),  # tee is in GStreamer core
         ("missing element", rgb_args(rgb_source(source), "nosuchs7videosink"), "nosuchs7videosink"),
         ("too many frames", rgb_args(rgb_source(source), sink, frames=FRAMES + 1), f"ended after {FRAMES} of {FRAMES + 1}"),
         ("missing input", rgb_args(rgb_source(work / "absent.rgb"), sink), "absent.rgb"),
@@ -154,7 +154,7 @@ def negative(work):
     out, _ = run(work, check, 0)
     if "no media activated" not in out:
         fail("--check did not validate offline:\n" + out)
-    print("negative: geometry, format, converter, chooser, missing element/input, truncated and short input")
+    print("negative: geometry, format, converter, unlisted element, missing element/input, truncated and short input")
 
 
 def stalled(work):
