@@ -1,0 +1,133 @@
+<!--
+SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
+SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
+-->
+# s7gstreamer: opt-in GStreamer media adapters
+
+This separate plugin library connects saved S7 graphs to GStreamer 1.x pipelines
+for 0.3.0 gate H6 ([contract](../docs/RELEASE_0.3.0_GSTREAMER.md)). It is built
+against an installed S7 SDK, in the same way as `s7video`. The main S7 build,
+packages and tests have no GStreamer dependency.
+
+| Artifact | Role |
+| --- | --- |
+| `lib/s7/providers/libs7gstreamer-provider.so` | Hardware provider module, ABI v1, backend `gstreamer`. Saved `AudioSource`/`AudioSink` boundaries run through `hardware::Run` (GS-A1). |
+| `bin/s7gst-video` | Whole-frame host. It binds a GStreamer frame reader to a saved `PackedFrameSource` model and sends the model's Gray8 output to a GStreamer sink (GS-V1). |
+
+## Build and test
+
+```sh
+tools/install_deps_ubuntu.sh            # or install_deps_fedora.sh; --no-gstreamer opts out
+cmake --build build --target build-tests
+ctest --test-dir build -R s7gstreamer_sdk_smoke --output-on-failure
+```
+
+`tools/test_gstreamer_sdk.sh BUILD SOURCE WORK` installs the SDK from `BUILD`,
+builds `s7video` (when FFmpeg is present) and this project, and runs four
+tests. The script exits 77 when GStreamer development packages are missing.
+None of the tests opens a device.
+
+## Audio: saved diagrams with backend `gstreamer`
+
+Each endpoint names a pipeline *fragment* in gst-launch syntax in its
+`options` JSON:
+
+```json
+"backend": "gstreamer", "device": "gs-a1",
+"options": "{\"pipeline\":\"filesrc location=in.s16 ! rawaudioparse use-sink-caps=false format=pcm pcm-format=s16le sample-rate=48000 num-channels=2\"}"
+```
+
+The provider builds `<capture fragment> ! capsfilter ! appsink` and
+`appsrc ! <playback fragment>`. The capsfilter fixes the exact application
+format. The format is interleaved S16/S32/F32 at the boundary's integral rate,
+with channels `"0".."n-1"` in interleaved order. A source that produces any
+other format, rate or channel count fails negotiation. The error is
+reported as `unsupported`. Nothing is converted silently.
+
+```sh
+cd s7gstreamer/examples   # the saved diagrams use paths relative to the working directory
+s7hw --run gs_a1_identity.s7diagram --frames 17 --provider-library <prefix>/lib/s7/providers/libs7gstreamer-provider.so
+```
+
+- **Activation.** Preparing parses and links the fragments without a state
+  change. `s7hw --check` does not load the provider at all. Pipelines start
+  only from `s7hw --run`.
+- **Permitted elements.** Fragments may name file, raw-parser,
+  deterministic test-source and explicitly named device elements. The list
+  is in `src/gst_common.cpp`. Decoders, `auto*` choosers and nested bins are
+  refused. `audioconvert`/`audioresample` require the option
+  `"allow_conversion":"true"`; the descriptor then reports them.
+- **Clock.** In a duplex session the finite source sample index is the
+  software clock. The source is paced only by captured frames, and playback
+  receives them with backpressure. A capture fragment containing a live
+  source is refused in duplex until GS-A2 provides same-clock evidence.
+  Live sources may be used in simplex sessions.
+- **Bounds and timing.** The appsink queues at most `queue_frames` frames
+  and the appsrc at most `queue_frames` frames of bytes. A read retains at
+  most one partially consumed buffer. Playback buffers are stamped from the
+  accepted sample position. Capture transfers carry buffer PTS in domain
+  `gstreamer-buffer-pts`, which is segment time and not ADC time.
+- **Faults.** A caps change, a flagged or offset gap, or a payload that is not
+  a whole number of frames is a fault. End of stream before the requested
+  frames returns `disconnected`. A drain succeeds only on downstream EOS
+  after the last accepted frame.
+
+## Video: `s7gst-video`
+
+```sh
+cd s7video/examples
+s7gst-video --plugin <prefix>/lib/s7/plugins/libs7video-elements.so --diagram br_v.s7diagram \
+  --source file --output crop --frames 5 \
+  --input 'filesrc location=br_v.rgb ! rawvideoparse format=rgb width=5 height=3 framerate=25/1 plane-strides=<16>' \
+  --sink 'filesink location=/tmp/out.gray'
+```
+
+The input must deliver the `PackedFrameSource` format (`RGB` or `YUY2`),
+geometry and frame rate exactly. YUY2 must declare limited 16–235 range,
+for example with `colorimetry=bt601`. The bridge accepts GstVideoMeta. It
+reads the actual plane offset and row stride and copies complete rows into
+the model's owned layout, zeroing the padding.
+
+Output frames are `GRAY8` in GStreamer's layout. Rows are padded to four
+bytes with zeros. The bridge carries the source sequence, PTS and the
+discontinuity flag to the output buffers. `--check` builds both pipelines
+without activating them. `--timeout-ms` bounds every frame wait.
+
+The output reports the input caps, stride, plane offset, admitted and
+delivered frames, discontinuities and PTS range. Sequence numbers come from
+buffer offsets only when a source counts frames (`offset_end = offset + 1`).
+Otherwise frames are numbered by arrival, and gaps are detected from
+`offset`/`offset_end` continuity.
+
+### Camera (GS-V2, opt-in)
+
+`examples/gs_v2_camera.s7diagram` is a 640×480 YUY2 model at 30 frames/s
+with a 320×240 Gray8 crop. The following script opens the named camera,
+and CTest never runs it:
+
+```sh
+s7gstreamer/tests/gs_v2_camera.py --host <prefix>/bin/s7gst-video \
+  --plugin <prefix>/lib/s7/plugins/libs7video-elements.so --device /dev/video0
+```
+
+It reports:
+
+- the negotiated caps
+- source sequence gaps (lost frames)
+- the frame rate measured from PTS against the nominal rate
+- output luma statistics
+
+It also checks that a second concurrent open and a missing device both
+fail visibly while the first run completes.
+
+## Limits
+
+- GStreamer cannot be unloaded safely. The provider module is linked
+  `-z nodelete`, so unloading it leaves its code mapped.
+- Stopping waits for the source element to unblock. `filesrc` reading a FIFO
+  unblocks only when the writer closes it.
+- A fragment must expose an always pad. A parser with sometimes pads, such as
+  `wavparse`, must be followed by another element, such as `capsfilter`.
+- GS-A2 (live audio with physical latency) and Windows are not qualified.
+  GS-V2 has one camera smoke run, without unplug or permission tests. Windows needs GStreamer in the MSYS2 sysroot and
+  WASAPI or Media Foundation element names in the permitted list.

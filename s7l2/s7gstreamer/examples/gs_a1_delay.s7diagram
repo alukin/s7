@@ -1,0 +1,211 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "gs_a1_delay",
+  "dt": 2.0833333333333333e-05,
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 297,
+    "height_mm": 210
+  },
+  "schema": {
+    "name": "gs_a1_delay",
+    "elements": [
+      {
+        "id": "capture",
+        "type": "AudioSource",
+        "params": {
+          "type": "I16",
+          "backend": "gstreamer",
+          "device": "gs-a1",
+          "channels": [
+            "0",
+            "1"
+          ],
+          "frame_rate": [
+            48000,
+            1
+          ],
+          "block_frames": 7,
+          "queue_frames": 32,
+          "options": "{\"pipeline\":\"filesrc location=gs_a1_input.s16 ! rawaudioparse use-sink-caps=false format=pcm pcm-format=s16le sample-rate=48000 num-channels=2\"}"
+        }
+      },
+      {
+        "id": "playback",
+        "type": "AudioSink",
+        "params": {
+          "type": "I16",
+          "backend": "gstreamer",
+          "device": "gs-a1",
+          "channels": [
+            "0",
+            "1"
+          ],
+          "frame_rate": [
+            48000,
+            1
+          ],
+          "block_frames": 7,
+          "queue_frames": 32,
+          "options": "{\"pipeline\":\"filesink location=gs_a1_output.s16\"}"
+        }
+      },
+      {
+        "id": "left",
+        "type": "Delay",
+        "params": {
+          "type": "I16",
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "right",
+        "type": "Delay",
+        "params": {
+          "type": "I16",
+          "initial_value": 0
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "capture",
+        "from_port": 0,
+        "to_element": "left",
+        "to_port": 0
+      },
+      {
+        "from_element": "left",
+        "from_port": 0,
+        "to_element": "playback",
+        "to_port": 0
+      },
+      {
+        "from_element": "capture",
+        "from_port": 1,
+        "to_element": "right",
+        "to_port": 0
+      },
+      {
+        "from_element": "right",
+        "from_port": 0,
+        "to_element": "playback",
+        "to_port": 1
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "capture",
+        "position": [
+          4,
+          14
+        ],
+        "title": "Stereo capture"
+      },
+      {
+        "id": "playback",
+        "position": [
+          34,
+          14
+        ],
+        "title": "Stereo playback"
+      },
+      {
+        "id": "left",
+        "position": [
+          19,
+          10
+        ],
+        "title": "Left delay"
+      },
+      {
+        "id": "right",
+        "position": [
+          19,
+          19
+        ],
+        "title": "Right delay"
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "left",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "left",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "playback",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "right",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "right",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "playback",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,176 @@
+// SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
+// SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
+//
+// GS-V1/GS-V2 whole-frame host. Runs the saved S7 model one frame per graph
+// step: a GStreamer source feeds the model's PackedFrameSource, and the
+// model's Gray8 output goes to a GStreamer sink fragment.
+#include "video_bridge.hpp"
+
+#include <s7/array_port.hpp>
+#include <s7/builtin_element_registry.hpp>
+#include <s7/compiler.hpp>
+#include <s7/json_parse.hpp>
+#include <s7/plugin_loader.hpp>
+#include <s7/runtime.hpp>
+#include <s7/schema_library.hpp>
+
+#include <charconv>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+
+namespace {
+using Clock = std::chrono::steady_clock;
+
+std::uint64_t positive(std::string_view text, const char* option) {
+    std::uint64_t value = 0;
+    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+    if (error != std::errc{} || end != text.data() + text.size() || !value)
+        throw std::invalid_argument(std::string(option) + " requires a positive integer");
+    return value;
+}
+
+boost::json::value read_json(const std::filesystem::path& path) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) throw std::invalid_argument("Cannot read diagram: " + path.string());
+    constexpr std::size_t limit = 4 * 1024 * 1024;
+    std::string text(limit + 1, '\0');
+    input.read(text.data(), static_cast<std::streamsize>(text.size()));
+    if (input.bad() || input.gcount() > static_cast<std::streamsize>(limit)) throw std::invalid_argument("Diagram exceeds 4 MiB");
+    text.resize(static_cast<std::size_t>(input.gcount()));
+    return s7::parse_json(text);
+}
+
+const boost::json::object& element_params(const boost::json::object& schema, std::string_view id, std::string_view type) {
+    for (const auto& value : schema.at("elements").as_array()) {
+        const auto& element = value.as_object();
+        if (element.at("id").as_string() != id) continue;
+        if (element.at("type").as_string() != type)
+            throw std::invalid_argument("Element " + std::string(id) + " must be a " + std::string(type));
+        return element.at("params").as_object();
+    }
+    throw std::invalid_argument("Diagram has no element " + std::string(id));
+}
+
+void usage(std::ostream& out) {
+    out << "s7gst-video --plugin <video-elements> --diagram <file> --source <id> --output <id>\n"
+           "            --input <gst source fragment> --sink <gst sink fragment> (--frames <n> | --check)\n"
+           "            [--stream-id <n>] [--timeout-ms <n>] [--allow-conversion]\n"
+           "Runs the saved model one whole frame per step. The input fragment must deliver\n"
+           "the PackedFrameSource geometry, format and frame rate exactly; the output fragment\n"
+           "receives GRAY8 frames from the output element. --check builds both pipelines without\n"
+           "changing their state, so no camera or display is opened. Only the named element\n"
+           "factories are accepted; converters require --allow-conversion and are reported.\n";
+}
+} // namespace
+
+int main(int argc, char** argv) try {
+    std::string plugin, diagram, source, output, input_fragment, sink_fragment;
+    std::uint64_t frames = 0, stream_id = 1, timeout_ms = 1000;
+    bool check = false, allow_conversion = false;
+    for (int i = 1; i < argc; ++i) {
+        const std::string arg = argv[i];
+        auto value = [&]() -> std::string {
+            if (++i >= argc) throw std::invalid_argument("missing value for " + arg);
+            return argv[i];
+        };
+        if (arg == "--help") { usage(std::cout); return 0; }
+        else if (arg == "--plugin") plugin = value();
+        else if (arg == "--diagram") diagram = value();
+        else if (arg == "--source") source = value();
+        else if (arg == "--output") output = value();
+        else if (arg == "--input") input_fragment = value();
+        else if (arg == "--sink") sink_fragment = value();
+        else if (arg == "--frames") frames = positive(value(), "--frames");
+        else if (arg == "--stream-id") stream_id = positive(value(), "--stream-id");
+        else if (arg == "--timeout-ms") timeout_ms = positive(value(), "--timeout-ms");
+        else if (arg == "--check") check = true;
+        else if (arg == "--allow-conversion") allow_conversion = true;
+        else throw std::invalid_argument("unknown argument: " + arg);
+    }
+    if (plugin.empty() || diagram.empty() || source.empty() || output.empty() || input_fragment.empty() ||
+        sink_fragment.empty() || check == (frames != 0)) {
+        usage(std::cerr);
+        return 2;
+    }
+
+    auto& registry = s7::ElementRegistry::instance();
+    s7::register_builtin_elements(registry);
+    s7::PluginLoader loader;
+    if (!loader.load_plugin(plugin, registry)) throw std::runtime_error("Cannot load the video element plugin: " + plugin);
+    const auto document = read_json(diagram);
+    const auto& root = document.as_object();
+    const auto* kind = root.if_contains("document_kind");
+    const auto& schema_json = kind && *kind == "s7.diagram" ? root.at("schema").as_object() : root;
+    const auto& params = element_params(schema_json, source, "PackedFrameSource");
+    const s7video::PackedLayout layout{s7video::packed_format(params.at("format").as_string()),
+                                       params.at("width").to_number<std::int64_t>(),
+                                       params.at("height").to_number<std::int64_t>(),
+                                       params.at("stride").to_number<std::int64_t>()};
+    const auto rate = s7::Rate::from_hz(params.at("frame_rate").to_number<double>());
+
+    auto graph = s7::Compiler::compile(s7::SchemaLibraryLoader::build_schema(schema_json));
+    auto* binding = dynamic_cast<s7video::PackedFrameBinding*>(graph.elements.at(source).get());
+    if (!binding) throw std::invalid_argument("Source element does not accept a host-bound frame reader");
+    const auto checked_frames = check ? 1 : frames;
+    auto reader = std::make_unique<s7gst::GstPackedFrameReader>(
+        s7gst::parse_fragment(input_fragment, s7gst::Media::Video, s7gst::Role::Source, allow_conversion), layout, rate,
+        s7gst::GstPackedFrameReader::Options{stream_id, checked_frames, std::chrono::milliseconds(timeout_ms)});
+    auto* bridge = reader.get();
+    binding->bind(std::move(reader)); // The model checks layout and rate.
+    s7::NodeRuntime runtime(std::move(graph));
+    const auto* descriptor = runtime.array_output_descriptor(output, 0);
+    if (!descriptor || descriptor->rank() != 2 || descriptor->type() != s7::SignalType::U8)
+        throw std::invalid_argument("Output element port 0 must be a rank-two U8 image");
+    const auto height = static_cast<std::int64_t>(descriptor->extents()[0]);
+    const auto width = static_cast<std::int64_t>(descriptor->extents()[1]);
+    s7gst::GstGrayFrameWriter writer(
+        s7gst::parse_fragment(sink_fragment, s7gst::Media::Video, s7gst::Role::Sink, allow_conversion), width, height,
+        rate, 2);
+    std::cout << "gstreamer_version=" << s7gst::runtime_version() << "\nmodel_layout=" << std::string_view(params.at("format").as_string())
+              << ' ' << layout.width << 'x' << layout.height << " stride=" << layout.stride << " rate=" << rate.to_string()
+              << "\noutput_caps=" << writer.caps() << " output_stride=" << writer.row_stride() << '\n';
+    if (check) {
+        std::cout << "Diagram and GStreamer pipelines valid; no media activated.\n";
+        return 0;
+    }
+
+    const auto timeout = std::chrono::milliseconds(timeout_ms);
+    s7::ArrayPool::Retention retention;
+    try {
+        writer.start();
+        bridge->start();
+        for (std::uint64_t frame = 0; frame < frames; ++frame) {
+            runtime.step();
+            if (frame == 0 && !runtime.admit_array_output(output, 0, retention, 1, descriptor->byte_size()))
+                throw std::runtime_error("Cannot retain frames on the output element");
+            const auto sample = runtime.try_retain_array_output(output, 0, retention);
+            if (!sample || sample->domain_step != runtime.step_count())
+                throw std::runtime_error("Graph step did not commit a new output frame");
+            if (!sample->value.image || sample->value.image->pixel_format != s7::ImagePixelFormat::Gray8)
+                throw std::runtime_error("Output frame has no Gray8 image metadata");
+            writer.write(sample->value.lease.values<s7::SignalType::U8>(), sample->value.origin,
+                         sample->value.media_timing, Clock::now() + timeout);
+        }
+        writer.finish(Clock::now() + timeout);
+    } catch (...) {
+        bridge->stop();
+        writer.stop();
+        std::cerr << "frames_admitted=" << bridge->stats().frames << " graph_steps=" << runtime.step_count() << '\n';
+        throw;
+    }
+    bridge->stop();
+    const auto& stats = bridge->stats();
+    std::cout << "input_caps=" << stats.caps << "\ninput_stride=" << stats.row_stride << " plane_offset=" << stats.plane_offset
+              << "\nframes_admitted=" << stats.frames << " graph_steps=" << runtime.step_count()
+              << " frames_delivered=" << frames << " discontinuities=" << stats.discontinuities
+              << "\nsequence_first=" << stats.first_sequence << " sequence_last=" << stats.last_sequence
+              << " sequence_gaps_frames=" << (stats.last_sequence - stats.first_sequence + 1 - stats.frames) << "\npts_first_ns="
+              << (stats.first_pts ? std::to_string(*stats.first_pts) : "none")
+              << " pts_last_ns=" << (stats.last_pts ? std::to_string(*stats.last_pts) : "none")
+              << " pts_domain=gstreamer-buffer-pts\nstatus=ok\n";
+    return 0;
+} catch (const std::exception& error) {
+    std::cerr << "s7gst-video: " << error.what() << '\n';
+    return 1;
+}

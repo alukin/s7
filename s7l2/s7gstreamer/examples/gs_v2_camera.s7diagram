@@ -1,0 +1,123 @@
+{
+  "id": "gs_v2_camera",
+  "dt": 0.03333333333333333,
+  "document_kind": "s7.diagram",
+  "schema": {
+    "name": "gs_v2_camera",
+    "dt": 0.03333333333333333,
+    "simulation": {
+      "periods": 1,
+      "sample_rate_hz": 30,
+      "frequency_hz": 5
+    },
+    "elements": [
+      {
+        "id": "file",
+        "type": "PackedFrameSource",
+        "params": {
+          "width": 640,
+          "height": 480,
+          "stride": 1280,
+          "format": "yuy2_limited",
+          "manifest": "camera-bound-by-host.json",
+          "frame_rate": 30
+        }
+      },
+      {
+        "id": "crop",
+        "type": "PackedFrameGrayRoi",
+        "params": {
+          "width": 640,
+          "height": 480,
+          "stride": 1280,
+          "format": "yuy2_limited",
+          "x": 160,
+          "y": 120,
+          "crop_width": 320,
+          "crop_height": 240
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "file",
+        "from_port": 0,
+        "to_element": "crop",
+        "to_port": 0
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "file",
+        "position": [
+          8,
+          10
+        ]
+      },
+      {
+        "id": "crop",
+        "position": [
+          25,
+          10
+        ]
+      },
+      {
+        "id": "player",
+        "position": [
+          42,
+          10
+        ],
+        "observer": true,
+        "type": "VideoPlayer"
+      }
+    ],
+    "wires": [
+      {
+        "id": "packets",
+        "from": {
+          "port": [
+            "file",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "crop",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "frames",
+        "from": {
+          "port": [
+            "crop",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "player",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "description": "Replay a padded RGB24 segment through the saved whole-frame Gray8 crop.",
+  "studio_run": {
+    "runtime_seconds": 0.2
+  }
+}
