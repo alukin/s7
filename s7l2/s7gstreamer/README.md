@@ -129,5 +129,6 @@ fail visibly while the first run completes.
 - A fragment must expose an always pad. A parser with sometimes pads, such as
   `wavparse`, must be followed by another element, such as `capsfilter`.
 - GS-A2 (live audio with physical latency) and Windows are not qualified.
-  GS-V2 has one camera smoke run, without unplug or permission tests. Windows needs GStreamer in the MSYS2 sysroot and
-  WASAPI or Media Foundation element names in the permitted list.
+  GS-V2 camera smokes passed on Linux, including permission denial and
+  unplug, but latency is not measured. Windows needs GStreamer in the
+  MSYS2 sysroot, and its WASAPI and Media Foundation elements are untested.

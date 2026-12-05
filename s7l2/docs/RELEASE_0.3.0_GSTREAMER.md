@@ -2,9 +2,11 @@
 
 **Accepted release objective: 2026-11-20.** The synthetic GS-A1 and GS-V1
 paths have been implemented in the separate [s7gstreamer](../s7gstreamer/README.md)
-library and pass on one development host (2026-12-04, see
-[implementation status](#implementation-status-2026-12-04)). H6 remains open:
-GS-A2, GS-V2, the rest of GS-X and release-candidate qualification are not done.
+library and pass on the Ubuntu development host and the Fedora 45 VM
+(2026-12-04/05, see [implementation status](#implementation-status-2026-12-04)).
+A GS-V2 camera smoke, including permission denial and unplug, passed on both.
+H6 remains open: GS-A2, GS-V2 latency, the rest of GS-X and release-candidate
+qualification are not done.
 
 The maintainer requires GStreamer as an **S7 production integration for
 both audio and video**, not merely as a helper in a video test harness.
@@ -217,16 +219,42 @@ large gaps.
 A second concurrent open failed visibly with `S_FMT ... Device or resource
 busy` while the first run completed. A missing device failed visibly.
 
-Not covered: unplugging the camera, permission denial, end-to-end frame
-latency and a display sink.
+**Fedora 45 VM (2026-12-05, maintainer-authorized).** On the Fedora 45 VM
+(GStreamer 1.28.9, GCC 16.2.1, Release), `ctest -R s7gstreamer_sdk_smoke`
+passed all four tests at commit 954598d. The same HP camera was then passed
+through to the VM with VirtualBox USB passthrough (EHCI, USB 2.0):
+
+- Permission denial: before access was granted, the device ACL admitted only
+  the graphical-login account. `s7gst-video` failed with exit 1, no frames
+  admitted and `Could not open device '/dev/video0' for reading and writing
+  ... Permission denied`. Access was then granted for the test with a
+  temporary `setfacl -m u:<user>:rw /dev/video*`.
+- `gs_v2_camera.py` passed twice. Caps were again exactly `YUY2 640x480 30/1
+  colorimetry=2:4:16:1`, and 150 of 150 frames were delivered. The source
+  sequence ran 0–152 and 0–151, i.e. 3 and 2 lost frames. Measured rates
+  were 17.47 and 16.40 frames/s against 30 nominal. A concurrent open
+  failed with `Device or resource busy`, and a missing device failed
+  visibly.
+- Unplug: a 600-frame run was started and, about 5 s in, the camera was
+  detached from the VM (`VBoxManage controlvm <vm> usbdetach <uuid>`).
+  `s7gst-video` failed with exit 1 after 75 admitted frames, with `Could
+  not read from resource ... poll error 1: Invalid argument`. The process
+  ended about 0.25 s after the detach. The output held exactly 75 whole
+  320×240 frames (5,760,000 bytes) and no partial frame.
+
+The permission and unplug cases were run by hand, not by
+`gs_v2_camera.py`: one needs a device ACL change and the other a USB
+detach. On a physical host, unplugging the camera during a long
+`s7gst-video` run is the equivalent check.
+
+Not covered: end-to-end frame latency and a display sink.
 
 Still open for H6:
 
 - GS-A2: live audio with physical latency, needing the sound card.
-- GS-V2: unplug and permission cases, plus latency.
+- GS-V2: end-to-end latency and a display sink.
 - GS-X installed and native package checks, a Studio route and missing
   optional plugin cases beyond the element checks.
-- A Fedora 45 run.
 - Repeating every gate on the pinned release candidate.
 
 ## Mandatory acceptance tests
