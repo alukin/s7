@@ -62,6 +62,22 @@ if(S7_NATIVE_PACKAGES)
                 DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake COMPONENT s7sdk)
         endforeach()
     endif()
+    # s7video (FFmpeg) and s7gstreamer (GStreamer), built out of tree by
+    # tools/linux/build_media_plugins.sh. The s7 package only recommends their
+    # libraries; NativePackages.cmake keeps them out of its hard dependencies.
+    set(S7_NATIVE_MEDIA_PREFIX "" CACHE PATH "Installed out-of-tree media plugins to package")
+    if(S7_NATIVE_MEDIA_PREFIX)
+        install(FILES ${S7_NATIVE_MEDIA_PREFIX}/lib/s7/plugins/libs7video-elements.so
+            DESTINATION ${CMAKE_INSTALL_LIBDIR}/s7/plugins COMPONENT s7media)
+        install(FILES ${S7_NATIVE_MEDIA_PREFIX}/lib/s7/providers/libs7gstreamer-provider.so
+            DESTINATION ${CMAKE_INSTALL_LIBDIR}/s7/providers COMPONENT s7media)
+        install(PROGRAMS ${S7_NATIVE_MEDIA_PREFIX}/bin/s7video_record ${S7_NATIVE_MEDIA_PREFIX}/bin/s7gst-video
+            DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT s7media)
+        install(DIRECTORY ${S7_NATIVE_MEDIA_PREFIX}/share/s7/examples/video ${S7_NATIVE_MEDIA_PREFIX}/share/s7/examples/gstreamer
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/s7/examples COMPONENT s7media)
+        install(DIRECTORY ${S7_NATIVE_MEDIA_PREFIX}/include/s7video
+            DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} COMPONENT s7sdk)
+    endif()
     # Native packages use the distribution loader paths and do not bundle libraries.
     foreach(target s7core s7hardware s7audio s7sdr s7audio_plugin s7sdr_plugin s7radio_plugin
             s7noise s7runtime s7ctl s7hw s7analysis_lab s7studio)

@@ -14,26 +14,50 @@ work. The private AD936x provider is excluded.
 
 ## Packages
 
+Since 0.2.1 (an internal build for checking packages; 0.3.0 is the first public
+release with this layout) there are three packages:
+
 | Package | Contents |
 | --- | --- |
-| `s7-libs` | Versioned core shared library, schema-element library, licensing map and licence texts |
-| `s7-runtime` | `s7runtime`, `s7ctl`, `s7analysis_lab`, noise plugin, examples and selected operator documentation |
-| `s7-hardware` | `s7hw`, shared hardware/audio/SDR libraries, audio and SDR element plugins; PortAudio, native PipeWire and SoapySDR providers |
-| `s7-analysis` | Spectral and wavelet plugins, built out of tree against the installed SDK |
+| `s7` | Everything headless: core and hardware/audio/SDR shared libraries, schema-element library; `s7runtime`, `s7ctl`, `s7hw`, `s7analysis_lab`; noise, audio, SDR, radio, spectral, wavelet and video element plugins; the GStreamer hardware provider, `s7gst-video` and `s7video_record`; examples, teaching labs, operator documentation, licensing map and licence texts |
 | `s7-studio` | Studio executable, desktop entry, icon and notices for statically incorporated UI dependencies |
-| `s7-devel` (Fedora), `s7-dev` (Ubuntu) | Public core/hardware/audio/SDR headers, analysis headers, CMake exports and development library symlinks; compiler/build dependencies |
+| `s7-devel` (Fedora), `s7-dev` (Ubuntu) | Public core/hardware/audio/SDR/video headers, analysis headers, CMake exports and development library symlinks; compiler/build dependencies |
 
-The runtime and hardware packages do not require Qt. Studio depends on the
-runtime; hardware is a recommendation rather than a mandatory Studio dependency.
-Internal package dependencies lock the matching S7 version and packaging revision.
-The SDK depends on the matching core and hardware libraries.
+`s7` does not require Qt. `s7-studio` and the SDK depend on the `s7` package of
+the same version and packaging revision.
 
-Normal installation neither starts an S7 service nor opens an audio endpoint or
-radio. The explicit `s7hw --run` operation remains the initial hardware execution
-entry point; service/Studio activation is not added by packaging. Soapy device
-modules are separate distribution/vendor packages: `s7-hardware` provides the
+The `s7` package requires the libraries its programs and plugins link
+(PortAudio, PipeWire, SoapySDR, FFTW and others), except two optional media
+stacks, which it only **recommends**:
+
+| Optional files | Recommended libraries | Without them |
+| --- | --- | --- |
+| Video element plugin `libs7video-elements.so` | FFmpeg (`libavcodec`, `libavutil`, `libswscale`) | Every other plugin loads. Each run prints `Failed to load plugin …/libs7video-elements.so: libavcodec…`, and video elements are unavailable |
+| GStreamer provider `libs7gstreamer-provider.so`, `s7gst-video` | GStreamer core and base libraries; base elements recommended, good plugins (camera `v4l2src`) suggested | `s7hw --provider-library …/libs7gstreamer-provider.so` and `s7gst-video` fail and name the missing `libgst…` library |
+
+dnf and apt install recommended packages by default. To leave them out, use
+`dnf --setopt=install_weak_deps=False` or `apt --no-install-recommends`. The
+package build computes this split from the staged files
+(`tools/linux/native_dependencies.py`): on Ubuntu with `dpkg-shlibdeps
+-dDepends … -dRecommends …`; on Fedora, rpmbuild's automatic requirements skip
+the media files and their `elfdeps` requirements become `Recommends`.
+
+Normal installation neither starts an S7 service nor opens an audio endpoint,
+camera or radio. The explicit `s7hw --run` operation remains the initial hardware
+execution entry point; service/Studio activation is not added by packaging. Soapy
+device modules are separate distribution/vendor packages: `s7` provides the
 Soapy adapter, not every radio driver. Installing the SDK does not include the
 private AD936x provider.
+
+### Upgrading from 0.2.0
+
+0.2.0 shipped six packages: `s7-libs`, `s7-runtime`, `s7-hardware`,
+`s7-analysis`, `s7-studio` and `s7-devel`/`s7-dev`. The `s7` package of 0.2.1 and later
+replaces the first four: on Fedora it `Obsoletes` and `Provides` them; on Ubuntu
+it `Replaces`, `Breaks` and `Provides` them, versioned. Installing the new
+packages with `dnf install ./*.rpm` or `apt install ./*.deb` removes the old
+ones in the same transaction. A script that installs `s7-runtime` by name still
+resolves, to `s7`.
 
 ## Build on the target distribution
 
@@ -50,9 +74,14 @@ tools/linux/build_native_packages.sh
 
 Only run the dependency installer for the current distribution. The helper uses
 a Release build, `/usr`, required PortAudio/PipeWire/SoapySDR providers and both
-frame codecs. Missing native dependencies are errors. It builds the analysis
-plugins separately against a staged SDK, then packages them through the main
-CPack configuration without adding those plugins to the main build.
+frame codecs. Missing native dependencies are errors, including the FFmpeg and GStreamer
+development files. It builds the analysis plugins
+(`tools/build_analysis_plugins.sh`) and the media plugins
+(`tools/linux/build_media_plugins.sh`: s7video and s7gstreamer) separately
+against a staged SDK, then packages them through the main CPack configuration
+without adding them to the main build. It then stages the `s7` package's files
+and writes `native-dependencies.cmake` in the build directory, which cpack
+reads; calling cpack directly without it is an error.
 
 `S7_BUILD_JOBS=2` is the default memory limit. Use `--no-studio` for a complete
 headless package build and `--test` to build/run the full configured CTest suite.
@@ -92,18 +121,20 @@ containing the packages:
 ```sh
 # Fedora: all packages
 sudo dnf install ./*.rpm
-# Headless runtime only
-sudo dnf install ./s7-libs-*.rpm ./s7-runtime-*.rpm
+# Headless only
+sudo dnf install ./s7-0*.rpm
+# Headless, without FFmpeg and GStreamer
+sudo dnf install --setopt=install_weak_deps=False ./s7-0*.rpm
 
 # Ubuntu: all packages
 sudo apt install ./*.deb
-# Headless runtime only
-sudo apt install ./s7-libs_*.deb ./s7-runtime_*.deb
+# Headless only
+sudo apt install ./s7_*.deb
+# Headless, without FFmpeg and GStreamer
+sudo apt install --no-install-recommends ./s7_*.deb
 ```
 
-Run the commands for the target distribution, not both sets. For a headless
-Ubuntu install that should omit all optional recommendations, add
-`--no-install-recommends`. The SDK package brings development tools; it is not
+Run the commands for the target distribution, not both sets. The SDK package brings development tools; it is not
 required to run schemas. Test certificates/private keys from the source's
 runtime test directory are excluded from native packages; provision credentials
 explicitly before using network examples.
@@ -114,14 +145,35 @@ and does not discover/open hardware:
 
 ```sh
 python3 tools/linux/smoke_native_package.py /tmp/s7-native-headless-check
-# With hardware, analysis, Studio and SDK packages installed:
+# s7 installed without recommended packages: the media failures must name the library
+python3 tools/linux/smoke_native_package.py /tmp/s7-native-minimal-check --without-recommends
+# With Studio and SDK packages installed:
 python3 tools/linux/smoke_native_package.py /tmp/s7-native-full-check \
-  --hardware --analysis --studio --sdk-source s7hardware/tests/sdk
+  --studio --sdk-source s7hardware/tests/sdk
 ```
 
-For a clean-install check, mount only this script, the small SDK fixture and
-the package artifacts into a fresh target-distribution container. Do not mount
-the source checkout or build tree. Install the packages through dnf/apt first.
+The `s7` checks run the hardware runner's offline checks, the analysis
+examples, BR-V through the installed video plugin (`s7video/tests/packed_replay.py`)
+and GS-A1 identity through the installed GStreamer provider: 28 known stereo
+frames from a file, through the saved graph, back to a file, compared byte for
+byte.
+
+`tools/linux/check_native_install.sh` runs these checks in fresh containers:
+all packages (`fresh`), `s7` without recommended packages (`minimal`), and an
+upgrade from an older package set (`upgrade`), which must remove the replaced
+package names:
+
+```sh
+tools/linux/check_native_install.sh ubuntu:26.04 dist/native/ubuntu26.04 /tmp/s7-install-checks \
+  --old-packages /path/to/v0.2.0-debs
+S7_CONTAINER_ENGINE=podman tools/linux/check_native_install.sh fedora:45 dist/native/fedora45 \
+  /tmp/s7-install-checks --old-packages /path/to/v0.2.0-rpms
+```
+
+It mounts only the check script, `tools/teaching_assets.py`,
+`s7video/tests/packed_replay.py`, the small SDK fixture and the packages,
+read-only; not the source checkout or build tree. `--dry-run` prints the
+container commands.
 The full check compiles an external provider/consumer against `/usr`, exercises
 provider-module lifetime and cancellation, and confirms all three public
 backends were compiled in without opening them.
@@ -154,6 +206,26 @@ inventories include the QSchematic submodule; GPDS's pinned version is recorded
 separately. A working-tree build is not represented as an unchanged release tag.
 This inventory does not replace corresponding source distribution when packages
 are published. No packages are uploaded by these helpers.
+
+## Three-package check, 0.2.1, 2026-12-05
+
+Built with `tools/linux/build_native_packages.sh`: natively on the Fedora 45 VM
+(GCC 16.2.1) and in an Ubuntu 26.04.1 container (GCC 15.2.0, via
+`build_native_container.sh`). Installed with `tools/linux/check_native_install.sh`
+in fresh `fedora:45` (podman) and `ubuntu:26.04` (Docker) containers; the
+upgrade case started from the v0.2.0 release packages.
+
+| Check | Fedora 45 x86-64 | Ubuntu 26.04 amd64 |
+| --- | --- | --- |
+| Packages and sizes | `s7` 5.9 MB, `s7-studio` 4.3 MB, `s7-devel` 0.1 MB | `s7` 9.3 MB, `s7-studio` 5.8 MB, `s7-dev` 0.1 MB |
+| FFmpeg and GStreamer only recommended (package metadata) | Yes; no media library in `Requires` | Yes; no media library in `Depends` |
+| `fresh`: all packages, installed checks incl. GS-A1, BR-V, Studio, SDK consumer | 28/28 passed | 28/28 passed |
+| `minimal`: `s7` without recommended packages; 6 plugins load, failures name `libavcodec` and `libgstapp` | 14/14 passed | 14/14 passed |
+| `upgrade`: six v0.2.0 packages → three 0.2.1 packages, replaced names removed | 25/25 passed | 25/25 passed |
+
+On Ubuntu, apt leaves `s7-libs` and `s7-hardware` in the `rc` state (removed,
+configuration files remain) after the upgrade, as for any removed package. No
+desktop rendering, physical device or Ubuntu 26.10 run is claimed.
 
 ## Initial verification, 2026-11-17
 

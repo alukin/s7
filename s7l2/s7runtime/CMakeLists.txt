@@ -31,6 +31,8 @@ target_link_libraries(s7node PUBLIC
     Boost::system
     Threads::Threads
 )
+# Nodes report the release they were built from (control plane, registry library).
+target_compile_definitions(s7node PUBLIC S7_PROJECT_VERSION="${PROJECT_VERSION}")
 s7_enable_project_warnings(s7node)
 
 add_executable(s7runtime src/main.cpp)

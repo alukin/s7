@@ -3,7 +3,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Exercise native packages installed by dnf/apt, from outside the source tree.
 
-No check enumerates or opens physical hardware. Run Studio checks under Xvfb
+The s7 package is always checked: runtime, hardware runner, analysis and media
+plugins. Its media libraries (FFmpeg, GStreamer) are recommended: pass
+--without-recommends after dnf --setopt=install_weak_deps=False or apt
+--no-install-recommends, to check that the rest works and the missing library
+is named. No check enumerates or opens physical hardware. Run Studio checks under Xvfb
 for rendering evidence, or use --studio with Qt's offscreen/null backend for
 behavior-only checks. --sdk-source points at s7hardware/tests/sdk.
 """
@@ -17,6 +21,33 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from teaching_assets import check as check_teaching_assets
+
+
+def check_media(run, cwd, artifacts, without_recommends):
+    """BR-V through the video plugin and GS-A1 identity through the GStreamer provider."""
+    libdir = next(path for path in (Path('/usr/lib64'), Path('/usr/lib/x86_64-linux-gnu'), Path('/usr/lib/aarch64-linux-gnu'))
+                  if (path / 's7/plugins').is_dir())
+    video = libdir / 's7/plugins/libs7video-elements.so'
+    provider = libdir / 's7/providers/libs7gstreamer-provider.so'
+    gst = cwd  # the saved pipelines name their files relative to the working directory
+    diagram = json.loads(Path('/usr/share/s7/examples/gstreamer/gs_a1_identity.s7diagram').read_text())
+    (gst / 'case.s7diagram').write_text(json.dumps(diagram))
+    samples = bytes((7 * n + 3) % 256 for n in range(28 * 4))  # 28 stereo S16 frames
+    (gst / 'gs_a1_input.s16').write_bytes(samples)
+    command = ['/usr/bin/s7hw', '--run', gst / 'case.s7diagram', '--frames', '28', '--provider-library', provider]
+    if without_recommends:
+        for name, failing, missing in (('video-without-ffmpeg', ['/usr/bin/s7video_record', video, 'x', 'y', '1', 'z'], 'libav'),
+                                       ('gstreamer-without-libraries', command, 'libgst')):
+            result = subprocess.run([str(value) for value in failing], cwd=gst, capture_output=True, text=True, timeout=60)
+            (artifacts / f'{name}.log').write_text(result.stdout + result.stderr)
+            if result.returncode == 0 or missing not in result.stdout + result.stderr:
+                raise RuntimeError(f'{name}: expected a failure naming {missing}; see {name}.log')
+        return
+    run('video-br-v', sys.executable, '-B', Path(__file__).resolve().parents[2] / 's7video/tests/packed_replay.py',
+        '/usr/bin/s7video_record', video, '/usr/share/s7/examples/video')
+    run('gstreamer-gs-a1', *command)
+    if (gst / 'gs_a1_output.s16').read_bytes() != samples:
+        raise RuntimeError('GS-A1 identity changed the samples')
 
 
 def check(args):
@@ -43,9 +74,9 @@ def check(args):
             results.append(name)
             return result.stdout
 
-        programs = ['s7runtime', 's7ctl']
-        if args.hardware:
-            programs.append('s7hw')
+        programs = ['s7runtime', 's7ctl', 's7hw', 's7video_record']
+        if not args.without_recommends:
+            programs.append('s7gst-video')
         if args.studio:
             programs.append('s7studio')
         for program in programs:
@@ -54,7 +85,11 @@ def check(args):
                 raise RuntimeError(f'Unresolved libraries for {program}')
         run('control-help', '/usr/bin/s7ctl', '--help')
         output = run('runtime-default', '/usr/bin/s7runtime', '--state-dir', cwd / 'default-state', '--serve-seconds', '1')
-        expected_plugins = 1 + (3 if args.hardware else 0) + (2 if args.analysis else 0)
+        # noise; audio, SDR and radio; spectral and wavelet; video (needs FFmpeg)
+        expected_plugins = 1 + 3 + 2 + (0 if args.without_recommends else 1)
+        log = (artifacts / 'runtime-default.log').read_text()
+        if args.without_recommends and not ('libs7video-elements.so' in log and 'libav' in log):
+            raise RuntimeError('The runtime did not name the missing FFmpeg library; see runtime-default.log')
         if '/usr/bin/../share/s7/runtime/examples/schema_minimal.json' not in output:
             raise RuntimeError('The runtime did not select its installed default schema')
         if f'runtime.plugin_count={expected_plugins}\n' not in output:
@@ -65,17 +100,16 @@ def check(args):
             'connections': [], 'execution': {'step_rate_hz': 1000}}))
         run('noise-element', '/usr/bin/s7runtime', '--schema', noise,
             '--state-dir', cwd / 'noise-state', '--serve-seconds', '1')
-        if args.hardware:
-            run('hardware-help', '/usr/bin/s7hw', '--help')
-            for example in ('hardware/audio_capture.json', 'hardware/audio_playback.json',
-                            'sdr/sdr_receive.json', 'sdr/fm_receiver.s7diagram'):
-                run('hardware-' + Path(example).stem, '/usr/bin/s7hw', '--check',
-                    f'/usr/share/s7/examples/{example}')
-        if args.analysis:
-            for example in ('fourier', 'wavelet'):
-                run('analysis-' + example, '/usr/bin/s7runtime', '--schema',
-                    f'/usr/share/s7/runtime/examples/schema_{example}_coefficient.json',
-                    '--state-dir', cwd / (example + '-state'), '--serve-seconds', '1')
+        run('hardware-help', '/usr/bin/s7hw', '--help')
+        for example in ('hardware/audio_capture.json', 'hardware/audio_playback.json',
+                        'sdr/sdr_receive.json', 'sdr/fm_receiver.s7diagram'):
+            run('hardware-' + Path(example).stem, '/usr/bin/s7hw', '--check',
+                f'/usr/share/s7/examples/{example}')
+        for example in ('fourier', 'wavelet'):
+            run('analysis-' + example, '/usr/bin/s7runtime', '--schema',
+                f'/usr/share/s7/runtime/examples/schema_{example}_coefficient.json',
+                '--state-dir', cwd / (example + '-state'), '--serve-seconds', '1')
+        check_media(run, cwd, artifacts, args.without_recommends)
         if args.studio:
             env.setdefault('QT_QPA_PLATFORM', 'offscreen')
             env.setdefault('QSG_RHI_BACKEND', 'null')
@@ -123,8 +157,8 @@ int main() {
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('artifacts', type=Path)
-    parser.add_argument('--hardware', action='store_true')
-    parser.add_argument('--analysis', action='store_true')
+    parser.add_argument('--without-recommends', action='store_true',
+                        help='FFmpeg and GStreamer are not installed: check the failures name them')
     parser.add_argument('--studio', action='store_true')
     parser.add_argument('--sdk-source', type=Path)
     check(parser.parse_args())

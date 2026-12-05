@@ -591,6 +591,7 @@ if(S7_BUILD_GUI_REGRESSION_TESTS)
     target_link_libraries(s7studio_gui_workflows_test PRIVATE s7studio_app Qt6::Test)
     target_compile_definitions(s7studio_gui_workflows_test PRIVATE
         S7_GUI_HAS_RADIO=$<BOOL:${S7_BUILD_SDR}>
+        S7_GUI_VERSION="${CMAKE_PROJECT_VERSION}"
         S7_GUI_PYTHON="${Python3_EXECUTABLE}"
         S7_GUI_EXAMPLES_DIR="${PROJECT_SOURCE_DIR}/examples"
         S7_GUI_EDUCATION_DIR="${PROJECT_SOURCE_DIR}/education/labs"
