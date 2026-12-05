@@ -22,7 +22,7 @@ these solved scalar formulas as **three independent Delay/Gain loops**.
 It does not solve an arbitrary implicit feedback graph. Each Delay contains
 x[0]=1 V and each Gain calculates the next value. There is no new solver.
 
-Open **Help → Education: start here → fn05_integration_rules.s7diagram** from its guide in Studio Help.
+Open [fn05_integration_rules.s7diagram](fn05_integration_rules.s7diagram).
 Predict x[2] for each rule. Click **Run**, retain **6 s at 2 Hz**, and
 confirm the intentional 12-sample run. Open **Compare the named signals**.
 First you see the shared initial value 1 V, then the values in the table.

@@ -11,7 +11,7 @@ when each begins and check that changing one input leaves the others alone.
 
 ## Open, predict, then run
 
-Open **Help → Education: start here → fn02_natural_forced.s7diagram**.
+Open [fn02_natural_forced.s7diagram](fn02_natural_forced.s7diagram).
 The three rows have the same rule, `y[n]=u[n]+0.5 y[n−1]`, with different
 inputs or stored past. All inputs and outputs are F64 voltages; the gain is
 dimensionless. Each loop is a new explicit Delay/Gain/Adder network.

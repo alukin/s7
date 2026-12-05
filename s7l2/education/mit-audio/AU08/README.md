@@ -1,6 +1,6 @@
 # AU08 · Chorus and flanger
 
-Open [the effects diagram](effects.s7diagram) from a writable copy of this directory and run its 0.25 s profile at 48 kHz. The mono input combines 440 Hz and 1,200 Hz tones with seeded low-level noise. The stereo output puts chorus on the left and flanger on the right. Both channels mix equal parts dry and wet signal.
+Open [the effects diagram](effects.s7diagram) and run its 0.25 s profile at 48 kHz. The mono input combines 440 Hz and 1,200 Hz tones with seeded low-level noise. The stereo output puts chorus on the left and flanger on the right. Both channels mix equal parts dry and wet signal.
 
 1. Open **Delay sweep**. The chorus oscillator starts at 720 samples (15 ms) and rises to 900 samples. Its 2 Hz modulation completes half a cycle in this record. The flanger runs at 4 Hz and completes a full cycle between 24 and 72 samples (0.5–1.5 ms). A moving tap changes the timing of the wet copy. Adding that copy to the input also produces frequency-dependent reinforcement and cancellation.
 2. Set **Flanger delay (samples)** amplitude to 0, save a copy, reopen it and rerun. The flanger trace stays at 48 samples. The chorus continues sweeping. Compare the exported file with the independent calculation below.

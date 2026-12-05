@@ -49,7 +49,11 @@ implementation begins, not as empty placeholders) should contain:
 6. **Construction:** link to a canonical runnable diagram under
    `s7l2/education/labs/<ID>-<slug>/`; explain essential elements, any nested schemas
    and what students should change. Don't create duplicate diagrams
-   for separate course labels.
+   for separate course labels. Where the guide first names a diagram
+   beside it, write a relative Markdown link, for example
+   `[fn01_unit_delay.s7diagram](fn01_unit_delay.s7diagram)`. Clicking the
+   link in Studio Help opens the diagram. `tools/teaching_assets.py`
+   checks this for every guide under `labs/` and `mit-*/`.
 7. **Run instructions:** exact S7 or Studio menu path, effective sample
    rate/time step, duration, seed, observer names and channels, packages
    and commands. State offline/online and hardware prerequisites.
@@ -254,6 +258,7 @@ unexecuted test `pass`; log `skip`, `xfail` or `not run` explicitly.
       precisely stated and source edition checked where necessary
 - [ ] Stable lab ID, objective, prerequisite, instructions and estimated time
 - [ ] Canonical on-disk diagram, valid with the production parser
+- [ ] Guide links each of its diagrams where it first names it
 - [ ] All units/initial states/sample indices, methods and limits specified
 - [ ] Independent oracle and reproducible headless numeric tests
 - [ ] One deliberate parameter variation and one honest failure/limit

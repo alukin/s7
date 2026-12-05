@@ -4,6 +4,11 @@
 regressions and PortAudio device checks. Student qualification remains open.**
 See the [verification matrix](VERIFICATION_MATRIX.md) for the evidence.
 
+**Students:** open a lab by clicking its diagram link in the lab guide in
+Studio Help. Studio copies the lab, with its data files, to
+**Documents/S7 Labs/&lt;lab&gt;**; runs read and write files there. See
+[How to work on a lab](../index.md#how-to-work-on-a-lab).
+
 This is an **original S7 educational/engineering course**, not an official MIT
 course, a reproduction of MIT assignments, or an MIT-endorsed project.
 Its primary teaching reference is [MIT 6.341 Discrete-Time Signal Processing,

@@ -9,7 +9,7 @@ decay exp(−t). A new explicit Gain/Integrator network represents it.
 
 ## Predict the saved run
 
-Open **Help → Education: start here → ct03_sample_time.s7diagram**, click **Run**, retain
+Open [ct03_sample_time.s7diagram](ct03_sample_time.s7diagram), click **Run**, retain
 **10 s at 2 Hz**, then open **Compare the named signals**. At h=0.5 s,
 forward Euler has pole p=1−h=0.5 and `x[n]=0.5^n V`.
 

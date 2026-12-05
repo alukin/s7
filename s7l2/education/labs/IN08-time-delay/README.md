@@ -51,7 +51,7 @@ lag reads −16 (the index of the first of 33 equal zeros).
 - At 0 dB every window should find lag 7 (200 simulated seed pairs × 55
   windows: no miss).
 
-Open **in08_time_delay.s7diagram**, run **0.25 s at 8000 Hz** (2000 samples,
+Open [in08_time_delay.s7diagram](in08_time_delay.s7diagram), run **0.25 s at 8000 Hz** (2000 samples,
 55 correlation windows) and open **Microphones A and B (V)** and
 **Delay estimate**.
 

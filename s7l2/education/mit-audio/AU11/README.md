@@ -1,6 +1,6 @@
 # AU11 · FFT convolution and spectral filtering
 
-Open [the diagram](convolve.s7diagram) from a writable copy of this directory with the s7spectral plugin loaded. Open **FFT output and block completion** and run the 20 ms profile. The stereo output file contains a direct FIR on the left and the same impulse response applied by FFT convolution on the right.
+With the s7spectral plugin loaded, open [the diagram](convolve.s7diagram). Open **FFT output and block completion** and run the 20 ms profile. The stereo output file contains a direct FIR on the left and the same impulse response applied by FFT convolution on the right.
 
 1. At 48 kHz the saved filter averages the current sample and the sample four ticks earlier. At 6 kHz those samples have opposite phases and cancel. At 1.5 kHz the gain is cos(π/8), about 0.924. Inspect both tone segments and the adjacent positive and negative impulses near the start.
 2. The plugin collects eight new samples per block. Each 16-point transform includes eight previous samples, initially zero. Multiplying by the tap spectrum implements circular convolution. Only the final eight inverse-transform samples are kept, because each has enough history for the five-tap FIR. The first result appears at tick 7, counting from zero.

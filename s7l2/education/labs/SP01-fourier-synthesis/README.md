@@ -11,7 +11,7 @@ mean-square value and explain a deliberate missing-harmonic experiment.
 
 ## Read the new graph
 
-Open **Help → Education: start here → sp01_fourier_synthesis.s7diagram**.
+Open [sp01_fourier_synthesis.s7diagram](sp01_fourier_synthesis.s7diagram).
 Five unit-amplitude sine sources have frequencies **2, 6, 10, 14 and 18 Hz**.
 Each passes through an explicit Gain, `4/(mπ)` for odd harmonic m.
 Adders expose the first three and first five odd harmonics (the latter is

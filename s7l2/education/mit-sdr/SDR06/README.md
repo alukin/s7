@@ -2,7 +2,7 @@
 
 A 48 kHz I/Q recording contains two channels, at +7.5 and +18 kHz. The saved graph tunes one channel, low-pass filters the mixed signal and retains one complex output for every four input samples. The second channel is strong enough to make a missing anti-alias filter easy to detect.
 
-1. Copy this lab directory to a writable location, start Studio there and open [the channel-selection diagram](decimate.s7diagram). Open **Selected channel** and run the 64 ms profile. **Channel tuning** shifts the input by −6 kHz. The wanted tone appears at +1.5 kHz at about −18.06 dBFS. The other tone moves to +12 kHz, where unfiltered decimation would fold it onto DC.
+1. Open [the channel-selection diagram](decimate.s7diagram). Open **Selected channel** and run the 64 ms profile. **Channel tuning** shifts the input by −6 kHz. The wanted tone appears at +1.5 kHz at about −18.06 dBFS. The other tone moves to +12 kHz, where unfiltered decimation would fold it onto DC.
 2. Select **Channel tuning**, press **F4** and change **shift_hz** to −16500. Save a copy, reopen and run. The stronger channel now appears at +1.5 kHz at about −12.04 dBFS. The unwanted tone falls at −9 kHz before decimation and would alias to +3 kHz.
 3. Run the following command in the lab directory after the second run. Compare the unwanted tone measured in the exported recording with the same tone in an unfiltered every-fourth-sample reference. Use −6000 as the final argument to check the first run.
 

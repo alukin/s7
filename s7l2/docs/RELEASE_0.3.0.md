@@ -301,6 +301,19 @@ The earlier
 [Studio instrument control design](STUDIO_INSTRUMENT_CONTROLS.md) records UI
 details and historical 0.2.0 assignments.
 
+**Student lab workflow (implemented 2026-12-05, maintainer request):** every
+lab guide links its diagram where the text first names it, and
+`tools/teaching_assets.py` enforces this for `labs/` and the `mit-*` tracks.
+Clicking a lab diagram link copies the lab folder to
+`Documents/S7 Labs/<lab>` (or `$S7_LABS_DIR`) and opens that copy as a saved
+diagram. A later click offers **Open My Copy** or **Start Over**; starting over
+renames the old copy and never deletes it. Studio now runs every saved diagram
+in its own folder, so relative WAV and recording paths resolve beside it, and
+an untitled diagram in Studio's start folder. Headless tools keep resolving
+relative paths in their working directory. See the
+[user guide](STUDIO_USER_GUIDE.md#running-and-observing) and
+[How to work on a lab](../education/index.md#how-to-work-on-a-lab).
+
 **Test grouping:** label CTest cases by technical area and relative cost;
 provide fast local subsets and document file-to-test guidance. Keep full,
 slow numerical and GUI release regressions mandatory in CI/qualification.

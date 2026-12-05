@@ -11,7 +11,7 @@ recognize a one-sample delay and explain when this system stops settling.
 
 ## Start here
 
-1. **Help → Education: start here → fn01_unit_delay.s7diagram**.
+1. Open [fn01_unit_delay.s7diagram](fn01_unit_delay.s7diagram).
 2. Read the rule in **Predict four samples** below. Calculate the first four
    outputs before checking the table's last column.
 3. Click **Run**. The saved settings are **2 seconds, 10 Hz**. Keep them and

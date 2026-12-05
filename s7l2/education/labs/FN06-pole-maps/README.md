@@ -19,7 +19,7 @@ Here s=−1 per second:
 | Trapezoidal | −0.2 | 1, −0.2, 0.04 | Decays with invented sign changes |
 | Exact | exp(−3) | 1, 0.049787, 0.002479 | Positive physical decay |
 
-Open **Help → Education: start here → fn06_pole_maps.s7diagram**. Click **Run**, keep
+Open [fn06_pole_maps.s7diagram](fn06_pole_maps.s7diagram). Click **Run**, keep
 **30 s at 0.333333… Hz**, and confirm the intentional 10-sample run.
 Open **Forward Euler: growing error** and **Stable methods: inspect first 12 s**.
 Use **0–12 s** on the second Scope to compare early samples. Separate plots

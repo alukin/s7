@@ -61,7 +61,7 @@ Before running, predict these mean-square errors (V²):
 | Any longer causal filter (limit) | 0.46180 — 8 taps already reach the causal optimum to 1e−6 |
 | Non-causal smoother (uses future samples) | 0.37163 — the price of causality |
 
-Open **in06_wiener_filter.s7diagram** and run **40 s at 100 Hz** (4000
+Open [in06_wiener_filter.s7diagram](in06_wiener_filter.s7diagram) and run **40 s at 100 Hz** (4000
 samples). Open **Signal, observation and estimate (V)** and
 **Mean-square error (V²)**. The meters start at 0 and settle after about
 15 s: `raw_mse` near 1 V², `wiener_mse` near 0.46 V². A single 5 s average of

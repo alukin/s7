@@ -27,7 +27,7 @@ slowly (its neighbouring values are strongly correlated).
 
 ## Predict, then run
 
-Open **in01_ensemble_statistics.s7diagram** and run **4 s at 64 Hz**
+Open [in01_ensemble_statistics.s7diagram](in01_ensemble_statistics.s7diagram) and run **4 s at 64 Hz**
 (n = 0…255; sample n is shown at t = (n+1)/64 s). Before you look, write
 down for t = 4 s (n = 255):
 

@@ -38,7 +38,7 @@ An Adder explicitly subtracts low from shifted to expose the residual.
 
 ## Predict the overlay
 
-Open **Help → Education: start here → sp03_aliasing.s7diagram**.
+Open [sp03_aliasing.s7diagram](sp03_aliasing.s7diagram).
 
 | n | Signal time (s) | Scope time (s) | Each source (V) | Difference (V) |
 | --- | --- | --- | --- | --- |

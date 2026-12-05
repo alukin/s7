@@ -1,6 +1,6 @@
 # AU10 · Pitch shifting and time stretching
 
-From a writable copy of this folder, open [the transform diagram](transform.s7diagram) in Studio, open **Playback and overlap-add**, and run the 0.25 s profile. The 48 kHz mono fixture contains a 1,500 Hz tone, a linear chirp from 650 toward 2,600 Hz, and two one-sample markers 20 ms apart. Silence around the signals gives both transforms room to start and finish. The left output uses linear playback resampling. The right uses overlapping short frames, called grains.
+Open [the transform diagram](transform.s7diagram), open **Playback and overlap-add**, and run the 0.25 s profile. The 48 kHz mono fixture contains a 1,500 Hz tone, a linear chirp from 650 toward 2,600 Hz, and two one-sample markers 20 ms apart. Silence around the signals gives both transforms room to start and finish. The left output uses linear playback resampling. The right uses overlapping short frames, called grains.
 
 1. **Stretch.** The saved **Source advance** is 0.5 input samples per output sample. Both channels take twice as long to traverse the fixture. The marker separation increases to 40 ms. Count tone cycles in the scope. The left channel plays at 750 Hz. With **Grain pitch ratio** at 1, the right channel retains the 1,500 Hz tone.
 2. **Shift.** Change **Grain pitch ratio** to 1.5, save a copy, reopen it and rerun. The right tone rises to 2,250 Hz while the marker separation stays at 40 ms. The left channel remains at 750 Hz. Set **Source advance** to 1 to hear the pitch change at the original duration.

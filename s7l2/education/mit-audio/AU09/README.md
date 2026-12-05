@@ -1,6 +1,6 @@
 # AU09 · Tremolo and vibrato
 
-In a writable copy of this directory, open [the effects diagram](effects.s7diagram) in Studio. Open **Gain and sample delay** and run the saved 0.25 s profile. The input WAV holds 12,000 mono PCM16 samples of a 1 kHz tone at 48 kHz and 8,192 codes peak. Listen to or inspect the channels separately. The left channel applies tremolo by changing gain. The right channel applies vibrato by moving a delay tap. Both branches share one oscillator.
+Open [the effects diagram](effects.s7diagram). Open **Gain and sample delay** and run the saved 0.25 s profile. The input WAV holds 12,000 mono PCM16 samples of a 1 kHz tone at 48 kHz and 8,192 codes peak. Listen to or inspect the channels separately. The left channel applies tremolo by changing gain. The right channel applies vibrato by moving a delay tap. Both branches share one oscillator.
 
 1. Run at 4 Hz. The scope shows one modulation cycle. The left gain varies between 0.25 and 1, and the right delay between 48 and 144 samples. Predict where pitch will be lowest. A delay growing most rapidly makes the read position advance most slowly. At maximum delay, the delay has stopped growing and the instantaneous pitch returns to 1 kHz.
 2. Select **Shared LFO**, press **F4**, change **frequency_hz** to 8, save a copy and reopen it. The scope now shows two cycles. The peak-to-peak gain and delay stay fixed. The tremolo sidebands move twice as far from the carrier, and vibrato's pitch deviation doubles.

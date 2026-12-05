@@ -2,11 +2,7 @@
 
 A single positive impulse enters a 480-sample delay at 48 kHz. The dry signal and the delayed signal both reach the output at unity gain. The **Feedback** gain controls how much of each echo returns to the delay input. The delay starts with zero history.
 
-From the s7l2 directory, open the saved diagram with the fixture directory as the working directory.
-
-```sh
-(cd education/mit-audio/AU04 && ../../../build-release/s7studio/s7studio echo.s7diagram)
-```
+Open [echo.s7diagram](echo.s7diagram). It reads `impulse.wav` and writes `output.wav` in your copy of the lab.
 
 1. Open **Echo response** and run with the saved settings. The WAV contains 1,920 stereo frames. Frame 0 is the dry impulse. Each trip through the delay takes 10 ms.
 2. Predict the peaks before inspecting the scope. With feedback at 0.5, the first echo is as large as the dry impulse. The second and third echoes have passed through the feedback gain once and twice.

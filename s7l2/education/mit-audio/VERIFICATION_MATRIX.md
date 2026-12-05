@@ -88,6 +88,7 @@ The [identity diagram](AU01/identity.s7diagram) connects both channels of a
 48 kHz [stereo WAV](AU01/stereo.wav) directly to a WAV sink. The fixture
 contains the 17 signed sample pairs in the [AU02 reference](AU02/stereo.pcm16.txt).
 Relative file paths resolve in the executing process’s working directory.
+Studio runs a saved diagram in the diagram's own folder.
 
 From the s7l2 directory, run the headless regression with Python 3 available.
 

@@ -2,11 +2,7 @@
 
 A synthetic 6 kHz phasor is stored as a stereo PCM16 WAV at 48 kHz. Channel 0 is I and channel 1 is Q. Frame zero starts at (8192, 0). Each subsequent sample advances the input phase by π/4. The [saved diagram](iq_rotation.s7diagram) combines I and Q and advances the phase by another π/8 per sample.
 
-From s7l2, open the lab with its fixture in the working directory.
-
-```sh
-(cd education/mit-sdr/SDR01 && ../../../build-release/s7studio/s7studio iq_rotation.s7diagram)
-```
+Open [iq_rotation.s7diagram](iq_rotation.s7diagram). It reads `iq.wav` and writes `output.wav` in your copy of the lab.
 
 1. Open **Signed baseband spectrum** and run. Predict the signed peak by adding the two rotation rates. The 512-bin display should show +9,000 Hz at approximately −12.04 dBFS. The bin spacing is 93.75 Hz.
 2. Select **Q polarity**, press **F4**, set **factor** to −1, and rerun. Conjugation reverses the input rotation before the 3 kHz shift. Locate the new peak at −3,000 Hz and compare its level with the first run.

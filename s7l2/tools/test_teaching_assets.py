@@ -61,6 +61,25 @@ class TeachingAssetsTest(unittest.TestCase):
                 check(moved)
             later_diagram.write_bytes(later_bytes)
             self.assertEqual(check(moved), report)
+            # Studio Help opens a linked diagram; each guide must link its own.
+            name = 'fn08_energy_drift.s7diagram'
+            linked = moved / 'education/labs/FN08-energy-drift/README.md'
+            linked_text = linked.read_text()
+            self.assertIn(f'Open [{name}]({name})', linked_text)
+            linked.write_text(linked_text.replace(f'[{name}]({name})', f'**{name}**'))
+            with self.assertRaisesRegex(ValueError, f'does not link {name}'):
+                check(moved)
+            linked.write_text(f'Start from {name}.\n\n' + linked_text)
+            with self.assertRaisesRegex(ValueError, f'names {name} before linking it'):
+                check(moved)
+            linked.write_text(linked_text)
+            track = moved / 'education/mit-sdr/SDR01/README.md'
+            track_text = track.read_text()
+            track.write_text(track_text.replace('(iq_rotation.s7diagram)', '(other.md)'))
+            with self.assertRaisesRegex(ValueError, 'SDR01/README.md does not link iq_rotation.s7diagram'):
+                check(moved)
+            track.write_text(track_text)
+            self.assertEqual(check(moved), report)
             diagram = moved / 'education/labs/SP14-coherent-am/sp14_coherent_am.s7diagram'
             diagram.unlink()
             with self.assertRaisesRegex(ValueError, '24 named core diagrams'):

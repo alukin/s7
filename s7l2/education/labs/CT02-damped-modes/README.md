@@ -15,7 +15,7 @@ Each integrator owns its own initial state. Both stage their next value
 from the current pair; this is forward Euler, not sequential Euler–Cromer.
 
 Predict the first update at h=0.01 s: **x[1]=1 m, v[1]=−0.04 m/s**.
-Open **Help → Education: start here → ct02_damped_modes.s7diagram**, click **Run**, keep
+Open [ct02_damped_modes.s7diagram](ct02_damped_modes.s7diagram), click **Run**, keep
 **8 s at 100 Hz**, then open **Displacement (m)** and **Velocity (m/s)**.
 Separate plots preserve the units instead of implying that metres and
 metres/second share a scale. Expect damped oscillation about zero.

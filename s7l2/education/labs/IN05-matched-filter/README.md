@@ -48,7 +48,7 @@ its output contains A·Σ c[j]c[4−j] = A·1 = **1 V** of signal (its larger
 values, 3 V, come two samples early and late), with the same noise. One
 forgotten time reversal costs most of the detections.
 
-Open **in05_matched_filter.s7diagram**, run **32 s at 64 Hz** (64 pulses)
+Open [in05_matched_filter.s7diagram](in05_matched_filter.s7diagram), run **32 s at 64 Hz** (64 pulses)
 and open **Detection**. Zoom on one period: `pulse` shows the ±1 V chips,
 `received` hides them, `matched` rises to about 5 V at t = (32k + 5)/64 s.
 Count the decisions at n = 32k + 4 and 32k + 20 over the run: with only 64

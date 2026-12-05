@@ -79,7 +79,7 @@ the two `valid` flags in a third.
   valid; it is **not** a tone amplitude (the README of `s7wavelet` says so).
   |W32| sees the 8 Hz tone only below 1e−5.
 
-Open **sp12_wavelet_stft.s7diagram**, run **4 s at 256 Hz** and open
+Open [sp12_wavelet_stft.s7diagram](sp12_wavelet_stft.s7diagram), run **4 s at 256 Hz** and open
 **Wavelet magnitude**, **Fourier magnitude** and **Full support**.
 
 ## Edit: more cycles

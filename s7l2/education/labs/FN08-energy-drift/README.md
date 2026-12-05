@@ -26,7 +26,7 @@ three copies, each with its energy computed from its own x and v:
   energy. Its energy oscillates in a narrow band around 0.5 J.
 - **Trapezoidal rule:** keeps x² + v² exactly, so E = 0.5 J, but its phase lags.
 
-Open **fn08_energy_drift.s7diagram**, run **20 s at 10 Hz** and open
+Open [fn08_energy_drift.s7diagram](fn08_energy_drift.s7diagram), run **20 s at 10 Hz** and open
 **Energy of each rule (J)**.
 
 ## Change the step

@@ -225,6 +225,7 @@ s7_enable_project_warnings(s7studio_viewers)
 add_library(s7studio_app OBJECT
     src/editor_actions.cpp src/editor_actions.hpp
     src/help_dialogs.cpp src/help_dialogs.hpp
+    src/lab_workspace.cpp src/lab_workspace.hpp
     src/parameter_editor.cpp src/parameter_editor.hpp
     src/element_documentation.cpp src/element_documentation.hpp
     src/library_element.cpp src/library_element.hpp
@@ -805,7 +806,7 @@ if(S7_BUILD_GUI_REGRESSION_TESTS)
             --artifacts "${CMAKE_CURRENT_BINARY_DIR}/gui-artifacts/education-navigation"
             --capture $<TARGET_FILE:s7studio_gui_capture> --timeout 90
             -- $<TARGET_FILE:s7studio_gui_workflows_test>
-                helpExternalBrowserLinks helpExampleLinks helpExamplePathContainment exampleReplacementSafety)
+                helpExternalBrowserLinks helpExampleLinks helpExamplePathContainment labWorkspaceCopies exampleReplacementSafety)
     set_tests_properties(s7studio_gui_education_navigation PROPERTIES TIMEOUT 120 LABELS "gui;qt-regression")
     # Every bundled example: open, run as documented, inspect each observer
     # window and analysis tab. Several minutes per shard; label "examples".

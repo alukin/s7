@@ -7,6 +7,7 @@
 #include "parameter_editor.hpp"
 #include "element_documentation.hpp"
 #include "help_dialogs.hpp"
+#include "lab_workspace.hpp"
 #include "atomic_file.hpp"
 #include "schema_tabs.hpp"
 #include <QUndoGroup>
@@ -2509,6 +2510,14 @@ void MainWindow::startLocalRun(std::optional<EmbeddedRunPart> part, const bool k
     observersPanel_->setRunState(RunState::Preparing, 0, dtSeconds);
     runner_->setRecordingOverflow(document_.recordingMayDrop() ? RecordingOverflow::Drop : RecordingOverflow::Lossless);
     runner_->setKeepSdrActive(keepSdrActive);
+    // Relative file paths (impulse.wav, output.wav, ...) resolve beside the saved diagram.
+    const auto workingDirectory = runWorkingDirectory();
+    if (QDir::cleanPath(QDir::currentPath()) != QDir::cleanPath(workingDirectory) && !QDir::setCurrent(workingDirectory))
+        runPanel_->append(QStringLiteral("Cannot use %1 for files with relative paths; they resolve in %2.")
+                              .arg(QDir::toNativeSeparators(workingDirectory), QDir::toNativeSeparators(QDir::currentPath())));
+    else
+        runPanel_->append(QStringLiteral("Files with relative paths are read and written in %1.")
+                              .arg(QDir::toNativeSeparators(QDir::currentPath())));
     controller_->run(runSchema, dtSeconds, ui::RunExecutionConfig{document_.runtimeSeconds()}, probes);
     viewers_->presentLive(runner_->liveSources());
     refreshActions();
@@ -2911,7 +2920,77 @@ bool MainWindow::openHelpExample(const QString& relativePath)
         appendLog(QStringLiteral("[studio] bundled example is missing or outside the teaching asset directory: %1").arg(relativePath));
         return false;
     }
+    // Lab diagrams open as the student's own copy; other examples as untitled working copies.
+    if (relativePath.startsWith(QStringLiteral("education/"))) return openLabCopy(canonical);
     return openExampleDiagram(canonical);
+}
+
+bool MainWindow::openLabCopy(const QString& bundledDiagram)
+{
+    try {
+        const auto parsed = json_utils::parseFile(bundledDiagram);
+        if (!isDiagramDocument(parsed)) throw std::invalid_argument("The lab file is not an S7 diagram document.");
+        static_cast<void>(diagram::DiagramDocument::fromJson(parsed));
+    } catch (const std::exception& ex) {
+        QMessageBox::critical(this, QStringLiteral("Open Lab Failed"), QString::fromUtf8(ex.what()));
+        appendLog(QStringLiteral("[studio] failed to open lab: %1").arg(QString::fromUtf8(ex.what())));
+        return false;
+    }
+    const auto copy = labCopyFor(bundledDiagram);
+    const auto lab = QFileInfo(copy.folder).fileName();
+    bool startOver = false;
+    if (copy.exists) {
+        QMessageBox box(QMessageBox::Question, QStringLiteral("Open Lab"),
+            QStringLiteral("You already have a copy of lab %1 in\n%2\n\nOpen your copy to continue where you left off, "
+                           "or start over from the original lab. Starting over keeps your current copy, renamed "
+                           "with \u201cprevious\u201d and the date.").arg(lab, QDir::toNativeSeparators(copy.folder)),
+            QMessageBox::Cancel, this);
+        box.setObjectName(QStringLiteral("dialog.openLab"));
+        auto* open = box.addButton(QStringLiteral("Open My Copy"), QMessageBox::AcceptRole);
+        open->setObjectName(QStringLiteral("openLab.openCopy"));
+        auto* fresh = box.addButton(QStringLiteral("Start Over"), QMessageBox::ActionRole);
+        fresh->setObjectName(QStringLiteral("openLab.startOver"));
+        box.setDefaultButton(open);
+        box.exec();
+        if (box.clickedButton() != open && box.clickedButton() != fresh) return false;
+        startOver = box.clickedButton() == fresh;
+    }
+    if (!confirmDocumentReplacement()) return false;
+    if (startOver) {
+        QString error;
+        const auto previous = setAsideLabCopy(copy, error);
+        if (previous.isEmpty()) {
+            QMessageBox::critical(this, QStringLiteral("Open Lab Failed"), error);
+            appendLog(QStringLiteral("[studio] %1").arg(error));
+            return false;
+        }
+        appendLog(QStringLiteral("[studio] previous copy of lab %1 kept as %2").arg(lab, QDir::toNativeSeparators(previous)));
+    }
+    if (const auto error = copyLabFiles(bundledDiagram, copy); !error.isEmpty()) {
+        QMessageBox::critical(this, QStringLiteral("Open Lab Failed"), error);
+        appendLog(QStringLiteral("[studio] %1").arg(error));
+        return false;
+    }
+    try {
+        const auto parsed = json_utils::parseFile(copy.diagram);
+        if (!loadDiagramJson(parsed, QFileInfo(copy.diagram).fileName())) return false;
+    } catch (const std::exception& ex) {
+        QMessageBox::critical(this, QStringLiteral("Open Lab Failed"), QString::fromUtf8(ex.what()));
+        appendLog(QStringLiteral("[studio] cannot open %1: %2").arg(copy.diagram, QString::fromUtf8(ex.what())));
+        return false;
+    }
+    document_.setPath(QFileInfo(copy.diagram).absoluteFilePath());
+    markDocumentSaved();
+    rememberRecentDiagram(copy.diagram);
+    appendLog(QStringLiteral("[studio] lab %1: your copy is %2; runs read and write files in that folder")
+                  .arg(lab, QDir::toNativeSeparators(copy.diagram)));
+    statusBar()->showMessage(QStringLiteral("Lab %1: your copy is in %2").arg(lab, QDir::toNativeSeparators(copy.folder)), 10000);
+    return true;
+}
+
+QString MainWindow::runWorkingDirectory() const
+{
+    return document_.path().isEmpty() ? launchDirectory_ : QFileInfo(document_.path()).absolutePath();
 }
 
 void MainWindow::chooseExampleDiagram()

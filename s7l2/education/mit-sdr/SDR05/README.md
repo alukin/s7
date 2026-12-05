@@ -2,7 +2,7 @@
 
 What remains of a carrier when the local oscillator exactly cancels its frequency? In this exercise the answer is a **complex constant**. Its angle preserves the carrier's initial phase. A second tone lets you see what happens to the spacing between channels.
 
-1. Copy this lab directory to a writable location and start Studio there. Open [the heterodyne diagram](heterodyne.s7diagram). Follow the two inputs to **Complex mixer**. One carries the recording. The other carries a unit phasor from **Local oscillator**, which starts at phase zero and advances by −3π/8 radians per sample.
+1. Open [the heterodyne diagram](heterodyne.s7diagram). Follow the two inputs to **Complex mixer**. One carries the recording. The other carries a unit phasor from **Local oscillator**, which starts at phase zero and advances by −3π/8 radians per sample.
 2. Open **Signed baseband spectrum** and run the saved 16 ms profile. The +9 kHz carrier moves to DC. Its complex amplitude is approximately 6,144 + j4,096 PCM codes. The +10.5 kHz sideband moves to +1.5 kHz and retains its amplitude of j2,048 codes. The plotted magnitudes are about −12.94 and −24.08 dBFS respectively. Recover the complex amplitudes from the exported stereo file with the command below.
 3. Select **Local oscillator**, press **F4**, and set **shift_hz** to +9000. Save a copy, reopen it and run again. The carrier now appears at +18 kHz and the sideband at +19.5 kHz. Check the exported file again using 9000 as the final argument. Both frequencies moved by the same amount, and the carrier no longer contributes to DC.
 

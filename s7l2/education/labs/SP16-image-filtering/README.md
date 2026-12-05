@@ -55,7 +55,7 @@ nonzero:
 by a phase e^(−2πi l b/32) (the shift theorem), so the four views move
 differently — the input and filtered frames move, the spectrum stands still.
 
-Open **sp16_image_filtering.s7diagram**, run **8 s at 4 Hz** (32 frames: the
+Open [sp16_image_filtering.s7diagram](sp16_image_filtering.s7diagram), run **8 s at 4 Hz** (32 frames: the
 bar sweeps once across) and open the four **Video Player** windows.
 
 ## Change one thing: the border

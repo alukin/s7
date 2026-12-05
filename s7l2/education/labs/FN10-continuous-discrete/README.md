@@ -23,7 +23,7 @@ Euler model is `euler_error` (weights ±1/τ) and an `EulerIntegrator`.
 ## Predict, then run
 
 At h = 0.01 s (100 Hz), the ZOH pole is e^(−0.1) = 0.9048 and the Euler pole
-0.9. Open **fn10_continuous_discrete.s7diagram**, run **3 s at 100 Hz**
+0.9. Open [fn10_continuous_discrete.s7diagram](fn10_continuous_discrete.s7diagram), run **3 s at 100 Hz**
 and compare `input`, `zoh` and `euler` in the Scope. After about 0.5 s the
 start-up transient (τ = 0.1 s) has died out: read each model's gain as its
 steady peak over the input's 1 V peak, and its phase from the time between

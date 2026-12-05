@@ -68,7 +68,7 @@ Energies: `signal_energy` = Σ hold², `error4_energy` = Σ error4²,
 - `hold_error` reaches 0.328 V, below A·2π·31·7/4096 = 0.3295 V: holding
   for 8 model steps costs far more than 8-bit rounding.
 
-Open **sp04_quantization_hold.s7diagram**, run **1 s at 4096 Hz**, and open
+Open [sp04_quantization_hold.s7diagram](sp04_quantization_hold.s7diagram), run **1 s at 4096 Hz**, and open
 **Converter staircase (V)**, **Converter errors (V)** and **Running energy (V²)**.
 Zoom the staircase to 0–0.05 s to see each held value last 8 model samples.
 

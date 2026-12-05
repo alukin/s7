@@ -8,7 +8,7 @@ For a 1 V supply charging a capacitor through a resistor, let τ=RC=1 s:
 
 ## Read the units through the graph
 
-Open **Help → Education: start here → ct01_first_order.s7diagram**. Trace the new network:
+Open [ct01_first_order.s7diagram](ct01_first_order.s7diagram). Trace the new network:
 Constant supply (V) → subtract voltage (V) → divide by τ (s) →
 derivative (V/s) → EulerIntegrator → voltage (V). The feedback returns
 voltage to the subtraction. The integrator is the causal memory; no algebraic

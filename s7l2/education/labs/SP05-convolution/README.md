@@ -11,7 +11,7 @@ remembered input history matters even before the first pulse.
 
 ## Three rows, one rule
 
-Open **Help → Education: start here → sp05_convolution.s7diagram**.
+Open [sp05_convolution.s7diagram](sp05_convolution.s7diagram).
 This original graph has three explicit copies of a short causal filter:
 
 ```text

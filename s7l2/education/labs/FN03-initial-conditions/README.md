@@ -12,7 +12,7 @@ one initial value.
 
 ## Three runs inside one diagram
 
-Open **Help → Education: start here → fn03_initial_conditions.s7diagram**.
+Open [fn03_initial_conditions.s7diagram](fn03_initial_conditions.s7diagram).
 This new graph contains three independent copies of the same explicit
 Delay/Gain/Adder rule, `y[n]=u[n]+0.5 y[n−1]`:
 

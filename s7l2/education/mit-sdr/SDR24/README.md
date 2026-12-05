@@ -1,6 +1,6 @@
 # SDR24 · Compare independent receiver clocks
 
-In a writable copy of this directory, open [the clock comparison](compare.s7diagram) in Studio, open **Aligned power** and run the 0.2 s profile. Both inputs replay files at a nominal 48 kHz. Their original sample coordinates differ. The graph exports paired powers to **power.wav** and the real and imaginary parts of conj(A) × B to **cross.wav**. The files contain 9,600 stereo PCM16 pairs. Each product or power is scaled by 32768 on export.
+Open [the clock comparison](compare.s7diagram), open **Aligned power** and run the 0.2 s profile. Both inputs replay files at a nominal 48 kHz. Their original sample coordinates differ. The graph exports paired powers to **power.wav** and the real and imaginary parts of conj(A) × B to **cross.wav**. The files contain 9,600 stereo PCM16 pairs. Each product or power is scaled by 32768 on export.
 
 1. Observe **power error**, the difference between B's power and A's power delayed by 12 samples. Change **A delay (samples)** to 32, save a copy and reopen it. The error grows. The display delay affects only the scope. Both exported measurements use the original delivered indices.
 2. Run the measurement on those exports. The signed lag at frame zero is about +10 samples and grows with index. One fixed delay cannot align the entire record. The second command adds the generated frame-zero timestamps to the same observation.

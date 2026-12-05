@@ -36,7 +36,7 @@ ENBW = Fs·S2/S1²  (Hann: 1.5·Fs/N)
 
 ## Predict, then run
 
-Open **in03_power_spectral_density.s7diagram**, run **16 s at 64 Hz**, open
+Open [in03_power_spectral_density.s7diagram](in03_power_spectral_density.s7diagram), run **16 s at 64 Hz**, open
 **Record, then analyze PSD**, and analyze `signal` with Spectrum → **Hann**,
 **Real (one-sided)**, **Remove mean off**, Quantity **PSD**, **Linear**:
 

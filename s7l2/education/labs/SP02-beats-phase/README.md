@@ -61,7 +61,7 @@ with weights [1, −1] (`residual`). All are stateless; nothing is delayed.
   near 2 V around t = 0, 0.5, 1.0, 1.5 s.
 - The residual stays below 1e−12 V: the two forms are one function.
 
-Open **sp02_beats_phase.s7diagram**, run **2 s at 128 Hz** and open the
+Open [sp02_beats_phase.s7diagram](sp02_beats_phase.s7diagram), run **2 s at 128 Hz** and open the
 Scopes **Two tones** and **Sum, product and envelope**. `sum` and `product`
 overlap on purpose; hide one in the legend to see the other.
 

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
 
 #pragma once
+
+#include <QDir>
 #include "viewers/observer_presentation.hpp"
 
 #include "local_schema_runner.hpp"
@@ -138,6 +140,8 @@ private:
     void buildUi();
     QString examplesDirectory() const;
     bool openHelpExample(const QString& relativePath);
+    bool openLabCopy(const QString& bundledDiagram);
+    [[nodiscard]] QString runWorkingDirectory() const;
     bool confirmDocumentReplacement();
     void markDocumentSaved();
     void refreshDocumentTitle();
@@ -311,6 +315,8 @@ private:
     viewers::ViewerManager* viewers_ = nullptr;
     class QTimer* wireTypeTimer_ = nullptr;
     QString lastWireTypeError_;
+    // Untitled documents run here; a saved document runs in its own folder.
+    const QString launchDirectory_ = QDir::currentPath();
     QActionGroup* paperSizeGroup_ = nullptr;
     QActionGroup* pageOrientationGroup_ = nullptr;
     QToolBar* diagramDrawToolBar_ = nullptr;

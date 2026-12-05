@@ -12,7 +12,7 @@ change damping and distinguish numerical instability from physical resonance.
 
 ## Two physical models, explicit local states
 
-Open **Help → Education: start here → sp07_filter_transfer.s7diagram**.
+Open [sp07_filter_transfer.s7diagram](sp07_filter_transfer.s7diagram).
 The new graph builds two models from Gain/Adder/EulerIntegrator networks:
 
 ```text

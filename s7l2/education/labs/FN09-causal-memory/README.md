@@ -19,7 +19,7 @@ input delays the whole response. Both settle at u/(1 − a) = 2 V.
 
 ## Predict, then run
 
-Open **fn09_causal_memory.s7diagram**, predict both columns above, and
+Open [fn09_causal_memory.s7diagram](fn09_causal_memory.s7diagram), predict both columns above, and
 run **12 s at 1 Hz**. The Scope shows `feedback_delay` (y) and `input_delay` (w).
 
 ## Remove the memory

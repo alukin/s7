@@ -1,6 +1,6 @@
 # AU12 · Guitar pedalboard
 
-Open [the pedalboard](pedalboard.s7diagram) in Studio from a writable copy of this folder. Run the 100 ms profile and open **Dry and pedalboard**. Input channel 0 carries three signed markers and a synthetic plucked string. Input channel 1 carries a triangular expression-pedal sweep. The left output is the dry instrument for comparison. The right output is the pedalboard. A user-owned 48 kHz stereo PCM16 recording can replace the fixture. Adjust the profile duration and WAV sink frame count together for longer material.
+Open [the pedalboard](pedalboard.s7diagram). Run the 100 ms profile and open **Dry and pedalboard**. Input channel 0 carries three signed markers and a synthetic plucked string. Input channel 1 carries a triangular expression-pedal sweep. The left output is the dry instrument for comparison. The right output is the pedalboard. A user-owned 48 kHz stereo PCM16 recording can replace the fixture. Adjust the profile duration and WAV sink frame count together for longer material.
 
 ## Play the chain
 

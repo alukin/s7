@@ -6,15 +6,11 @@ The input is a generated 1 kHz square tone at 48 kHz. Its magnitude starts at 0.
 
 The detector takes the greater of the current input magnitude and the previous envelope multiplied by the release factor. Its initial envelope is zero. The gate opens when the envelope reaches 0.25 and closes when it falls to 0.125. Between thresholds it retains its previous gain, either zero or one. The output is the signed input multiplied by that gain.
 
-From the s7l2 directory, launch Studio with the fixture beside the diagram.
-
-```sh
-(cd education/mit-audio/AU07 && ../../../build-release/s7studio/s7studio noise_gate.s7diagram)
-```
+Open [noise_gate.s7diagram](noise_gate.s7diagram). It reads `tone.wav` and writes `output.wav` in your copy of the lab.
 
 1. Open **Gate response** and run with the saved settings. Compare the envelope, gain and gated output at frame 480. Attack is instantaneous, so the first loud sample passes on both WAV channels.
 2. Predict when the quiet tone will disappear. At frame 959 the envelope is 0.5. After the level drops it takes the envelope `ceil(log(0.125 / 0.5) / log(factor))` decay steps to close the gate. The first decay step is frame 960.
-3. Select **Release multiplier**, press **F4**, change **factor** from 0.99 to 0.995 and rerun. Compare the gain transition with the prediction below. Studio timestamps WAV frame `n` at `(n + 1) / 48000` seconds. Each run writes both channels to `output.wav` in the working directory.
+3. Select **Release multiplier**, press **F4**, change **factor** from 0.99 to 0.995 and rerun. Compare the gain transition with the prediction below. Studio timestamps WAV frame `n` at `(n + 1) / 48000` seconds. Each run writes both channels to `output.wav` in your copy of the lab.
 
 | Release multiplier | First open frame | First closed frame after the drop | Quiet frames passed |
 | ---: | ---: | ---: | ---: |
@@ -25,7 +21,7 @@ Frame numbers start at zero. The slower release passes 139 additional quiet fram
 
 ## Peak compressor
 
-Open [compressor.s7diagram](compressor.s7diagram) from the same working directory. It uses the same stepped tone and writes a fresh stereo `output.wav`. Open **Compressor response** to see the detected envelope in full-scale units, the linear gain and the signed output. Observe the first loud sample before zooming in on the settled level.
+Open [compressor.s7diagram](compressor.s7diagram) from the same lab. It uses the same stepped tone and writes a fresh stereo `output.wav`. Open **Compressor response** to see the detected envelope in full-scale units, the linear gain and the signed output. Observe the first loud sample before zooming in on the settled level.
 
 The envelope starts at zero. Each sample it moves 1/16 of the way toward a rising input magnitude or 1/64 of the way toward a falling one. The threshold is 0.125 full scale. Below threshold the gain is one. Above threshold the saved 4:1 ratio turns each 4 dB of excess envelope level into 1 dB of excess output level once the envelope settles. During attack or release the current input and the envelope can differ.
 
@@ -37,7 +33,7 @@ For a ratio `R`, the gain exponent is `1/R − 1`. The graph raises the larger o
 
 ## Sample-peak limiter
 
-Open [limiter.s7diagram](limiter.s7diagram) from the AU07 directory. Open **Limiter response** and run the saved settings. The stepped tone reaches 0.5 full scale at frame 480. With the saved ceiling of 0.25, even that first loud sample has output magnitude 8,192 PCM16 codes.
+Open [limiter.s7diagram](limiter.s7diagram) from the same lab. Open **Limiter response** and run the saved settings. The stepped tone reaches 0.5 full scale at frame 480. With the saved ceiling of 0.25, even that first loud sample has output magnitude 8,192 PCM16 codes.
 
 1. Inspect the **envelope**, **gain**, and **output** traces together. The detector takes the larger of the current input magnitude and 0.99 times the previous peak. The gain is the ceiling divided by the larger of the ceiling and the detected peak. Use a positive ceiling at or below one full scale.
 2. Follow the drop at frame 960. The retained peak decays exponentially, letting the quiet tone recover gradually. Gain reaches one at frame 1,028. The input peak ended at frame 959, so the first release multiplication occurs at frame 960.

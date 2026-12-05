@@ -26,7 +26,7 @@ The graph builds each model from a weighted sum and two
 di/dt = 1·V − 0.5·i − 4·q; `spring_rate_of_change` computes
 dv/dt = 1·F − 0.5·v − 4·x.
 
-Open **Help → Education → fn07_physical_analogy.s7diagram**. Predict:
+Open [fn07_physical_analogy.s7diagram](fn07_physical_analogy.s7diagram). Predict:
 - the first overshoot of q and x, and their final value;
 - whether the two Scopes will differ.
 

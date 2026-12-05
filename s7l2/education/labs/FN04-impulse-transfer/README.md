@@ -20,7 +20,7 @@ It is a unit *discrete sample*, not a unit-area continuous impulse.
 | 5 | 0.30 | 0 | 0.25 |
 | 6 | 0.35 | 0 | 0.125 |
 
-Before running, calculate the next output. Open **Help → Education: start here → fn04_impulse_transfer.s7diagram**. Click **Run**, keep the saved
+Before running, calculate the next output. Open [fn04_impulse_transfer.s7diagram](fn04_impulse_transfer.s7diagram). Click **Run**, keep the saved
 **10 s at 20 Hz**, then double-click **Compare the named signals**.
 Zoom the Scope time axis to **0–1 s** to see the pulse and its tail; the
 full 10 s capture gives the frequency calculation a nearly complete decay.

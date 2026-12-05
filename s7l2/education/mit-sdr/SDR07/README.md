@@ -2,7 +2,7 @@
 
 Predict what a receiver does on the **first sample** after its input amplitude jumps from 1/16 to 3/4 full scale. The gain applied to this sample was determined by the previous sample. A four-bit ADC clips until the gain loop catches up.
 
-1. Copy this lab directory to a writable location, start Studio there and open [the gain-control diagram](gain_control.s7diagram). Open **Gain and detector** and run the saved 30 ms profile. The loop consists of the **Level error**, **Update gain**, **Gain limits** and one-sample **Applied gain** delay. Its output is a linear voltage ratio applied equally to I and Q. The detector reads the magnitude before quantization.
+1. Open [the gain-control diagram](gain_control.s7diagram). Open **Gain and detector** and run the saved 30 ms profile. The loop consists of the **Level error**, **Update gain**, **Gain limits** and one-sample **Applied gain** delay. Its output is a linear voltage ratio applied equally to I and Q. The detector reads the magnitude before quantization.
 2. Inspect the gain and detector traces at sample 480. The input amplitude increases twelvefold. The detector briefly reads about 5.52 FS, and the exported ADC clips on 11 samples. During the subsequent silence the gain rises to its upper limit of 8. When the quiet tone returns at sample 1088, its first amplified magnitude is 0.5 FS.
 3. Select **Target level**, press **F4** and change **value** from 0.46 to 0.32. Save a copy, reopen it and rerun. Extra headroom reduces overload to nine samples. The settled four-bit output has a lower signal-to-quantization-error ratio at this target. Check both the applied gain and both ADC outputs from the lab directory.
 

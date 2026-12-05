@@ -135,11 +135,16 @@ Inside **Help → S7 Studio Help**, web references also open externally;
 right-click a web link for **Open Link in External Browser**. Bundled help
 links stay inside the help window with Back/Forward navigation. Internet access
 is needed for MIT online readings, while the bundled S7 lab guide works offline.
-Click a `.s7diagram` link in a guide or the education index to open that bundled
-example as a working copy. Studio offers Save/Discard/Cancel for unsaved edits;
-Cancel keeps the current diagram and run. Saving the example asks for your own
-file name. Offline guides also accompany the diagrams under `share/s7/education`
-in installed packages.
+Click a `.s7diagram` link in a lab guide or the education index to open the
+lab. The first time, Studio copies the lab's folder, with its data files, to
+`Documents/S7 Labs/<lab>` and opens that copy as a normal saved diagram.
+`S7_LABS_DIR` selects another folder. Save writes the copy in place. A later
+click asks whether to **Open My Copy** or **Start Over**. Starting over renames
+the old copy to `<lab> (previous <date time>)` and copies the lab again. Studio
+offers Save/Discard/Cancel for unsaved edits; Cancel keeps the current diagram
+and run. A link to a diagram under `examples/` opens an untitled working copy,
+and Save asks for your own file name. Offline guides also accompany the
+diagrams under `share/s7/education` in installed packages.
 
 With the root or nested diagram focused, **Ctrl++** or **Ctrl+=** zooms in
 and **Ctrl+-** zooms out. Shifted Plus and keypad Plus are supported.
@@ -199,6 +204,12 @@ Run Configuration control whether the next run keeps the preceding Scope
 recording as a comparison. This does not clear or modify an active run.
 The **Nodes** menu groups the existing remote deployment commands and opens
 the Headless Nodes panel. Local simulation commands stay under **Run**.
+
+A saved diagram runs in its own folder: relative file paths in its elements,
+such as a WAV file's `impulse.wav` or `output.wav`, are read and written beside
+it. An untitled diagram uses the folder Studio was started in. The run log names
+the folder. Headless tools such as `s7hw` resolve relative paths in their own
+working directory.
 
 A run freezes its configuration. Edits made during execution apply to the
 next run. Pause takes effect at a completed causal step. Stop and close wait

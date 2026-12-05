@@ -35,7 +35,7 @@ by the count, as MATLAB `xcorr(…,'biased')`).
 
 ## Predict, then run
 
-Open **sp15_noise_correlation.s7diagram** and run **8 s at 64 Hz**
+Open [sp15_noise_correlation.s7diagram](sp15_noise_correlation.s7diagram) and run **8 s at 64 Hz**
 (512 samples; sample n is shown at t = (n+1)/64 s). Predict before you look:
 
 | At t = 7.9375 s (n = 507, four PRBS periods) | PRBS | Noise (95 % of seeds) |

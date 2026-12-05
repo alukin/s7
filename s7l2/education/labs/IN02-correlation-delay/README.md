@@ -39,7 +39,7 @@ window), standard deviation √(249·2.25)/256 = 0.029 V². All other lags have
 mean 0 and standard deviation about 0.07 V², so a wrong answer is
 essentially impossible at this signal-to-interference ratio.
 
-Open **in02_correlation_delay.s7diagram** and run **8 s at 64 Hz**. Open
+Open [in02_correlation_delay.s7diagram](in02_correlation_delay.s7diagram) and run **8 s at 64 Hz**. Open
 **Correlation and delay**:
 
 - until t = 4 s, `valid` = 0, the correlation array is all zeros and `lag`

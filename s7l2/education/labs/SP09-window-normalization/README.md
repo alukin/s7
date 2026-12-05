@@ -10,7 +10,7 @@ amplitude and explain why a weak-tone bin can contain strong-tone leakage.
 
 ## A calibration and a demanding mixture
 
-Open **Help → Education: start here → sp09_window_normalization.s7diagram**.
+Open [sp09_window_normalization.s7diagram](sp09_window_normalization.s7diagram).
 The original graph contains three cosine sources and a summer:
 
 ```text

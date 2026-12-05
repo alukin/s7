@@ -70,7 +70,7 @@ fixed tone it equals |H(f)| exactly after the start transient.
   from the single-resonance model, shown in the guide's extension; the test
   checks it only within a band. Expect the peak 0.990 at t = 6.160 s.
 
-Open **sp13_chirp_resonance.s7diagram**, run **12 s at 256 Hz** and open
+Open [sp13_chirp_resonance.s7diagram](sp13_chirp_resonance.s7diagram), run **12 s at 256 Hz** and open
 **Sweep and response (V)** and **Envelope versus time**. Zoom to 5.5–7 s.
 
 ## Failure: sweep too fast

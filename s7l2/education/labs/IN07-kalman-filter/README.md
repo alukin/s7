@@ -47,7 +47,7 @@ recurrence and converges to the closed form
 - The averaged squared error wanders around 0.055 m². One 5 s average of a
   random signal is not a measurement of P∞ (see *Verification*).
 
-Open **in07_kalman_filter.s7diagram**, run **60 s at 10 Hz** (600 samples) and
+Open [in07_kalman_filter.s7diagram](in07_kalman_filter.s7diagram), run **60 s at 10 Hz** (600 samples) and
 open **Position, measurement and estimate (m)** and **Filter variance and
 measured squared error (m²)**.
 

@@ -22,6 +22,22 @@ LATER_IDS = {*(f'FN{i:02}' for i in range(7, 11)),
 TREES = ('examples', 'education', 'docs')
 
 
+def require_diagram_links(guide, root):
+    """Each diagram beside a guide is a link where the prose first names it.
+
+    Studio Help opens a linked .s7diagram, so students can open the lab's
+    diagram from its text. Shell commands in fenced code blocks are skipped.
+    """
+    text = re.sub(r'```.*?```', lambda m: ' ' * len(m.group()), guide.read_text(encoding='utf-8'), flags=re.S)
+    spans = [m.span() for m in re.finditer(r'\[[^\]]*\]\([^)]*\)', text)]
+    for diagram in sorted(guide.parent.glob('*.s7diagram')):
+        first = text.find(diagram.name)
+        if not any(link.endswith(f']({diagram.name})') for link in re.findall(r'\[[^\]]*\]\([^)]*\)', text)):
+            raise ValueError(f'{guide.relative_to(root)} does not link {diagram.name}')
+        if first >= 0 and not any(start <= first < end for start, end in spans):
+            raise ValueError(f'{guide.relative_to(root)} names {diagram.name} before linking it')
+
+
 def check(root):
     root = Path(root).resolve()
     guides = sorted((root / 'education/labs').glob('*/README.md'))
@@ -57,9 +73,12 @@ def check(root):
         if any(path.name == '__pycache__' or path.suffix in ('.pyc', '.pyo')
                for path in (root / tree).rglob('*')):
             raise ValueError(f'Python cache included in teaching tree: {tree}')
+    tracks = sorted((root / 'education').glob('mit-*/*/README.md'))
+    for guide in [*guides, *tracks]:
+        require_diagram_links(guide, root)
     checked = 0
     development_links = 0
-    for page in [root / 'education/index.md', *guides]:
+    for page in [root / 'education/index.md', *guides, *tracks]:
         for href in re.findall(r'\[[^\]]*\]\(([^)]+)\)', page.read_text(encoding='utf-8')):
             url = urlsplit(href)
             if url.scheme == 'qrc' and url.path.startswith('/s7studio/help/'):

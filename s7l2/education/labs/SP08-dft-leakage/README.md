@@ -11,7 +11,7 @@ the record duration, and distinguish finite-record mean from a physical offset.
 
 ## Read the new signal graph
 
-Open **Help → Education: start here → sp08_dft_leakage.s7diagram**.
+Open [sp08_dft_leakage.s7diagram](sp08_dft_leakage.s7diagram).
 It contains two independent cosine sources and a known DC offset:
 
 ```text

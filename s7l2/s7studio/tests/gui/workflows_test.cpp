@@ -3,6 +3,7 @@
 
 #include "main_window.hpp"
 #include "help_dialogs.hpp"
+#include "lab_workspace.hpp"
 #include "education_linear_reference.hpp"
 #include "education_physics_reference.hpp"
 #include "education_signals_later_reference.hpp"
@@ -73,6 +74,8 @@
 #include <QGraphicsView>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QAbstractButton>
+#include <QPointer>
 #include <QMenuBar>
 #include <QOpenGLContext>
 #include <QOffscreenSurface>
@@ -111,6 +114,8 @@
 #include <QScopeGuard>
 #include <QTextStream>
 #include <QTextBrowser>
+#include <QTextBlock>
+#include <QTextCursor>
 #include <QListWidget>
 #include <QScrollBar>
 #include <QScreen>
@@ -274,6 +279,54 @@ class Workflows : public QObject {
     bool fileAction(const char* name, const QString& path) {
         return dialogAction(name, [path](QDialog* dialog) { return selectFile(dialog, path); });
     }
+    // Answers successive modal dialogs in order; returns how many were answered.
+    int modalSequence(const std::function<void()>& trigger, const std::vector<std::function<bool(QDialog*)>>& handlers) {
+        int handled = 0;
+        QPointer<QDialog> last;
+        QTimer driver;
+        driver.setInterval(10);
+        connect(&driver, &QTimer::timeout, this, [&] {
+            auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            if (!dialog || dialog == last) return;
+            last = dialog;
+            if (handled < int(handlers.size()) && handlers[std::size_t(handled)](dialog)) ++handled;
+            else dialog->reject();
+        });
+        QTimer watchdog;
+        watchdog.setSingleShot(true);
+        connect(&watchdog, &QTimer::timeout, this, [&] {
+            qWarning("Modal sequence watchdog expired");
+            if (auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget())) dialog->reject();
+        });
+        driver.start(); watchdog.start(10000);
+        trigger();
+        return handled;
+    }
+    static std::function<bool(QDialog*)> clickButton(const char* objectName) {
+        return [objectName](QDialog* dialog) {
+            auto* button = dialog->findChild<QAbstractButton*>(QString::fromLatin1(objectName));
+            if (!button) return false;
+            QTest::mouseClick(button, Qt::LeftButton);
+            return true;
+        };
+    }
+    static std::function<bool(QDialog*)> clickStandard(QMessageBox::StandardButton which) {
+        return [which](QDialog* dialog) {
+            auto* box = qobject_cast<QMessageBox*>(dialog);
+            if (!box || !box->button(which)) return false;
+            QTest::mouseClick(box->button(which), Qt::LeftButton);
+            return true;
+        };
+    }
+    // Studio runs a saved diagram in its own folder, so a lab test opens a
+    // copy beside the inputs it placed in the current (temporary) directory.
+    bool openInWork(const QDir& lab, const QString& name) {
+        const auto copy = QDir::current().filePath(name);
+        QFile::remove(copy);
+        if (!QFile::copy(lab.filePath(name), copy)) return false;
+        QFile::setPermissions(copy, QFile::permissions(copy) | QFileDevice::WriteOwner);
+        return fileAction("action.open", copy);
+    }
     bool configure(const char* name, double seconds, double frequencyHz = 1000) {
         return dialogAction(name, [seconds, frequencyHz](QDialog* dialog) {
             auto* duration = dialog->findChild<QDoubleSpinBox*>("run.duration");
@@ -407,7 +460,7 @@ class Workflows : public QObject {
         const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
         QVERIFY(QDir::setCurrent(work.path()));
         QVERIFY(QFile::copy(lab.filePath("input.wav"), "input.wav"));
-        QVERIFY(fileAction("action.open", lab.filePath("effects.s7diagram")));
+        QVERIFY(openInWork(lab, "effects.s7diagram"));
         for (const auto& profile : profiles) {
             if (&profile != profiles.begin()) {
                 editTeachingNumber(control, parameter, profile.setting);
@@ -457,7 +510,7 @@ class Workflows : public QObject {
         const auto restore = qScopeGuard([&] { QDir::setCurrent(originalDir); });
         QVERIFY(QFile::copy(lab.filePath("tone.wav"), work.filePath("tone.wav")));
         QVERIFY(QDir::setCurrent(work.path()));
-        QVERIFY(fileAction("action.open", lab.filePath(diagram)));
+        QVERIFY(openInWork(lab, diagram));
         TeachingScopes scopes;
         openTeachingScopes({"scope"}, scopes);
         QVERIFY(!QTest::currentTestFailed());
@@ -511,14 +564,14 @@ class Workflows : public QObject {
         if (QFileInfo::exists(lab.filePath("symbols.wav")))
             QVERIFY(QFile::copy(lab.filePath("symbols.wav"), work.filePath("symbols.wav")));
 #if S7_GUI_HAS_RADIO
-        QVERIFY(fileAction("action.open", lab.filePath("modulate.s7diagram")));
+        QVERIFY(openInWork(lab, "modulate.s7diagram"));
         runTeachingProfile(.016, 48000);
         QVERIFY(!QTest::currentTestFailed());
         QVERIFY(QFile::rename("generated.wav", "carrier.wav"));
 #else
         QVERIFY(QFile::copy(lab.filePath("carrier.wav"), work.filePath("carrier.wav")));
 #endif
-        QVERIFY(fileAction("action.open", lab.filePath("detect.s7diagram")));
+        QVERIFY(openInWork(lab, "detect.s7diagram"));
         auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>();
         QVERIFY(runner);
         for (double setting : {original, changed}) {
@@ -550,6 +603,8 @@ private slots:
         QDir{}.mkpath(artifacts_);
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, temporary_.path());
+        // Lab copies opened from Help never go to the real Documents folder.
+        qputenv("S7_LABS_DIR", temporary_.filePath("S7 Labs").toUtf8());
         s7::register_builtin_elements(s7::ElementRegistry::instance());
         QOpenGLContext context;
         if (context.create()) {
@@ -563,6 +618,7 @@ private slots:
     }
     void init() {
         QSettings{}.clear();
+        QDir(temporary_.filePath("S7 Labs")).removeRecursively();
         window_ = std::make_unique<TestWindow>();
         window_->resize(qEnvironmentVariableIsSet("S7_README_SCREENSHOTS") ? QSize(2048, 1152) : QSize(1100, 750));
         window_->show();
@@ -2696,7 +2752,14 @@ private slots:
         QTest::mouseClick(browser->viewport(), Qt::LeftButton, {}, point);
         QVERIFY(!help->isVisible()); QVERIFY(scene()->elementNode("recovered"));
         QVERIFY(scene()->elementNode("message"));
-        // The same link must honor Cancel, including a running/paused capture.
+        // The student's copy is a saved document in the labs folder.
+        const QDir labs(temporary_.filePath("S7 Labs"));
+        const auto labCopy = labs.filePath("SP14-coherent-am/sp14_coherent_am.s7diagram");
+        QVERIFY(QFileInfo::exists(labCopy));
+        QVERIFY(QFileInfo::exists(labs.filePath("SP14-coherent-am/README.md")));
+        QVERIFY(QFileInfo(labCopy).isWritable());
+        // A later click asks first: open the copy or start over. Both prompts honor Cancel,
+        // including the unsaved-changes prompt with a running/paused capture.
         QVERIFY(scene()->addElement({"unsaved_help", "Constant", {}, {}, {}, "Unsaved"}, {0, 0}));
         const auto pending = window_->currentDocument();
         auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
@@ -2705,11 +2768,12 @@ private slots:
             {"connections", boost::json::array{}}};
         runner->run(running, .001, -1, {});
         QTRY_VERIFY(runner->isRunning()); runner->pause(); QTRY_VERIFY(runner->isPaused());
+        const auto clickLink = [&] { QTest::mouseClick(browser->viewport(), Qt::LeftButton, {}, point); };
         action("action.help")->trigger(); point = linkPoint();
-        QVERIFY(modalWorkflow([&] { QTest::mouseClick(browser->viewport(), Qt::LeftButton, {}, point); }, [](QDialog* dialog) {
-            auto* box = qobject_cast<QMessageBox*>(dialog); if (!box) return false;
-            QTest::mouseClick(box->button(QMessageBox::Cancel), Qt::LeftButton); return true;
-        }));
+        QCOMPARE(modalSequence(clickLink, {clickStandard(QMessageBox::Cancel)}), 1);
+        QCOMPARE(window_->currentDocument(), pending); QVERIFY(runner->isPaused());
+        QVERIFY(help->isVisible()); QVERIFY(help->findChild<QLabel*>("help.linkStatus")->isVisible());
+        QCOMPARE(modalSequence(clickLink, {clickButton("openLab.openCopy"), clickStandard(QMessageBox::Cancel)}), 2);
         QCOMPARE(window_->currentDocument(), pending); QVERIFY(runner->isPaused());
         QVERIFY(help->isVisible()); QVERIFY(help->findChild<QLabel*>("help.linkStatus")->isVisible());
         // Local files, traversal, remote qrc authorities and parameterized paths
@@ -2729,40 +2793,142 @@ private slots:
         }
         QVERIFY(captureUrl.urls.isEmpty());
         point = linkPoint();
-        QVERIFY(modalWorkflow([&] { QTest::mouseClick(browser->viewport(), Qt::LeftButton, {}, point); }, [](QDialog* dialog) {
-            auto* box = qobject_cast<QMessageBox*>(dialog); if (!box) return false;
-            QTest::mouseClick(box->button(QMessageBox::Discard), Qt::LeftButton); return true;
-        }));
+        QCOMPARE(modalSequence(clickLink, {clickButton("openLab.openCopy"), clickStandard(QMessageBox::Discard)}), 2);
         QVERIFY(!help->isVisible()); QVERIFY(!scene()->elementNode("unsaved_help"));
         QCOMPARE(runner->state(), s7studio::RunState::Idle);
-        const auto saved = temporary_.filePath("help-copy.s7diagram");
-        QVERIFY(fileAction("action.save", saved)); QVERIFY(QFileInfo::exists(saved));
+        // Save writes the student's copy in place; the bundled lab never changes.
+        QVERIFY(scene()->addElement({"student_note", "Constant", {}, {}, {}, "Mine"}, {40, 40}));
+        action("action.save")->trigger();
+        QFile saved(labCopy); QVERIFY(saved.open(QIODevice::ReadOnly));
+        QVERIFY(saved.readAll().contains("student_note")); saved.close();
         QVERIFY(original.open(QIODevice::ReadOnly)); QCOMPARE(original.readAll(), bytes);
         original.close();
+        // Opening the copy again keeps the student's work.
+        action("action.help")->trigger(); point = linkPoint();
+        QCOMPARE(modalSequence(clickLink, {clickButton("openLab.openCopy")}), 1);
+        QVERIFY(scene()->elementNode("student_note"));
+        // Starting over gives a fresh copy and keeps the old one, renamed.
+        action("action.help")->trigger(); point = linkPoint();
+        QCOMPARE(modalSequence(clickLink, {clickButton("openLab.startOver")}), 1);
+        QVERIFY(!scene()->elementNode("student_note")); QVERIFY(scene()->elementNode("recovered"));
+        QVERIFY(QFile(labCopy).open(QIODevice::ReadOnly));
+        QCOMPARE(QFile(labCopy).size(), bytes.size());
+        const auto previous = labs.entryList({"SP14-coherent-am (previous *"}, QDir::Dirs);
+        QCOMPARE(previous.size(), 1);
+        QFile kept(labs.filePath(previous.front() + "/sp14_coherent_am.s7diagram"));
+        QVERIFY(kept.open(QIODevice::ReadOnly)); QVERIFY(kept.readAll().contains("student_note"));
         // Every row in the real navigator (24 core and 24 later labs) must open its working copy.
-        QDirIterator labs(QString(S7_GUI_EDUCATION_DIR), {"*.s7diagram"}, QDir::Files, QDirIterator::Subdirectories);
+        QDirIterator bundled(QString(S7_GUI_EDUCATION_DIR), {"*.s7diagram"}, QDir::Files, QDirIterator::Subdirectories);
         QStringList diagrams;
-        while (labs.hasNext()) diagrams << labs.next();
+        while (bundled.hasNext()) diagrams << bundled.next();
         diagrams.sort();
         QCOMPARE(diagrams.size(), 48);
-        for (const auto& path : diagrams) {
+        // Click the first mention of a diagram in a help page and check that Studio opened it.
+        const auto openFrom = [&](const QUrl& page, const QString& path) {
             const auto name = QFileInfo(path).fileName();
             action("action.help")->trigger();
-            browser->setSource(QUrl("qrc:/s7studio/help/education/index.md"), QTextDocument::MarkdownResource);
-            auto cursor = browser->document()->find(name); QVERIFY2(!cursor.isNull(), qPrintable(name));
-            cursor.setPosition(cursor.selectionStart() + 3);
+            browser->setSource(page, QTextDocument::MarkdownResource);
+            // The first anchor to the diagram, whatever its link text.
+            int position = -1;
+            for (auto block = browser->document()->begin(); block.isValid() && position < 0; block = block.next())
+                for (auto fragment = block.begin(); !fragment.atEnd(); ++fragment) {
+                    const auto format = fragment.fragment().charFormat();
+                    if (format.isAnchor() && format.anchorHref().endsWith(name)) {
+                        position = fragment.fragment().position() + std::min(2, fragment.fragment().length() - 1);
+                        break;
+                    }
+                }
+            if (position < 0) return QString("%1 does not link %2").arg(page.toString(), name);
+            QTextCursor cursor(browser->document()); cursor.setPosition(position);
             browser->setTextCursor(cursor); browser->ensureCursorVisible();
-            point = browser->cursorRect(cursor).center();
-            QVERIFY(browser->viewport()->rect().contains(point));
-            QVERIFY(browser->anchorAt(point).endsWith(name));
-            QTest::mouseClick(browser->viewport(), Qt::LeftButton, {}, point);
-            QVERIFY2(!help->isVisible(), qPrintable(name));
-            QFile diagram(path); QVERIFY(diagram.open(QIODevice::ReadOnly));
+            const auto at = browser->cursorRect(cursor).center();
+            if (!browser->viewport()->rect().contains(at) || !browser->anchorAt(at).endsWith(name))
+                return QString("%1 names %2 without a link").arg(page.toString(), name);
+            modalSequence([&] { QTest::mouseClick(browser->viewport(), Qt::LeftButton, {}, at); },
+                          {clickButton("openLab.openCopy")});
+            if (help->isVisible()) return QString("%1 did not open %2").arg(page.toString(), name);
+            QFile diagram(path);
+            if (!diagram.open(QIODevice::ReadOnly)) return QString("cannot read %1").arg(path);
             const auto expected = QJsonDocument::fromJson(diagram.readAll()).object().value("schema").toObject().value("elements").toArray();
-            QVERIFY(!expected.isEmpty());
+            if (expected.isEmpty()) return QString("%1 has no elements").arg(path);
             for (const auto element : expected)
-                QVERIFY2(scene()->elementNode(element.toObject().value("id").toString().toStdString()), qPrintable(name));
+                if (!scene()->elementNode(element.toObject().value("id").toString().toStdString()))
+                    return QString("%1 opened without element %2").arg(name, element.toObject().value("id").toString());
+            return QString{};
+        };
+        for (const auto& path : diagrams) {
+            const auto failure = openFrom(QUrl("qrc:/s7studio/help/education/index.md"), path);
+            QVERIFY2(failure.isEmpty(), qPrintable(failure));
+            // Each student guide links its diagram where the text first names it.
+            const auto guide = QUrl("qrc:/s7studio/help/education/labs/" + QFileInfo(path).dir().dirName() + "/README.md");
+            const auto fromGuide = openFrom(guide, path);
+            QVERIFY2(fromGuide.isEmpty(), qPrintable(fromGuide));
         }
+        // Course tracks outside education/labs open the same way.
+        const auto sdr = QString(S7_GUI_EDUCATION_DIR) + "/../mit-sdr/SDR01/iq_rotation.s7diagram";
+        const auto fromTrack = openFrom(QUrl("qrc:/s7studio/help/education/mit-sdr/SDR01/README.md"), sdr);
+        QVERIFY2(fromTrack.isEmpty(), qPrintable(fromTrack));
+        // Its run reads iq.wav and writes output.wav in the student's copy, not where Studio started.
+        QVERIFY(QFileInfo::exists(labs.filePath("SDR01/iq.wav")));
+        QVERIFY(!QFileInfo::exists(labs.filePath("SDR01/output.wav")));
+        const auto launch = QDir::currentPath();
+        QSignalSpy complete(runner, &s7studio::LocalSchemaRunner::runCompleted);
+        QVERIFY(dialogAction("action.run", [](QDialog* dialog) {
+            auto* buttons = dialog->findChild<QDialogButtonBox*>();
+            if (!buttons) return false;
+            QTest::mouseClick(buttons->button(QDialogButtonBox::Ok), Qt::LeftButton);
+            return true;
+        }));
+        QTRY_COMPARE_WITH_TIMEOUT(complete.size(), 1, 10000);
+        QVERIFY(QFileInfo(labs.filePath("SDR01/output.wav")).size() > 44);
+        const auto note = QStringLiteral("Files with relative paths are read and written in %1.")
+                              .arg(QDir::toNativeSeparators(QFileInfo(labs.filePath("SDR01")).absoluteFilePath()));
+        bool reported = false;
+        for (const auto* output : window_->findChildren<QPlainTextEdit*>()) reported |= output->toPlainText().contains(note);
+        QVERIFY2(reported, qPrintable(note));
+        QDir::setCurrent(launch);
+    }
+    void labWorkspaceCopies() {
+        // An installed lab may be read-only; the student's copy must be writable,
+        // and student files are never replaced or deleted.
+        const QDir root(temporary_.filePath("lab-workspace"));
+        QVERIFY(QDir{}.mkpath(root.filePath("share/AU03")));
+        for (const auto& [name, text] : {std::pair{"tone_eq.s7diagram", "{}"}, std::pair{"impulse.wav", "RIFF"}}) {
+            QFile file(root.filePath(QString("share/AU03/") + name)); QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(text); file.close();
+            QVERIFY(file.setPermissions(QFileDevice::ReadOwner | QFileDevice::ReadGroup));
+        }
+        const auto bundled = root.filePath("share/AU03/tone_eq.s7diagram");
+        auto copy = s7studio::labCopyFor(bundled, root.filePath("labs"));
+        QCOMPARE(copy.folder, root.filePath("labs/AU03"));
+        QCOMPARE(copy.diagram, root.filePath("labs/AU03/tone_eq.s7diagram"));
+        QVERIFY(!copy.exists);
+        QVERIFY(!QFileInfo::exists(copy.folder));
+        QCOMPARE(s7studio::copyLabFiles(bundled, copy), QString{});
+        QVERIFY(QFileInfo(copy.diagram).isWritable());
+        QVERIFY(QFileInfo(copy.folder + "/impulse.wav").isWritable());
+        QFile edited(copy.diagram); QVERIFY(edited.open(QIODevice::WriteOnly)); edited.write("{\"mine\":1}"); edited.close();
+        QFile::remove(copy.folder + "/impulse.wav");
+        copy = s7studio::labCopyFor(bundled, root.filePath("labs"));
+        QVERIFY(copy.exists);
+        QCOMPARE(s7studio::copyLabFiles(bundled, copy), QString{});
+        QVERIFY(QFileInfo::exists(copy.folder + "/impulse.wav"));  // Missing files come back.
+        QVERIFY(edited.open(QIODevice::ReadOnly)); QCOMPARE(edited.readAll(), QByteArray("{\"mine\":1}")); edited.close();
+        QString error;
+        const QDateTime now(QDate(2026, 12, 5), QTime(8, 30, 0));
+        const auto previous = s7studio::setAsideLabCopy(copy, error, now);
+        QCOMPARE(previous, root.filePath("labs/AU03 (previous 2026-12-05 08.30.00)"));
+        QVERIFY(QFileInfo::exists(previous + "/tone_eq.s7diagram"));
+        QVERIFY(!QFileInfo::exists(copy.folder));
+        QCOMPARE(s7studio::copyLabFiles(bundled, copy), QString{});
+        QCOMPARE(s7studio::setAsideLabCopy(copy, error, now), previous + " 2");
+        // A copy that cannot be renamed is reported, not deleted.
+        QVERIFY(error.isEmpty());
+        QVERIFY(s7studio::setAsideLabCopy(copy, error, now).isEmpty());
+        QVERIFY(error.contains("Cannot rename"));
+        qputenv("S7_LABS_DIR", root.filePath("override").toUtf8());
+        QCOMPARE(s7studio::labsDirectory(), root.filePath("override"));
+        qputenv("S7_LABS_DIR", temporary_.filePath("S7 Labs").toUtf8());
     }
     void helpExamplePathContainment() {
         const auto root = temporary_.filePath("example-paths");
@@ -2944,7 +3110,7 @@ private slots:
         const auto restore = qScopeGuard([&] { QDir::setCurrent(originalDir); });
         QVERIFY(QFile::copy(lab.filePath("impulse.wav"), work.filePath("impulse.wav")));
         QVERIFY(QDir::setCurrent(work.path()));
-        QVERIFY(fileAction("action.open", lab.filePath("tone_eq.s7diagram")));
+        QVERIFY(openInWork(lab, "tone_eq.s7diagram"));
 
         auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>();
         QVERIFY(runner);
@@ -3012,7 +3178,7 @@ private slots:
         const auto restore = qScopeGuard([&] { QDir::setCurrent(originalDir); });
         QVERIFY(QFile::copy(lab.filePath("impulse.wav"), work.filePath("impulse.wav")));
         QVERIFY(QDir::setCurrent(work.path()));
-        QVERIFY(fileAction("action.open", lab.filePath("echo.s7diagram")));
+        QVERIFY(openInWork(lab, "echo.s7diagram"));
         TeachingScopes scopes;
         openTeachingScopes({"output_scope"}, scopes);
         QVERIFY(!QTest::currentTestFailed());
@@ -3061,7 +3227,7 @@ private slots:
         const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
         QVERIFY(QDir::setCurrent(work.path()));
         QVERIFY(QFile::copy(lab.filePath("impulse.wav"), "impulse.wav"));
-        QVERIFY(fileAction("action.open", lab.filePath("reverb.s7diagram")));
+        QVERIFY(openInWork(lab, "reverb.s7diagram"));
         for (const double gain : {.75, .25}) {
             if (gain == .25) {
                 editTeachingNumber("gain_a", "factor", gain);
@@ -3119,7 +3285,7 @@ private slots:
         const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
         QVERIFY(QDir::setCurrent(work.path()));
         QVERIFY(QFile::copy(lab.filePath("input.wav"), "input.wav"));
-        QVERIFY(fileAction("action.open", lab.filePath("pedalboard.s7diagram")));
+        QVERIFY(openInWork(lab, "pedalboard.s7diagram"));
         for (int wet : {1, 0}) {
             if (wet == 0) {
                 editTeachingNumber("out_mix", "value", wet);
@@ -3160,7 +3326,7 @@ private slots:
         const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
         QVERIFY(QDir::setCurrent(work.path()));
         QVERIFY(QFile::copy(lab.filePath("input.wav"), "input.wav"));
-        QVERIFY(fileAction("action.open", lab.filePath("transform.s7diagram")));
+        QVERIFY(openInWork(lab, "transform.s7diagram"));
         for (double pitch : {1., 1.5}) {
             if (pitch == 1.5) {
                 editTeachingNumber("pitch", "value", pitch);
@@ -3278,11 +3444,11 @@ private slots:
         const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
         QVERIFY(QDir::setCurrent(work.path()));
         QVERIFY(QFile::copy(lab.filePath("symbols.wav"), "symbols.wav"));
-        QVERIFY(fileAction("action.open", lab.filePath("modulate.s7diagram")));
+        QVERIFY(openInWork(lab, "modulate.s7diagram"));
         runTeachingProfile(.016, 48000);
         QVERIFY(!QTest::currentTestFailed());
         QVERIFY(QFile::rename("generated.wav", "carrier.wav"));
-        QVERIFY(fileAction("action.open", lab.filePath("detect.s7diagram")));
+        QVERIFY(openInWork(lab, "detect.s7diagram"));
         for (int sign : {1, -1}) {
             if (sign < 0) {
                 editTeachingNumber("lo", "phase", std::numbers::pi);
@@ -3324,11 +3490,11 @@ private slots:
         QVERIFY(QDir::setCurrent(work.path()));
         for (const auto name : {"sign.wav", "inner.wav", "reference.wav"})
             QVERIFY(QFile::copy(lab.filePath(name), name));
-        QVERIFY(fileAction("action.open", lab.filePath("map.s7diagram")));
+        QVERIFY(openInWork(lab, "map.s7diagram"));
         runTeachingProfile(.016, 48000);
         QVERIFY(!QTest::currentTestFailed());
         QVERIFY(QFile::rename("generated.wav", "received.wav"));
-        QVERIFY(fileAction("action.open", lab.filePath("receive.s7diagram")));
+        QVERIFY(openInWork(lab, "receive.s7diagram"));
         for (bool rotated : {false, true}) {
             if (rotated) {
                 editTeachingNumber("phase", "phase", std::numbers::pi / 2);
@@ -3393,7 +3559,7 @@ private slots:
         QVERIFY(QDir::setCurrent(work.path()));
         for (const auto name : {"symbols.wav", "noise.wav"})
             QVERIFY(QFile::copy(lab.filePath(name), name));
-        QVERIFY(fileAction("action.open", lab.filePath("count.s7diagram")));
+        QVERIFY(openInWork(lab, "count.s7diagram"));
         for (int shifted : {0, 1}) {
             if (shifted) {
                 editTeachingNumber("shift", "value", 1);
@@ -3446,7 +3612,7 @@ private slots:
         QVERIFY(QDir::setCurrent(work.path()));
         for (const auto name : {"received.wav","reference1.wav"})
             QVERIFY(QFile::copy(lab.filePath(name), name));
-        QVERIFY(fileAction("action.open", lab.filePath("track.s7diagram")));
+        QVERIFY(openInWork(lab, "track.s7diagram"));
         for (bool swapped : {false,true}) {
             if (swapped) {
                 editTeachingNumber("swap", "value", 1);
@@ -3499,7 +3665,7 @@ private slots:
         const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-audio/AU11"));
         QVERIFY(QDir::setCurrent(work.path()));
         QVERIFY(QFile::copy(lab.filePath("input.wav"), "input.wav"));
-        QVERIFY(fileAction("action.open", lab.filePath("convolve.s7diagram")));
+        QVERIFY(openInWork(lab, "convolve.s7diagram"));
         for (int block : {8, 4}) {
             if (block == 4) {
                 editTeachingNumber("fft", "block_size", block);
@@ -3546,11 +3712,11 @@ private slots:
         const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-sdr/SDR20"));
         QVERIFY(QDir::setCurrent(work.path()));
         QVERIFY(QFile::copy(lab.filePath("bins.wav"), "bins.wav"));
-        QVERIFY(fileAction("action.open", lab.filePath("transmit.s7diagram")));
+        QVERIFY(openInWork(lab, "transmit.s7diagram"));
         runTeachingProfile(.020, 48000);
         QVERIFY(!QTest::currentTestFailed());
         QVERIFY(QFile::rename("transmitted.wav", "prefix.wav"));
-        QVERIFY(fileAction("action.open", lab.filePath("receive.s7diagram")));
+        QVERIFY(openInWork(lab, "receive.s7diagram"));
         for (bool excess : {false,true}) {
             if (excess) {
                 editTeachingNumber("long", "value", 1);
@@ -3597,7 +3763,7 @@ private slots:
         QVERIFY(QDir::setCurrent(work.path()));
         for (const auto name : {"received.wav","pilot.wav"})
             QVERIFY(QFile::copy(lab.filePath(name), name));
-        QVERIFY(fileAction("action.open", lab.filePath("equalize.s7diagram")));
+        QVERIFY(openInWork(lab, "equalize.s7diagram"));
         for (bool enabled : {true,false}) {
             if (!enabled) {
                 editTeachingNumber("enabled", "value", 0);
@@ -3638,7 +3804,7 @@ private slots:
         QVERIFY(QDir::setCurrent(work.path()));
         for (const auto name : {"capture.wav", "valid.wav"})
             QVERIFY(QFile::copy(lab.filePath(name), name));
-        QVERIFY(fileAction("action.open", lab.filePath("receive.s7diagram")));
+        QVERIFY(openInWork(lab, "receive.s7diagram"));
         for (const bool suppress : {false, true}) {
             if (suppress) {
                 editTeachingNumber("threshold", "value", 1);
@@ -3687,7 +3853,7 @@ private slots:
         QVERIFY(QDir::setCurrent(work.path()));
         for (const auto name : {"capture.wav","valid.wav"})
             QVERIFY(QFile::copy(lab.filePath(name), name));
-        QVERIFY(fileAction("action.open", lab.filePath("acquire.s7diagram")));
+        QVERIFY(openInWork(lab, "acquire.s7diagram"));
         for (int threshold : {13,11}) {
             if (threshold == 11) {
                 editTeachingNumber("threshold", "value", threshold);
@@ -3738,7 +3904,7 @@ private slots:
         QVERIFY(QDir::setCurrent(work.path()));
         for (const auto name : {"a.wav", "b.wav"})
             QVERIFY(QFile::copy(lab.filePath(name), name));
-        QVERIFY(fileAction("action.open", lab.filePath("compare.s7diagram")));
+        QVERIFY(openInWork(lab, "compare.s7diagram"));
         double alignedRms = 0;
         for (int delay : {12, 32}) {
             if (delay == 32) {
@@ -3785,7 +3951,7 @@ private slots:
         const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
         QVERIFY(QDir::setCurrent(work.path()));
         QVERIFY(QFile::copy(lab.filePath("timing.wav"), "timing.wav"));
-        QVERIFY(fileAction("action.open", lab.filePath("recover.s7diagram")));
+        QVERIFY(openInWork(lab, "recover.s7diagram"));
         for (bool tracking : {true, false}) {
             if (!tracking) {
                 editTeachingNumber("tracking", "value", 0);
@@ -3836,7 +4002,7 @@ private slots:
         const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
         QVERIFY(QDir::setCurrent(work.path()));
         QVERIFY(QFile::copy(lab.filePath("carrier.wav"), "carrier.wav"));
-        QVERIFY(fileAction("action.open", lab.filePath("recover.s7diagram")));
+        QVERIFY(openInWork(lab, "recover.s7diagram"));
         for (int extra : {0, 2320}) {
             if (extra) {
                 editTeachingNumber("offset", "shift_hz", extra);
@@ -3915,11 +4081,11 @@ private slots:
         const auto restore = qScopeGuard([&] { QDir::setCurrent(originalDir); });
         QVERIFY(QDir::setCurrent(work.path()));
         QVERIFY(QFile::copy(lab.filePath("symbols.wav"), work.filePath("symbols.wav")));
-        QVERIFY(fileAction("action.open", lab.filePath("modulate.s7diagram")));
+        QVERIFY(openInWork(lab, "modulate.s7diagram"));
         runTeachingProfile(.016, 48000);
         QVERIFY(!QTest::currentTestFailed());
         QVERIFY(QFile::rename("generated.wav", "carrier.wav"));
-        QVERIFY(fileAction("action.open", lab.filePath("detect.s7diagram")));
+        QVERIFY(openInWork(lab, "detect.s7diagram"));
         auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>();
         QVERIFY(runner);
         for (int slope : {0, 8}) {
@@ -3968,7 +4134,7 @@ private slots:
         const auto restore = qScopeGuard([&] { QDir::setCurrent(originalDir); });
         QVERIFY(QFile::copy(lab.filePath("levels.wav"), work.filePath("levels.wav")));
         QVERIFY(QDir::setCurrent(work.path()));
-        QVERIFY(fileAction("action.open", lab.filePath("gain_control.s7diagram")));
+        QVERIFY(openInWork(lab, "gain_control.s7diagram"));
         auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>();
         QVERIFY(runner);
         for (double target : {.46, .32}) {
@@ -4075,7 +4241,7 @@ private slots:
         const auto restore = qScopeGuard([&] { QDir::setCurrent(originalDir); });
         QVERIFY(QFile::copy(lab.filePath(fixture), work.filePath(fixture)));
         QVERIFY(QDir::setCurrent(work.path()));
-        QVERIFY(fileAction("action.open", lab.filePath(diagram)));
+        QVERIFY(openInWork(lab, diagram));
         for (const int setting : {initial, changed}) {
             if (setting == changed) {
                 editTeachingNumber(control.toStdString(), parameter, setting);
@@ -4147,7 +4313,7 @@ private slots:
         const auto restore = qScopeGuard([&] { QDir::setCurrent(originalDir); });
         QVERIFY(QFile::copy(lab.filePath(fixture), work.filePath(fixture)));
         QVERIFY(QDir::setCurrent(work.path()));
-        QVERIFY(fileAction("action.open", lab.filePath(diagram)));
+        QVERIFY(openInWork(lab, diagram));
         auto* manager = window_->findChild<s7studio::viewers::ViewerManager*>();
         QVERIFY(manager);
         auto* viewer = dynamic_cast<s7studio::viewers::LiveSpectrumWindow*>(manager->openObserver("LiveSpectrum", "spectrum"));

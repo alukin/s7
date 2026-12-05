@@ -35,7 +35,7 @@ cross-correlation**.
 
 ## Predict, then run
 
-Open **in04_random_lti.s7diagram** and run **16 s at 64 Hz** (N = 1024).
+Open [in04_random_lti.s7diagram](in04_random_lti.s7diagram) and run **16 s at 64 Hz** (N = 1024).
 At the end, the exact expectations include the start-up (the delayed copies
 begin at 0 V): ĥ0 = 1, ĥ1 = 0.5·1023/1024 = 0.49951, ĥ2 = −0.25·1022/1024 =
 −0.24951 V², output power 1.31213 V². Their exact standard deviations (from

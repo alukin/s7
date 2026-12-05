@@ -143,8 +143,9 @@ QString helpExamplePath(const QUrl& url)
         url.hasQuery() || url.hasFragment() || !url.path().startsWith(prefix) ||
         !url.path().endsWith(QStringLiteral(".s7diagram"))) return {};
     const auto relative = url.path().mid(prefix.size());
+    // Every course track (labs, mit-audio, mit-sdr) keeps its diagrams under education/.
     if (!relative.startsWith(QStringLiteral("examples/")) &&
-        !relative.startsWith(QStringLiteral("education/labs/"))) return {};
+        !relative.startsWith(QStringLiteral("education/"))) return {};
     return relative;
 }
 

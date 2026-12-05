@@ -1,14 +1,26 @@
 # S7 teaching labs
 
-**Course tracks:** [MIT-EE: signals, DSP and control](mit-ee/README.md) (the 24 core diagrams and the later labs listed below) · [MIT-SDR: SDR and digital communications](mit-sdr/README.md) (24 planned original labs; not yet implemented) · [MIT-Audio: low-latency audio DSP and effects](mit-audio/README.md) (12 proposed labs; not yet implemented). All three use the shared [lab verification standard](LAB_STANDARD.md).
+**Course tracks:** [MIT-EE: signals, DSP and control](mit-ee/README.md) (the 24 core diagrams and the later labs listed below) · [MIT-SDR: SDR and digital communications](mit-sdr/README.md) (SDR01–SDR24 have saved diagrams and student guides; physical RF qualification is open) · [MIT-Audio: low-latency audio DSP and effects](mit-audio/README.md) (11 of 12 labs have saved diagrams, AU03–AU05 and AU07–AU12 with student guides; AU06 is proposed and live-audio qualification is open). All three use the shared [lab verification standard](LAB_STANDARD.md).
 
 These graphs are created specifically for S7 teaching laboratories. Earlier
 examples under `examples/` are implementation references. Open a diagram
 from **File → Open Labs…** (also **Help → Education: start here**) and set its stated run profile.
-Inside Studio Help, click a diagram link below to open a working copy directly.
-Your unsaved edits use the normal Save/Discard/Cancel prompt. Offline packages
-keep each diagram beside its guide under `share/s7/education/labs/<ID>-<slug>/`.
-Generators live in `education/generators/` in the source tree.
+Unsaved edits to the diagram already open get the normal Save/Discard/Cancel
+prompt. Offline packages keep each diagram beside its guide under
+`share/s7/education/labs/<ID>-<slug>/`. Generators live in
+`education/generators/` in the source tree.
+
+## How to work on a lab
+
+1. Read the lab guide and write down your prediction.
+2. In Studio Help, click the diagram link in the guide. The first time,
+   Studio copies the lab folder to **Documents/S7 Labs/&lt;lab&gt;** and opens
+   your copy.
+3. Run, observe and edit. Files that the diagram reads or writes, such as
+   `output.wav`, are in that folder. **File → Save** keeps your changes there.
+4. Click the link again later and choose **Open My Copy** to continue, or
+   **Start Over** for a fresh copy. Starting over keeps your old copy,
+   renamed with "previous" and the date.
 
 | Lab | New diagram | Run | Guide |
 | --- | --- | --- | --- |

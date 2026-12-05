@@ -1,6 +1,6 @@
 # AU05 · Reverberation with parallel combs and an all-pass diffuser
 
-Open [the reverb diagram](reverb.s7diagram) from a writable copy of this folder, open **Diffusion and decay**, and run the saved 0.2 s profile. The input is a mono impulse of 0.5 full scale at frame zero followed by silence at 48 kHz. The stereo **output.wav** mixes 25% dry signal with 75% wet signal in each channel. The right wet path carries the average of two feedback combs. The left wet path passes that average through a diffuser.
+Open [the reverb diagram](reverb.s7diagram), open **Diffusion and decay**, and run the saved 0.2 s profile. The input is a mono impulse of 0.5 full scale at frame zero followed by silence at 48 kHz. The stereo **output.wav** mixes 25% dry signal with 75% wet signal in each channel. The right wet path carries the average of two feedback combs. The left wet path passes that average through a diffuser.
 
 1. Predict the first two wet arrivals. Comb A delays its input by 149 samples, comb B by 211. Each contributes half its output. The first wet arrival on the right is +0.25 FS at frame 149. The left diffuser produces −0.125 FS at that frame and +0.1875 FS at frame 202. Inspect the two wet traces, then compare with the exported PCM values below.
 2. Select **Feedback A**, press **F4**, and change **factor** from 0.75 to 0.25. Save a copy, reopen it, and rerun. The first arrival stays fixed. Compare right-channel frames 149 and 298 to measure the effect of one trip around comb A.
