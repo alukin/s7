@@ -14,13 +14,21 @@
 #include <s7/runtime.hpp>
 #include <s7/schema_library.hpp>
 
+#include <algorithm>
 #include <charconv>
+#include <csignal>
+#include <cmath>
+#include <iomanip>
+#include <sstream>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 
 namespace {
 using Clock = std::chrono::steady_clock;
+
+std::atomic<bool> cancel_requested{false};
+extern "C" void request_cancel(int) { cancel_requested.store(true); }
 
 std::uint64_t positive(std::string_view text, const char* option) {
     std::uint64_t value = 0;
@@ -52,6 +60,21 @@ const boost::json::object& element_params(const boost::json::object& schema, std
     throw std::invalid_argument("Diagram has no element " + std::string(id));
 }
 
+// Nearest-rank percentiles of frame ages, in milliseconds.
+std::string age_summary(const char* name, std::vector<std::int64_t> ages) {
+    if (ages.empty()) return std::string(name) + "_frames=0";
+    std::ranges::sort(ages);
+    auto at = [&](double q) {
+        const auto rank = static_cast<std::size_t>(std::ceil(q * static_cast<double>(ages.size())));
+        return static_cast<double>(ages[std::clamp<std::size_t>(rank, 1, ages.size()) - 1]) / 1e6;
+    };
+    std::ostringstream out;
+    out << std::fixed << std::setprecision(2) << name << "_frames=" << ages.size() << ' ' << name
+        << "_ms_min=" << static_cast<double>(ages.front()) / 1e6 << ' ' << name << "_ms_p50=" << at(0.5) << ' '
+        << name << "_ms_p95=" << at(0.95) << ' ' << name << "_ms_max=" << static_cast<double>(ages.back()) / 1e6;
+    return out.str();
+}
+
 void usage(std::ostream& out) {
     out << "s7gst-video --plugin <video-elements> --diagram <file> --source <id> --output <id>\n"
            "            --input <gst source fragment> --sink <gst sink fragment> (--frames <n> | --check)\n"
@@ -60,7 +83,11 @@ void usage(std::ostream& out) {
            "the PackedFrameSource geometry, format and frame rate exactly; the output fragment\n"
            "receives GRAY8 frames from the output element. --check builds both pipelines without\n"
            "changing their state, so no camera or display is opened. Only the named element\n"
-           "factories are accepted; converters require --allow-conversion and are reported.\n";
+           "factories are accepted; converters require --allow-conversion and are reported.\n"
+           "For a live source, frame ages are reported: capture PTS to S7 admission (latency_admit)\n"
+           "and to handoff of the S7 output frame to the output pipeline (latency_output). They\n"
+           "exclude display and sensor exposure. SIGINT or SIGTERM cancels within about 20 ms\n"
+           "of a frame wait: both pipelines stop, whole frames already written stay, exit 130.\n";
 }
 } // namespace
 
@@ -115,7 +142,8 @@ int main(int argc, char** argv) try {
     const auto checked_frames = check ? 1 : frames;
     auto reader = std::make_unique<s7gst::GstPackedFrameReader>(
         s7gst::parse_fragment(input_fragment, s7gst::Media::Video, s7gst::Role::Source, allow_conversion), layout, rate,
-        s7gst::GstPackedFrameReader::Options{stream_id, checked_frames, std::chrono::milliseconds(timeout_ms)});
+        s7gst::GstPackedFrameReader::Options{stream_id, checked_frames, std::chrono::milliseconds(timeout_ms),
+                                             &cancel_requested});
     auto* bridge = reader.get();
     binding->bind(std::move(reader)); // The model checks layout and rate.
     s7::NodeRuntime runtime(std::move(graph));
@@ -136,7 +164,10 @@ int main(int argc, char** argv) try {
     }
 
     const auto timeout = std::chrono::milliseconds(timeout_ms);
+    std::signal(SIGINT, request_cancel);
+    std::signal(SIGTERM, request_cancel);
     s7::ArrayPool::Retention retention;
+    std::vector<std::int64_t> output_ages;
     try {
         writer.start();
         bridge->start();
@@ -150,9 +181,25 @@ int main(int argc, char** argv) try {
             if (!sample->value.image || sample->value.image->pixel_format != s7::ImagePixelFormat::Gray8)
                 throw std::runtime_error("Output frame has no Gray8 image metadata");
             writer.write(sample->value.lease.values<s7::SignalType::U8>(), sample->value.origin,
-                         sample->value.media_timing, Clock::now() + timeout);
+                         sample->value.media_timing, Clock::now() + timeout, &cancel_requested);
+            // Age of the captured frame when its S7 output reaches the output pipeline.
+            const auto& timing = sample->value.media_timing;
+            if (bridge->stats().live && timing && timing->presentation_time && timing->presentation_time->ticks >= 0)
+                if (const auto now = bridge->running_time()) {
+                    const auto& pts = *timing->presentation_time;
+                    const auto ns = gst_util_uint64_scale(static_cast<guint64>(pts.ticks),
+                                                          GST_SECOND * pts.ticks_per_second.denominator,
+                                                          pts.ticks_per_second.numerator);
+                    output_ages.push_back(static_cast<std::int64_t>(*now) - static_cast<std::int64_t>(ns));
+                }
         }
         writer.finish(Clock::now() + timeout);
+    } catch (const s7gst::Cancelled&) {
+        bridge->stop();
+        writer.stop();
+        std::cerr << "frames_admitted=" << bridge->stats().frames << " graph_steps=" << runtime.step_count()
+                  << "\nstatus=cancelled\n";
+        return 130;
     } catch (...) {
         bridge->stop();
         writer.stop();
@@ -168,7 +215,16 @@ int main(int argc, char** argv) try {
               << " sequence_gaps_frames=" << (stats.last_sequence - stats.first_sequence + 1 - stats.frames) << "\npts_first_ns="
               << (stats.first_pts ? std::to_string(*stats.first_pts) : "none")
               << " pts_last_ns=" << (stats.last_pts ? std::to_string(*stats.last_pts) : "none")
-              << " pts_domain=gstreamer-buffer-pts\nstatus=ok\n";
+              << " pts_domain=gstreamer-buffer-pts\n";
+    if (stats.live) {
+        std::cout << "source_live=true reported_latency_ms="
+                  << (stats.reported_latency ? std::to_string(static_cast<double>(*stats.reported_latency) / 1e6) : "none")
+                  << '\n' << age_summary("latency_admit", stats.admit_age_ns) << '\n'
+                  << age_summary("latency_output", output_ages) << '\n';
+    } else {
+        std::cout << "source_live=false latency=not-measured\n";
+    }
+    std::cout << "status=ok\n";
     return 0;
 } catch (const std::exception& error) {
     std::cerr << "s7gst-video: " << error.what() << '\n';

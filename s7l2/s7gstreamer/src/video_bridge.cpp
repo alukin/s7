@@ -64,6 +64,8 @@ GstPackedFrameReader::GstPackedFrameReader(Fragment fragment, s7video::PackedLay
     PadPtr pad(gst_element_get_static_pad(sink, "sink"));
     gst_pad_add_probe(pad.get(), GST_PAD_PROBE_TYPE_QUERY_DOWNSTREAM, accept_video_meta, nullptr, nullptr);
     sink_ = GST_APP_SINK(sink);
+    filter_ = filter;
+    live_ = fragment.live;
     eos_ = std::make_unique<AppSinkEos>(sink);
     pipeline_ = make_pipeline("s7-gstreamer-video-input", std::move(fragment), {filter, sink}, Role::Source);
 }
@@ -71,6 +73,16 @@ GstPackedFrameReader::GstPackedFrameReader(Fragment fragment, s7video::PackedLay
 GstPackedFrameReader::~GstPackedFrameReader() { stop(); }
 void GstPackedFrameReader::start() { start_pipeline(pipeline_.get(), "input"); }
 void GstPackedFrameReader::stop() noexcept { if (pipeline_) gst_element_set_state(pipeline_.get(), GST_STATE_NULL); }
+
+std::optional<GstClockTime> GstPackedFrameReader::running_time() const {
+    auto* clock = gst_element_get_clock(pipeline_.get());
+    if (!clock) return std::nullopt;
+    const auto now = gst_clock_get_time(clock);
+    gst_object_unref(clock);
+    const auto base = gst_element_get_base_time(pipeline_.get());
+    if (!GST_CLOCK_TIME_IS_VALID(now) || !GST_CLOCK_TIME_IS_VALID(base) || now < base) return std::nullopt;
+    return now - base;
+}
 
 void GstPackedFrameReader::admit(GstSample* sample) {
     auto* caps = gst_sample_get_caps(sample);
@@ -89,6 +101,18 @@ void GstPackedFrameReader::admit(GstSample* sample) {
         if (GST_VIDEO_INFO_IS_INTERLACED(&info)) throw std::runtime_error("Interlaced video is not supported");
         negotiated_.reset(gst_caps_ref(caps));
         stats_.caps = caps_string(caps);
+        // The appsink does not sync, so ask upstream of the S7 capsfilter for the source's latency.
+        GstQuery* query = gst_query_new_latency();
+        gboolean live = FALSE;
+        GstClockTime min = GST_CLOCK_TIME_NONE, max = GST_CLOCK_TIME_NONE;
+        PadPtr pad(gst_element_get_static_pad(filter_, "sink"));
+        if (pad && gst_pad_peer_query(pad.get(), query)) {
+            gst_query_parse_latency(query, &live, &min, &max);
+            if (live && GST_CLOCK_TIME_IS_VALID(min)) stats_.reported_latency = min;
+        }
+        gst_query_unref(query);
+        stats_.live = live_ || live;
+        if (stats_.live) stats_.admit_age_ns.reserve(static_cast<std::size_t>(std::min<std::uint64_t>(options_.frames, 1u << 20)));
     }
 }
 
@@ -103,8 +127,10 @@ s7video::FramePosition GstPackedFrameReader::read(std::span<std::byte> destinati
             throw std::runtime_error("GStreamer video source stalled: no frame within " +
                                      std::to_string(options_.timeout.count()) + " ms after " +
                                      std::to_string(stats_.frames) + " frames");
+        if (options_.cancel && options_.cancel->load(std::memory_order_acquire)) throw Cancelled();
         const bool ended = eos_->reached(); // Read before pulling: queued samples precede EOS.
-        sample.reset(gst_app_sink_try_pull_sample(sink_, ended ? 0 : timeout_until(deadline)));
+        const auto slice = std::min(deadline, Clock::now() + std::chrono::milliseconds(20));
+        sample.reset(gst_app_sink_try_pull_sample(sink_, ended ? 0 : timeout_until(slice)));
         if (!sample && ended) {
             if (auto error = pending_error(pipeline_.get())) fail("input", *error);
             throw std::runtime_error("GStreamer video source ended after " + std::to_string(stats_.frames) + " of " +
@@ -162,6 +188,9 @@ s7video::FramePosition GstPackedFrameReader::read(std::span<std::byte> destinati
         timing.presentation_time = s7::MediaPresentationTime{static_cast<std::int64_t>(pts), {1'000'000'000, 1}};
         if (!stats_.first_pts) stats_.first_pts = pts;
         stats_.last_pts = pts;
+        if (stats_.live)
+            if (const auto now = running_time())
+                stats_.admit_age_ns.push_back(static_cast<std::int64_t>(*now) - static_cast<std::int64_t>(pts));
     }
     if (!stats_.frames) stats_.first_sequence = sequence;
     stats_.last_sequence = sequence;
@@ -208,12 +237,14 @@ void GstGrayFrameWriter::start() { start_pipeline(pipeline_.get(), "output"); }
 void GstGrayFrameWriter::stop() noexcept { if (pipeline_) gst_element_set_state(pipeline_.get(), GST_STATE_NULL); }
 
 void GstGrayFrameWriter::write(std::span<const std::uint8_t> compact, const std::optional<s7::ArraySourceOccurrence>& origin,
-                               const std::optional<s7::ArrayMediaTiming>& timing, Clock::time_point deadline) {
+                               const std::optional<s7::ArrayMediaTiming>& timing, Clock::time_point deadline,
+                               const std::atomic<bool>* cancel) {
     if (compact.size() != static_cast<std::size_t>(width_ * height_)) throw std::logic_error("Gray8 frame size mismatch");
     {
         std::unique_lock lock(mutex_);
         while (gst_app_src_get_current_level_buffers(src_) >= queue_frames_) {
             if (auto error = pending_error(pipeline_.get())) { lock.unlock(); fail("output", *error); }
+            if (cancel && cancel->load(std::memory_order_acquire)) throw Cancelled();
             if (Clock::now() >= deadline) throw std::runtime_error("GStreamer video output stalled: queue full at deadline");
             ready_.wait_until(lock, std::min(deadline, Clock::now() + std::chrono::milliseconds(2)));
         }

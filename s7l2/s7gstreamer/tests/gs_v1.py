@@ -9,6 +9,9 @@ including GStreamer row padding, is compared with an independent calculation.
 """
 import json
 import os
+import re
+import shutil
+import signal
 from pathlib import Path
 import subprocess
 import sys
@@ -83,7 +86,8 @@ def rgb_cases(work):
         if (work / "out.gray").read_bytes() != expected_rgb(FRAMES, 4):
             fail(f"RGB24 output differs for input stride {stride}")
         for line in (f"input_stride={stride} plane_offset=0", f"frames_admitted={FRAMES} graph_steps={FRAMES}",
-                     "discontinuities=0", "pts_first_ns=0 pts_last_ns=160000000", "output_stride=4", "status=ok"):
+                     "discontinuities=0", "pts_first_ns=0 pts_last_ns=160000000", "output_stride=4",
+                     "source_live=false latency=not-measured", "status=ok"):
             if line not in out:
                 fail(f"RGB24 report lacks {line!r}:\n{out}")
     print("rgb24: saved BR-V model exact for input strides 16, 17 (odd) and 24, padded GRAY8 output")
@@ -138,6 +142,7 @@ def negative(work):
         ("converter", rgb_args(rgb_source(source), "videoconvert ! " + sink), "explicit permission"),
         ("unlisted element", rgb_args(rgb_source(source), "tee ! " + sink), "not permitted"),  # tee is in GStreamer core
         ("missing element", rgb_args(rgb_source(source), "nosuchs7videosink"), "nosuchs7videosink"),
+        ("nested bin", rgb_args(rgb_source(source), f"( {sink} )"), "video fragment: bin"),
         ("too many frames", rgb_args(rgb_source(source), sink, frames=FRAMES + 1), f"ended after {FRAMES} of {FRAMES + 1}"),
         ("missing input", rgb_args(rgb_source(work / "absent.rgb"), sink), "absent.rgb"),
     ]
@@ -154,7 +159,42 @@ def negative(work):
     out, _ = run(work, check, 0)
     if "no media activated" not in out:
         fail("--check did not validate offline:\n" + out)
-    print("negative: geometry, format, converter, unlisted element, missing element/input, truncated and short input")
+    print("negative: geometry, format, converter, unlisted element, nested bin, missing element/input, truncated and short input")
+
+
+def live(work):
+    """A live source reports frame ages from capture PTS; a file source reports none."""
+    frames = 12
+    source = "videotestsrc is-live=true pattern=ball ! capsfilter caps=video/x-raw,format=RGB,width=5,height=3,framerate=25/1"
+    begin = time.monotonic()
+    out, _ = run(work, rgb_args(source, f"filesink location={work}/live.gray", frames=frames), 0)
+    wall = time.monotonic() - begin
+    values = dict(item.split("=", 1) for line in out.splitlines() for item in line.split() if "=" in item)
+    if values.get("source_live") != "true" or values.get("latency_admit_frames") != str(frames) \
+            or values.get("latency_output_frames") != str(frames):
+        fail("live source ages not reported:\n" + out)
+    admit, output = float(values["latency_admit_ms_p50"]), float(values["latency_output_ms_p50"])
+    # Ages are non-negative, output follows admission, and both stay far below the 480 ms run.
+    if not (0 <= float(values["latency_admit_ms_min"]) <= admit <= output <= float(values["latency_output_ms_max"]) < 400):
+        fail("implausible live frame ages:\n" + out)
+    if (work / "live.gray").stat().st_size != frames * 2 * 4 or wall < (frames - 1) / 25:
+        fail(f"live run did not pace {frames} frames at 25/s (wall {wall:.2f} s)")
+    print(f"live: {frames} paced frames, age p50 admit {admit:.2f} ms, output {output:.2f} ms")
+
+
+def display_sink(work):
+    """glimagesink takes GRAY8 directly; it is one permitted endpoint, not a nested bin."""
+    inspect = subprocess.run(["gst-inspect-1.0", "--exists", "glimagesink"], capture_output=True) \
+        if shutil.which("gst-inspect-1.0") else None
+    if not inspect or inspect.returncode:
+        print("display: glimagesink unavailable, check skipped")
+        return
+    check = rgb_args(rgb_source(work / "absent.rgb"), "glimagesink sync=false")
+    check[check.index("--frames"):check.index("--frames") + 2] = ["--check"]
+    out, _ = run(work, check, 0)
+    if "no media activated" not in out:
+        fail("glimagesink fragment not accepted:\n" + out)
+    print("display: glimagesink accepted as a GRAY8 sink without a converter; no window opened")
 
 
 def stalled(work):
@@ -180,13 +220,36 @@ def stalled(work):
     print("stall: bounded worker wait reported after 2 frames")
 
 
+def cancelled(work):
+    """SIGINT during a live run stops both pipelines promptly; written frames stay whole."""
+    output = work / "cancel.gray"
+    source = "videotestsrc is-live=true ! capsfilter caps=video/x-raw,format=RGB,width=5,height=3,framerate=25/1"
+    command = [HOST, "--plugin", PLUGIN, *rgb_args(source, f"filesink location={output}", frames=1000)]
+    process = subprocess.Popen(command, cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    time.sleep(0.6)  # About 15 frames at 25/s; filesink buffers, so the file size is no progress signal.
+    begin = time.monotonic()
+    process.send_signal(signal.SIGINT)
+    out, err = process.communicate(timeout=10)
+    stopped = time.monotonic() - begin
+    admitted = re.search(r"frames_admitted=(\d+)", err)
+    if process.returncode != 130 or "status=cancelled" not in err or not admitted or "status=ok" in out:
+        fail(f"SIGINT not reported as cancelled (exit {process.returncode}):\n{out}{err}")
+    written = output.stat().st_size
+    if stopped > 1 or written % 8 or not 5 <= written // 8 <= int(admitted.group(1)) < 1000:
+        fail(f"cancel took {stopped:.2f} s or wrote {written} bytes for {admitted.group(1)} admitted frames")
+    print(f"cancel: SIGINT stopped a live run in {stopped * 1000:.0f} ms after {admitted.group(1)} frames, exit 130")
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="s7gst-v1-") as directory:
         work = Path(directory)
         rgb_cases(work)
         yuy2_case(work)
         negative(work)
+        live(work)
+        display_sink(work)
         stalled(work)
+        cancelled(work)
     print("GS-V1 passed")
 
 

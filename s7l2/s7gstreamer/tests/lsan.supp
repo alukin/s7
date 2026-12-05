@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# GStreamer GL (libgstgl 1.28) leaks caps features while glimagesink answers
+# caps queries during linking; S7 frees every caps and element it owns.
+leak:gst_gl_upload_transform_caps

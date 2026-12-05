@@ -4,9 +4,9 @@
 paths have been implemented in the separate [s7gstreamer](../s7gstreamer/README.md)
 library and pass on the Ubuntu development host and the Fedora 45 VM
 (2026-12-04/05, see [implementation status](#implementation-status-2026-12-04)).
-A GS-V2 camera smoke, including permission denial and unplug, passed on both.
-H6 remains open: GS-A2, GS-V2 latency, the rest of GS-X and release-candidate
-qualification are not done.
+GS-V2 passed on both with the HP camera: capture, frame age, a display sink,
+permission denial, unplug and recovery (2026-12-05). H6 remains open: GS-A2,
+the rest of GS-X and release-candidate qualification are not done.
 
 The maintainer requires GStreamer as an **S7 production integration for
 both audio and video**, not merely as a helper in a video test harness.
@@ -242,17 +242,61 @@ through to the VM with VirtualBox USB passthrough (EHCI, USB 2.0):
   ended about 0.25 s after the detach. The output held exactly 75 whole
   320×240 frames (5,760,000 bytes) and no partial frame.
 
-The permission and unplug cases were run by hand, not by
-`gs_v2_camera.py`: one needs a device ACL change and the other a USB
-detach. On a physical host, unplugging the camera during a long
-`s7gst-video` run is the equivalent check.
+The permission case was run by hand because it needs a device ACL change.
+The first unplug was also run by hand; `gs_v2_camera.py --unplug-test` now
+automates it (below).
 
-Not covered: end-to-end frame latency and a display sink.
+**Frame age, display and recovery (2026-12-05, maintainer-authorized).**
+For a live source, `s7gst-video` reports frame ages from the capture PTS,
+which v4l2src takes from the driver's capture timestamp in pipeline running
+time:
+
+- `latency_admit` is the age when S7 takes the frame.
+- `latency_output` is the age when the S7 output frame has been handed to
+  the output pipeline.
+
+Neither includes sensor exposure or display presentation, so they are not
+photon-to-photon latency. `gs_v1.py` checks the fields with a live
+`videotestsrc`: ages are non-negative, output follows admission, frames are
+paced at 25/s, and a file source reports `latency=not-measured`.
+
+| Run | Measured | Age at S7 admission, p50 / p95 / max | Age at output handoff, p50 / p95 / max |
+| --- | --- | --- | --- |
+| Ubuntu host, file sink | 28.28 frames/s, 1 lost of 151 | 32.63 / 59.81 / 145.71 ms | 34.23 / 60.98 / 147.50 ms |
+| Ubuntu host, `glimagesink sync=false` | 150 frames shown, 1 lost | 32.45 / 36.91 ms | 34.16 / 38.67 / 151.51 ms |
+| Fedora 45 VM, file sink | 29.19 frames/s, 1 lost of 151 | 32.43 / 44.13 / 142.21 ms | 34.18 / 45.87 / 143.80 ms |
+
+The source reports a 33.3 ms latency, one frame period: a buffer leaves the
+driver about one frame after its timestamp. S7 admission, the saved model
+and output handoff add about 1.7 ms at the median. The maximum is the first
+frames after start. The display window was not inspected; the run with
+`glimagesink` completed with all frames delivered.
+
+`glimagesink` accepts GRAY8 directly, so no converter is inserted. It is
+itself a bin; the fragment check now treats a permitted element that is a
+bin as one endpoint. An anonymous `( … )` bin and unlisted elements are
+still refused (`gs_v1.py`).
+
+`s7gst-video` now handles SIGINT and SIGTERM. A frame wait checks for a
+request at least every 20 ms; both pipelines then stop, whole frames
+already written stay, and the exit status is 130 with `status=cancelled`.
+`gs_v1.py` cancels a live `videotestsrc` run after about 15 frames: three
+runs stopped in 9–13 ms. A `filesrc` blocked on a FIFO still delays the
+stop until its writer closes. Under AddressSanitizer, linking `glimagesink`
+reports leaked caps features inside GStreamer's GL library
+(`gst_gl_upload_transform_caps`). `tests/lsan.supp` suppresses only that
+function for the GS-V1 test.
+
+`gs_v2_camera.py --unplug-test` on the Fedora VM: about 4 s into a
+3000-frame run, the camera was detached from the VM and reattached 5 s
+later. The run failed after 5.1 s with 120 frames admitted, exactly 120
+whole frames written and `poll error 1: Invalid argument`. The first new
+30-frame run after `/dev/video0` returned succeeded 1.8 s later, including
+the run itself. The device ACL was restored before that run.
 
 Still open for H6:
 
 - GS-A2: live audio with physical latency, needing the sound card.
-- GS-V2: end-to-end latency and a display sink.
 - GS-X installed and native package checks, a Studio route and missing
   optional plugin cases beyond the element checks.
 - Repeating every gate on the pinned release candidate.

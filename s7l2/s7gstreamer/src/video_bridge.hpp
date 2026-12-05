@@ -6,6 +6,7 @@
 
 #include <s7video/packed_frame.hpp>
 
+#include <atomic>
 #include <condition_variable>
 #include <mutex>
 
@@ -20,6 +21,11 @@ struct VideoReaderStats {
     std::int64_t row_stride{}, plane_offset{};
     std::optional<GstClockTime> first_pts, last_pts;
     std::uint64_t first_sequence{}, last_sequence{};
+    // Live sources stamp PTS in pipeline running time (v4l2src: the driver's
+    // capture time), so running time minus PTS is the age of a frame.
+    bool live{};
+    std::optional<GstClockTime> reported_latency; // The pipeline's LATENCY query minimum.
+    std::vector<std::int64_t> admit_age_ns;       // Frame age when S7 takes it, live sources only.
 };
 
 // GS-V1 input bridge: `<fragment> ! capsfilter ! appsink` delivering one
@@ -33,6 +39,7 @@ public:
     struct Options {
         std::uint64_t stream_id{1}, frames{};
         std::chrono::milliseconds timeout{1000};
+        const std::atomic<bool>* cancel{}; // Checked at least every 20 ms while waiting.
     };
     GstPackedFrameReader(Fragment, s7video::PackedLayout model, s7::Rate rate, Options);
     ~GstPackedFrameReader() override;
@@ -42,12 +49,16 @@ public:
     void start();
     void stop() noexcept;
     const VideoReaderStats& stats() const noexcept { return stats_; }
+    // Running time of the input pipeline now, or empty without a clock.
+    std::optional<GstClockTime> running_time() const;
     GstElement* pipeline() const noexcept { return pipeline_.get(); }
 
 private:
     void admit(GstSample*);
     ElementPtr pipeline_;
     GstAppSink* sink_{};
+    GstElement* filter_{}; // Owned by the pipeline.
+    bool live_{};          // The fragment contains a live source.
     std::unique_ptr<AppSinkEos> eos_;
     CapsPtr caps_, negotiated_;
     const s7video::PackedLayout model_;
@@ -56,6 +67,11 @@ private:
     VideoReaderStats stats_;
     std::uint64_t sequence_{};
     guint64 next_offset_{GST_BUFFER_OFFSET_NONE};
+};
+
+// A frame wait ended because the host asked to cancel.
+struct Cancelled : std::runtime_error {
+    Cancelled() : std::runtime_error("cancelled") {}
 };
 
 // GS-V1 output bridge: `appsrc ! <fragment>` with compact Gray8 frames from
@@ -67,7 +83,8 @@ public:
     void start();
     void stop() noexcept;
     void write(std::span<const std::uint8_t> compact, const std::optional<s7::ArraySourceOccurrence>&,
-               const std::optional<s7::ArrayMediaTiming>&, std::chrono::steady_clock::time_point deadline);
+               const std::optional<s7::ArrayMediaTiming>&, std::chrono::steady_clock::time_point deadline,
+               const std::atomic<bool>* cancel = nullptr);
     void finish(std::chrono::steady_clock::time_point deadline); // EOS, then wait for downstream EOS.
     std::string caps() const { return caps_string(caps_.get()); }
     std::int64_t row_stride() const noexcept { return stride_; }

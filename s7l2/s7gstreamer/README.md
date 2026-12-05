@@ -91,7 +91,9 @@ the model's owned layout, zeroing the padding.
 Output frames are `GRAY8` in GStreamer's layout. Rows are padded to four
 bytes with zeros. The bridge carries the source sequence, PTS and the
 discontinuity flag to the output buffers. `--check` builds both pipelines
-without activating them. `--timeout-ms` bounds every frame wait.
+without activating them. `--timeout-ms` bounds every frame wait. SIGINT or
+SIGTERM cancels within about 20 ms of a frame wait: both pipelines stop,
+frames already written stay whole, and the exit status is 130.
 
 The output reports the input caps, stride, plane offset, admitted and
 delivered frames, discontinuities and PTS range. Sequence numbers come from
@@ -117,8 +119,17 @@ It reports:
 - the frame rate measured from PTS against the nominal rate
 - output luma statistics
 
+- frame ages from the capture PTS: at S7 admission (`latency_admit`) and at
+  handoff of the output frame (`latency_output`), as min, p50, p95 and max.
+  They exclude sensor exposure and display, and are reported only for live
+  sources.
+
 It also checks that a second concurrent open and a missing device both
-fail visibly while the first run completes.
+fail visibly while the first run completes. `--display` adds a run shown in
+a `glimagesink sync=false` window, which accepts GRAY8 without a converter.
+`--unplug-test` asks you to unplug the camera during a long run, checks the
+visible failure and whole-frame output, waits for the camera to return and
+checks that a new run succeeds.
 
 ## Limits
 
@@ -129,6 +140,6 @@ fail visibly while the first run completes.
 - A fragment must expose an always pad. A parser with sometimes pads, such as
   `wavparse`, must be followed by another element, such as `capsfilter`.
 - GS-A2 (live audio with physical latency) and Windows are not qualified.
-  GS-V2 camera smokes passed on Linux, including permission denial and
-  unplug, but latency is not measured. Windows needs GStreamer in the
+  GS-V2 camera smokes passed on Linux. Frame ages exclude exposure and
+  display, so they are not photon-to-photon latency. Windows needs GStreamer in the
   MSYS2 sysroot, and its WASAPI and Media Foundation elements are untested.

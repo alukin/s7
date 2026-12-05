@@ -77,6 +77,9 @@ if(BUILD_TESTING)
     if(S7GST_VIDEO_PLUGIN)
         add_test(NAME s7gst_gs_v1 COMMAND Python3::Interpreter -B ${CMAKE_CURRENT_SOURCE_DIR}/tests/gs_v1.py
             $<TARGET_FILE:s7gst_video> ${S7GST_VIDEO_PLUGIN} ${CMAKE_CURRENT_SOURCE_DIR}/../s7video/examples)
+        # Only affects sanitized builds: a GStreamer GL leak when glimagesink links.
+        set_tests_properties(s7gst_gs_v1 PROPERTIES
+            ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tests/lsan.supp")
     else()
         message(WARNING "libs7video-elements.so not found under CMAKE_PREFIX_PATH: GS-V1 graph test not registered")
     endif()

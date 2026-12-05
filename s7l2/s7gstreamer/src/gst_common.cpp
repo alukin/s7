@@ -58,6 +58,23 @@ const std::set<std::string, std::less<>>& conversion_factories() {
     return conversions;
 }
 
+namespace {
+bool inside_permitted_bin(GstElement* element, GstElement* fragment, const std::set<std::string, std::less<>>& allowed) {
+    for (auto* parent = GST_ELEMENT(gst_object_get_parent(GST_OBJECT(element))); parent;) {
+        bool permitted = false;
+        if (parent != fragment) {
+            auto* factory = gst_element_get_factory(parent);
+            permitted = factory && allowed.contains(std::string_view(gst_plugin_feature_get_name(GST_PLUGIN_FEATURE(factory))));
+        }
+        auto* next = parent == fragment ? nullptr : GST_ELEMENT(gst_object_get_parent(GST_OBJECT(parent)));
+        gst_object_unref(parent);
+        if (permitted) { if (next) gst_object_unref(next); return true; }
+        parent = next;
+    }
+    return false;
+}
+} // namespace
+
 Fragment parse_fragment(std::string_view description, Media media, Role role, bool allow_conversion) {
     ensure_initialized();
     if (description.empty() || description.size() > 4096 || description.find('\0') != std::string_view::npos)
@@ -91,6 +108,12 @@ Fragment parse_fragment(std::string_view description, Media media, Role role, bo
             auto* element = GST_ELEMENT(g_value_get_object(&item));
             auto* factory = gst_element_get_factory(element);
             const std::string name = factory ? gst_plugin_feature_get_name(GST_PLUGIN_FEATURE(factory)) : "";
+            if (inside_permitted_bin(element, GST_ELEMENT(bin), allowed)) {
+                // A permitted endpoint that is itself a bin (glimagesink) is one element:
+                // its internal upload and presentation stages are not fragment elements.
+                g_value_reset(&item);
+                break;
+            }
             if (GST_IS_BIN(element) && !factory) {
                 refused = "nested bin";
             } else if (conversion_factories().contains(name)) {
