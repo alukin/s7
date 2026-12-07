@@ -60,7 +60,9 @@ public:
     }
     hw::DrainResult drain_playback(hw::Deadline, std::stop_token) override { return {hw::Status::Timeout, 23}; }
     std::string_view id() const noexcept override {return "sdk-test";}
-    std::vector<hw::DeviceInfo> devices() override {return {};}
+    std::vector<hw::DeviceInfo> devices() override { // A driver name with a line break and a tab (issue #31).
+        return {{"sdk-test", "br-a-stereo", "Headset (@bthhfenum.sys,#2;%1 Hands-Free%0\r\n;(RZ)\tx)", "fixture"}};
+    }
     std::unique_ptr<hw::Stream> prepare(const hw::Request& r) override {return std::make_unique<Stream>(r);}
 };
 extern "C" hw::Provider* s7_hardware_provider_v2(const char* backend) {

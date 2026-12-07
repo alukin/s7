@@ -54,6 +54,7 @@ void HeadlessNodesPanel::setupUi()
 
     auto* seedInputRow = new QHBoxLayout();
     seedInput_ = new QLineEdit(seedGroup);
+    seedInput_->setObjectName(QStringLiteral("seedInput"));
     seedInput_->setPlaceholderText(QStringLiteral("ws://127.0.0.1:9002"));
     addSeedButton_ = new QPushButton(QStringLiteral("Add"), seedGroup);
     removeSeedButton_ = new QPushButton(QStringLiteral("Remove"), seedGroup);
@@ -64,6 +65,7 @@ void HeadlessNodesPanel::setupUi()
     seedLayout->addLayout(seedInputRow);
 
     seedList_ = new QListWidget(seedGroup);
+    seedList_->setObjectName(QStringLiteral("seedList"));
     seedLayout->addWidget(seedList_);
 
     auto* tlsForm = new QFormLayout();
@@ -91,6 +93,7 @@ void HeadlessNodesPanel::setupUi()
 
     auto* controlsRow = new QHBoxLayout();
     refreshButton_ = new QPushButton(QStringLiteral("Refresh"), seedGroup);
+    refreshButton_->setObjectName(QStringLiteral("refreshButton"));
     autoRefreshCheck_ = new QCheckBox(QStringLiteral("Auto refresh (3s)"), seedGroup);
     controlsRow->addWidget(refreshButton_);
     controlsRow->addWidget(autoRefreshCheck_);
@@ -113,6 +116,7 @@ void HeadlessNodesPanel::setupUi()
 
     tabs_ = new QTabWidget(this);
     networkOverview_ = new QPlainTextEdit(tabs_);
+    networkOverview_->setObjectName(QStringLiteral("networkOverview"));
     networkOverview_->setReadOnly(true);
     tabs_->addTab(networkOverview_, QStringLiteral("Network topology"));
     root->addWidget(tabs_, 2);
@@ -125,7 +129,7 @@ void HeadlessNodesPanel::setupUi()
     connect(seedList_, &QListWidget::itemSelectionChanged, this, [this]() {
         removeSeedButton_->setEnabled(seedList_->currentRow() >= 0);
     });
-    connect(refreshButton_, &QPushButton::clicked, this, &HeadlessNodesPanel::refreshNow);
+    connect(refreshButton_, &QPushButton::clicked, this, &HeadlessNodesPanel::refreshFromButton);
     connect(autoRefreshCheck_, &QCheckBox::toggled, this, &HeadlessNodesPanel::onAutoRefreshToggled);
     connect(refreshTimer_, &QTimer::timeout, this, &HeadlessNodesPanel::refreshNow);
     connect(trustedList_, &QListWidget::itemDoubleClicked, this, &HeadlessNodesPanel::onNodeItemDoubleClicked);
@@ -145,6 +149,18 @@ void HeadlessNodesPanel::addSeedFromInput()
         }
     }
     addSeed(endpoint);
+    refreshNow();
+}
+
+// Refresh also takes an address typed but not yet added: refreshing without it
+// showed "Known nodes: 0" as if the nodes were unreachable. The timer does not
+// do this, so it never adds a half-typed address.
+void HeadlessNodesPanel::refreshFromButton()
+{
+    if (!normalizeEndpoint(seedInput_->text()).isEmpty()) {
+        addSeed(seedInput_->text());
+        seedInput_->clear();
+    }
     refreshNow();
 }
 
@@ -207,6 +223,13 @@ void HeadlessNodesPanel::onAutoRefreshToggled(const bool enabled)
 void HeadlessNodesPanel::refreshNow()
 {
     if (refreshTask_.busy()) return;
+    if (seedList_->count() == 0) {
+        nodes_.clear();
+        updateNodeLists();
+        networkOverview_->setPlainText(QStringLiteral("No seeds: add a node address first, for example %1").arg(seedInput_->placeholderText()));
+        emit refreshed();
+        return;
+    }
 
     DiscoveryConfig config;
     for (int i = 0; i < seedList_->count(); ++i) config.seeds.push_back(seedList_->item(i)->text());

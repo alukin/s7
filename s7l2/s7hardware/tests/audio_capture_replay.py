@@ -128,6 +128,10 @@ def sdk_roundtrip(command, lab, provider, work):
     file.unlink()
     run("--replay-audio", "captured.json")
     assert file.read_bytes() == initial and graph.read_bytes() == original
+    listing = subprocess.run([*command, "--devices", "sdk-test", "--provider-library", str(provider)],
+                             cwd=work, capture_output=True, text=True, timeout=20)
+    assert listing.returncode == 0 and listing.stdout == \
+        "sdk-test\tbr-a-stereo\tHeadset (@bthhfenum.sys,#2;%1 Hands-Free%0  ;(RZ) x)\tfixture\n", listing
 
 
 def start_cancellation(command, lab, provider, work):

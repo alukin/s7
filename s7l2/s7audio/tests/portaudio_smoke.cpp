@@ -3,6 +3,7 @@
 #include <s7/audio.hpp>
 #include <portaudio.h>
 #include <cassert>
+#include <stdexcept>
 #include <cstring>
 #include <iostream>
 #include <array>
@@ -248,5 +249,12 @@ int main(int argc, char** argv){
     assert(initialized == 0 && opened == 0);
     rejects([&]{provider->prepare(request(Direction::Capture));});assert(initialized==0 && opened==0);wrong_rate=false;
     auto bad=request(Direction::Capture);bad.channels={"1","0"};rejects([&]{provider->prepare(bad);});assert(initialized==0);
+    // An absent device names its direction and selector, not a bare "unavailable".
+    for (const auto direction : {Direction::Capture, Direction::Playback}) {
+        auto absent=request(direction);absent.device="7";std::string message;
+        try{provider->prepare(absent);}catch(const std::invalid_argument& e){message=e.what();}
+        const std::string expected=std::string("PortAudio ")+(direction==Direction::Capture?"input":"output")+" device unavailable: 7";
+        assert(message==expected);assert(initialized==0 && opened==0);
+    }
     std::cout<<"production PortAudio adapter passed fake API lifecycle, callbacks, rate readback and cleanup tests\n";
 }

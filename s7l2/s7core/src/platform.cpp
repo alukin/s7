@@ -3,6 +3,7 @@
 
 #include "s7/platform.hpp"
 
+#include <chrono>
 #include <cstdlib>
 #include <system_error>
 #include <utility>
@@ -61,6 +62,15 @@ namespace {
     throw std::system_error(static_cast<int>(::GetLastError()), std::system_category(), what);
 }
 
+// Another process, such as a virus scanner, search indexer or sync client, can
+// hold a file open for a moment just after it was written. Replacing it then
+// fails with one of these errors.
+bool transient_replace_error(const DWORD error)
+{
+    return error == ERROR_SHARING_VIOLATION || error == ERROR_ACCESS_DENIED || error == ERROR_LOCK_VIOLATION;
+}
+constexpr auto replace_retry_limit = std::chrono::seconds(1);
+
 } // namespace
 
 void write_file_atomically(const std::filesystem::path& path, const std::string_view contents)
@@ -78,8 +88,14 @@ void write_file_atomically(const std::filesystem::path& path, const std::string_
     if (!ok) {
         throw std::system_error(static_cast<int>(error), std::system_category(), "write " + temporary.string());
     }
-    if (!::MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-        throw_last_error("rename " + temporary.string());
+    const auto give_up = std::chrono::steady_clock::now() + replace_retry_limit;
+    while (!::MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        const DWORD error = ::GetLastError();
+        if (!transient_replace_error(error) || std::chrono::steady_clock::now() >= give_up) {
+            ::DeleteFileW(temporary.c_str());
+            throw std::system_error(static_cast<int>(error), std::system_category(), "rename " + temporary.string());
+        }
+        ::Sleep(20);
     }
 }
 

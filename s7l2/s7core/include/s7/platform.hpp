@@ -18,7 +18,9 @@ namespace s7::platform {
 // the old or the new content: writes a temporary file next to it, flushes it
 // to disk and renames it over `path` (then syncs the directory where the
 // system supports that). New files are readable by the owner only on POSIX.
-// Throws std::system_error.
+// On Windows a replacement refused because another process briefly holds a
+// file open is retried for up to a second. On failure the temporary file is
+// removed (Windows) and std::system_error is thrown.
 void write_file_atomically(const std::filesystem::path& path, std::string_view contents);
 
 // An exclusive lock on a file, held by this process until destroyed.

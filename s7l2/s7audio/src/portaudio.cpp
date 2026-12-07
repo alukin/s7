@@ -48,10 +48,14 @@ PaDeviceIndex select_device(const Request& r) {
         throw std::invalid_argument("PortAudio device must be default, an enumeration index or name:<host>: <device>");
     return value;
 }
+// The default device can be absent too, for example with no microphone connected.
+std::string unavailable(const Request& r) {
+    return "PortAudio " + std::string(r.direction==Direction::Capture ? "input" : "output") + " device unavailable: " + r.device;
+}
 Descriptor describe(const Request& r,PaDeviceIndex index) {
     auto d=detail::audio_descriptor(r);
     const auto* info=Pa_GetDeviceInfo(index);
-    if (!info) throw std::invalid_argument("PortAudio device unavailable");
+    if (!info) throw std::invalid_argument(unavailable(r));
     d.backend_details["selected_device_index"]=std::to_string(index);
     d.backend_details["selected_device_name"]=info->name;
     d.backend_details["identity_provenance"]="OS enumeration index; physical identity unknown";
@@ -60,7 +64,7 @@ Descriptor describe(const Request& r,PaDeviceIndex index) {
 }
 PaStreamParameters parameters(const Request& r, PaDeviceIndex index) {
     const auto* info=Pa_GetDeviceInfo(index);
-    if (!info) throw std::invalid_argument("PortAudio device unavailable");
+    if (!info) throw std::invalid_argument(unavailable(r));
     const bool capture=r.direction==Direction::Capture;
     if (r.channels.size()>static_cast<std::size_t>(capture?info->maxInputChannels:info->maxOutputChannels))
         throw std::invalid_argument("PortAudio channel selection exceeds device capacity");

@@ -105,6 +105,14 @@ Tests verify exact same-platform sample reproduction for linear/nonlinear models
 and seeded S7 noise. Matching implementations and external input histories are
 required: file/network/hardware input data is not captured by this metadata.
 Arbitrary plugins and cross-platform RNG/bitwise equivalence are not guaranteed.
+Platform maths libraries can differ by 1 ulp in `sin`, `cos` and similar
+functions (for example the Windows UCRT and glibc), so graphs that use
+`AnalogOscillator`, `Trig`, `ControlledOscillator` or their downstream elements
+can differ between platforms from the first affected sample on. A cross-platform
+comparison of such results needs a small tolerance, in ulps or relative to the
+signal, rather than a byte-for-byte match (GitHub issue #33). A chaotic or
+feedback graph amplifies that difference over a long run, so compare it against
+an invariant or a reference solution rather than sample by sample.
 The build identity includes project revision and whether tracked sources were
 modified at build time; a dirty build requires retaining those source changes.
 Hashes identify configuration content, not file authenticity.

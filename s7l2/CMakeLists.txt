@@ -374,6 +374,9 @@ if (WIN32 AND CMAKE_CROSSCOMPILING)
 		FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 endif()
 
+include(cmake/WindowsManifest.cmake)
+s7_embed_windows_manifests()
+
 include(cmake/LinuxInstall.cmake)
 if(S7_NATIVE_PACKAGES)
     include(cmake/NativePackages.cmake)

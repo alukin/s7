@@ -65,6 +65,7 @@ public slots:
 
 private slots:
     void addSeedFromInput();
+    void refreshFromButton();
     void removeSelectedSeed();
     void onNodeItemDoubleClicked(QListWidgetItem* item);
     void onAutoRefreshToggled(bool enabled);

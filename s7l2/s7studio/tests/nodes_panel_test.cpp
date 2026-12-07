@@ -7,6 +7,10 @@
 // unverified.
 #include <QApplication>
 #include <QEventLoop>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QPlainTextEdit>
+#include <QPushButton>
 #include <QTimer>
 
 #include <boost/json.hpp>
@@ -157,6 +161,42 @@ int main(int argc, char** argv)
         if (trust[uuid] != state) {
             return fail("node " + uuid + " is " + (trust.contains(uuid) ? trust[uuid] : std::string("missing")) + ", expected " + state);
         }
+    }
+    // Refresh with an empty seed list says what is missing (#32).
+    {
+        s7studio::ui::HeadlessNodesPanel empty;
+        bool refreshed = false;
+        QObject::connect(&empty, &s7studio::ui::HeadlessNodesPanel::refreshed, [&] { refreshed = true; });
+        empty.findChild<QPushButton*>(QStringLiteral("refreshButton"))->click();
+        const auto overview = empty.findChild<QPlainTextEdit*>(QStringLiteral("networkOverview"))->toPlainText();
+        if (!refreshed || !overview.startsWith(QStringLiteral("No seeds: add a node address first")))
+            return fail("refresh with no seeds did not say so: " + overview.toStdString());
+    }
+    // Refresh takes an address typed but not yet added (#32).
+    {
+        s7studio::ui::HeadlessNodesPanel typed;
+        auto* input = typed.findChild<QLineEdit*>(QStringLiteral("seedInput"));
+        auto* seeds = typed.findChild<QListWidget*>(QStringLiteral("seedList"));
+        input->setText(QStringLiteral("  ") + QString::fromStdString(plain.url) + QStringLiteral(" "));
+        QEventLoop typedLoop;
+        QObject::connect(&typed, &s7studio::ui::HeadlessNodesPanel::refreshed, &typedLoop, &QEventLoop::quit);
+        QTimer::singleShot(30000, &typedLoop, [&] {
+            timed_out = true;
+            typedLoop.quit();
+        });
+        typed.findChild<QPushButton*>(QStringLiteral("refreshButton"))->click();
+        if (seeds->count() != 1 || seeds->item(0)->text() != QString::fromStdString(plain.url) || !input->text().isEmpty())
+            return fail("refresh did not add the typed seed");
+        typedLoop.exec();
+        if (timed_out) return fail("the typed-seed refresh did not finish");
+        bool found = false;
+        for (const auto& node : typed.knownNodes()) found = found || node.nodeUuid.toStdString() == kPlain;
+        if (!found) return fail("the typed seed was not discovered");
+        // Pressing Refresh again does not list the same address twice.
+        input->setText(QString::fromStdString(plain.url));
+        typed.findChild<QPushButton*>(QStringLiteral("refreshButton"))->click();
+        typedLoop.exec();
+        if (timed_out || seeds->count() != 1) return fail("refresh listed a typed seed twice");
     }
     // Closing the panel during discovery must retire its worker before any
     // result can touch widgets that are being destroyed.

@@ -28,6 +28,12 @@ namespace {
 std::atomic<int> interrupts{0};
 static_assert(std::atomic<int>::is_always_lock_free);
 constexpr auto cancel_grace = std::chrono::seconds(2);
+// --devices prints one tab-separated row per device. Driver-supplied names can
+// hold line breaks or tabs (Windows WDM-KS resource strings): print spaces.
+std::string one_field(std::string text) {
+    for (auto& c : text) if (static_cast<unsigned char>(c) < 0x20 || c == '\x7f') c = ' ';
+    return text;
+}
 const char* support_name(s7::hardware::Support s) {
     switch (s) {
     case s7::hardware::Support::Supported: return "supported";
@@ -188,7 +194,9 @@ int main(int argc,char** argv) {
         };
         if (mode=="--devices") {
             auto p=resolve(backend);
-            for (const auto& d:p->devices()) std::cout<<d.backend<<"\t"<<d.selector<<"\t"<<d.label<<"\t"<<d.identity_provenance<<'\n';
+            for (const auto& d:p->devices())
+                std::cout<<one_field(d.backend)<<"\t"<<one_field(d.selector)<<"\t"<<one_field(d.label)<<"\t"
+                         <<one_field(d.identity_provenance)<<'\n';
             return 0;
         }
         s7::hardware::CaptureRecording captured;
