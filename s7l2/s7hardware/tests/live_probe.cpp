@@ -122,7 +122,7 @@ int main(int argc,char** argv) {
                 if(!std::isfinite(v)){++nonfinite;continue;}if(first){minimum=maximum=v;first=false;}else{minimum=std::min(minimum,v);maximum=std::max(maximum,v);}
             }
         };
-        auto activate=[&]{stream->start();started=true;std::cerr<<"probe.active "<<r.backend<<" "<<r.device<<'\n';};
+        auto activate=[&]{const auto status=stream->start(std::chrono::steady_clock::now()+std::chrono::seconds(5),stop.get_token());if(status==hw::Status::Cancelled)return;if(status!=hw::Status::Ok)throw std::runtime_error(std::string("start: ")+hw::to_string(status));started=true;std::cerr<<"probe.active "<<r.backend<<" "<<r.device<<'\n';};
         if(r.direction==hw::Direction::Capture)activate();
         while(done<frames && !stop.stop_requested()) {
             if(stall_ms && !stalled && done>=stall_at){stalled=true;std::this_thread::sleep_for(std::chrono::milliseconds(stall_ms));}

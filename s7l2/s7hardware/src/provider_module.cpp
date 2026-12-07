@@ -5,7 +5,7 @@
 namespace s7::hardware {
 struct ProviderModule::Impl {
     void* library{};
-    ProviderFactoryV1 factory{};
+    ProviderFactoryV2 factory{};
     ~Impl() { if (library) platform::close_library(library); }
 };
 namespace {
@@ -17,7 +17,7 @@ public:
     void cancel() noexcept override { Stream::cancel(); stream_->cancel(); }
     std::uint64_t emergency_output_frames() const noexcept override { return stream_->emergency_output_frames(); }
 protected:
-    void do_start() override { stream_->start(); }
+    Status do_start(Deadline d, std::stop_token st) override { return stream_->start(d, st); }
     void do_stop() noexcept override { stream_->stop(); }
     Transfer do_read(std::span<std::byte> b,std::size_t n,Deadline d,std::stop_token st) override {
         return stream_->read(b,n,d,st);
@@ -74,8 +74,10 @@ public:
 ProviderModule::ProviderModule(const std::filesystem::path& path) : impl_(std::make_shared<Impl>()) {
     std::string error; impl_->library=platform::open_library(path,error);
     if (!impl_->library) throw std::runtime_error("hardware provider load failed: "+error);
-    impl_->factory=reinterpret_cast<ProviderFactoryV1>(platform::library_symbol(impl_->library,"s7_hardware_provider_v1"));
-    if (!impl_->factory) throw std::invalid_argument("hardware provider does not export ABI v1 factory");
+    impl_->factory=reinterpret_cast<ProviderFactoryV2>(platform::library_symbol(impl_->library,"s7_hardware_provider_v2"));
+    if (!impl_->factory && platform::library_symbol(impl_->library,"s7_hardware_provider_v1"))
+        throw std::invalid_argument("hardware provider exports only ABI v1; rebuild it against this S7 SDK");
+    if (!impl_->factory) throw std::invalid_argument("hardware provider does not export ABI v2 factory");
 }
 std::unique_ptr<Provider> ProviderModule::create(std::string_view backend) const {
     auto p=std::unique_ptr<Provider>(impl_->factory(std::string(backend).c_str()));

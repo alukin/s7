@@ -714,7 +714,7 @@ private:
         return descriptor;
     }
 
-    void do_start() override {}
+    s7::hardware::Status do_start(s7::hardware::Deadline, std::stop_token) override { return s7::hardware::Status::Ok; }
     void do_stop() noexcept override {}
 
     s7::hardware::Transfer do_read(std::span<std::byte> output, std::size_t frames,

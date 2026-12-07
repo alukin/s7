@@ -68,6 +68,11 @@ if(BUILD_TESTING)
         ${S7GST_S7HW} $<TARGET_FILE:s7gstreamer_provider> ${CMAKE_CURRENT_SOURCE_DIR}/examples
         ${CMAKE_CURRENT_SOURCE_DIR}/../education/mit-audio/AU02/stereo.pcm16.txt)
 
+    add_executable(s7gst_call_smoke tests/call_smoke.cpp)
+    target_link_libraries(s7gst_call_smoke PRIVATE s7gst_common)
+    target_compile_options(s7gst_call_smoke PRIVATE ${s7gst_warnings} -UNDEBUG)
+    add_test(NAME s7gst_call COMMAND s7gst_call_smoke)
+
     add_executable(s7gst_video_bridge_smoke tests/video_bridge_smoke.cpp src/video_bridge.cpp)
     target_include_directories(s7gst_video_bridge_smoke PRIVATE ../s7video/include)
     target_link_libraries(s7gst_video_bridge_smoke PRIVATE s7gst_common s7::s7core)

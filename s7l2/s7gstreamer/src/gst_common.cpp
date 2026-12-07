@@ -6,8 +6,16 @@
 #include <gst/base/gstbasesrc.h>
 
 #include <algorithm>
+#include <condition_variable>
 #include <mutex>
 #include <stdexcept>
+#include <thread>
+
+#if defined(__unix__) || defined(__APPLE__)
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 namespace s7gst {
 namespace {
@@ -225,6 +233,104 @@ AppSinkEos::AppSinkEos(GstElement* appsink) : sink_(appsink) {
 AppSinkEos::~AppSinkEos() {
     GstAppSinkCallbacks none{};
     gst_app_sink_set_callbacks(GST_APP_SINK(sink_), &none, nullptr, nullptr);
+}
+
+CallOutcome call_with_deadline(std::function<int()> call, std::chrono::steady_clock::time_point deadline,
+                               const std::function<bool()>& cancelled, const std::function<void()>& wake,
+                               std::chrono::milliseconds grace, std::function<void(int)> after_abandon) {
+    using Clock = std::chrono::steady_clock;
+    struct Shared {
+        std::mutex mutex;
+        std::condition_variable returned;
+        bool done{}, abandoned{};
+        int result{};
+        std::function<int()> call;
+        std::function<void(int)> after_abandon;
+    };
+    auto shared = std::make_shared<Shared>();
+    shared->call = std::move(call);
+    shared->after_abandon = std::move(after_abandon);
+    std::thread helper([shared] {
+        const int result = shared->call();
+        std::unique_lock lock(shared->mutex);
+        shared->done = true;
+        shared->result = result;
+        const bool abandoned = shared->abandoned;
+        lock.unlock();
+        shared->returned.notify_all();
+        if (abandoned) shared->after_abandon(result);
+    });
+
+    std::unique_lock lock(shared->mutex);
+    auto end = CallEnd::Returned;
+    while (!shared->done) {
+        if (cancelled()) { end = CallEnd::Cancelled; break; }
+        if (Clock::now() >= deadline) { end = CallEnd::TimedOut; break; }
+        shared->returned.wait_until(lock, std::min(deadline, Clock::now() + std::chrono::milliseconds(10)));
+    }
+    if (end != CallEnd::Returned) {
+        const auto give_up = Clock::now() + grace;
+        while (!shared->done) {
+            lock.unlock();
+            wake(); // Repeated: the call may reach its blocking point after an earlier wake.
+            lock.lock();
+            if (shared->done) break;
+            if (calls_can_be_abandoned && Clock::now() >= give_up) {
+                shared->abandoned = true;
+                break;
+            }
+            shared->returned.wait_for(lock, std::chrono::milliseconds(20));
+        }
+    }
+    const CallOutcome outcome{end, shared->abandoned, shared->result};
+    lock.unlock();
+    if (outcome.abandoned) helper.detach();
+    else helper.join();
+    return outcome;
+}
+
+std::vector<std::string> fifo_sources(GstElement* pipeline) {
+    std::vector<std::string> fifos;
+#if defined(__unix__) || defined(__APPLE__)
+    GstIterator* it = gst_bin_iterate_recurse(GST_BIN(pipeline));
+    GValue item = G_VALUE_INIT;
+    for (bool done = false; !done;) {
+        switch (gst_iterator_next(it, &item)) {
+        case GST_ITERATOR_OK: {
+            auto* element = GST_ELEMENT(g_value_get_object(&item));
+            auto* factory = gst_element_get_factory(element);
+            if (factory && std::string_view(gst_plugin_feature_get_name(GST_PLUGIN_FEATURE(factory))) == "filesrc") {
+                gchar* location = nullptr;
+                g_object_get(element, "location", &location, nullptr);
+                struct stat info {};
+                if (location && ::stat(location, &info) == 0 && S_ISFIFO(info.st_mode)) fifos.emplace_back(location);
+                g_free(location);
+            }
+            g_value_reset(&item);
+            break;
+        }
+        case GST_ITERATOR_RESYNC: gst_iterator_resync(it); fifos.clear(); break;
+        case GST_ITERATOR_ERROR:
+        case GST_ITERATOR_DONE: done = true; break;
+        }
+    }
+    g_value_unset(&item);
+    gst_iterator_free(it);
+#else
+    static_cast<void>(pipeline);
+#endif
+    return fifos;
+}
+
+void wake_fifo_readers(const std::vector<std::string>& fifos) {
+#if defined(__unix__) || defined(__APPLE__)
+    for (const auto& path : fifos) {
+        const int fd = ::open(path.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+        if (fd >= 0) ::close(fd);
+    }
+#else
+    static_cast<void>(fifos);
+#endif
 }
 
 std::string caps_string(const GstCaps* caps) {

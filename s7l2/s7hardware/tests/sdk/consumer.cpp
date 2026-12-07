@@ -31,13 +31,13 @@ int main(int argc,char** argv) {
     } // Stream must retain executable code after its provider/module goes away.
     auto& finite = dynamic_cast<hw::FinitePlayback&>(*playback);
     finite.set_frame_limit(17);
-    playback->start();
+    assert(playback->start(hw::Deadline::max())==hw::Status::Ok);
     assert(finite.drain_playback(hw::Deadline::max(), {}).status == hw::Status::Ok);
     playback.reset();
-    endpoints.playback->start();
-    endpoints.capture->start();
+    assert(endpoints.playback->start(hw::Deadline::max())==hw::Status::Ok);
+    assert(endpoints.capture->start(hw::Deadline::max())==hw::Status::Ok);
     endpoints = {};
-    stream->start();hw::Buffer buffer(1024);
+    assert(stream->start(hw::Deadline::max())==hw::Status::Ok);hw::Buffer buffer(1024);
     std::jthread controller([&]{std::this_thread::sleep_for(std::chrono::milliseconds(10));stream->cancel();});
     const auto result=stream->read(buffer.bytes(),256,std::chrono::steady_clock::now()+std::chrono::seconds(2));
     assert(result.status==hw::Status::Cancelled);controller.join();stream.reset();

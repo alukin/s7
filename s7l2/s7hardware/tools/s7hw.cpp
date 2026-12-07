@@ -15,12 +15,26 @@
 #include <charconv>
 #include <atomic>
 #include <csignal>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <mutex>
+#include <optional>
 #include <thread>
 namespace {
-std::atomic<bool> interrupted{false};
-static_assert(std::atomic<bool>::is_always_lock_free);
+// SIGINT/SIGTERM count. The first cancels the run. A second one, or a backend
+// that has not returned within cancel_grace of the first, ends the process
+// without releasing the backend: a native call can ignore cancellation.
+std::atomic<int> interrupts{0};
+static_assert(std::atomic<int>::is_always_lock_free);
+constexpr auto cancel_grace = std::chrono::seconds(2);
+const char* support_name(s7::hardware::Support s) {
+    switch (s) {
+    case s7::hardware::Support::Supported: return "supported";
+    case s7::hardware::Support::Unsupported: return "unsupported";
+    default: return "unknown";
+    }
+}
 std::uint64_t positive(std::string_view s) {
     std::uint64_t n=0; auto p=std::from_chars(s.data(),s.data()+s.size(),n);
     if (p.ec!=std::errc{} || p.ptr!=s.data()+s.size() || !n) throw std::invalid_argument("--frames requires a positive integer");
@@ -193,18 +207,37 @@ int main(int argc,char** argv) {
             if (key.starts_with("channel.") || key == "startup_silence_frames" || key == "reported_input_latency_s" ||
                 key == "reported_output_latency_s" || key == "selected_device_name") std::cout<<key<<'='<<value<<'\n';
         }
+        std::cout<<"start_interruptible="<<support_name(d.start_interruptible)<<'\n';
         std::cout<<std::flush;
-        std::signal(SIGINT,[](int){interrupted.store(true,std::memory_order_relaxed);});
-        std::signal(SIGTERM,[](int){interrupted.store(true,std::memory_order_relaxed);});
+        std::signal(SIGINT,[](int){interrupts.fetch_add(1,std::memory_order_relaxed);});
+        std::signal(SIGTERM,[](int){interrupts.fetch_add(1,std::memory_order_relaxed);});
         std::stop_source stop;
+        std::mutex returned_mutex;
+        bool returned=false;
         std::jthread controller([&](std::stop_token st) {
+            std::optional<std::chrono::steady_clock::time_point> give_up;
             while (!st.stop_requested()) {
-                if (interrupted.load(std::memory_order_relaxed)) { stop.request_stop(); break; }
+                const auto signals=interrupts.load(std::memory_order_relaxed);
+                if (signals && !give_up) {
+                    give_up=std::chrono::steady_clock::now()+cancel_grace;
+                    stop.request_stop();
+                }
+                if (give_up && (signals>1 || std::chrono::steady_clock::now()>=*give_up)) {
+                    std::lock_guard lock(returned_mutex);
+                    if (returned) break;
+                    std::cout<<"status=cancelled backend_returned=false"<<std::endl;
+                    std::cerr<<"s7hw: the backend did not return after cancellation; exiting without releasing it\n";
+                    std::_Exit(2);
+                }
                 std::this_thread::sleep_for(std::chrono::milliseconds(5));
             }
         });
         s7::hardware::RunDeadlines timing;
-        const auto result=run.execute(steps,std::chrono::milliseconds(1000),timing,stop.get_token());
+        const auto mark_returned=[&] { std::lock_guard lock(returned_mutex); returned=true; };
+        s7::hardware::RunStats result;
+        try { result=run.execute(steps,std::chrono::milliseconds(1000),timing,stop.get_token()); }
+        catch (...) { mark_returned(); throw; }
+        mark_returned();
         controller.request_stop();
         if (destination) captured.save(*destination, result);
         std::cout<<"status="<<s7::hardware::to_string(result.status)<<" "<<result.frame_counts()
@@ -214,6 +247,7 @@ int main(int argc,char** argv) {
                       << " timeouts=" << t.timeouts << " late_returns=" << t.late_returns
                       << " max_lateness_ns=" << t.maximum_lateness.count() << '\n';
         };
+        report("start", timing.start);
         report("capture", timing.capture);
         report("playback", timing.playback);
         report("drain", timing.drain);

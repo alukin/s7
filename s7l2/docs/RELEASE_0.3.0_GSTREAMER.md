@@ -184,13 +184,14 @@ offset and stride.
 Evidence was gathered on the Ubuntu 26.04 development host with GStreamer
 1.28.2, GCC 16 trunk and Clang. `ctest -R s7gstreamer_sdk_smoke` runs
 `tools/test_gstreamer_sdk.sh`, which builds `s7video` and `s7gstreamer`
-against the installed SDK and runs four tests:
+against the installed SDK and runs five tests:
 
 | Test | Result |
 | --- | --- |
 | `s7gst_gs_a1` | `s7hw --run` on the saved [identity, F32 gain and delay diagrams](../s7gstreamer/examples). 17 AU02 stereo frames came through exact for graph blocks of 1, 7 and 16 and source buffers of 1, 7 and 31 frames, in mono and in stereo. Gain matched x·0.5 exactly. The one-sample delay state was preserved across blocks. |
-| `s7gst_gs_a1` negative cases | Rate and format mismatches failed negotiation with `unsupported`. The run also refused a reversed channel order, a converter without permission, a missing element, a missing input file and a live duplex source. Input shorter than the run reported `disconnected` with 17 committed frames. A FIFO source stalled after 7 frames reported `timeout`, and SIGINT reported `cancelled`. `s7hw --check` passed with the input absent. |
-| `s7gst_audio_provider` | Covers module load, reload and backend selection, and discovery of permitted factories only. It checks that prepare activates nothing: a missing file is reported only at start. It also checks partial reads with sample-accurate PTS and finite playback that drains on downstream EOS. Draining before the frame limit is an underflow. Stalled reads time out within their deadline and cancel promptly. |
+| `s7gst_gs_a1` negative cases | Rate and format mismatches failed negotiation with `unsupported`. The run also refused a reversed channel order, a converter without permission, a missing element, a missing input file and a live duplex source. Input shorter than the run reported `disconnected` with 17 committed frames. A FIFO source stalled after 7 frames reported `timeout`, and SIGINT reported `cancelled`. A FIFO source without a writer reported `timeout` at the 1 s start deadline, and SIGINT 0.5 s into the start reported `cancelled` (2026-12-07). `s7hw --check` passed with the input absent. |
+| `s7gst_audio_provider` | Covers module load, reload and backend selection, and discovery of permitted factories only. It checks that prepare activates nothing: a missing file is reported only at start. It also checks partial reads with sample-accurate PTS and finite playback that drains on downstream EOS. Draining before the frame limit is an underflow. Stalled reads time out within their deadline and cancel promptly. A start blocked on a FIFO without a writer returns `timeout` at a 300 ms deadline, and `cancelled` on `cancel()` or the stop token; afterwards no reader holds the FIFO (2026-12-07). |
+| `s7gst_call` | The helper behind interruptible start: a woken call times out or is cancelled without being abandoned; a call that ignores every wake is abandoned after the grace period, and its cleanup runs on its own thread once it returns. |
 | `s7gst_gs_v1` | `s7gst-video` on the saved [BR-V diagram](../s7video/examples/br_v.s7diagram), the same model the file replay uses. Gray8 output, including GStreamer's zeroed row padding, matched an independent calculation for input strides 16, 17 (odd) and 24. A derived limited-range YUY2 model with padded rows was also exact. Rejected cases: full-range YUY2, wrong geometry or format, converters, choosers, missing elements and input, truncated or short input. A stall reports the bounded wait after two frames. `--check` activates nothing. |
 | `s7gst_video_bridge` | appsrc-driven checks: plane offset 4 and stride 20 read from GstVideoMeta, sequence taken from frame offsets, offset gaps and DISCONT flags reported. It also checks truncated planes, renegotiation, stalls, early EOS, colour range and the PTS, sequence and discontinuity carried on GRAY8 output. |
 
@@ -298,7 +299,9 @@ Still open for H6:
 
 - GS-A2: live audio with physical latency, needing the sound card.
 - GS-X installed and native package checks, a Studio route and missing
-  optional plugin cases beyond the element checks.
+  optional plugin cases beyond the element checks. Cancellation during start
+  is done for the audio provider (ADR-032, 2026-12-07); `s7gst-video` still
+  starts its pipelines synchronously.
 - Repeating every gate on the pinned release candidate.
 
 ## Mandatory acceptance tests

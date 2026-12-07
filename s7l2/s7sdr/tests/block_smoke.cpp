@@ -43,7 +43,7 @@ private:
         return descriptor;
     }
 
-    void do_start() override {}
+    Status do_start(Deadline, std::stop_token) override { return Status::Ok; }
     void do_stop() noexcept override {}
 
     Transfer do_read(std::span<std::byte> destination, std::size_t requested, Deadline, std::stop_token) override

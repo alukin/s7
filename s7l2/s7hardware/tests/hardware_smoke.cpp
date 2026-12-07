@@ -11,7 +11,7 @@ using namespace s7;
 using namespace s7::hardware;
 namespace {
 template<class F> void rejects(F f) { bool threw=false; try { f(); } catch (const std::exception&) { threw=true; } assert(threw); }
-struct Trace { int prepare{},start{},stop{}; std::size_t limit=100,prefill{},accepted_at_start{}; Status last=Status::Ok, drain_status=Status::Ok; std::uint64_t frame_limit{}; std::vector<float> accepted, presented; bool mismatch{}, late_drain{}; };
+struct Trace { int prepare{},start{},stop{}; std::size_t limit=100,prefill{},accepted_at_start{}; Status last=Status::Ok, drain_status=Status::Ok, start_status=Status::Ok; std::uint64_t frame_limit{}; std::vector<float> accepted, presented; bool mismatch{}, late_drain{}; };
 Request request(Direction d=Direction::Capture) {
     Request r; r.backend="mock"; r.direction=d; r.channels={"0","1"}; r.block_frames=7; r.queue_frames=32; return r;
 }
@@ -27,7 +27,7 @@ public:
         trace->presented=trace->accepted;
         return {};
     }
-    void do_start() override { ++trace->start;trace->accepted_at_start=trace->accepted.size()/2; }
+    Status do_start(Deadline,std::stop_token) override { ++trace->start;trace->accepted_at_start=trace->accepted.size()/2; return trace->start_status; }
     void do_stop() noexcept override { ++trace->stop; }
     Transfer do_read(std::span<std::byte> b,std::size_t n,Deadline,std::stop_token) override {
         n=std::min(n,trace->limit-position);
@@ -104,7 +104,7 @@ int main() {
         Run run(graph(request(Direction::Playback)), resolve(trace));
         RunDeadlines timing;
         auto result = run.execute(17, std::chrono::milliseconds(10), timing);
-        assert(timing.capture.calls == 0 && timing.playback.calls == 7);
+        assert(timing.capture.calls == 0 && timing.playback.calls == 7 && timing.start.calls == 1);
         assert(timing.drain.calls == 1 && timing.drain.timeouts == (status == Status::Timeout));
         if (trace->late_drain) {
             assert(timing.drain.late_returns == 1);
@@ -156,9 +156,9 @@ int main() {
     { auto t=std::make_shared<Trace>(); Run run(graph(r),resolve(t)); std::stop_source stop; stop.request_stop();
       auto result=run.execute(23,std::chrono::milliseconds(10),stop.get_token()); assert(result.status==Status::Cancelled && result.graph_frames==0 && t->start==0); }
     { auto t=std::make_shared<Trace>(); MockStream s(r,t); Buffer b(r.block_frames*r.frame_bytes());
-      rejects([&]{s.read(b.bytes(),1,Deadline::max());}); s.start();
+      rejects([&]{s.read(b.bytes(),1,Deadline::max());}); assert(s.start(Deadline::max())==Status::Ok);
       rejects([&]{s.read(b.bytes().first(1),1,Deadline::max());}); s.cancel();
-      assert(s.read(b.bytes(),1,Deadline::max()).status==Status::Cancelled); s.stop(); rejects([&]{s.start();}); }
+      assert(s.read(b.bytes(),1,Deadline::max()).status==Status::Cancelled); s.stop(); rejects([&]{ static_cast<void>(s.start(Deadline::max())); }); }
     { auto t=std::make_shared<Trace>(); Schema s("two clocks"); s.add_element("a",[r]{return std::make_unique<Source>(r);});
       s.add_element("b",[r]{return std::make_unique<Source>(r);}); rejects([&]{Run run(Compiler::compile(s),resolve(t));}); assert(t->prepare==0); }
     for (Status terminal_status : {Status::Ok, Status::Disconnected}) {
@@ -172,5 +172,33 @@ int main() {
         }
         assert(trace->stop == 1);
     }
+    // Start is a waiting operation: a status other than Ok stops the stream.
+    for (const auto status : {Status::Timeout, Status::Cancelled, Status::Disconnected}) {
+        auto t = std::make_shared<Trace>();
+        t->start_status = status;
+        MockStream s(r, t);
+        assert(s.start(Deadline::max()) == status && t->start == 1 && t->stop == 1);
+        assert(s.state() == (terminal(status) ? State::Faulted : State::Stopped));
+        rejects([&] { static_cast<void>(s.start(Deadline::max())); });
+    }
+    { // Cancellation before start: no backend call.
+        auto t = std::make_shared<Trace>(); MockStream s(r, t); s.cancel();
+        assert(s.start(Deadline::max()) == Status::Cancelled && t->start == 0 && s.state() == State::Faulted);
+        auto u = std::make_shared<Trace>(); MockStream v(r, u); std::stop_source stop; stop.request_stop();
+        assert(v.start(Deadline::max(), stop.get_token()) == Status::Cancelled && u->start == 0); }
+    for (const auto direction : {Direction::Capture, Direction::Playback}) {
+        auto t = std::make_shared<Trace>();
+        t->prefill = 10;
+        t->start_status = Status::Timeout;
+        Run run(graph(request(direction)), resolve(t));
+        RunDeadlines timing;
+        const auto result = run.execute(23, std::chrono::milliseconds(10), timing);
+        assert(result.status == Status::Timeout && result.graph_frames == (direction == Direction::Capture ? 0 : 10));
+        assert(timing.start.calls == 1 && timing.start.timeouts == 1 && t->start == 1 && t->stop == 1);
+        assert(timing.capture.calls == 0 && timing.drain.calls == 0);
+    }
+    { auto t=std::make_shared<Trace>(); Run run(graph(r),resolve(t)); RunDeadlines timing;
+      assert(run.execute(5,std::chrono::milliseconds(10),timing).status==Status::Ok);
+      assert(timing.start.calls==1 && timing.start.timeouts==0 && timing.capture.calls>0); }
     std::cout<<"hardware contract, scalar equivalence, partial I/O and faults passed\n";
 }

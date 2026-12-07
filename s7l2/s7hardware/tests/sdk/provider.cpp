@@ -20,7 +20,16 @@ public:
     }
     std::uint64_t limit_{};
     ~Stream() override {stop();}
-    void do_start() override {}
+    hw::Status do_start(hw::Deadline d, std::stop_token st) override {
+        const auto& device = descriptor().actual.device;
+        if (device == "br-a-stuck-start") std::this_thread::sleep_for(std::chrono::seconds(60)); // Ignores cancellation.
+        if (device == "br-a-slow-start") { // Waits for a peer that never comes, within the deadline.
+            while (!cancelled() && !st.stop_requested() && std::chrono::steady_clock::now() < d)
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            return cancelled() || st.stop_requested() ? hw::Status::Cancelled : hw::Status::Timeout;
+        }
+        return hw::Status::Ok;
+    }
     void do_stop() noexcept override {}
     std::size_t position_{};
     hw::Transfer do_read(std::span<std::byte> buffer,std::size_t requested,hw::Deadline d,std::stop_token st) override {
@@ -54,6 +63,6 @@ public:
     std::vector<hw::DeviceInfo> devices() override {return {};}
     std::unique_ptr<hw::Stream> prepare(const hw::Request& r) override {return std::make_unique<Stream>(r);}
 };
-extern "C" hw::Provider* s7_hardware_provider_v1(const char* backend) {
+extern "C" hw::Provider* s7_hardware_provider_v2(const char* backend) {
     return backend && std::string_view(backend)=="sdk-test"?new Provider:nullptr;
 }

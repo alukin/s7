@@ -76,12 +76,13 @@ public:
     ~AudioStream() override { stop(); }
     std::uint64_t emergency_output_frames() const noexcept override { return emergency_; }
 private:
-    void do_start() override {
+    hardware::Status do_start(hardware::Deadline, std::stop_token) override {
         if (descriptor().actual.direction == hardware::Direction::Playback) fixture_.armed = true;
         else {
             require(fixture_.armed, "duplex capture started before playback was armed");
             fixture_.active = true;
         }
+        return hardware::Status::Ok;
     }
     void do_stop() noexcept override {
         ++fixture_.stopped;

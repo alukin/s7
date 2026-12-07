@@ -84,12 +84,16 @@ there is no default-first-radio selection.
 `--run` explicitly prepares and activates capture, playback or RF transmission,
 according to the element direction. Preparation can open devices and change
 stopped RF controls; changes are not transactional. SIGINT/SIGTERM request
-cancellation. Transfers have a one-second deadline in this runner; driver
-shutdown is not a hard real-time guarantee. The final report separates graph
+cancellation. Stream starts and transfers have a one-second deadline in this
+runner; driver shutdown is not a hard real-time guarantee. The prepared report
+includes `start_interruptible=supported|unsupported|unknown`. A backend that
+has not returned 2 s after the first signal, or any backend on a second
+signal, ends `s7hw` at once with `status=cancelled backend_returned=false` and
+exit status 2, without releasing the backend (ADR-032). The final report separates graph
 frames, accepted/delivered frames, terminal status and emergency output frames.
 
-The `s7hw --run` report includes one row each for capture reads, playback
-writes and the final drain. Each returned call increments `calls`, including
+The `s7hw --run` report includes one row each for stream starts, capture reads,
+playback writes and the final drain. Each returned call increments `calls`, including
 short transfers. `timeouts` counts the provider's timeout status.
 `late_returns` counts calls for which the owner regained control after the
 supplied monotonic deadline, including a successful late return.
@@ -278,8 +282,9 @@ still follows `NodeRuntime`'s stepping-thread rules.
 
 An external provider links only the installed public SDK and its own dependency.
 It exports `extern "C" s7::hardware::Provider*
-s7_hardware_provider_v1(const char* backend)`, returning null for an unknown
-backend. This is a C-named factory with the matching C++ SDK/compiler ABI,
+s7_hardware_provider_v2(const char* backend)`, returning null for an unknown
+backend. ABI v2 gives `Stream::do_start` a deadline and a stop token; a module
+that exports only the v1 factory is refused and must be rebuilt. This is a C-named factory with the matching C++ SDK/compiler ABI,
 not a compiler-independent C ABI. `ProviderModule` retains library code until
 the last returned provider/stream is destroyed, and forwards cancellation.
 Use `s7hw --provider-library /absolute/path/to/provider.so ...` to load one.

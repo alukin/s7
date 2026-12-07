@@ -52,13 +52,14 @@ public:
     }()), fixture_(fixture) {}
     ~Endpoint() override { stop(); }
 private:
-    void do_start() override {
+    Status do_start(Deadline, std::stop_token) override {
         if (descriptor().actual.direction == Direction::Playback) fixture_.armed = true;
         else {
             assert(fixture_.armed);
             if (fixture_.fail_activation) throw std::runtime_error("injected activation failure");
             fixture_.active = true;
         }
+        return Status::Ok;
     }
     void do_stop() noexcept override { ++fixture_.stops; }
     Transfer do_read(std::span<std::byte> buffer, std::size_t frames, Deadline, std::stop_token) override {

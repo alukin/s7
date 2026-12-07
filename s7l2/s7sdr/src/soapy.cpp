@@ -161,16 +161,16 @@ public:
     void take_session(std::unique_ptr<Ad936xSession> session) noexcept { ad936x_ = std::move(session); }
 #endif
 protected:
-    void do_start() override {
+    Status do_start(Deadline deadline, std::stop_token stop) override {
         active_=true; // A failed activation may still leave native resources running.
         check(device_->activateStream(stream_));
         native_limit_=device_->getStreamMTU(stream_);
         if (pending_frames_) {
             std::size_t sent=0;
-            const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(1);
             while (sent<pending_frames_) {
-                auto result=transfer(nullptr,pending_.bytes().data()+sent*descriptor().actual.frame_bytes(),pending_frames_-sent,deadline,{});
+                auto result=transfer(nullptr,pending_.bytes().data()+sent*descriptor().actual.frame_bytes(),pending_frames_-sent,deadline,stop);
                 sent+=result.frames;
+                if (result.status==Status::Timeout || result.status==Status::Cancelled) return result.status;
                 if (result.status!=Status::Ok || !result.frames) throw std::runtime_error(std::string("SoapySDR prefill: ")+to_string(result.status));
             }
             pending_frames_=0;
@@ -178,6 +178,7 @@ protected:
 #ifdef S7_HAVE_IIO
         if (ad936x_) ad936x_->mark_started();
 #endif
+        return Status::Ok;
     }
     void do_stop() noexcept override {
         if (active_) {

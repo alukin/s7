@@ -126,7 +126,7 @@ public:
     }
     ~PaStreamOwner() override { stop(); if (stream_) Pa_CloseStream(stream_); }
 protected:
-    void do_start() override { Context::check(Pa_StartStream(stream_)); }
+    Status do_start(Deadline, std::stop_token) override { Context::check(Pa_StartStream(stream_)); return Status::Ok; }
     void do_stop() noexcept override { if (stream_ && Pa_IsStreamStopped(stream_)==0) Pa_AbortStream(stream_); }
 private:
     static int callback(const void* in,void* out,unsigned long frames,const PaStreamCallbackTimeInfo* time,
@@ -175,7 +175,7 @@ public:
         : CallbackStream(std::move(descriptor)), session_(std::move(session)) {}
     ~DuplexEndpoint() override { stop(); }
 private:
-    void do_start() override;
+    Status do_start(Deadline, std::stop_token) override;
     void do_stop() noexcept override;
     std::shared_ptr<DuplexSession> session_;
 };
@@ -273,7 +273,10 @@ private:
     bool armed_{};
 };
 
-void DuplexEndpoint::do_start() { session_->start(descriptor().actual.direction); }
+Status DuplexEndpoint::do_start(Deadline, std::stop_token) {
+    session_->start(descriptor().actual.direction);
+    return Status::Ok;
+}
 void DuplexEndpoint::do_stop() noexcept { session_->close(); }
 
 class PortAudio final : public Provider, public DuplexProvider {

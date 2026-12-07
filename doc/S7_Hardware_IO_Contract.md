@@ -222,7 +222,10 @@ contain a valid nonzero prefix and then an error. That prefix is accounted for
 exactly once; the suffix is not falsely reported as transferred. One channel
 cannot advance farther than another within a selected-channel frame.
 
-Waiting deadlines are explicit and cancellable. A backend timeout implemented
+Waiting deadlines are explicit and cancellable. Stream activation is a
+waiting operation too: start takes a deadline and a cancellation token, and
+the negotiated descriptor states whether the provider can honour them
+(ADR-032). A backend timeout implemented
 by discarding a DMA buffer is a continuity event, not an ordinary empty poll.
 Backend capabilities must reveal interruptibility limits. This design makes no
 unqualified hard-real-time or universal driver-shutdown latency promise.

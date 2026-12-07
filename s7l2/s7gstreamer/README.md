@@ -11,7 +11,7 @@ packages and tests have no GStreamer dependency.
 
 | Artifact | Role |
 | --- | --- |
-| `lib/s7/providers/libs7gstreamer-provider.so` | Hardware provider module, ABI v1, backend `gstreamer`. Saved `AudioSource`/`AudioSink` boundaries run through `hardware::Run` (GS-A1). |
+| `lib/s7/providers/libs7gstreamer-provider.so` | Hardware provider module, ABI v2, backend `gstreamer`. Saved `AudioSource`/`AudioSink` boundaries run through `hardware::Run` (GS-A1). |
 | `bin/s7gst-video` | Whole-frame host. It binds a GStreamer frame reader to a saved `PackedFrameSource` model and sends the model's Gray8 output to a GStreamer sink (GS-V1). |
 
 ## Build and test
@@ -23,7 +23,7 @@ ctest --test-dir build -R s7gstreamer_sdk_smoke --output-on-failure
 ```
 
 `tools/test_gstreamer_sdk.sh BUILD SOURCE WORK` installs the SDK from `BUILD`,
-builds `s7video` (when FFmpeg is present) and this project, and runs four
+builds `s7video` (when FFmpeg is present) and this project, and runs five
 tests. The script exits 77 when GStreamer development packages are missing.
 None of the tests opens a device.
 
@@ -138,10 +138,14 @@ checks that a new run succeeds.
 - Stopping waits for the source element to unblock. `filesrc` reading a FIFO
   unblocks only when the writer closes it.
 - Starting can block too: `filesrc` opening a FIFO waits until a writer opens
-  it, and SIGINT or SIGTERM do not interrupt that wait. A program that scans
-  files (for example an endpoint security agent) may open a FIFO briefly, which
-  lets a waiting writer proceed and then fail with EPIPE. A writer that opens
-  the FIFO read-write (Linux) is not affected.
+  it. The provider starts pipelines on a helper thread, so start returns at its
+  deadline (1 s in `s7hw`) or on cancellation. It then wakes the waiting
+  `filesrc` by opening the FIFO for writing and closing it at once. A start
+  blocked elsewhere is left on its helper thread after 200 ms; that thread stops
+  the pipeline when the start returns. `s7gst-video` does not have this yet.
+- A program that scans files (for example an endpoint security agent) may open
+  a FIFO briefly, which lets a waiting writer proceed and then fail with EPIPE.
+  A writer that opens the FIFO read-write (Linux) is not affected.
 - A fragment must expose an always pad. A parser with sometimes pads, such as
   `wavparse`, must be followed by another element, such as `capsfilter`.
 - GS-A2 (live audio with physical latency) and Windows are not qualified.

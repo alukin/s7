@@ -70,11 +70,12 @@ public:
     }
     ~PwStreamOwner() override { stop(); cleanup(); }
 protected:
-    void do_start() override {
+    Status do_start(Deadline, std::stop_token) override {
         pw_thread_loop_lock(loop_);
         const int result=pw_stream_set_active(stream_,true);
         pw_thread_loop_unlock(loop_);
         if (result<0) throw std::runtime_error("PipeWire activation failed");
+        return Status::Ok;
     }
     void do_stop() noexcept override {
         // Streams are single-use. Destroy/quiesce the callback owner here so

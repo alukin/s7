@@ -1523,6 +1523,43 @@ release both endpoints before either one starts.
 
 ------------------------------------------------------------------------
 
+# ADR-032
+
+## Stream start is a cancellable waiting operation
+
+**Accepted by the maintainer, 2026-12-07.** Section 6 of the
+[hardware I/O contract](S7_Hardware_IO_Contract.md) makes waiting deadlines
+explicit and cancellable, but `Stream::start()` took neither. A GStreamer
+`filesrc` opening a FIFO without a writer blocked `s7hw` in `open()`
+forever, and SIGINT could not end it.
+
+- `Stream::start(Deadline, std::stop_token)` returns `Ok`, `Timeout`,
+  `Cancelled` or a failure status; a backend failure may still throw. Any
+  status other than `Ok` stops the stream, which then cannot start again.
+- `Descriptor::start_interruptible` states whether start returns by its
+  deadline or promptly after cancellation. A provider that cannot interrupt
+  its native start reports `Unknown` or `Unsupported`; its late return shows
+  in the caller's deadline statistics.
+- `hardware::Run` gives every start the run's transfer timeout and records it
+  in `RunDeadlines::start`. A run whose start fails reports that status, not
+  `Cancelled`.
+- The provider ABI becomes v2 (`s7_hardware_provider_v2`). A v1 module is
+  refused with a request to rebuild it.
+- The GStreamer provider starts its pipeline on a helper thread. At the
+  deadline or on cancellation it opens each `filesrc` FIFO for writing
+  without blocking and closes it, which ends a waiting `open()`. A start
+  that still has not returned after 200 ms is left on its helper thread,
+  which stops the pipeline when the start returns. This needs the module to
+  stay loaded (`-z nodelete`, Linux only); elsewhere the provider waits.
+- `s7hw` ends the process when the backend has not returned 2 s after
+  SIGINT or SIGTERM, or at once on a second signal. It prints
+  `status=cancelled backend_returned=false`.
+
+Studio runs providers in its own process and cannot exit this way. It relies
+on providers whose start is interruptible.
+
+------------------------------------------------------------------------
+
 # Summary
 
 The current S7 architecture is based on the following accepted principles:

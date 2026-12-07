@@ -88,8 +88,12 @@ RunStats Run::execute_block_capture(std::uint64_t steps, std::chrono::millisecon
     const bool stereo = request().channels.size() == 2;
 
     try {
-        if (!stream_->cancelled()) stream_->start();
-        while (stats.graph_frames < steps && !stream_->cancelled()) {
+        if (!stream_->cancelled()) {
+            const auto deadline = std::chrono::steady_clock::now() + timeout;
+            stats.status = stream_->start(deadline, stop);
+            timing.start.record(deadline, stats.status);
+        }
+        while (stats.status == Status::Ok && stats.graph_frames < steps && !stream_->cancelled()) {
             auto writer = source.pool_.try_acquire();
             if (!writer) throw std::runtime_error("Block source execution pool exhausted");
 
@@ -129,7 +133,7 @@ RunStats Run::execute_block_capture(std::uint64_t steps, std::chrono::millisecon
             };
             step_to(stats, stats.graph_frames + 1, observe);
         }
-        if (stream_->cancelled()) stats.status = Status::Cancelled;
+        if (cancel_requested_.load(std::memory_order_acquire)) stats.status = Status::Cancelled;
     } catch (...) {
         source.pending_ = {};
         stream_->stop();

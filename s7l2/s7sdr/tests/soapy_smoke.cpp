@@ -122,9 +122,10 @@ private:
         descriptor.startup_prefill_frames = 69;
         return descriptor;
     }
-    void do_start() override {
+    Status do_start(Deadline, std::stop_token) override {
         captured_.prefill_at_start = captured_.samples.size();
         ++captured_.starts;
+        return Status::Ok;
     }
     void do_stop() noexcept override {}
     Transfer do_write(std::span<const std::byte> bytes, std::size_t count, Deadline, std::stop_token) override {
@@ -216,7 +217,7 @@ int main(){
     auto provider=sdr::provider("soapy");
     {
         auto r=request(Direction::Capture);auto stream=provider->prepare(r);assert(trace.starts==0);
-        Buffer buffer(7*r.frame_bytes());stream->start();auto result=stream->read(buffer.bytes(),7,Deadline::max());
+        Buffer buffer(7*r.frame_bytes());assert(stream->start(Deadline::max())==Status::Ok);auto result=stream->read(buffer.bytes(),7,Deadline::max());
         assert(result.frames==3 && result.status==Status::Ok && result.time && result.time->nanoseconds==0);
         std::int16_t values[12];std::memcpy(values,buffer.bytes().data(),sizeof(values));
         const std::int16_t expected[]={0,0,1,-1,10,-10,11,-11,20,-20,21,-21};assert(std::memcmp(values,expected,sizeof(values))==0);
@@ -229,7 +230,7 @@ int main(){
         auto r=request(Direction::Playback);auto stream=provider->prepare(r);Buffer buffer(7*r.frame_bytes());
         std::int16_t values[28];for(int i=0;i<28;++i)values[i]=static_cast<std::int16_t>(i);std::memcpy(buffer.bytes().data(),values,sizeof(values));
         const auto result=stream->write(buffer.bytes(),7,Deadline::max());assert(result.frames==7 && trace.tx.empty());
-        stream->start(); // Prefill exercises repeated 3-frame native writes.
+        assert(stream->start(Deadline::max())==Status::Ok); // Prefill exercises repeated 3-frame native writes.
         assert(trace.tx.size()==28);for(int i=0;i<28;++i)assert(trace.tx[i]==i);
         trace.tx_error=SOAPY_SDR_UNDERFLOW;
         auto partial=stream->write(buffer.bytes(),7,Deadline::max());assert(partial.frames==3 && partial.status==Status::Underflow);trace.tx_error=0;
@@ -240,7 +241,7 @@ int main(){
         const int stops = deactivations;
         auto stream = provider->prepare(request(Direction::Capture));
         fail_activation = true;
-        rejects([&] { stream->start(); });
+        rejects([&] { static_cast<void>(stream->start(Deadline::max())); });
         fail_activation = false;
         stream->stop();
         stream.reset();
@@ -304,7 +305,7 @@ int main(){
         trace.refuse_antenna=false;
     }
     {
-        auto r=request(Direction::Capture);auto stream=provider->prepare(r);stream->start();stream->cancel();Buffer b(7*r.frame_bytes());
+        auto r=request(Direction::Capture);auto stream=provider->prepare(r);assert(stream->start(Deadline::max())==Status::Ok);stream->cancel();Buffer b(7*r.frame_bytes());
         assert(stream->read(b.bytes(),7,Deadline::max()).status==Status::Cancelled);
     }
     test_fm_receiver();

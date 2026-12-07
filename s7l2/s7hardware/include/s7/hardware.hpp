@@ -53,6 +53,9 @@ struct Descriptor {
     Support resampling{Support::Unknown};
     Support timestamps{Support::Unsupported};
     std::size_t startup_prefill_frames{}; // Playback acceptance threshold before activation.
+    // Supported: start() returns by its deadline, or promptly after cancellation.
+    // Otherwise start() may return late; the caller's deadline statistics show it.
+    Support start_interruptible{Support::Unknown};
     std::uint64_t segment{1}, configuration_revision{1}, timing_revision{1};
 };
 struct Timestamp {
@@ -78,7 +81,11 @@ public:
     Stream& operator=(const Stream&) = delete;
     const Descriptor& descriptor() const noexcept { return descriptor_; }
     State state() const noexcept { return state_; }
-    void start();
+    // Activates a prepared stream; a stream starts at most once. Ok: running.
+    // Any other status stops the stream: Timeout leaves it Stopped; Cancelled
+    // or a failure the provider reports leaves it Faulted, as a transfer would.
+    // A backend failure may also throw.
+    [[nodiscard]] Status start(Deadline, std::stop_token = {});
     void stop() noexcept; // Abort: queued playback may be discarded; no drain promise.
     virtual void cancel() noexcept { cancelled_.store(true, std::memory_order_release); }
     bool cancelled() const noexcept { return cancelled_.load(std::memory_order_acquire); }
@@ -86,7 +93,7 @@ public:
     Transfer write(std::span<const std::byte>, std::size_t frames, Deadline, std::stop_token = {});
     virtual std::uint64_t emergency_output_frames() const noexcept { return 0; }
 protected:
-    virtual void do_start() = 0;
+    virtual Status do_start(Deadline, std::stop_token) = 0;
     virtual void do_stop() noexcept = 0;
     virtual Transfer do_read(std::span<std::byte>, std::size_t, Deadline, std::stop_token);
     virtual Transfer do_write(std::span<const std::byte>, std::size_t, Deadline, std::stop_token);
@@ -210,7 +217,7 @@ struct DeadlineStats {
 };
 enum class RoundTripTiming { Strict, MeasureOverruns }; // measure only on a synthetic duplex session
 struct RunDeadlines {
-    DeadlineStats capture, playback, drain;
+    DeadlineStats capture, playback, drain, start;
 };
 struct RunStats {
     std::uint64_t graph_frames{}, transferred_frames{}, playback_frames{}, emergency_output_frames{};
@@ -236,6 +243,7 @@ public:
     ~Run();
     void prepare(Resolve);
     // Steps count committed graph evaluations. Transfer counts use hardware frames.
+    // Every stream start and transfer gets its own deadline transfer_timeout ahead.
     RunStats execute(std::uint64_t steps, std::chrono::milliseconds transfer_timeout,
                      std::stop_token = {}, const StepObserver& = {});
     RunStats execute(std::uint64_t steps, std::chrono::milliseconds transfer_timeout,
@@ -243,6 +251,7 @@ public:
     const Descriptor& descriptor() const;
     NodeRuntime& runtime() noexcept { return *runtime_; }
     void cancel() noexcept {
+        cancel_requested_.store(true, std::memory_order_release);
         if (stream_) stream_->cancel();
         if (audio_stream_) audio_stream_->cancel();
     }
@@ -264,6 +273,9 @@ private:
     Buffer block_, audio_block_{0};
     std::uint64_t audio_divisor_{};
     bool executed_{};
+    // Set by cancel(). A stream stopped after a failed start is cancelled too,
+    // so the run's result asks this, not the stream.
+    std::atomic<bool> cancel_requested_{};
 };
 
 // Shared metadata/factory support for public and external provider libraries.

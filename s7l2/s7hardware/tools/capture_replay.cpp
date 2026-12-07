@@ -123,7 +123,7 @@ public:
     explicit ReplayStream(Recording recording)
         : Stream(std::move(recording.descriptor)), chunks_(std::move(recording.chunks)) {}
 private:
-    void do_start() override {}
+    Status do_start(Deadline, std::stop_token) override { return Status::Ok; }
     void do_stop() noexcept override {}
     Transfer do_read(std::span<std::byte> buffer, std::size_t frames, Deadline, std::stop_token) override {
         if (index_ == chunks_.size()) throw std::runtime_error("capture recording reached end of segment");
@@ -167,7 +167,7 @@ public:
     }
     void cancel() noexcept override { Stream::cancel(); source_->cancel(); }
 private:
-    void do_start() override { source_->start(); }
+    Status do_start(Deadline deadline, std::stop_token stop) override { return source_->start(deadline, stop); }
     void do_stop() noexcept override { source_->stop(); }
     Transfer do_read(std::span<std::byte> buffer, std::size_t frames, Deadline deadline, std::stop_token stop) override {
         const auto result = source_->read(buffer, frames, deadline, stop);

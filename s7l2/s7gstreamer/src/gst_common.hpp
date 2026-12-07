@@ -6,6 +6,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <set>
@@ -93,6 +94,36 @@ private:
     GstElement* sink_;
     std::atomic<bool> eos_{};
 };
+
+// A blocking call whose owner leaves it at a deadline or on cancellation.
+// The call runs on a helper thread. When the deadline passes or `cancelled`
+// returns true, the owner calls `wake` repeatedly, for up to `grace`, to make
+// the call return; the owner then cleans up as usual. A call that still has
+// not returned is abandoned: its thread is detached, and `after_abandon` runs
+// on it once the call returns. Abandoning needs the calling module to stay
+// loaded (Linux: linked -z nodelete); elsewhere the owner keeps waiting.
+enum class CallEnd { Returned, TimedOut, Cancelled };
+struct CallOutcome {
+    CallEnd end{CallEnd::Returned};
+    bool abandoned{};
+    int result{}; // The call's result, unless abandoned.
+};
+#if defined(__linux__)
+inline constexpr bool calls_can_be_abandoned = true;
+#else
+inline constexpr bool calls_can_be_abandoned = false;
+#endif
+CallOutcome call_with_deadline(std::function<int()> call, std::chrono::steady_clock::time_point deadline,
+                               const std::function<bool()>& cancelled, const std::function<void()>& wake,
+                               std::chrono::milliseconds grace, std::function<void(int)> after_abandon);
+
+// The files that the pipeline's filesrc elements read and that are FIFOs.
+// filesrc opening a FIFO waits in open() until a writer opens it.
+std::vector<std::string> fifo_sources(GstElement* pipeline);
+// Opens each FIFO for writing without blocking and closes it at once. A
+// reader waiting in open() then proceeds and reads end of file; without a
+// waiting reader the open fails and nothing changes.
+void wake_fifo_readers(const std::vector<std::string>& fifos);
 
 std::string caps_string(const GstCaps*);
 GstClockTime timeout_until(std::chrono::steady_clock::time_point deadline,

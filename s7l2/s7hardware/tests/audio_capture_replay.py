@@ -4,9 +4,11 @@
 import copy
 import json
 from pathlib import Path
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 
 
 def verify(command, lab, work):
@@ -128,9 +130,52 @@ def sdk_roundtrip(command, lab, provider, work):
     assert file.read_bytes() == initial and graph.read_bytes() == original
 
 
+def start_cancellation(command, lab, provider, work):
+    """A start honouring its deadline times out or is cancelled. One that ignores
+    cancellation ends s7hw 2 s after SIGINT, or at once on a second signal."""
+    graph = lab / "capture.s7diagram"
+
+    def run(device, signals=0):
+        args = [*command, "--run", str(graph), "--frames", "11", "--audio-input", "sdk-test", device,
+                "--provider-library", str(provider)]
+        p = subprocess.Popen(args, cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            lines = []
+            while not lines or not lines[-1].startswith("start_interruptible="):
+                line = p.stdout.readline()
+                assert line, (device, lines, p.stderr.read())
+                lines.append(line)
+            time.sleep(0.3)  # Handlers are installed after the prepared report; start has begun.
+            began = time.monotonic()
+            for _ in range(signals):
+                p.send_signal(signal.SIGINT)
+                time.sleep(0.05)
+            out, err = p.communicate(timeout=20)
+            return p.returncode, "".join(lines) + out, err, time.monotonic() - began
+        finally:
+            if p.poll() is None:
+                p.kill()
+                p.wait()
+
+    code, out, err, _ = run("br-a-slow-start")
+    assert code == 2 and "start_interruptible=unknown" in out, (out, err)
+    assert "status=timeout graph_frames=0" in out and "operation=start calls=1 timeouts=1 " in out, out
+    code, out, err, took = run("br-a-slow-start", signals=1)
+    assert code == 2 and "status=cancelled graph_frames=0" in out and took < 1.0, (out, err, took)
+    assert "operation=start calls=1 timeouts=0 late_returns=0" in out, out
+    code, out, err, took = run("br-a-stuck-start", signals=1)
+    assert code == 2 and "status=cancelled backend_returned=false" in out and 1.9 < took < 5, (out, err, took)
+    assert "did not return after cancellation" in err, err
+    code, out, err, took = run("br-a-stuck-start", signals=2)
+    assert code == 2 and "status=cancelled backend_returned=false" in out and took < 1.0, (out, err, took)
+    print("start: deadline, cancellation and the 2 s cancel grace of s7hw passed")
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         if sys.argv[2:3] == ["--sdk-provider"]:
             sdk_roundtrip(sys.argv[4:], Path(sys.argv[1]), Path(sys.argv[3]), Path(tmp))
+            if len(sys.argv[4:]) == 1:  # SIGINT delivery needs a native POSIX s7hw, not an emulator.
+                start_cancellation(sys.argv[4:], Path(sys.argv[1]), Path(sys.argv[3]), Path(tmp))
         else:
             verify(sys.argv[2:], Path(sys.argv[1]), Path(tmp))

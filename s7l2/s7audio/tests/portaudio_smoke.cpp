@@ -57,7 +57,7 @@ int main(int argc, char** argv){
     const auto devices=provider->devices();assert(devices.size()==1 && devices[0].capture==Support::Supported && initialized==0);
     {
         auto r=request(Direction::Capture);auto stream=provider->prepare(r);assert(initialized==1 && active->stopped);
-        stream->start();assert(!active->stopped);
+        assert(stream->start(Deadline::max())==Status::Ok);assert(!active->stopped);
         std::int16_t values[]={1,2,3,4,5,6};PaStreamCallbackTimeInfo time{};
         active->callback(values,nullptr,3,&time,0,active->user);Buffer b(16);
         auto result=stream->read(b.bytes(),3,Deadline::max());assert(result.frames==3 && result.status==Status::Ok && !result.time);
@@ -69,7 +69,7 @@ int main(int argc, char** argv){
     {
         auto r=request(Direction::Playback);auto stream=provider->prepare(r);assert(stream->descriptor().startup_prefill_frames==8);
         std::int16_t values[]={1,2,3,4,5,6,7,8};auto b=std::as_bytes(std::span(values));assert(stream->write(b,4,Deadline::max()).frames==4);
-        stream->start();std::int16_t output[12];PaStreamCallbackTimeInfo time{};
+        assert(stream->start(Deadline::max())==Status::Ok);std::int16_t output[12];PaStreamCallbackTimeInfo time{};
         active->callback(nullptr,output,6,&time,0,active->user);assert(std::memcmp(output,values,sizeof(values))==0);
         for(int i=8;i<12;++i)assert(output[i]==0);
         assert(stream->emergency_output_frames()==2);
@@ -81,7 +81,7 @@ int main(int argc, char** argv){
         playback.set_frame_limit(3);
         const std::int16_t tail[] = {1,-1,2,-2,3,-3};
         assert(stream->write(std::as_bytes(std::span(tail)),3,Deadline::max()).frames == 3);
-        stream->start();
+        assert(stream->start(Deadline::max())==Status::Ok);
         std::int16_t output[8];
         PaStreamCallbackTimeInfo time{};
         assert(active->callback(nullptr,output,4,&time,0,active->user) == paComplete);
@@ -98,7 +98,7 @@ int main(int argc, char** argv){
         playback.set_frame_limit(3);
         const std::int16_t tail[] = {21,-21,22,-22,23,-23};
         assert(stream->write(std::as_bytes(std::span(tail)),3,Deadline::max()).frames == 3);
-        stream->start();
+        assert(stream->start(Deadline::max())==Status::Ok);
         std::int16_t output[8];
         PaStreamCallbackTimeInfo time{0, 10, 10.02};
         assert(active->callback(nullptr,output,4,&time,0,active->user) == paContinue);
@@ -120,7 +120,7 @@ int main(int argc, char** argv){
         const std::int16_t samples[] = {1,-1,2,-2,3,-3,4,-4};
         auto bytes = std::as_bytes(std::span(samples));
         assert(stream->write(bytes,4,Deadline::max()).frames == 4);
-        stream->start();
+        assert(stream->start(Deadline::max())==Status::Ok);
         std::int16_t output[8];
         PaStreamCallbackTimeInfo time{};
         active->callback(nullptr,output,4,&time,paOutputUnderflow,active->user);
@@ -137,7 +137,7 @@ int main(int argc, char** argv){
         std::int16_t values[]={1,2,3,4,5,6,7,8};
         auto b=std::as_bytes(std::span(values));
         assert(stream->write(b,4,Deadline::max()).frames==4);
-        stream->start();
+        assert(stream->start(Deadline::max())==Status::Ok);
         std::int16_t output[8];
         PaStreamCallbackTimeInfo time{};
         active->callback(nullptr,output,4,&time,paOutputUnderflow,active->user);
@@ -195,9 +195,9 @@ int main(int argc, char** argv){
         auto pair = duplex.prepare_duplex(request(Direction::Capture), request(Direction::Playback));
         assert(opened == 1 && pair.capture->descriptor().session_id == pair.playback->descriptor().session_id);
         duplex.set_frame_limit(samples.size());
-        pair.playback->start();
+        assert(pair.playback->start(Deadline::max())==Status::Ok);
         assert(active->stopped);
-        pair.capture->start();
+        assert(pair.capture->start(Deadline::max())==Status::Ok);
         std::vector<Frame> output;
         for (std::size_t begin = 0; ; begin += quantum) {
             std::array<Frame, 4> in{}, out{};
@@ -224,8 +224,8 @@ int main(int argc, char** argv){
     {
         auto pair = duplex.prepare_duplex(request(Direction::Capture), request(Direction::Playback));
         duplex.set_frame_limit(12);
-        pair.playback->start();
-        pair.capture->start();
+        assert(pair.playback->start(Deadline::max())==Status::Ok);
+        assert(pair.capture->start(Deadline::max())==Status::Ok);
         Frame out{};
         assert(active->callback(samples.data(), &out, 1, nullptr, paOutputUnderflow, active->user) == paAbort);
         assert(duplex.drain_playback(Deadline::max(), {}).status == Status::Underflow);
@@ -233,8 +233,8 @@ int main(int argc, char** argv){
     {
         auto pair = duplex.prepare_duplex(request(Direction::Capture), request(Direction::Playback));
         duplex.set_frame_limit(1);
-        pair.playback->start();
-        pair.capture->start();
+        assert(pair.playback->start(Deadline::max())==Status::Ok);
+        assert(pair.capture->start(Deadline::max())==Status::Ok);
         Frame output[4]{};
         for (int i = 0; i < 2; ++i)
             assert(active->callback(samples.data(), output, 4, nullptr, 0, active->user) == paContinue);

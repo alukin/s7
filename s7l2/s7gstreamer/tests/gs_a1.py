@@ -6,13 +6,15 @@
 Runs the saved gs_a1_* diagrams with the production hardware runner and the
 external GStreamer provider module, and compares every output sample with an
 independent calculation. Negative cases cover caps/rate, channel order, short
-input, refused elements, a stalled source and cancellation.
+input, refused elements, a stalled source, a source that never starts, and
+cancellation.
 """
 import copy
 import fcntl
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import signal
 import struct
@@ -208,6 +210,29 @@ def stalled(work, interrupt):
     fifo.unlink()
 
 
+def no_writer(work, interrupt):
+    """GS-X: filesrc opening a FIFO without a writer blocks in open(). The start
+    deadline (1 s in s7hw) or SIGINT ends it promptly. s7gst_audio_provider checks
+    that the source is released."""
+    fifo = work / "gs_a1_no_writer.s16"  # A fresh name: see stalled().
+    os.mkfifo(fifo)
+    diagram = load("gs_a1_identity.s7diagram")
+    capture, _ = endpoints(diagram)
+    pipeline(capture, pipeline(capture).replace("gs_a1_input.s16", fifo.name))
+    began = time.monotonic()
+    out, err = run(work, diagram, N, expect=2, interrupt_after=0.5 if interrupt else None)
+    took = time.monotonic() - began
+    case = "interrupt" if interrupt else "deadline"
+    want = "status=cancelled graph_frames=0" if interrupt else "status=timeout graph_frames=0"
+    if want not in out or "start_interruptible=supported" not in out or "backend_returned=false" in out:
+        fail(f"source without a writer ({case}) report lacks {want!r}:\n{out}\n{err}")
+    if not interrupt and not re.search(r"operation=start calls=\d+ timeouts=1 ", out):
+        fail(f"start timeout not counted:\n{out}")
+    if took > (2.0 if interrupt else 3.0):
+        fail(f"source without a writer ({case}) took {took:.1f} s")
+    fifo.unlink()
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="s7gst-a1-") as directory:
         work = Path(directory)
@@ -219,6 +244,9 @@ def main():
         stalled(work, interrupt=False)
         stalled(work, interrupt=True)
         print("stall: deadline and cancellation reported")
+        no_writer(work, interrupt=False)
+        no_writer(work, interrupt=True)
+        print("start: a source without a writer times out and cancels")
     print("GS-A1 passed")
 
 

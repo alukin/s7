@@ -93,7 +93,7 @@ void refused_fragments(Provider& p) {
 void prepare_opens_nothing(Provider& p) {
     auto s = p.prepare(request(Direction::Capture, parse_source(work / "absent.s16")));
     require(s->state() == State::Prepared, "prepared without activation");
-    const auto error = error_of([&] { s->start(); });
+    const auto error = error_of([&] { static_cast<void>(s->start(Deadline::max())); });
     require(!error.empty() && s->state() == State::Faulted, "start reports the missing resource: " + error);
     auto& duplex = dynamic_cast<DuplexProvider&>(p);
     const auto live = error_of([&] {
@@ -106,7 +106,7 @@ void partial_capture(Provider& p) {
     const auto input = samples(17);
     auto s = p.prepare(request(Direction::Capture, parse_source(write_pcm("partial.s16", input))));
     require(s->descriptor().native_format.find("S16LE") != std::string::npos, "application caps recorded");
-    s->start();
+    assert(s->start(Deadline::max())==Status::Ok);
     std::vector<std::int16_t> got;
     std::array<std::int16_t, 14> block{};
     std::size_t stamped = 0;
@@ -138,12 +138,12 @@ void finite_playback(Provider& p) {
     std::size_t sent = 0;
     while (sent < 17) {
         const auto n = std::min<std::size_t>(5, 17 - sent);
-        if (s->state() == State::Prepared && sent >= s->descriptor().startup_prefill_frames) s->start();
+        if (s->state() == State::Prepared && sent >= s->descriptor().startup_prefill_frames) assert(s->start(Deadline::max())==Status::Ok);
         const auto t = s->write(std::as_bytes(std::span(input).subspan(2 * sent, 2 * n)), n, Clock::now() + 1s);
         require(t.status == Status::Ok && t.frames >= 1, "playback accepted frames");
         sent += t.frames;
     }
-    if (s->state() == State::Prepared) s->start();
+    if (s->state() == State::Prepared) assert(s->start(Deadline::max())==Status::Ok);
     require(finite.drain_playback(Clock::now() + 2s, {}).status == Status::Ok, "drain ends with downstream EOS");
     s->stop();
     std::ifstream file(out, std::ios::binary);
@@ -154,7 +154,7 @@ void finite_playback(Provider& p) {
 
     auto early = p.prepare(request(Direction::Playback, "fakesink"));
     dynamic_cast<FinitePlayback&>(*early).set_frame_limit(17);
-    early->start();
+    assert(early->start(Deadline::max())==Status::Ok);
     early->write(std::as_bytes(std::span(input).first(10)), 5, Clock::now() + 1s);
     require(dynamic_cast<FinitePlayback&>(*early).drain_playback(Clock::now() + 1s, {}).status == Status::Underflow,
             "drain before the frame limit is an underflow");
@@ -170,7 +170,7 @@ void stalled_capture(Provider& p) {
         if (fd >= 0) close(fd);
     });
     auto s = p.prepare(request(Direction::Capture, parse_source(fifo)));
-    s->start();
+    assert(s->start(Deadline::max())==Status::Ok);
     std::array<std::int16_t, 14> block{};
     auto begin = Clock::now();
     auto t = s->read(std::as_writable_bytes(std::span(block)), 7, Clock::now() + 200ms);
@@ -188,6 +188,45 @@ void stalled_capture(Provider& p) {
     writer.request_stop();
     writer.join();
     s->stop();
+}
+
+// filesrc opening a FIFO without a writer blocks in open(). Start honours its
+// deadline, cancel() and the stop token, and releases the source (GS-X).
+bool fifo_has_reader(const fs::path& fifo) {
+    const int fd = open(fifo.c_str(), O_WRONLY | O_NONBLOCK); // ENXIO without a reader.
+    if (fd < 0) return false;
+    close(fd);
+    return true;
+}
+
+void blocked_start(Provider& p) {
+    const auto fifo = work / "no-writer.fifo"; // Never a regular file: see gs_a1.py stalled().
+    require(mkfifo(fifo.c_str(), 0600) == 0, "fifo");
+    const auto check = [&](const char* how, Status want, auto&& start) {
+        auto s = p.prepare(request(Direction::Capture, parse_source(fifo)));
+        require(s->descriptor().start_interruptible == Support::Supported, "start declared interruptible");
+        const auto begin = Clock::now();
+        const auto status = start(*s);
+        const auto took = Clock::now() - begin;
+        require(status == want, std::string(how) + ": start returned " + to_string(status));
+        require(took < 1500ms, std::string(how) + ": start returned promptly");
+        require(s->state() == (want == Status::Timeout ? State::Stopped : State::Faulted),
+                std::string(how) + ": the stream is stopped");
+        require(!fifo_has_reader(fifo), std::string(how) + ": the source released the FIFO");
+        return took;
+    };
+    const auto took = check("deadline", Status::Timeout, [](Stream& s) { return s.start(Clock::now() + 300ms); });
+    require(took >= 300ms, "start waited until its deadline");
+    check("cancel", Status::Cancelled, [](Stream& s) {
+        std::jthread canceller([&] { std::this_thread::sleep_for(200ms); s.cancel(); });
+        return s.start(Deadline::max());
+    });
+    check("stop token", Status::Cancelled, [](Stream& s) {
+        std::stop_source stop;
+        std::jthread canceller([&] { std::this_thread::sleep_for(200ms); stop.request_stop(); });
+        return s.start(Deadline::max(), stop.get_token());
+    });
+    fs::remove(fifo);
 }
 } // namespace
 
@@ -215,6 +254,7 @@ int main(int argc, char** argv) try {
         partial_capture(*provider);
         finite_playback(*provider);
         stalled_capture(*provider);
+        blocked_start(*provider);
     }
     { ProviderModule again(argv[1]); require(static_cast<bool>(again.create("gstreamer")), "module reloads"); }
     fs::remove_all(work);

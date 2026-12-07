@@ -71,7 +71,7 @@ int main(){
         assert(properties.at("node.dont-fallback")=="true" && properties.at(PW_KEY_NODE_DONT_RECONNECT)=="true");
     }
     {
-        auto stream=provider->prepare(request(Direction::Capture));assert(!current->active);stream->start();assert(current->active);
+        auto stream=provider->prepare(request(Direction::Capture));assert(!current->active);assert(stream->start(Deadline::max())==Status::Ok);assert(current->active);
         for(int i=0;i<16;++i)current->samples[i]=static_cast<float>(i);
         current->header.flags=SPA_META_HEADER_FLAG_DISCONT; // Expected new-segment marker on first buffer.
         current->chunk.offset=4;current->chunk.size=24;current->chunk.stride=8;current->events->process(current->user);
@@ -82,7 +82,7 @@ int main(){
     }
     assert(loops==0 && streams==0);
     {
-        auto stream=provider->prepare(request(Direction::Capture));stream->start();Buffer b(32);
+        auto stream=provider->prepare(request(Direction::Capture));assert(stream->start(Deadline::max())==Status::Ok);Buffer b(32);
         current->header.flags=SPA_META_HEADER_FLAG_GAP;current->chunk.flags=SPA_CHUNK_FLAG_EMPTY;
         current->chunk.size=32;current->chunk.stride=8;current->data.data=nullptr;
         current->events->process(current->user);
@@ -90,13 +90,13 @@ int main(){
         for(auto value:b.bytes())assert(value==std::byte{});
     }
     {
-        auto stream=provider->prepare(request(Direction::Capture));stream->start();Buffer b(32);
+        auto stream=provider->prepare(request(Direction::Capture));assert(stream->start(Deadline::max())==Status::Ok);Buffer b(32);
         current->chunk.offset=40;current->chunk.size=32;current->chunk.stride=8;current->events->process(current->user);
         assert(stream->read(b.bytes(),4,Deadline::max()).status==Status::BackendError);
     }
     {
         auto stream=provider->prepare(request(Direction::Playback));float values[]={1,2,3,4,5,6};
-        assert(stream->write(std::as_bytes(std::span(values)),3,Deadline::max()).frames==3);stream->start();
+        assert(stream->write(std::as_bytes(std::span(values)),3,Deadline::max()).frames==3);assert(stream->start(Deadline::max())==Status::Ok);
         current->buffer.requested=4;current->data.maxsize=32;current->events->process(current->user);
         for(int i=0;i<6;++i)assert(current->samples[i]==values[i]);
         assert(current->samples[6]==0 && current->samples[7]==0);
@@ -109,7 +109,7 @@ int main(){
         playback.set_frame_limit(3);
         const float tail[] = {1,-1,2,-2,3,-3};
         assert(stream->write(std::as_bytes(std::span(tail)),3,Deadline::max()).frames == 3);
-        stream->start();
+        assert(stream->start(Deadline::max())==Status::Ok);
         current->buffer.requested = 4;
         const int before = queued;
         current->events->process(current->user);
@@ -131,7 +131,7 @@ int main(){
         const float values[]={1,2,3,4,5,6,7,8};
         const auto stereo=std::span(values);
         assert(stream->write(std::as_bytes(stereo.first(2)),1,Deadline::max()).status==Status::Ok);
-        stream->start();
+        assert(stream->start(Deadline::max())==Status::Ok);
         current->buffer.requested=4;
         const auto process=[] { current->events->process(current->user); };
         process();
@@ -149,7 +149,7 @@ int main(){
         assert(stream->write(std::as_bytes(stereo),4,Deadline::max()).status==Status::Disconnected);
     }
     {
-        auto stream=provider->prepare(request(Direction::Capture));stream->start();Buffer b(32);
+        auto stream=provider->prepare(request(Direction::Capture));assert(stream->start(Deadline::max())==Status::Ok);Buffer b(32);
         current->events->state_changed(current->user,PW_STREAM_STATE_STREAMING,PW_STREAM_STATE_UNCONNECTED,"fake disconnect");
         assert(stream->read(b.bytes(),4,Deadline::max()).status==Status::Disconnected);
     }

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 // SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
 //
-// GS-A1: an external S7 hardware provider (ABI v1) for backend "gstreamer".
+// GS-A1: an external S7 hardware provider (ABI v2) for backend "gstreamer".
 // A capture endpoint pulls exact raw PCM from `<fragment> ! capsfilter !
 // appsink`; a playback endpoint pushes accepted frames through `appsrc !
 // <fragment>`. Each endpoint owns one pipeline. The S7 graph runs on the
@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <condition_variable>
 #include <cstring>
+#include <functional>
 #include <mutex>
 
 namespace s7gst {
@@ -65,6 +66,29 @@ Options parse_options(const Request& r) {
     return o;
 }
 
+// Starting a pipeline runs on a helper thread, because an element can block
+// in its start: filesrc opening a FIFO waits until a writer opens it. At the
+// deadline or on cancellation the provider wakes such a filesrc. A start that
+// still has not returned is left on its helper thread, which stops the
+// pipeline once the start returns; this stream then no longer touches it.
+constexpr auto start_grace = std::chrono::milliseconds(200);
+struct Started {
+    Status status{Status::Ok};
+    GstStateChangeReturn result{GST_STATE_CHANGE_SUCCESS};
+    bool abandoned{};
+};
+Started start_playing(GstElement* pipeline, Deadline deadline, const std::function<bool()>& cancelled) {
+    const auto fifos = fifo_sources(pipeline);
+    std::shared_ptr<GstElement> held(GST_ELEMENT(gst_object_ref(pipeline)), ObjectUnref{});
+    const auto outcome = call_with_deadline(
+        [held] { return static_cast<int>(gst_element_set_state(held.get(), GST_STATE_PLAYING)); }, deadline, cancelled,
+        [&fifos] { wake_fifo_readers(fifos); }, start_grace,
+        [held](int) { gst_element_set_state(held.get(), GST_STATE_NULL); });
+    if (outcome.end == CallEnd::Returned) return {Status::Ok, static_cast<GstStateChangeReturn>(outcome.result)};
+    return {outcome.end == CallEnd::TimedOut ? Status::Timeout : Status::Cancelled, GST_STATE_CHANGE_FAILURE,
+            outcome.abandoned};
+}
+
 [[noreturn]] void fail(const char* endpoint, const BusError& error) {
     const auto status = negotiation_failure(error) ? Status::Unsupported : Status::BackendError;
     throw std::runtime_error(std::string("GStreamer ") + endpoint + " " + to_string(status) + ": " + error.text);
@@ -80,6 +104,7 @@ Descriptor describe(const Request& r, const Fragment& fragment, const GstCaps* c
     d.resampling = std::ranges::find(fragment.conversions, std::string("audioresample")) != fragment.conversions.end()
         ? Support::Supported : (fragment.live ? Support::Unknown : Support::Unsupported);
     d.timestamps = r.direction == Direction::Capture ? Support::Supported : Support::Unsupported;
+    d.start_interruptible = calls_can_be_abandoned ? Support::Supported : Support::Unknown;
     std::string elements;
     for (const auto& f : fragment.factories) elements += (elements.empty() ? "" : ",") + f;
     d.backend_details = {{"gstreamer_version", runtime_version()}, {"pipeline", r.options.at("pipeline")},
@@ -103,17 +128,21 @@ public:
     bool started_live() const noexcept { return started_live_; }
 
 private:
-    void do_start() override {
-        const auto result = gst_element_set_state(pipeline_.get(), GST_STATE_PLAYING);
-        if (result == GST_STATE_CHANGE_FAILURE) {
+    Status do_start(Deadline deadline, std::stop_token stop) override {
+        const auto started = start_playing(pipeline_.get(), deadline,
+                                           [&] { return cancelled() || stop.stop_requested(); });
+        abandoned_ = started.abandoned;
+        if (started.status != Status::Ok) return started.status;
+        if (started.result == GST_STATE_CHANGE_FAILURE) {
             if (auto error = pending_error(pipeline_.get())) fail("capture", *error);
             throw std::runtime_error("GStreamer capture pipeline failed to start");
         }
-        started_live_ = result == GST_STATE_CHANGE_NO_PREROLL;
+        started_live_ = started.result == GST_STATE_CHANGE_NO_PREROLL;
+        return Status::Ok;
     }
     void do_stop() noexcept override {
         pending_.reset();
-        gst_element_set_state(pipeline_.get(), GST_STATE_NULL);
+        if (!abandoned_) gst_element_set_state(pipeline_.get(), GST_STATE_NULL);
     }
 
     Transfer do_read(std::span<std::byte> out, std::size_t frames, Deadline deadline, std::stop_token stop) override {
@@ -178,6 +207,7 @@ private:
     std::uint64_t received_{};
     guint64 next_offset_{GST_BUFFER_OFFSET_NONE};
     bool started_live_{};
+    bool abandoned_{}; // The helper thread that is still starting the pipeline stops it.
 };
 
 class PlaybackStream final : public Stream, public FinitePlayback {
@@ -219,8 +249,12 @@ private:
         { std::lock_guard lock(mutex_); }
         ready_.notify_all();
     }
-    void do_start() override {
-        if (gst_element_set_state(pipeline_.get(), GST_STATE_PLAYING) == GST_STATE_CHANGE_FAILURE) {
+    Status do_start(Deadline deadline, std::stop_token stop) override {
+        const auto started = start_playing(pipeline_.get(), deadline,
+                                           [&] { return cancelled() || stop.stop_requested(); });
+        abandoned_ = started.abandoned;
+        if (started.status != Status::Ok) return started.status;
+        if (started.result == GST_STATE_CHANGE_FAILURE) {
             if (auto error = pending_error(pipeline_.get())) fail("playback", *error);
             throw std::runtime_error("GStreamer playback pipeline failed to start");
         }
@@ -230,8 +264,9 @@ private:
             prefill_.clear();
         }
         if (limit_ && accepted_ == *limit_ && !send_eos()) throw std::runtime_error("GStreamer playback rejected EOS");
+        return Status::Ok;
     }
-    void do_stop() noexcept override { gst_element_set_state(pipeline_.get(), GST_STATE_NULL); }
+    void do_stop() noexcept override { if (!abandoned_) gst_element_set_state(pipeline_.get(), GST_STATE_NULL); }
 
     Transfer do_write(std::span<const std::byte> in, std::size_t frames, Deadline deadline, std::stop_token stop) override {
         if (limit_) frames = std::min<std::uint64_t>(frames, *limit_ - accepted_);
@@ -292,6 +327,7 @@ private:
     std::optional<std::uint64_t> limit_;
     std::uint64_t accepted_{};
     bool eos_sent_{};
+    bool abandoned_{}; // The helper thread that is still starting the pipeline stops it.
     std::mutex mutex_;
     std::condition_variable ready_;
 };
@@ -352,10 +388,11 @@ public:
     ~SessionCapture() override { stop(); }
     void cancel() noexcept override { Stream::cancel(); inner_->cancel(); }
 private:
-    void do_start() override {
-        inner_->start();
+    Status do_start(Deadline deadline, std::stop_token stop) override {
+        if (const auto status = inner_->start(deadline, stop); status != Status::Ok) return status;
         if (static_cast<CaptureStream&>(*inner_).started_live())
             throw std::runtime_error("GStreamer duplex capture started live; a live source needs GS-A2 same-clock evidence");
+        return Status::Ok;
     }
     void do_stop() noexcept override { inner_->stop(); }
     Transfer do_read(std::span<std::byte> b, std::size_t n, Deadline d, std::stop_token st) override {
@@ -376,7 +413,7 @@ public:
     }
     void cancel() noexcept override { Stream::cancel(); inner_->cancel(); }
 private:
-    void do_start() override { inner_->start(); }
+    Status do_start(Deadline deadline, std::stop_token stop) override { return inner_->start(deadline, stop); }
     void do_stop() noexcept override { inner_->stop(); }
     Transfer do_write(std::span<const std::byte> b, std::size_t n, Deadline d, std::stop_token st) override {
         return inner_->write(b, n, d, st);
@@ -438,7 +475,7 @@ private:
 std::unique_ptr<s7::hardware::Provider> make_audio_provider() { return std::make_unique<GstProvider>(); }
 } // namespace s7gst
 
-extern "C" s7::hardware::Provider* s7_hardware_provider_v1(const char* backend) {
+extern "C" s7::hardware::Provider* s7_hardware_provider_v2(const char* backend) {
     if (!backend || std::string_view(backend) != "gstreamer") return nullptr;
     return s7gst::make_audio_provider().release();
 }
