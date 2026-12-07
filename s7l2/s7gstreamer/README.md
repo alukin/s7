@@ -137,6 +137,11 @@ checks that a new run succeeds.
   `-z nodelete`, so unloading it leaves its code mapped.
 - Stopping waits for the source element to unblock. `filesrc` reading a FIFO
   unblocks only when the writer closes it.
+- Starting can block too: `filesrc` opening a FIFO waits until a writer opens
+  it, and SIGINT or SIGTERM do not interrupt that wait. A program that scans
+  files (for example an endpoint security agent) may open a FIFO briefly, which
+  lets a waiting writer proceed and then fail with EPIPE. A writer that opens
+  the FIFO read-write (Linux) is not affected.
 - A fragment must expose an always pad. A parser with sometimes pads, such as
   `wavparse`, must be followed by another element, such as `capsfilter`.
 - GS-A2 (live audio with physical latency) and Windows are not qualified.

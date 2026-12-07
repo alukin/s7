@@ -9,6 +9,7 @@ independent calculation. Negative cases cover caps/rate, channel order, short
 input, refused elements, a stalled source and cancellation.
 """
 import copy
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -18,6 +19,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import termios
 import threading
 import time
 
@@ -168,24 +170,36 @@ def negative(work):
 
 def stalled(work, interrupt):
     """A source that delivers 7 frames and then stalls. filesrc unblocks a FIFO
-    read only when the writer closes, so the writer closes after 2.5 s."""
-    fifo = work / "gs_a1_input.s16"
+    read only when the last writer closes, so the test closes 2.5 s after
+    filesrc has taken the frames.
+
+    A host file scanner may open a recently written file by name: here the
+    earlier cases' gs_a1_input.s16. The FIFO therefore has its own name, and the
+    test opens it read-write (Linux: never blocks, keeps the pipe open), so such
+    a reader can neither release a blocked writer early (EPIPE) nor leave
+    filesrc waiting in open() for a writer that has gone."""
+    fifo = work / "gs_a1_stall.s16"
     if fifo.exists():
         fifo.unlink()
     os.mkfifo(fifo)
+    stream = os.open(fifo, os.O_RDWR)
+    os.write(stream, pack_i16(FRAMES[:7]))
 
-    def writer():
-        with open(fifo, "wb") as stream:
-            stream.write(pack_i16(FRAMES[:7]))
-            stream.flush()
-            time.sleep(2.5)
+    def close_after_stall():
+        queued = lambda: struct.unpack("i", fcntl.ioctl(stream, termios.FIONREAD, b"\0" * 4))[0]
+        give_up = time.monotonic() + 10  # A run cancelled before it reads.
+        while queued() and time.monotonic() < give_up:
+            time.sleep(0.01)
+        time.sleep(2.5)
+        os.close(stream)
 
-    thread = threading.Thread(target=writer)
+    thread = threading.Thread(target=close_after_stall)
     thread.start()
     diagram = load("gs_a1_identity.s7diagram")
     capture, _ = endpoints(diagram)
     # filesrc fills whole blocks: one block of exactly the 7 written frames.
-    pipeline(capture, pipeline(capture).replace(" ! rawaudioparse", " blocksize=28 ! queue ! rawaudioparse"))
+    pipeline(capture, pipeline(capture).replace("gs_a1_input.s16", fifo.name)
+             .replace(" ! rawaudioparse", " blocksize=28 ! queue ! rawaudioparse"))
     out, _ = run(work, diagram, N, expect=2, interrupt_after=0.5 if interrupt else None)
     thread.join()
     want = "status=cancelled" if interrupt else "status=timeout graph_frames=7"

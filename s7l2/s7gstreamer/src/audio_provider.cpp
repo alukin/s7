@@ -128,6 +128,9 @@ private:
                 pending_ = std::move(sample);
                 consumed_ = 0;
             } else if (ended) {
+                // A source posts a streaming error before the EOS that follows
+                // it, so the error may have arrived after the check above.
+                if (auto error = pending_error(pipeline_.get())) fail("capture", *error);
                 return {0, Status::Disconnected}; // The source ended before the requested frames.
             }
         }
