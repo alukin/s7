@@ -9,8 +9,15 @@
 #include <gst/app/gstappsrc.h>
 #include <gst/video/video.h>
 
+#include <atomic>
 #include <cstring>
+#include <filesystem>
 #include <iostream>
+#include <thread>
+
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 using namespace s7gst;
 using namespace std::chrono_literals;
@@ -75,7 +82,7 @@ struct Input {
         gst_caps_unref(caps);
         reader = std::make_unique<GstPackedFrameReader>(std::move(fragment), layout, s7::Rate{25, 1},
                                                         GstPackedFrameReader::Options{7, frames, 300ms});
-        reader->start();
+        reader->start(Clock::now() + 1s);
     }
     void push(GstBuffer* b) { require(gst_app_src_push_buffer(GST_APP_SRC(src), b) == GST_FLOW_OK, "push"); }
 };
@@ -168,7 +175,7 @@ void gray_output() {
     g_object_set(sink, "sync", FALSE, nullptr);
     GstGrayFrameWriter writer(std::move(fragment), 3, 2, {25, 1}, 2);
     require(writer.row_stride() == 4, "GRAY8 rows padded to four bytes");
-    writer.start();
+    writer.start(Clock::now() + 1s);
     const std::array<std::uint8_t, 6> pixels{1, 2, 3, 4, 5, 6};
     writer.write(pixels, s7::ArraySourceOccurrence{7, 1, 42},
                  s7::ArrayMediaTiming{s7::MediaPresentationTime{80, {1000, 1}}, true}, Clock::now() + 1s);
@@ -185,6 +192,83 @@ void gray_output() {
     require(caps_string(gst_sample_get_caps(sample.get())).find("GRAY8") != std::string::npos, "GRAY8 caps");
     writer.finish(Clock::now() + 1s);
 }
+// GS-X: starts and stops are bounded. FIFOs make elements block: filesrc in
+// open() without a writer, filesink in open() without a reader, and filesrc in
+// read() while a writer stays silent.
+namespace fs = std::filesystem;
+
+bool fifo_has_reader(const fs::path& fifo) {
+    const int fd = open(fifo.c_str(), O_WRONLY | O_NONBLOCK); // ENXIO without a reader.
+    if (fd < 0) return false;
+    close(fd);
+    return true;
+}
+
+std::string raw_source(const fs::path& fifo) {
+    return "filesrc location=" + fifo.string() + " ! rawvideoparse format=rgb width=5 height=3 framerate=25/1 "
+           "plane-strides=<16>";
+}
+
+GstPackedFrameReader file_reader(const fs::path& fifo, const std::atomic<bool>* cancel = nullptr) {
+    return GstPackedFrameReader(parse_fragment(raw_source(fifo), Media::Video, Role::Source, false), rgb, s7::Rate{25, 1},
+                                GstPackedFrameReader::Options{1, 2, 300ms, cancel});
+}
+
+void bounded_lifecycle() {
+    const auto work = fs::temp_directory_path() / ("s7gst-video-bridge-" + std::to_string(getpid()));
+    fs::create_directories(work);
+    const auto fifo = work / "frames.fifo"; // A fresh name: see gs_a1.py stalled().
+    require(mkfifo(fifo.c_str(), 0600) == 0, "fifo");
+
+    {   // Input without a writer: the deadline ends the start; the source lets go of the FIFO.
+        auto reader = file_reader(fifo);
+        const auto begin = Clock::now();
+        require(error_of([&] { reader.start(Clock::now() + 300ms); }).find("did not start before the deadline") !=
+                std::string::npos, "input start times out");
+        require(Clock::now() - begin >= 300ms && Clock::now() - begin < 1500ms, "input start honours the deadline");
+        reader.stop();
+        require(!fifo_has_reader(fifo), "input released the FIFO");
+    }
+    {   // The same start, cancelled.
+        std::atomic<bool> cancel{};
+        auto reader = file_reader(fifo, &cancel);
+        std::jthread canceller([&] { std::this_thread::sleep_for(200ms); cancel = true; });
+        const auto begin = Clock::now();
+        bool cancelled = false;
+        try { reader.start(Clock::time_point::max()); } catch (const Cancelled&) { cancelled = true; }
+        require(cancelled && Clock::now() - begin < 1500ms, "input start cancelled promptly");
+        reader.stop();
+        require(!fifo_has_reader(fifo), "cancelled input released the FIFO");
+    }
+    {   // Output without a reader.
+        GstGrayFrameWriter writer(parse_fragment("filesink location=" + fifo.string(), Media::Video, Role::Sink, false),
+                                  3, 2, {25, 1}, 2);
+        const auto begin = Clock::now();
+        require(error_of([&] { writer.start(Clock::now() + 300ms); }).find("did not start before the deadline") !=
+                std::string::npos, "output start times out");
+        require(Clock::now() - begin < 1500ms, "output start honours the deadline");
+        writer.stop();
+    }
+    {   // A writer that stays silent holds filesrc in read(): the stop is left
+        // behind after its grace and finishes once the writer closes.
+        const int writer = open(fifo.c_str(), O_RDWR); // Linux: never blocks, keeps a writer.
+        require(writer >= 0, "silent writer");
+        {
+            auto reader = file_reader(fifo);
+            reader.start(Clock::now() + 1s);
+            std::vector<std::byte> frame(rgb.frame_bytes());
+            require(error_of([&] { reader.read(frame); }).find("stalled") != std::string::npos, "silent source stalls");
+            const auto begin = Clock::now();
+            reader.stop();
+            require(Clock::now() - begin < 1500ms, "stop bounded while the source is blocked in read()");
+        }
+        close(writer);
+        const auto give_up = Clock::now() + 5s;
+        while (fifo_has_reader(fifo) && Clock::now() < give_up) std::this_thread::sleep_for(10ms);
+        require(!fifo_has_reader(fifo), "the abandoned stop finished after the writer closed");
+    }
+    fs::remove_all(work);
+}
 } // namespace
 
 int main() try {
@@ -193,6 +277,7 @@ int main() try {
     flagged_discontinuity();
     faults();
     gray_output();
+    bounded_lifecycle();
     std::cout << "GStreamer video bridge checks passed\n";
     return 0;
 } catch (const std::exception& e) {

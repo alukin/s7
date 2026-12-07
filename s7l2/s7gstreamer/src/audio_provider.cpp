@@ -66,27 +66,20 @@ Options parse_options(const Request& r) {
     return o;
 }
 
-// Starting a pipeline runs on a helper thread, because an element can block
-// in its start: filesrc opening a FIFO waits until a writer opens it. At the
-// deadline or on cancellation the provider wakes such a filesrc. A start that
-// still has not returned is left on its helper thread, which stops the
-// pipeline once the start returns; this stream then no longer touches it.
-constexpr auto start_grace = std::chrono::milliseconds(200);
+// Starts and stops are bounded (start_pipeline, stop_pipeline): an element
+// can block in its start, as filesrc opening a FIFO without a writer does, or
+// hold a stop in a read. After an abandoned start the helper thread stops the
+// pipeline, and this stream no longer touches it.
 struct Started {
     Status status{Status::Ok};
-    GstStateChangeReturn result{GST_STATE_CHANGE_SUCCESS};
+    GstStateChangeReturn result{GST_STATE_CHANGE_FAILURE};
     bool abandoned{};
 };
 Started start_playing(GstElement* pipeline, Deadline deadline, const std::function<bool()>& cancelled) {
-    const auto fifos = fifo_sources(pipeline);
-    std::shared_ptr<GstElement> held(GST_ELEMENT(gst_object_ref(pipeline)), ObjectUnref{});
-    const auto outcome = call_with_deadline(
-        [held] { return static_cast<int>(gst_element_set_state(held.get(), GST_STATE_PLAYING)); }, deadline, cancelled,
-        [&fifos] { wake_fifo_readers(fifos); }, start_grace,
-        [held](int) { gst_element_set_state(held.get(), GST_STATE_NULL); });
-    if (outcome.end == CallEnd::Returned) return {Status::Ok, static_cast<GstStateChangeReturn>(outcome.result)};
-    return {outcome.end == CallEnd::TimedOut ? Status::Timeout : Status::Cancelled, GST_STATE_CHANGE_FAILURE,
-            outcome.abandoned};
+    const auto started = start_pipeline(pipeline, deadline, cancelled);
+    if (started.end == CallEnd::Returned) return {Status::Ok, started.result};
+    return {started.end == CallEnd::TimedOut ? Status::Timeout : Status::Cancelled, GST_STATE_CHANGE_FAILURE,
+            started.abandoned};
 }
 
 [[noreturn]] void fail(const char* endpoint, const BusError& error) {
@@ -142,7 +135,7 @@ private:
     }
     void do_stop() noexcept override {
         pending_.reset();
-        if (!abandoned_) gst_element_set_state(pipeline_.get(), GST_STATE_NULL);
+        if (!abandoned_) stop_pipeline(pipeline_.get());
     }
 
     Transfer do_read(std::span<std::byte> out, std::size_t frames, Deadline deadline, std::stop_token stop) override {
@@ -266,7 +259,7 @@ private:
         if (limit_ && accepted_ == *limit_ && !send_eos()) throw std::runtime_error("GStreamer playback rejected EOS");
         return Status::Ok;
     }
-    void do_stop() noexcept override { if (!abandoned_) gst_element_set_state(pipeline_.get(), GST_STATE_NULL); }
+    void do_stop() noexcept override { if (!abandoned_) stop_pipeline(pipeline_.get()); }
 
     Transfer do_write(std::span<const std::byte> in, std::size_t frames, Deadline deadline, std::stop_token stop) override {
         if (limit_) frames = std::min<std::uint64_t>(frames, *limit_ - accepted_);

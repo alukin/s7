@@ -192,8 +192,8 @@ against the installed SDK and runs five tests:
 | `s7gst_gs_a1` negative cases | Rate and format mismatches failed negotiation with `unsupported`. The run also refused a reversed channel order, a converter without permission, a missing element, a missing input file and a live duplex source. Input shorter than the run reported `disconnected` with 17 committed frames. A FIFO source stalled after 7 frames reported `timeout`, and SIGINT reported `cancelled`. A FIFO source without a writer reported `timeout` at the 1 s start deadline, and SIGINT 0.5 s into the start reported `cancelled` (2026-12-07). `s7hw --check` passed with the input absent. |
 | `s7gst_audio_provider` | Covers module load, reload and backend selection, and discovery of permitted factories only. It checks that prepare activates nothing: a missing file is reported only at start. It also checks partial reads with sample-accurate PTS and finite playback that drains on downstream EOS. Draining before the frame limit is an underflow. Stalled reads time out within their deadline and cancel promptly. A start blocked on a FIFO without a writer returns `timeout` at a 300 ms deadline, and `cancelled` on `cancel()` or the stop token; afterwards no reader holds the FIFO (2026-12-07). |
 | `s7gst_call` | The helper behind interruptible start: a woken call times out or is cancelled without being abandoned; a call that ignores every wake is abandoned after the grace period, and its cleanup runs on its own thread once it returns. |
-| `s7gst_gs_v1` | `s7gst-video` on the saved [BR-V diagram](../s7video/examples/br_v.s7diagram), the same model the file replay uses. Gray8 output, including GStreamer's zeroed row padding, matched an independent calculation for input strides 16, 17 (odd) and 24. A derived limited-range YUY2 model with padded rows was also exact. Rejected cases: full-range YUY2, wrong geometry or format, converters, choosers, missing elements and input, truncated or short input. A stall reports the bounded wait after two frames. `--check` activates nothing. |
-| `s7gst_video_bridge` | appsrc-driven checks: plane offset 4 and stride 20 read from GstVideoMeta, sequence taken from frame offsets, offset gaps and DISCONT flags reported. It also checks truncated planes, renegotiation, stalls, early EOS, colour range and the PTS, sequence and discontinuity carried on GRAY8 output. |
+| `s7gst_gs_v1` | `s7gst-video` on the saved [BR-V diagram](../s7video/examples/br_v.s7diagram), the same model the file replay uses. Gray8 output, including GStreamer's zeroed row padding, matched an independent calculation for input strides 16, 17 (odd) and 24. A derived limited-range YUY2 model with padded rows was also exact. Rejected cases: full-range YUY2, wrong geometry or format, converters, choosers, missing elements and input, truncated or short input. A stall reports the bounded wait after two frames; with the writer still open the host exits in about 1 s. An input FIFO without a writer and an output FIFO without a reader end with a start error at `--timeout-ms`, and SIGINT during that start exits 130. `--check` activates nothing. |
+| `s7gst_video_bridge` | appsrc-driven checks: plane offset 4 and stride 20 read from GstVideoMeta, sequence taken from frame offsets, offset gaps and DISCONT flags reported. It also checks truncated planes, renegotiation, stalls, early EOS, colour range and the PTS, sequence and discontinuity carried on GRAY8 output. Bounded lifecycle: reader and writer starts on FIFOs without a peer time out at 300 ms or cancel, and a stop held by a silent writer returns within its grace and finishes after the writer closes (2026-12-07). |
 
 The C++ tests and the video host also passed under AddressSanitizer and
 UndefinedBehaviorSanitizer with leak detection, which found and fixed a
@@ -282,8 +282,9 @@ still refused (`gs_v1.py`).
 request at least every 20 ms; both pipelines then stop, whole frames
 already written stay, and the exit status is 130 with `status=cancelled`.
 `gs_v1.py` cancels a live `videotestsrc` run after about 15 frames: three
-runs stopped in 9–13 ms. A `filesrc` blocked on a FIFO still delays the
-stop until its writer closes. Under AddressSanitizer, linking `glimagesink`
+runs stopped in 9–13 ms. Since 2026-12-07 a pipeline whose stop does not
+finish within 0.5 s, such as a `filesrc` reading a FIFO whose writer sends
+nothing, is left on a helper thread and the host exits without it (ADR-032). Under AddressSanitizer, linking `glimagesink`
 reports leaked caps features inside GStreamer's GL library
 (`gst_gl_upload_transform_caps`). `tests/lsan.supp` suppresses only that
 function for the GS-V1 test.
@@ -300,8 +301,8 @@ Still open for H6:
 - GS-A2: live audio with physical latency, needing the sound card.
 - GS-X installed and native package checks, a Studio route and missing
   optional plugin cases beyond the element checks. Cancellation during start
-  is done for the audio provider (ADR-032, 2026-12-07); `s7gst-video` still
-  starts its pipelines synchronously.
+  and stop is done for the audio provider and `s7gst-video` (ADR-032,
+  2026-12-07).
 - Repeating every gate on the pinned release candidate.
 
 ## Mandatory acceptance tests

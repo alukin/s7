@@ -32,8 +32,17 @@ GstPadProbeReturn accept_video_meta(GstPad*, GstPadProbeInfo* info, gpointer) {
     return GST_PAD_PROBE_OK;
 }
 
-void start_pipeline(GstElement* pipeline, const char* endpoint) {
-    if (gst_element_set_state(pipeline, GST_STATE_PLAYING) == GST_STATE_CHANGE_FAILURE) {
+// Sets `abandoned` when the start is left to its helper thread, which then
+// stops the pipeline. Any outcome but a started pipeline throws.
+void start_checked(GstElement* pipeline, const char* endpoint, Clock::time_point deadline,
+                   const std::atomic<bool>* cancel, bool& abandoned) {
+    const auto started = start_pipeline(pipeline, deadline,
+                                        [cancel] { return cancel && cancel->load(std::memory_order_acquire); });
+    abandoned = started.abandoned;
+    if (started.end == CallEnd::Cancelled) throw Cancelled();
+    if (started.end == CallEnd::TimedOut)
+        throw std::runtime_error(std::string("GStreamer video ") + endpoint + " pipeline did not start before the deadline");
+    if (started.result == GST_STATE_CHANGE_FAILURE) {
         if (auto error = pending_error(pipeline)) fail(endpoint, *error);
         throw std::runtime_error(std::string("GStreamer video ") + endpoint + " pipeline failed to start");
     }
@@ -71,8 +80,12 @@ GstPackedFrameReader::GstPackedFrameReader(Fragment fragment, s7video::PackedLay
 }
 
 GstPackedFrameReader::~GstPackedFrameReader() { stop(); }
-void GstPackedFrameReader::start() { start_pipeline(pipeline_.get(), "input"); }
-void GstPackedFrameReader::stop() noexcept { if (pipeline_) gst_element_set_state(pipeline_.get(), GST_STATE_NULL); }
+void GstPackedFrameReader::start(Clock::time_point deadline) {
+    start_checked(pipeline_.get(), "input", deadline, options_.cancel, abandoned_);
+}
+void GstPackedFrameReader::stop() noexcept {
+    if (pipeline_ && !abandoned_ && !stop_pipeline(pipeline_.get())) abandoned_ = true;
+}
 
 std::optional<GstClockTime> GstPackedFrameReader::running_time() const {
     auto* clock = gst_element_get_clock(pipeline_.get());
@@ -233,8 +246,12 @@ GstGrayFrameWriter::~GstGrayFrameWriter() {
     stop();
     if (src_) { GstAppSrcCallbacks none{}; gst_app_src_set_callbacks(src_, &none, nullptr, nullptr); }
 }
-void GstGrayFrameWriter::start() { start_pipeline(pipeline_.get(), "output"); }
-void GstGrayFrameWriter::stop() noexcept { if (pipeline_) gst_element_set_state(pipeline_.get(), GST_STATE_NULL); }
+void GstGrayFrameWriter::start(Clock::time_point deadline, const std::atomic<bool>* cancel) {
+    start_checked(pipeline_.get(), "output", deadline, cancel, abandoned_);
+}
+void GstGrayFrameWriter::stop() noexcept {
+    if (pipeline_ && !abandoned_ && !stop_pipeline(pipeline_.get())) abandoned_ = true;
+}
 
 void GstGrayFrameWriter::write(std::span<const std::uint8_t> compact, const std::optional<s7::ArraySourceOccurrence>& origin,
                                const std::optional<s7::ArrayMediaTiming>& timing, Clock::time_point deadline,

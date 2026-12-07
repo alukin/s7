@@ -117,13 +117,38 @@ CallOutcome call_with_deadline(std::function<int()> call, std::chrono::steady_cl
                                const std::function<bool()>& cancelled, const std::function<void()>& wake,
                                std::chrono::milliseconds grace, std::function<void(int)> after_abandon);
 
-// The files that the pipeline's filesrc elements read and that are FIFOs.
-// filesrc opening a FIFO waits in open() until a writer opens it.
-std::vector<std::string> fifo_sources(GstElement* pipeline);
-// Opens each FIFO for writing without blocking and closes it at once. A
-// reader waiting in open() then proceeds and reads end of file; without a
-// waiting reader the open fails and nothing changes.
-void wake_fifo_readers(const std::vector<std::string>& fifos);
+// FIFOs that the pipeline's filesrc elements read or filesink elements write.
+// Opening a FIFO waits in open() until the other end is opened too.
+struct FifoEndpoint {
+    std::string path;
+    bool reads{}; // filesrc; otherwise filesink.
+};
+std::vector<FifoEndpoint> fifo_endpoints(GstElement* pipeline);
+// Opens the other end of each FIFO without blocking and closes it at once.
+// An element waiting in open() then proceeds: a reader sees end of file. With
+// nobody waiting, nothing changes. Used only when a start is being abandoned:
+// the pipeline is stopped before a writer could write into the closed FIFO.
+void wake_fifo_openers(const std::vector<FifoEndpoint>& fifos);
+
+// Sets a pipeline to PLAYING on a helper thread (call_with_deadline), so that
+// an element blocked in its start, such as filesrc opening a FIFO without a
+// writer, cannot hold the caller past `deadline` or cancellation. The FIFO
+// ends are woken first; a start still blocked after start_grace is abandoned,
+// and its thread stops the pipeline once the start returns. The caller must
+// not change the pipeline's state after an abandoned start.
+inline constexpr auto start_grace = std::chrono::milliseconds(200);
+struct PipelineStart {
+    CallEnd end{CallEnd::Returned};
+    GstStateChangeReturn result{GST_STATE_CHANGE_FAILURE}; // When end is Returned.
+    bool abandoned{};
+};
+PipelineStart start_pipeline(GstElement* pipeline, std::chrono::steady_clock::time_point deadline,
+                             const std::function<bool()>& cancelled);
+// Sets a pipeline to NULL. Stopping waits for the streaming threads, and an
+// element blocked in a read or write (filesrc on a FIFO whose writer sends
+// nothing) holds it. A stop not done within `grace` is left on a helper thread
+// that keeps a pipeline reference; returns false then.
+bool stop_pipeline(GstElement* pipeline, std::chrono::milliseconds grace = std::chrono::milliseconds(500)) noexcept;
 
 std::string caps_string(const GstCaps*);
 GstClockTime timeout_until(std::chrono::steady_clock::time_point deadline,

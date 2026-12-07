@@ -46,8 +46,9 @@ public:
     const s7video::PackedLayout& layout() const override { return model_; }
     s7::Rate rate() const override { return rate_; }
     s7video::FramePosition read(std::span<std::byte> destination) override;
-    void start();
-    void stop() noexcept;
+    // Starts by `deadline`; throws Cancelled when options.cancel is set first.
+    void start(std::chrono::steady_clock::time_point deadline);
+    void stop() noexcept; // Bounded: see stop_pipeline.
     const VideoReaderStats& stats() const noexcept { return stats_; }
     // Running time of the input pipeline now, or empty without a clock.
     std::optional<GstClockTime> running_time() const;
@@ -59,6 +60,7 @@ private:
     GstAppSink* sink_{};
     GstElement* filter_{}; // Owned by the pipeline.
     bool live_{};          // The fragment contains a live source.
+    bool abandoned_{};     // A helper thread still starting or stopping the pipeline owns its state.
     std::unique_ptr<AppSinkEos> eos_;
     CapsPtr caps_, negotiated_;
     const s7video::PackedLayout model_;
@@ -80,8 +82,9 @@ class GstGrayFrameWriter final {
 public:
     GstGrayFrameWriter(Fragment, std::int64_t width, std::int64_t height, s7::Rate rate, std::size_t queue_frames);
     ~GstGrayFrameWriter();
-    void start();
-    void stop() noexcept;
+    // Starts by `deadline`; throws Cancelled when `cancel` is set first.
+    void start(std::chrono::steady_clock::time_point deadline, const std::atomic<bool>* cancel = nullptr);
+    void stop() noexcept; // Bounded: see stop_pipeline.
     void write(std::span<const std::uint8_t> compact, const std::optional<s7::ArraySourceOccurrence>&,
                const std::optional<s7::ArrayMediaTiming>&, std::chrono::steady_clock::time_point deadline,
                const std::atomic<bool>* cancel = nullptr);
@@ -95,6 +98,7 @@ private:
     CapsPtr caps_;
     std::int64_t width_, height_, stride_{};
     std::size_t size_{}, queue_frames_;
+    bool abandoned_{}; // A helper thread still starting or stopping the pipeline owns its state.
     std::mutex mutex_;
     std::condition_variable ready_;
 };

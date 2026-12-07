@@ -289,8 +289,8 @@ CallOutcome call_with_deadline(std::function<int()> call, std::chrono::steady_cl
     return outcome;
 }
 
-std::vector<std::string> fifo_sources(GstElement* pipeline) {
-    std::vector<std::string> fifos;
+std::vector<FifoEndpoint> fifo_endpoints(GstElement* pipeline) {
+    std::vector<FifoEndpoint> fifos;
 #if defined(__unix__) || defined(__APPLE__)
     GstIterator* it = gst_bin_iterate_recurse(GST_BIN(pipeline));
     GValue item = G_VALUE_INIT;
@@ -299,11 +299,13 @@ std::vector<std::string> fifo_sources(GstElement* pipeline) {
         case GST_ITERATOR_OK: {
             auto* element = GST_ELEMENT(g_value_get_object(&item));
             auto* factory = gst_element_get_factory(element);
-            if (factory && std::string_view(gst_plugin_feature_get_name(GST_PLUGIN_FEATURE(factory))) == "filesrc") {
+            const std::string_view name = factory ? gst_plugin_feature_get_name(GST_PLUGIN_FEATURE(factory)) : "";
+            if (name == "filesrc" || name == "filesink") {
                 gchar* location = nullptr;
                 g_object_get(element, "location", &location, nullptr);
                 struct stat info {};
-                if (location && ::stat(location, &info) == 0 && S_ISFIFO(info.st_mode)) fifos.emplace_back(location);
+                if (location && ::stat(location, &info) == 0 && S_ISFIFO(info.st_mode))
+                    fifos.push_back({location, name == "filesrc"});
                 g_free(location);
             }
             g_value_reset(&item);
@@ -322,15 +324,42 @@ std::vector<std::string> fifo_sources(GstElement* pipeline) {
     return fifos;
 }
 
-void wake_fifo_readers(const std::vector<std::string>& fifos) {
+void wake_fifo_openers(const std::vector<FifoEndpoint>& fifos) {
 #if defined(__unix__) || defined(__APPLE__)
-    for (const auto& path : fifos) {
-        const int fd = ::open(path.c_str(), O_WRONLY | O_NONBLOCK | O_CLOEXEC);
+    for (const auto& fifo : fifos) {
+        // A non-blocking write open fails (ENXIO) without a reader; a read open always succeeds.
+        const int fd = ::open(fifo.path.c_str(), (fifo.reads ? O_WRONLY : O_RDONLY) | O_NONBLOCK | O_CLOEXEC);
         if (fd >= 0) ::close(fd);
     }
 #else
     static_cast<void>(fifos);
 #endif
+}
+
+PipelineStart start_pipeline(GstElement* pipeline, std::chrono::steady_clock::time_point deadline,
+                             const std::function<bool()>& cancelled) {
+    const auto fifos = fifo_endpoints(pipeline);
+    std::shared_ptr<GstElement> held(GST_ELEMENT(gst_object_ref(pipeline)), ObjectUnref{});
+    const auto outcome = call_with_deadline(
+        [held] { return static_cast<int>(gst_element_set_state(held.get(), GST_STATE_PLAYING)); }, deadline, cancelled,
+        [&fifos] { wake_fifo_openers(fifos); }, start_grace,
+        [held](int) { gst_element_set_state(held.get(), GST_STATE_NULL); });
+    if (outcome.end == CallEnd::Returned) return {outcome.end, static_cast<GstStateChangeReturn>(outcome.result), false};
+    return {outcome.end, GST_STATE_CHANGE_FAILURE, outcome.abandoned};
+}
+
+bool stop_pipeline(GstElement* pipeline, std::chrono::milliseconds grace) noexcept {
+    try {
+        std::shared_ptr<GstElement> held(GST_ELEMENT(gst_object_ref(pipeline)), ObjectUnref{});
+        // No wake exists for a blocked read or write: abandon at the deadline.
+        return !call_with_deadline(
+            [held] { return static_cast<int>(gst_element_set_state(held.get(), GST_STATE_NULL)); },
+            std::chrono::steady_clock::now() + grace, [] { return false; }, [] {}, std::chrono::milliseconds(0),
+            [](int) {}).abandoned;
+    } catch (...) { // No helper thread: stop on this one.
+        gst_element_set_state(pipeline, GST_STATE_NULL);
+        return true;
+    }
 }
 
 std::string caps_string(const GstCaps* caps) {

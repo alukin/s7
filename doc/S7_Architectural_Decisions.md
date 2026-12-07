@@ -1551,6 +1551,11 @@ forever, and SIGINT could not end it.
   that still has not returned after 200 ms is left on its helper thread,
   which stops the pipeline when the start returns. This needs the module to
   stay loaded (`-z nodelete`, Linux only); elsewhere the provider waits.
+  A `filesink` waiting in `open()` for a FIFO reader is woken the same way.
+- Stopping a GStreamer pipeline is bounded too: a stop that has not finished
+  after 500 ms, held by an element blocked in a read or write, is left on its
+  helper thread with a pipeline reference. `s7gst-video` uses the same start
+  and stop, with `--timeout-ms` as the start deadline.
 - `s7hw` ends the process when the backend has not returned 2 s after
   SIGINT or SIGTERM, or at once on a second signal. It prints
   `status=cancelled backend_returned=false`.

@@ -16,7 +16,6 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 import math
 
@@ -198,26 +197,53 @@ def display_sink(work):
 
 
 def stalled(work):
+    """Two frames, then a writer that stays open and silent. filesrc stays in read()
+    until the writer closes; the host leaves that stop behind after 0.5 s."""
     fifo = work / "stall.rgb"
     os.mkfifo(fifo)
-
-    def writer():
-        with open(fifo, "wb") as stream:
-            stream.write(RGB[:2 * H * STRIDE])
-            stream.flush()
-            time.sleep(2.5)  # filesrc unblocks a FIFO read only when the writer closes.
-
-    thread = threading.Thread(target=writer)
-    thread.start()
+    stream = os.open(fifo, os.O_RDWR)  # Linux: never blocks; see gs_a1.py stalled().
+    os.write(stream, RGB[:2 * H * STRIDE])
     begin = time.monotonic()
-    _, err = run(work, rgb_args(rgb_source(fifo, blocksize=H * STRIDE), f"filesink location={work}/stall.gray",
-                                extra=("--timeout-ms", "400")), 1)
-    thread.join()
+    try:
+        _, err = run(work, rgb_args(rgb_source(fifo, blocksize=H * STRIDE), f"filesink location={work}/stall.gray",
+                                    extra=("--timeout-ms", "400")), 1)
+    finally:
+        os.close(stream)
+    took = time.monotonic() - begin
     if "stalled: no frame within 400 ms after 2 frames" not in err or "frames_admitted=2" not in err:
         fail("stalled source not reported:\n" + err)
-    if time.monotonic() - begin > 10:
-        fail("stalled source was not bounded")
-    print("stall: bounded worker wait reported after 2 frames")
+    if took > 3:
+        fail(f"stalled source took {took:.1f} s with its writer still open")
+    print(f"stall: bounded worker wait reported after 2 frames; exit in {took:.1f} s with the writer open")
+
+
+def blocked_start(work):
+    """GS-X: an input FIFO without a writer or an output FIFO without a reader blocks
+    the pipeline start in open(). --timeout-ms bounds it, and SIGINT cancels it."""
+    fifo = work / "no-peer.fifo"
+    os.mkfifo(fifo)
+    regular = work / "in16.rgb"
+    regular.write_bytes(restride(RGB, FRAMES * H, 3 * W, STRIDE, 16))
+    cases = (("input", rgb_source(fifo), f"filesink location={work}/blocked.gray"),
+             ("output", rgb_source(regular), f"filesink location={fifo}"))
+    for endpoint, source, sink in cases:
+        begin = time.monotonic()
+        _, err = run(work, rgb_args(source, sink, extra=("--timeout-ms", "400")), 1)
+        took = time.monotonic() - begin
+        if f"{endpoint} pipeline did not start before the deadline" not in err or took > 3:
+            fail(f"{endpoint} start without a FIFO peer took {took:.1f} s:\n{err}")
+    command = [HOST, "--plugin", PLUGIN, *rgb_args(rgb_source(fifo), f"filesink location={work}/blocked.gray",
+                                                    extra=("--timeout-ms", "10000"))]
+    process = subprocess.Popen(command, cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    time.sleep(0.5)
+    begin = time.monotonic()
+    process.send_signal(signal.SIGINT)
+    out, err = process.communicate(timeout=10)
+    took = time.monotonic() - begin
+    if process.returncode != 130 or "status=cancelled" not in err or took > 1.5:
+        fail(f"SIGINT during a blocked start: exit {process.returncode} after {took:.2f} s:\n{out}{err}")
+    fifo.unlink()
+    print("start: input and output FIFOs without a peer time out at --timeout-ms; SIGINT cancels the start")
 
 
 def cancelled(work):
@@ -249,6 +275,7 @@ def main():
         live(work)
         display_sink(work)
         stalled(work)
+        blocked_start(work)
         cancelled(work)
     print("GS-V1 passed")
 

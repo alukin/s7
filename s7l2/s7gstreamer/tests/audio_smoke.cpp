@@ -184,10 +184,13 @@ void stalled_capture(Provider& p) {
     t = s->read(std::as_writable_bytes(std::span(block)), 7, Clock::now() + 10s);
     require(t.status == Status::Cancelled, "cancel interrupts a stalled read");
     require(Clock::now() - begin < 2s, "cancellation is prompt");
-    // filesrc unblocks a FIFO read only at end of file: close the writer first.
+    // filesrc stays in read() until the writer closes: the stop is left behind
+    // after its grace period, and finishes once the writer has gone.
+    begin = Clock::now();
+    s->stop();
+    require(Clock::now() - begin < 1500ms, "stop bounded while the source is blocked in read()");
     writer.request_stop();
     writer.join();
-    s->stop();
 }
 
 // filesrc opening a FIFO without a writer blocks in open(). Start honours its

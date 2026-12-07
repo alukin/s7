@@ -135,14 +135,16 @@ checks that a new run succeeds.
 
 - GStreamer cannot be unloaded safely. The provider module is linked
   `-z nodelete`, so unloading it leaves its code mapped.
-- Stopping waits for the source element to unblock. `filesrc` reading a FIFO
-  unblocks only when the writer closes it.
-- Starting can block too: `filesrc` opening a FIFO waits until a writer opens
-  it. The provider starts pipelines on a helper thread, so start returns at its
-  deadline (1 s in `s7hw`) or on cancellation. It then wakes the waiting
-  `filesrc` by opening the FIFO for writing and closing it at once. A start
-  blocked elsewhere is left on its helper thread after 200 ms; that thread stops
-  the pipeline when the start returns. `s7gst-video` does not have this yet.
+- Starting and stopping are bounded, in the provider and in `s7gst-video`.
+  An element can block both: `filesrc` opening a FIFO waits for a writer, and
+  `filesink` for a reader; `filesrc` reading a FIFO whose writer sends nothing
+  holds a stop until the writer closes. Pipelines start on a helper thread, so
+  a start returns at its deadline (1 s in `s7hw`, `--timeout-ms` in
+  `s7gst-video`) or on cancellation. The waiting `filesrc` or `filesink` is
+  then woken: the other end of the FIFO is opened without blocking and closed
+  at once. A start still blocked after 200 ms, or a stop not done after 500 ms,
+  is left on its helper thread, which finishes stopping the pipeline when the
+  element returns. `s7gst-video` then exits without waiting for it.
 - A program that scans files (for example an endpoint security agent) may open
   a FIFO briefly, which lets a waiting writer proceed and then fail with EPIPE.
   A writer that opens the FIFO read-write (Linux) is not affected.

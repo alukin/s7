@@ -86,8 +86,10 @@ void usage(std::ostream& out) {
            "factories are accepted; converters require --allow-conversion and are reported.\n"
            "For a live source, frame ages are reported: capture PTS to S7 admission (latency_admit)\n"
            "and to handoff of the S7 output frame to the output pipeline (latency_output). They\n"
-           "exclude display and sensor exposure. SIGINT or SIGTERM cancels within about 20 ms\n"
-           "of a frame wait: both pipelines stop, whole frames already written stay, exit 130.\n";
+           "exclude display and sensor exposure. Each pipeline must start within --timeout-ms.\n"
+           "SIGINT or SIGTERM cancels within about 20 ms of a wait: both pipelines stop, whole\n"
+           "frames already written stay, exit 130. A pipeline that does not stop within 0.5 s\n"
+           "(an element blocked in a read or write) is left behind as the process exits.\n";
 }
 } // namespace
 
@@ -169,8 +171,8 @@ int main(int argc, char** argv) try {
     s7::ArrayPool::Retention retention;
     std::vector<std::int64_t> output_ages;
     try {
-        writer.start();
-        bridge->start();
+        writer.start(Clock::now() + timeout, &cancel_requested);
+        bridge->start(Clock::now() + timeout);
         for (std::uint64_t frame = 0; frame < frames; ++frame) {
             runtime.step();
             if (frame == 0 && !runtime.admit_array_output(output, 0, retention, 1, descriptor->byte_size()))
