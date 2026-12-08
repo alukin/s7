@@ -9,6 +9,11 @@
 #include <filesystem>
 #include <fstream>
 #include <cstdint>
+#if defined(_WIN32)
+#include <fcntl.h>
+#include <io.h>
+#include <sys/stat.h>
+#endif
 
 namespace s7::io {
 namespace {
@@ -167,7 +172,21 @@ private:
     void open() {
         auto temp = path_;
         temp += "." + boost::uuids::to_string(boost::uuids::random_generator{}()) + ".tmp";
+#if defined(_WIN32)
+        // MinGW's libstdc++ refuses std::ios::noreplace for a wide-character
+        // path, so create the file exclusively first, then open it.
+        const int created = _wopen(temp.c_str(), _O_CREAT | _O_EXCL | _O_WRONLY | _O_BINARY, _S_IREAD | _S_IWRITE);
+        if (created >= 0) {
+            _close(created);
+            file_.open(temp, std::ios::binary);
+            if (!file_) {
+                std::error_code ignored;
+                std::filesystem::remove(temp, ignored);
+            }
+        }
+#else
         file_.open(temp, std::ios::binary | std::ios::noreplace);
+#endif
         if (!file_) throw std::runtime_error("Cannot create WAV output: " + path_.string());
         temporary_ = std::move(temp);
         const std::uint32_t bytes = frames_ * channels_ * 2;
