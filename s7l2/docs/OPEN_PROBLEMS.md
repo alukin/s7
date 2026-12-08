@@ -93,7 +93,12 @@ and queue occupancy over a longer run to expose RF/audio clock drift. See the
 - **Feedback across rate domains** is rejected. Allowing a loop through two
   resamplers needs analysis of causal memory at the rate boundary, of the
   latency the interpolation and anti-aliasing filters add inside the loop, and
-  of stability.
+  of stability. The same check also refuses a feed-forward round trip such as
+  oversampling (48 → 192 → 48 kHz around a clipper, found with AU06,
+  2026-12-08). There is no signal loop, but a graph has one domain per rate, so
+  the two 48 kHz parts form one domain that must step both before and after the
+  192 kHz domain. Splitting a rate into domains by connectivity would allow it;
+  that changes multirate scheduling and needs a decision.
 - **All-or-nothing across rate domains.** A fault partway through a run step
   leaves domains that completed their samples advanced (ADR-021 holds per
   domain step; retry exactness per ADR-029). Decide whether whole-run-step

@@ -1,6 +1,6 @@
 # S7 teaching labs
 
-**Course tracks:** [MIT-EE: signals, DSP and control](mit-ee/README.md) (the 24 core diagrams and the later labs listed below) · [MIT-SDR: SDR and digital communications](mit-sdr/README.md) (SDR01–SDR24 have saved diagrams and student guides; physical RF qualification is open) · [MIT-Audio: low-latency audio DSP and effects](mit-audio/README.md) (11 of 12 labs have saved diagrams, AU03–AU05 and AU07–AU12 with student guides; AU06 is proposed and live-audio qualification is open). All three use the shared [lab verification standard](LAB_STANDARD.md).
+**Course tracks:** [MIT-EE: signals, DSP and control](mit-ee/README.md) (the 24 core diagrams and the later labs listed below) · [MIT-SDR: SDR and digital communications](mit-sdr/README.md) (SDR01–SDR24 have saved diagrams and student guides; physical RF qualification is open) · [MIT-Audio: low-latency audio DSP and effects](mit-audio/README.md) (all 12 labs have saved diagrams, AU03–AU12 with student guides; live-audio qualification is open). All three use the shared [lab verification standard](LAB_STANDARD.md).
 
 These graphs are created specifically for S7 teaching laboratories. Earlier
 examples under `examples/` are implementation references. Open a diagram

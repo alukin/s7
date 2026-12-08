@@ -3265,6 +3265,56 @@ private slots:
             capture(scope, gain == .75 ? "AU05-reverb" : "AU05-short-decay", true);
         }
     }
+    // AU06: hard and soft clipping of the same driven tone; drive 4, then 16 through F4.
+    void educationAudioOverdrive() {
+        const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-audio/AU06"));
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto previous = QDir::currentPath();
+        const auto restore = qScopeGuard([&] { QDir::setCurrent(previous); });
+        QVERIFY(QDir::setCurrent(work.path()));
+        QVERIFY(QFile::copy(lab.filePath("input.wav"), "input.wav"));
+        QVERIFY(openInWork(lab, "overdrive.s7diagram"));
+        for (const double drive : {4., 16.}) {
+            if (drive == 16.) {
+                editTeachingNumber("drive", "factor", drive);
+                QVERIFY(!QTest::currentTestFailed());
+                const auto edited = work.filePath("heavy-drive.s7diagram");
+                QVERIFY(fileAction("action.saveAs", edited));
+                QVERIFY(fileAction("action.open", edited));
+            }
+            TeachingScopes scopes;
+            openTeachingScopes({"scope"}, scopes);
+            QVERIFY(!QTest::currentTestFailed());
+            runTeachingProfile(.25, 48000);
+            QVERIFY(!QTest::currentTestFailed());
+            auto* scope = scopes.value("scope").data();
+            QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+            while (scope->refreshSource()) {}
+            const auto& traces = scope->recording().series();
+            QCOMPARE(traces.size(), 2);
+            for (const auto& trace : traces) {
+                const bool hard = trace.channelName == "hard clip";
+                QVERIFY(hard || trace.channelName == "soft clip");
+                QCOMPARE(trace.channelUnit, QString("FS"));
+                QCOMPARE(trace.value.size(), 12000);
+                for (int n = 0; n < 12000; ++n) {
+                    // The input is the PCM tone of the lab's WAV; the shapes are 0.5 clamp(u) and 0.5 tanh(u).
+                    const double code = std::round(16384 * std::sin(2 * std::numbers::pi * 1320 * n / 48000));
+                    const double u = drive * code / 32768;
+                    const double expected = .5 * (hard ? std::clamp(u, -1., 1.) : std::tanh(u));
+                    QVERIFY2(std::abs(trace.value[n] - expected) < 1e-12, qPrintable(QString::number(n)));
+                }
+            }
+            QProcess oracle;
+            oracle.setProcessChannelMode(QProcess::MergedChannels);
+            oracle.start(QStringLiteral(S7_GUI_PYTHON), {"-B", lab.filePath("check_overdrive.py"),
+                "--check-output", work.filePath("output.wav"), QString::number(drive)});
+            QVERIFY(oracle.waitForFinished(20000));
+            QVERIFY2(oracle.exitStatus() == QProcess::NormalExit && oracle.exitCode() == 0, oracle.readAll().constData());
+            capture(scope, drive == 4. ? "AU06-drive-4" : "AU06-drive-16", true);
+        }
+    }
     void educationAudioModulatedDelay() {
         checkAudioModulation("AU08", "flanger_lfo", "amplitude", {
             {24, "AU08-swept", {{"chorus delay", "samples", 720, 180, 2}, {"flanger delay", "samples", 48, 24, 4}}},

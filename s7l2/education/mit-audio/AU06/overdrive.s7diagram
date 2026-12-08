@@ -1,0 +1,636 @@
+{
+    "document_kind": "s7.diagram",
+    "id": "au06_overdrive",
+    "description": "Drive and bias set the operating point; a hard clip on the left and a tanh soft clip on the right share the drive, the bias and the output level.",
+    "dt": 2.0833333333333333e-05,
+    "studio_run": {
+        "runtime_seconds": 0.25
+    },
+    "sheet": {
+        "orientation": "landscape",
+        "width_mm": 700,
+        "height_mm": 320
+    },
+    "schema": {
+        "name": "au06_overdrive",
+        "dt": 2.0833333333333333e-05,
+        "elements": [
+            {
+                "id": "capture",
+                "type": "WavSource",
+                "params": {
+                    "file_path": "input.wav",
+                    "channels": 1,
+                    "sample_rate_hz": 48000
+                }
+            },
+            {
+                "id": "adc",
+                "type": "Convert",
+                "params": {
+                    "from": "I16",
+                    "to": "F64",
+                    "mode": "normalized"
+                }
+            },
+            {
+                "id": "drive",
+                "type": "Gain",
+                "params": {
+                    "factor": 4
+                }
+            },
+            {
+                "id": "bias",
+                "type": "Constant",
+                "params": {
+                    "value": 0,
+                    "type": "F64"
+                }
+            },
+            {
+                "id": "operating",
+                "type": "Adder",
+                "params": {
+                    "weights": [
+                        1,
+                        1
+                    ]
+                }
+            },
+            {
+                "id": "level",
+                "type": "Constant",
+                "params": {
+                    "value": 0.5,
+                    "type": "F64"
+                }
+            },
+            {
+                "id": "hard",
+                "type": "Saturation",
+                "params": {
+                    "lower_limit": -1,
+                    "upper_limit": 1
+                }
+            },
+            {
+                "id": "soft",
+                "type": "Trig",
+                "params": {
+                    "function": "tanh"
+                }
+            },
+            {
+                "id": "hard_out",
+                "type": "Multiply",
+                "params": {}
+            },
+            {
+                "id": "soft_out",
+                "type": "Multiply",
+                "params": {}
+            },
+            {
+                "id": "hard_dac",
+                "type": "Convert",
+                "params": {
+                    "from": "F64",
+                    "to": "I16",
+                    "mode": "normalized",
+                    "overflow": "saturate"
+                }
+            },
+            {
+                "id": "soft_dac",
+                "type": "Convert",
+                "params": {
+                    "from": "F64",
+                    "to": "I16",
+                    "mode": "normalized",
+                    "overflow": "saturate"
+                }
+            },
+            {
+                "id": "playback",
+                "type": "WavSink",
+                "params": {
+                    "file_path": "output.wav",
+                    "channels": 2,
+                    "sample_rate_hz": 48000,
+                    "frame_count": 12000
+                }
+            }
+        ],
+        "connections": [
+            {
+                "from_element": "capture",
+                "from_port": 0,
+                "to_element": "adc",
+                "to_port": 0
+            },
+            {
+                "from_element": "adc",
+                "from_port": 0,
+                "to_element": "drive",
+                "to_port": 0
+            },
+            {
+                "from_element": "drive",
+                "from_port": 0,
+                "to_element": "operating",
+                "to_port": 0
+            },
+            {
+                "from_element": "bias",
+                "from_port": 0,
+                "to_element": "operating",
+                "to_port": 1
+            },
+            {
+                "from_element": "operating",
+                "from_port": 0,
+                "to_element": "hard",
+                "to_port": 0
+            },
+            {
+                "from_element": "operating",
+                "from_port": 0,
+                "to_element": "soft",
+                "to_port": 0
+            },
+            {
+                "from_element": "hard",
+                "from_port": 0,
+                "to_element": "hard_out",
+                "to_port": 0
+            },
+            {
+                "from_element": "soft",
+                "from_port": 0,
+                "to_element": "soft_out",
+                "to_port": 0
+            },
+            {
+                "from_element": "level",
+                "from_port": 0,
+                "to_element": "hard_out",
+                "to_port": 1
+            },
+            {
+                "from_element": "level",
+                "from_port": 0,
+                "to_element": "soft_out",
+                "to_port": 1
+            },
+            {
+                "from_element": "hard_out",
+                "from_port": 0,
+                "to_element": "hard_dac",
+                "to_port": 0
+            },
+            {
+                "from_element": "soft_out",
+                "from_port": 0,
+                "to_element": "soft_dac",
+                "to_port": 0
+            },
+            {
+                "from_element": "hard_dac",
+                "from_port": 0,
+                "to_element": "playback",
+                "to_port": 0
+            },
+            {
+                "from_element": "soft_dac",
+                "from_port": 0,
+                "to_element": "playback",
+                "to_port": 1
+            }
+        ]
+    },
+    "diagram": {
+        "grid": {
+            "step": 20,
+            "mm_per_step": 5.291666666666667
+        },
+        "nodes": [
+            {
+                "id": "capture",
+                "title": "1,320 Hz tone",
+                "position": [
+                    2,
+                    6
+                ]
+            },
+            {
+                "id": "adc",
+                "title": "PCM to float",
+                "position": [
+                    16,
+                    6
+                ]
+            },
+            {
+                "id": "drive",
+                "title": "Drive",
+                "position": [
+                    30,
+                    6
+                ]
+            },
+            {
+                "id": "bias",
+                "title": "Bias",
+                "position": [
+                    30,
+                    20
+                ]
+            },
+            {
+                "id": "operating",
+                "title": "Drive plus bias",
+                "position": [
+                    44,
+                    6
+                ]
+            },
+            {
+                "id": "hard",
+                "title": "Hard clip",
+                "position": [
+                    60,
+                    2
+                ]
+            },
+            {
+                "id": "soft",
+                "title": "Soft clip (tanh)",
+                "position": [
+                    60,
+                    14
+                ]
+            },
+            {
+                "id": "level",
+                "title": "Output level",
+                "position": [
+                    74,
+                    26
+                ]
+            },
+            {
+                "id": "hard_out",
+                "title": "Hard clip level",
+                "position": [
+                    88,
+                    2
+                ]
+            },
+            {
+                "id": "soft_out",
+                "title": "Soft clip level",
+                "position": [
+                    88,
+                    14
+                ]
+            },
+            {
+                "id": "hard_dac",
+                "title": "Float to PCM",
+                "position": [
+                    102,
+                    2
+                ]
+            },
+            {
+                "id": "soft_dac",
+                "title": "Float to PCM",
+                "position": [
+                    102,
+                    14
+                ]
+            },
+            {
+                "id": "playback",
+                "title": "Stereo WAV",
+                "position": [
+                    118,
+                    8
+                ]
+            },
+            {
+                "id": "scope",
+                "type": "Scope",
+                "title": "Waveforms",
+                "observer": true,
+                "position": [
+                    88,
+                    30
+                ],
+                "params": {
+                    "channel_count": 2,
+                    "channel_names": [
+                        "hard clip",
+                        "soft clip"
+                    ],
+                    "channel_units": [
+                        "FS",
+                        "FS"
+                    ]
+                }
+            }
+        ],
+        "wires": [
+            {
+                "id": "w0",
+                "from": {
+                    "port": [
+                        "capture",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "adc",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w1",
+                "from": {
+                    "port": [
+                        "adc",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "drive",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w2",
+                "from": {
+                    "port": [
+                        "drive",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "operating",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w3",
+                "from": {
+                    "port": [
+                        "bias",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "operating",
+                        "in",
+                        1
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w4",
+                "from": {
+                    "port": [
+                        "operating",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "hard",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w5",
+                "from": {
+                    "port": [
+                        "operating",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "soft",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w6",
+                "from": {
+                    "port": [
+                        "hard",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "hard_out",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w7",
+                "from": {
+                    "port": [
+                        "soft",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "soft_out",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w8",
+                "from": {
+                    "port": [
+                        "level",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "hard_out",
+                        "in",
+                        1
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w9",
+                "from": {
+                    "port": [
+                        "level",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "soft_out",
+                        "in",
+                        1
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w10",
+                "from": {
+                    "port": [
+                        "hard_out",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "hard_dac",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w11",
+                "from": {
+                    "port": [
+                        "soft_out",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "soft_dac",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w12",
+                "from": {
+                    "port": [
+                        "hard_dac",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "playback",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w13",
+                "from": {
+                    "port": [
+                        "soft_dac",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "playback",
+                        "in",
+                        1
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w14",
+                "from": {
+                    "port": [
+                        "hard_out",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "scope",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w15",
+                "from": {
+                    "port": [
+                        "soft_out",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "scope",
+                        "in",
+                        1
+                    ]
+                },
+                "bends": []
+            }
+        ]
+    },
+    "probes": []
+}

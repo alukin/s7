@@ -43,6 +43,9 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME s7io_audio_tremolo_vibrato
         COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/education/mit-audio/AU09/check_effects.py"
                 ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
+    add_test(NAME s7io_audio_overdrive
+        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/education/mit-audio/AU06/check_overdrive.py"
+                ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
     add_test(NAME s7io_audio_pitch_time
         COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/education/mit-audio/AU10/check_transform.py"
                 ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)

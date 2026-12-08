@@ -68,7 +68,7 @@ does not replace objective correctness.
 | AU03 | Offline three-band tone EQ and Studio edit/resume/rerun verified at 48 kHz | Live gain control and its audible transients remain open |
 | AU04 | Offline 480-sample echo and dry bypass passed. Studio edit and rerun matched both references | Live audio qualification open |
 | AU07 | Offline gate, compressor and sample-peak limiter verified at 48 kHz, including Studio parameter edits | Live behavior open |
-| AU06 | Proposed | Independent DSP recurrences and safe live variants |
+| AU06 | Hard and tanh clipping verified sample by sample in files, native Studio and fake duplex, with harmonics and folded aliases against the continuous waveform | 4× oversampling awaits rate-domain round trips; Hi-Z live profile and candidate qualification open |
 | AU05 | Stereo comb/all-pass impulse and decay verified in files, native Studio and fake duplex | Real-device behavior and candidate qualification open |
 | AU08 | Modulated chorus and feedback flanger verified with file, native Studio and fake duplex runs | Physical audio and candidate qualification open |
 | AU09 | Tremolo sidebands and vibrato pitch verified in finite files, Studio and fake duplex | Physical audio and candidate qualification open |
@@ -259,6 +259,14 @@ At 0.25 and 0.125 full scale, the first loud sample was limited immediately.
 The gain recovered to one at frames 1,028 and 1,097 respectively. All 1,440
 scope timestamps and envelope, gain and output values matched the analytical
 response within 1e-12. Both exported channels matched the reference exactly.
+
+## AU06 · Hard and soft clipping
+
+The [overdrive lab](AU06/README.md) drives a 1,320 Hz PCM16 tone at half of full scale into a hard clip at ±1 (left) and a tanh soft clip (right). Run `ctest --test-dir build -R '^(s7io_audio_overdrive|s7audio_overdrive_duplex)$' --output-on-failure` after building s7runtime and s7audio_duplex_smoke. Five profiles matched every sample of both 12,000-frame channels: drive 4, 1 and 16, a 0.25 bias and a 1.5 output level. The tanh channel matched within final rounding, and the hard clip matched exactly.
+
+The verifier compares each harmonic with the continuous waveform's Fourier series, after folding every harmonic to its 48 kHz bin, within 2×10⁻⁵ of full scale. For the hard clip it also uses the closed form. At drive 4 the hard clip's third and fifth harmonics were −12.9 and −26.9 dB, and its aliases −43.5 dB in total, as predicted. The 37th harmonic folded to 840 Hz at −64.0 dB. The tanh channel's aliases stayed below the PCM noise floor until drive 16, where they reached −37.8 dB. A 0.25 bias produced second harmonics of −18.9 and −20.9 dB. At level 1.5 the output converter clipped 18,240 channel samples, and its `fault` setting stopped the run with "value out of range". Three seeded multi-tone inputs followed the waveshaper formula at every sample. The saved and biased profiles matched the fake duplex device at three capture chunk sizes.
+
+The Studio workflow `educationAudioOverdrive` runs the saved profile, changes the drive to 16 through F4, and saves, reopens and reruns. Both scope traces matched the formula within 1e-12 at all 12,000 samples, and the exported WAV passed the verifier. 4× oversampling is not built: S7 refuses a 48 → 192 → 48 kHz path as feedback across rate domains (see [open problems](../../docs/OPEN_PROBLEMS.md#simulation-and-rate-domains)). The Hi-Z live profile and release-candidate qualification remain open.
 
 ## AU05 · Parallel combs and all-pass reverberation
 
