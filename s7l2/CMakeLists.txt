@@ -169,6 +169,12 @@ endif()
 # Saved diagrams must be in the current format (the CI step of the same name);
 # fix with: python3 tools/update_diagrams.py --write
 find_package(Python3 QUIET COMPONENTS Interpreter)
+if (TARGET Python3::Interpreter AND CMAKE_CROSSCOMPILING_EMULATOR)
+	# The interpreter runs on the build host: tests that name the imported
+	# target must not start it under the emulator (Wine). Subdirectories see
+	# this target, so the property covers their tests too.
+	set_target_properties(Python3::Interpreter PROPERTIES CROSSCOMPILING_EMULATOR "")
+endif()
 if (Python3_Interpreter_FOUND)
 	# The host interpreter by path: a cross build would run an imported
 	# executable target under its emulator (Wine).
