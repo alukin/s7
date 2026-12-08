@@ -26,6 +26,9 @@
 #include "viewers/waterfall_view.hpp"
 #include <array>
 #include <tuple>
+#include <cstdint>
+#include <cstring>
+#include <vector>
 #include "diagram_editor.hpp"
 #include "diagram/diagram_scene.hpp"
 #include "diagram/element_ports.hpp"
@@ -3314,6 +3317,55 @@ private slots:
             QVERIFY2(oracle.exitStatus() == QProcess::NormalExit && oracle.exitCode() == 0, oracle.readAll().constData());
             capture(scope, drive == 4. ? "AU06-drive-4" : "AU06-drive-16", true);
         }
+        // The same hard clip at 48 kHz and between Resamplers at 192 kHz (ADR-033).
+        QVERIFY(openInWork(lab, "oversampled.s7diagram"));
+        TeachingScopes scopes;
+        openTeachingScopes({"scope"}, scopes);
+        QVERIFY(!QTest::currentTestFailed());
+        runTeachingProfile(.25, 48000);
+        QVERIFY(!QTest::currentTestFailed());
+        auto* scope = scopes.value("scope").data();
+        QTRY_VERIFY(scope->source() && scope->source()->status().finished);
+        while (scope->refreshSource()) {}
+        QProcess oracle;
+        oracle.setProcessChannelMode(QProcess::MergedChannels);
+        oracle.start(QStringLiteral(S7_GUI_PYTHON), {"-B", lab.filePath("check_overdrive.py"),
+            "--check-oversampled", work.filePath("oversampled.wav"), "4"});
+        QVERIFY(oracle.waitForFinished(60000));
+        QVERIFY2(oracle.exitStatus() == QProcess::NormalExit && oracle.exitCode() == 0, oracle.readAll().constData());
+        // The verifier checked the WAV sample by sample; the Scope shows the same values before the converter.
+        QFile wav(work.filePath("oversampled.wav"));
+        QVERIFY(wav.open(QIODevice::ReadOnly));
+        const auto bytes = wav.readAll();
+        std::vector<std::int16_t> codes;
+        for (qsizetype at = 12; at + 8 <= bytes.size();) {
+            quint32 size = 0;
+            std::memcpy(&size, bytes.constData() + at + 4, 4);
+            if (bytes.mid(at, 4) == "data") {
+                codes.resize(std::min<qsizetype>(size, bytes.size() - at - 8) / 2);
+                std::memcpy(codes.data(), bytes.constData() + at + 8, codes.size() * 2);
+                break;
+            }
+            at += 8 + size + (size & 1);
+        }
+        QCOMPARE(codes.size(), std::size_t{24000});
+        const auto& traces = scope->recording().series();
+        QCOMPARE(traces.size(), 2);
+        for (const auto& trace : traces) {
+            const bool direct = trace.channelName == "48 kHz";
+            QVERIFY(direct || trace.channelName == "192 kHz");
+            QCOMPARE(trace.channelUnit, QString("FS"));
+            QCOMPARE(trace.value.size(), 12000);
+            for (int n = 0; n < 12000; ++n) {
+                const double code = std::round(16384 * std::sin(2 * std::numbers::pi * 1320 * n / 48000));
+                const double value = trace.value[n];
+                if (direct)
+                    QVERIFY2(std::abs(value - .5 * std::clamp(4 * code / 32768, -1., 1.)) < 1e-12, qPrintable(QString::number(n)));
+                else
+                    QVERIFY2(std::abs(value * 32768 - codes[2 * n + 1]) <= .5 + 1e-9, qPrintable(QString::number(n)));
+            }
+        }
+        capture(scope, "AU06-oversampled", true);
     }
     void educationAudioModulatedDelay() {
         checkAudioModulation("AU08", "flanger_lfo", "amplitude", {

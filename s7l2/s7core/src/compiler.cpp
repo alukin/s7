@@ -285,12 +285,12 @@ ExecutableGraph Compiler::compile_impl(const Schema& nested_schema,
     resolve(executable_graph.memory_order, executable_graph.memory_execution);
     resolve(executable_graph.trapezoid_rhs, executable_graph.trapezoid_rhs_execution);
     // Split the execution records by rate domain, keeping their order.
-    for (const auto& rate : checked.domain_rates) {
+    for (std::size_t index = 0; index < checked.domain_rates.size(); ++index) {
         RateDomain domain;
-        domain.rate = rate;
+        domain.rate = checked.domain_rates[index];
         const auto split = [&](const std::vector<std::string>& ids, std::vector<Element*>& records) {
             for (const auto& id : ids) {
-                if (checked.rates.at(id) == rate) records.push_back(executable_graph.elements.at(id).get());
+                if (checked.domain_of.at(id) == index) records.push_back(executable_graph.elements.at(id).get());
             }
         };
         split(executable_graph.causal_order, domain.causal_execution);
@@ -303,7 +303,11 @@ ExecutableGraph Compiler::compile_impl(const Schema& nested_schema,
             dynamic_cast<RateChangingElement*>(executable_graph.elements.at(link.resampler).get()));
         executable_graph.domain_links.emplace_back(link.input, link.output);
     }
-    for (const auto& id : schema_ports) checked.rates.erase(id);
+    executable_graph.domain_of = checked.domain_of;
+    for (const auto& id : schema_ports) {
+        checked.rates.erase(id);
+        executable_graph.domain_of.erase(id);
+    }
     executable_graph.rates = std::move(checked.rates);
     for (const auto& checked_region : checked.coupled_regions) {
         ExecutableGraph::CoupledRegion region;

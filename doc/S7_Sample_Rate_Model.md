@@ -95,6 +95,8 @@ The `Resampler`:
 
 Feedback that crosses rate domains is rejected for now; signals flow one way between domains. A loop that crosses rates needs its own analysis of causal memory at the boundary and is an open research question.
 
+A round trip such as 48 → 192 → 48 kHz (oversampling) makes the per-rate domains depend on each other in a cycle although no signal flows back. Then, and only then, each rate is divided by round-trip depth ([ADR-033](S7_Architectural_Decisions.md#adr-033)): an element's depth is the largest number of rate-changing `Resampler`s on any path that reaches it, and the graph has one domain per rate and depth, stepped in order of depth. Domains of one rate may be joined directly (a shared `Constant`, a stereo sink fed before and after the round trip), so the runtime then takes samples of all domains in time order, and at equal times in domain order. A cycle of connections through a `Resampler` is still feedback and is refused.
+
 ### 8.4 Not covered: hardware clock domains
 
 Sound sources and sinks are the first hardware elements planned for 0.3.0. A device runs on its own oscillator, so its real rate differs slightly from its nominal rate and drifts against UTC. Across nodes, devices on different hosts drift independently. A design for this must decide which clock is the master (a device, UTC/PTP, or a reference), how real time is paced, how a resampler tracks a slowly varying ratio, and how network latency, jitter, buffering, loss and start alignment are handled. This is recorded as 0.3.0 research. The rules above deliberately keep stream and element rates exact and explicit so that such a design can build on them; they promise nothing about drift.
@@ -110,4 +112,5 @@ Sound sources and sinks are the first hardware elements planned for 0.3.0. A dev
 | Design rate for `FirFilter`/`IirFilter`, recorded from a document's saved dt (`record_design_rates`) and when a filter is added | Implemented |
 | Rate domains and the `Resampler` (orders 0/1/2, anti-aliasing, pass-through at equal rates) | Implemented |
 | Studio: run dialog drives every rate, legacy rate fields hidden, Resampler in the palette, mismatch errors suggest it | Implemented |
+| Rate round trips divided by round-trip depth, samples interleaved in time order (ADR-033) | Implemented (2026-12-08) |
 | Feedback across rate domains; hardware clock domains | Research (0.3.0) |

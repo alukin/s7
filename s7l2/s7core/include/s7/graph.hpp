@@ -59,7 +59,9 @@ struct ExecutableGraph {
     // inferred (doc/S7_Sample_Rate_Model.md). Model time must agree with it.
     std::unordered_map<std::string, Rate> rates;
     // One domain per distinct rate, in step order: a Resampler's input domain
-    // comes before its output domain. A single-rate graph has one.
+    // comes before its output domain. A single-rate graph has one. A rate
+    // round trip divides a rate into several domains (ADR-033); the runtime
+    // then interleaves their samples in time order.
     std::vector<RateDomain> domains;
     // Rate-changing links between domains (indices into domains).
     std::vector<std::pair<std::size_t, std::size_t>> domain_links;
@@ -68,6 +70,8 @@ struct ExecutableGraph {
     // behind each of its exposed outputs, so its outputs stay addressable
     // although the schema itself is not an element of this graph.
     std::unordered_map<std::string, std::vector<std::pair<std::string, std::size_t>>> output_aliases;
+    // The domain (index into domains) of every element, set by Compiler.
+    std::unordered_map<std::string, std::size_t> domain_of;
 
 private:
     friend class Compiler;

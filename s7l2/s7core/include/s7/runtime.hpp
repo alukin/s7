@@ -235,6 +235,7 @@ private:
         // Samples due by each model step, precomputed when the model-time
         // rate is set (multi-rate stepping).
         std::optional<resampling::SampleCounter> sample_counter;
+        std::uint64_t target{}; // samples due by the current step (interleaved)
     };
     void build_domain(DomainState& domain);
     void step_domain(DomainState& domain);
@@ -250,6 +251,8 @@ private:
 
     ExecutableGraph graph_;
     std::vector<DomainState> domains_;
+    // Several domains share a rate (ADR-033): step their samples in time order.
+    bool interleaved_{};
     std::atomic<std::thread::id> stepping_thread_{};
     std::optional<Rate> model_time_rate_;
     std::size_t step_count_{};

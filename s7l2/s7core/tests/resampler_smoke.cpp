@@ -241,6 +241,82 @@ void feedback_across_domains() {
     require(text.find("Feedback across rate domains") != std::string::npos, "Feedback across rate domains is rejected: " + text);
 }
 
+// Records every sample of its input.
+class Recorder final : public s7::Element {
+public:
+    Recorder() : Element("Recorder", false) { register_input(0, "in", s7::SignalType::F64, nullptr); }
+    void step() override { values.push_back(read_input<double>(0)); }
+    std::vector<double> values;
+};
+
+void round_trip_domains() {
+    // ADR-033: 2 Hz counter -> up to 4 Hz -> gain -> down to 2 Hz, mixed with
+    // the direct 2 Hz signal and a Constant both sides share, then down to the
+    // 1 Hz run. The 2 Hz rate becomes two domains joined by direct
+    // connections; each 1 Hz step takes two samples of each, which must
+    // interleave with the 4 Hz domain in time order.
+    auto& registry = s7::ElementRegistry::instance();
+    Counter* counter = nullptr;
+    Recorder* recorder = nullptr;
+    s7::Schema schema("round_trip");
+    schema.set_rate(s7::Rate::from_hz(1));
+    schema.add_element("counter", [&counter] {
+        auto made = std::make_unique<Counter>(s7::Rate::from_hz(2));
+        counter = made.get();
+        return made;
+    });
+    schema.add_element(s7::make_element_spec("up", *registry.find("Resampler"), {{"output_rate_hz", 4}}));
+    schema.add_element(s7::make_element_spec("gain", *registry.find("Gain"), {{"factor", 3.0}}));
+    schema.add_element(s7::make_element_spec("down", *registry.find("Resampler"),
+                                             {{"output_rate_hz", 2}, {"stopband_attenuation_db", 20}}));
+    schema.add_element(s7::make_element_spec("offset", *registry.find("Constant"), {{"value", 100.0}, {"type", "F64"}}));
+    schema.add_element(s7::make_element_spec("direct", *registry.find("Adder"), {}));
+    schema.add_element(s7::make_element_spec("wet", *registry.find("Adder"), {}));
+    schema.add_element(s7::make_element_spec("mix", *registry.find("Adder"), {}));
+    schema.add_element("recorder", [&recorder] {
+        auto made = std::make_unique<Recorder>();
+        recorder = made.get();
+        return made;
+    });
+    schema.add_element(s7::make_element_spec("model", *registry.find("Resampler"), {{"output_rate_hz", 1}}));
+    schema.connect("counter", 0, "up", 0);
+    schema.connect("up", 0, "gain", 0);
+    schema.connect("gain", 0, "down", 0);
+    schema.connect("counter", 0, "direct", 0);
+    schema.connect("offset", 0, "direct", 1);
+    schema.connect("down", 0, "wet", 0);
+    schema.connect("offset", 0, "wet", 1);
+    schema.connect("direct", 0, "mix", 0);
+    schema.connect("wet", 0, "mix", 1);
+    schema.connect("mix", 0, "recorder", 0);
+    schema.connect("mix", 0, "model", 0);
+    require(errors(schema).empty(), "A rate round trip validates: " + errors(schema));
+    const auto graph = s7::Compiler::compile(schema);
+    require(graph.domains.size() == 4 && graph.domains[0].rate == s7::Rate::from_hz(2) &&
+                graph.domains[1].rate == s7::Rate::from_hz(4) && graph.domains[2].rate == s7::Rate::from_hz(2) &&
+                graph.domains[3].rate == s7::Rate::from_hz(1),
+            "Domains by rate and round-trip depth: 2, 4, 2 and 1 Hz");
+    require(graph.domain_of.at("counter") == 0 && graph.domain_of.at("offset") == 0 && graph.domain_of.at("direct") == 0 &&
+                graph.domain_of.at("gain") == 1 && graph.domain_of.at("wet") == 2 && graph.domain_of.at("mix") == 2 &&
+                graph.domain_of.at("model") == 3,
+            "Each element is in the domain of its round-trip depth");
+    s7::NodeRuntime runtime(s7::Compiler::compile(schema));
+    runtime.set_model_time_rate(s7::Rate::from_hz(1));
+    for (int k = 0; k < 40; ++k) runtime.step();
+    // Independent reference: hold x[n] = n at 4 Hz, triple it, filter and
+    // keep every second sample, holding the first sample before the start.
+    const auto taps = s7::resampling::design_anti_aliasing(s7::Rate::from_hz(4), s7::Rate::from_hz(2), 20);
+    const auto z = [](std::int64_t i) { return i < 0 ? 0.0 : 3.0 * static_cast<double>(i / 2); };
+    require(counter->count_ == 79 && recorder->values.size() == 79, "Each 2 Hz domain took 2k + 1 samples");
+    for (std::size_t n = 0; n < recorder->values.size(); ++n) {
+        long double filtered = 0;
+        for (std::size_t t = 0; t < taps.size(); ++t) filtered += taps[t] * z(2 * static_cast<std::int64_t>(n) - static_cast<std::int64_t>(t));
+        const double expected = (static_cast<double>(n) + 100) + (static_cast<double>(filtered) + 100);
+        require(std::abs(recorder->values[n] - expected) < 1e-9,
+                "Mixed sample " + std::to_string(n) + " is " + std::to_string(recorder->values[n]) + ", expected " + std::to_string(expected));
+    }
+}
+
 void nested_resampler() {
     // A nested schema at the run's 3 Hz with a 2 Hz counter resampled inside it.
     auto& registry = s7::ElementRegistry::instance();
@@ -376,10 +452,11 @@ int main() try {
     rate_domains();
     equal_rates_pass_through();
     feedback_across_domains();
+    round_trip_domains();
     nested_resampler();
     integer_rate_positions();
     declared_output_rate();
-    std::cout << "Resampler orders, anti-aliasing, rate domain scheduling, pass-through, declared output rates and feedback rules passed\n";
+    std::cout << "Resampler orders, anti-aliasing, rate domain scheduling, pass-through, declared output rates, rate round trips and feedback rules passed\n";
 } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';
     return 1;

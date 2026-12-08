@@ -1,0 +1,759 @@
+{
+    "document_kind": "s7.diagram",
+    "id": "au06_oversampled",
+    "description": "The same hard clip at 48 kHz on the left and at 192 kHz on the right. Between explicit Resamplers, a Butterworth low-pass removes the images of upsampling, and the downsampling filter removes harmonics above 24 kHz before they can alias.",
+    "dt": 2.0833333333333333e-05,
+    "studio_run": {
+        "runtime_seconds": 0.25
+    },
+    "sheet": {
+        "orientation": "landscape",
+        "width_mm": 820,
+        "height_mm": 320
+    },
+    "schema": {
+        "name": "au06_oversampled",
+        "dt": 2.0833333333333333e-05,
+        "elements": [
+            {
+                "id": "capture",
+                "type": "WavSource",
+                "params": {
+                    "file_path": "input.wav",
+                    "channels": 1,
+                    "sample_rate_hz": 48000
+                }
+            },
+            {
+                "id": "adc",
+                "type": "Convert",
+                "params": {
+                    "from": "I16",
+                    "to": "F64",
+                    "mode": "normalized"
+                }
+            },
+            {
+                "id": "drive",
+                "type": "Gain",
+                "params": {
+                    "factor": 4
+                }
+            },
+            {
+                "id": "bias",
+                "type": "Constant",
+                "params": {
+                    "value": 0,
+                    "type": "F64"
+                }
+            },
+            {
+                "id": "operating",
+                "type": "Adder",
+                "params": {
+                    "weights": [
+                        1,
+                        1
+                    ]
+                }
+            },
+            {
+                "id": "level",
+                "type": "Constant",
+                "params": {
+                    "value": 0.5,
+                    "type": "F64"
+                }
+            },
+            {
+                "id": "hard",
+                "type": "Saturation",
+                "params": {
+                    "lower_limit": -1,
+                    "upper_limit": 1
+                }
+            },
+            {
+                "id": "up",
+                "type": "Resampler",
+                "params": {
+                    "output_rate_hz": 192000,
+                    "order": 0
+                }
+            },
+            {
+                "id": "smooth",
+                "type": "AnalogPrototypeFilter",
+                "params": {
+                    "response": "butterworth",
+                    "band": "lowpass",
+                    "order": 8,
+                    "cutoff_hz": 20000
+                }
+            },
+            {
+                "id": "hard_x4",
+                "type": "Saturation",
+                "params": {
+                    "lower_limit": -1,
+                    "upper_limit": 1
+                }
+            },
+            {
+                "id": "down",
+                "type": "Resampler",
+                "params": {
+                    "output_rate_hz": 48000,
+                    "stopband_attenuation_db": 100
+                }
+            },
+            {
+                "id": "direct_out",
+                "type": "Multiply",
+                "params": {}
+            },
+            {
+                "id": "oversampled_out",
+                "type": "Multiply",
+                "params": {}
+            },
+            {
+                "id": "direct_dac",
+                "type": "Convert",
+                "params": {
+                    "from": "F64",
+                    "to": "I16",
+                    "mode": "normalized",
+                    "overflow": "saturate"
+                }
+            },
+            {
+                "id": "oversampled_dac",
+                "type": "Convert",
+                "params": {
+                    "from": "F64",
+                    "to": "I16",
+                    "mode": "normalized",
+                    "overflow": "saturate"
+                }
+            },
+            {
+                "id": "playback",
+                "type": "WavSink",
+                "params": {
+                    "file_path": "oversampled.wav",
+                    "channels": 2,
+                    "sample_rate_hz": 48000,
+                    "frame_count": 12000
+                }
+            }
+        ],
+        "connections": [
+            {
+                "from_element": "capture",
+                "from_port": 0,
+                "to_element": "adc",
+                "to_port": 0
+            },
+            {
+                "from_element": "adc",
+                "from_port": 0,
+                "to_element": "drive",
+                "to_port": 0
+            },
+            {
+                "from_element": "drive",
+                "from_port": 0,
+                "to_element": "operating",
+                "to_port": 0
+            },
+            {
+                "from_element": "bias",
+                "from_port": 0,
+                "to_element": "operating",
+                "to_port": 1
+            },
+            {
+                "from_element": "operating",
+                "from_port": 0,
+                "to_element": "hard",
+                "to_port": 0
+            },
+            {
+                "from_element": "operating",
+                "from_port": 0,
+                "to_element": "up",
+                "to_port": 0
+            },
+            {
+                "from_element": "up",
+                "from_port": 0,
+                "to_element": "smooth",
+                "to_port": 0
+            },
+            {
+                "from_element": "smooth",
+                "from_port": 0,
+                "to_element": "hard_x4",
+                "to_port": 0
+            },
+            {
+                "from_element": "hard_x4",
+                "from_port": 0,
+                "to_element": "down",
+                "to_port": 0
+            },
+            {
+                "from_element": "hard",
+                "from_port": 0,
+                "to_element": "direct_out",
+                "to_port": 0
+            },
+            {
+                "from_element": "down",
+                "from_port": 0,
+                "to_element": "oversampled_out",
+                "to_port": 0
+            },
+            {
+                "from_element": "level",
+                "from_port": 0,
+                "to_element": "direct_out",
+                "to_port": 1
+            },
+            {
+                "from_element": "level",
+                "from_port": 0,
+                "to_element": "oversampled_out",
+                "to_port": 1
+            },
+            {
+                "from_element": "direct_out",
+                "from_port": 0,
+                "to_element": "direct_dac",
+                "to_port": 0
+            },
+            {
+                "from_element": "oversampled_out",
+                "from_port": 0,
+                "to_element": "oversampled_dac",
+                "to_port": 0
+            },
+            {
+                "from_element": "direct_dac",
+                "from_port": 0,
+                "to_element": "playback",
+                "to_port": 0
+            },
+            {
+                "from_element": "oversampled_dac",
+                "from_port": 0,
+                "to_element": "playback",
+                "to_port": 1
+            }
+        ]
+    },
+    "diagram": {
+        "grid": {
+            "step": 20,
+            "mm_per_step": 5.291666666666667
+        },
+        "nodes": [
+            {
+                "id": "capture",
+                "title": "1,320 Hz tone",
+                "position": [
+                    2,
+                    6
+                ]
+            },
+            {
+                "id": "adc",
+                "title": "PCM to float",
+                "position": [
+                    16,
+                    6
+                ]
+            },
+            {
+                "id": "drive",
+                "title": "Drive",
+                "position": [
+                    30,
+                    6
+                ]
+            },
+            {
+                "id": "bias",
+                "title": "Bias",
+                "position": [
+                    30,
+                    20
+                ]
+            },
+            {
+                "id": "operating",
+                "title": "Drive plus bias",
+                "position": [
+                    44,
+                    6
+                ]
+            },
+            {
+                "id": "hard",
+                "title": "Hard clip at 48 kHz",
+                "position": [
+                    60,
+                    2
+                ]
+            },
+            {
+                "id": "up",
+                "title": "Up to 192 kHz",
+                "position": [
+                    58,
+                    16
+                ]
+            },
+            {
+                "id": "smooth",
+                "title": "Remove images",
+                "position": [
+                    72,
+                    16
+                ]
+            },
+            {
+                "id": "hard_x4",
+                "title": "Hard clip at 192 kHz",
+                "position": [
+                    86,
+                    16
+                ]
+            },
+            {
+                "id": "down",
+                "title": "Down to 48 kHz",
+                "position": [
+                    100,
+                    16
+                ]
+            },
+            {
+                "id": "level",
+                "title": "Output level",
+                "position": [
+                    100,
+                    28
+                ]
+            },
+            {
+                "id": "direct_out",
+                "title": "Direct level",
+                "position": [
+                    114,
+                    2
+                ]
+            },
+            {
+                "id": "oversampled_out",
+                "title": "Oversampled level",
+                "position": [
+                    114,
+                    16
+                ]
+            },
+            {
+                "id": "direct_dac",
+                "title": "Float to PCM",
+                "position": [
+                    128,
+                    2
+                ]
+            },
+            {
+                "id": "oversampled_dac",
+                "title": "Float to PCM",
+                "position": [
+                    128,
+                    16
+                ]
+            },
+            {
+                "id": "playback",
+                "title": "Stereo WAV",
+                "position": [
+                    144,
+                    8
+                ]
+            },
+            {
+                "id": "scope",
+                "type": "Scope",
+                "title": "Waveforms",
+                "observer": true,
+                "position": [
+                    114,
+                    32
+                ],
+                "params": {
+                    "channel_count": 2,
+                    "channel_names": [
+                        "48 kHz",
+                        "192 kHz"
+                    ],
+                    "channel_units": [
+                        "FS",
+                        "FS"
+                    ]
+                }
+            }
+        ],
+        "wires": [
+            {
+                "id": "w0",
+                "from": {
+                    "port": [
+                        "capture",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "adc",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w1",
+                "from": {
+                    "port": [
+                        "adc",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "drive",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w2",
+                "from": {
+                    "port": [
+                        "drive",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "operating",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w3",
+                "from": {
+                    "port": [
+                        "bias",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "operating",
+                        "in",
+                        1
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w4",
+                "from": {
+                    "port": [
+                        "operating",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "hard",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w5",
+                "from": {
+                    "port": [
+                        "operating",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "up",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w6",
+                "from": {
+                    "port": [
+                        "up",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "smooth",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w7",
+                "from": {
+                    "port": [
+                        "smooth",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "hard_x4",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w8",
+                "from": {
+                    "port": [
+                        "hard_x4",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "down",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w9",
+                "from": {
+                    "port": [
+                        "hard",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "direct_out",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w10",
+                "from": {
+                    "port": [
+                        "down",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "oversampled_out",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w11",
+                "from": {
+                    "port": [
+                        "level",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "direct_out",
+                        "in",
+                        1
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w12",
+                "from": {
+                    "port": [
+                        "level",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "oversampled_out",
+                        "in",
+                        1
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w13",
+                "from": {
+                    "port": [
+                        "direct_out",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "direct_dac",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w14",
+                "from": {
+                    "port": [
+                        "oversampled_out",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "oversampled_dac",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w15",
+                "from": {
+                    "port": [
+                        "direct_dac",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "playback",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w16",
+                "from": {
+                    "port": [
+                        "oversampled_dac",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "playback",
+                        "in",
+                        1
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w17",
+                "from": {
+                    "port": [
+                        "direct_out",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "scope",
+                        "in",
+                        0
+                    ]
+                },
+                "bends": []
+            },
+            {
+                "id": "w18",
+                "from": {
+                    "port": [
+                        "oversampled_out",
+                        "out",
+                        0
+                    ]
+                },
+                "to": {
+                    "port": [
+                        "scope",
+                        "in",
+                        1
+                    ]
+                },
+                "bends": []
+            }
+        ]
+    },
+    "probes": []
+}

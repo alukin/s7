@@ -55,6 +55,9 @@ struct Position {
     long double fraction{};
 };
 [[nodiscard]] Position input_position(std::uint64_t step, const Rate& input, const Rate& output);
+// Whether sample a of a domain at rate_a comes strictly before sample b of a
+// domain at rate_b (times a / rate_a and b / rate_b, compared exactly).
+[[nodiscard]] bool sample_before(std::uint64_t a, const Rate& rate_a, std::uint64_t b, const Rate& rate_b);
 
 // Samples of `rate` at or before time step / model (the count to have taken
 // by the end of model step `step`): floor(step * rate / model) + 1, exactly.

@@ -87,10 +87,18 @@ NodeRuntime::NodeRuntime(ExecutableGraph executable_graph) : graph_(std::move(ex
             domains_.push_back(std::move(state));
         }
     }
+    for (std::size_t a = 0; a < domains_.size(); ++a)
+        for (std::size_t b = a + 1; b < domains_.size(); ++b)
+            if (domains_[a].rate == domains_[b].rate) interleaved_ = true;
     for (auto& region : graph_.coupled_regions) {
         auto domain = std::ranges::find_if(domains_, [&](const DomainState& state) {
             return state.rate == region.rate;
         });
+        // A rate divided by a round trip (ADR-033): the region's own domain.
+        if (!region.state_ids.empty() && graph_.domains.size() == domains_.size()) {
+            if (const auto it = graph_.domain_of.find(region.state_ids.front()); it != graph_.domain_of.end())
+                domain = domains_.begin() + static_cast<std::ptrdiff_t>(it->second);
+        }
         if (domain == domains_.end()) throw std::logic_error("Compiled coupled region has no rate domain.");
         CoupledStage stage;
         stage.region = std::move(region);
@@ -553,19 +561,36 @@ void NodeRuntime::step() {
         // Each domain takes every sample at or before this step's model time,
         // input domains first. On a retry, each domain resumes from its
         // own committed sample count.
-        for (auto& domain : domains_) {
-            const auto target = domain.sample_counter->samples_through(step_count_);
-            while (domain.steps < target) {
-                step_domain(domain);
-                try {
-                    for (auto* resampler : domain.captures) resampler->capture_input();
-                } catch (...) {
-                    // The sample is already committed and capture may have
-                    // partially delivered it. Replaying or skipping it
-                    // cannot guarantee a consistent receiver state.
-                    delivery_fault_ = std::current_exception();
-                    throw;
+        const auto take = [this](DomainState& domain) {
+            step_domain(domain);
+            try {
+                for (auto* resampler : domain.captures) resampler->capture_input();
+            } catch (...) {
+                // The sample is already committed and capture may have
+                // partially delivered it. Replaying or skipping it
+                // cannot guarantee a consistent receiver state.
+                delivery_fault_ = std::current_exception();
+                throw;
+            }
+        };
+        if (!interleaved_) {
+            for (auto& domain : domains_) {
+                const auto target = domain.sample_counter->samples_through(step_count_);
+                while (domain.steps < target) take(domain);
+            }
+        } else {
+            // A rate divided by a round trip (ADR-033) has domains joined by
+            // direct connections, which hold only the latest sample: take
+            // samples in time order, and at equal times in domain order.
+            for (auto& domain : domains_) domain.target = domain.sample_counter->samples_through(step_count_);
+            for (;;) {
+                DomainState* next = nullptr;
+                for (auto& domain : domains_) {
+                    if (domain.steps >= domain.target) continue;
+                    if (!next || resampling::sample_before(domain.steps, domain.rate, next->steps, next->rate)) next = &domain;
                 }
+                if (!next) break;
+                take(*next);
             }
         }
     }

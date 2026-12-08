@@ -511,6 +511,7 @@ static CheckedSchema check_schema_impl(const Schema& nested_schema, bool resolve
         std::unordered_map<std::string, std::size_t> index_of;
         for (std::size_t index = 0; index < schema.elements().size(); ++index) index_of.emplace(schema.elements()[index].id, index);
         std::vector<CheckedSchema::DomainLink> links;
+        std::vector<std::string> link_sources; // the element feeding each link
         for (const auto& connection : schema.connections()) {
             if (array_elements.contains(connection.from_element)) {
                 const auto& port = instances.at(connection.from_element)->output_ports()[connection.from_port];
@@ -531,7 +532,10 @@ static CheckedSchema check_schema_impl(const Schema& nested_schema, bool resolve
                 checked.errors.push_back("Element '" + connection.to_element + "': " + error.what());
                 continue;
             }
-            if (input != output) links.push_back({connection.to_element, domain(input), domain(output)});
+            if (input != output) {
+                links.push_back({connection.to_element, domain(input), domain(output)});
+                link_sources.push_back(connection.from_element);
+            }
         }
         // Order the domains so each Resampler's input domain steps first.
         std::vector<std::size_t> pending(rates.size(), 0);
@@ -563,18 +567,85 @@ static CheckedSchema check_schema_impl(const Schema& nested_schema, bool resolve
             break;
         }
         if (order.size() != rates.size()) {
-            std::string resamplers;
-            for (const auto& link : links) {
-                if (pending[link.output] != 0) resamplers += (resamplers.empty() ? "'" : ", '") + link.resampler + "'";
+            // The rates depend on each other in a cycle (ADR-033). If a cycle
+            // of connections crosses a Resampler, signals feed back across
+            // rates: refused. Otherwise it is a round trip such as
+            // 48 -> 192 -> 48 kHz, and each rate is divided by round-trip
+            // depth: the most rate changes on any path to an element.
+            std::unordered_set<std::string> changing;
+            for (const auto& link : links) changing.insert(link.resampler);
+            AdjacencyMap adjacency;
+            for (const auto& spec : schema.elements()) adjacency[spec.id];
+            for (const auto& connection : schema.connections()) {
+                if (adjacency.contains(connection.from_element) && adjacency.contains(connection.to_element))
+                    adjacency[connection.from_element].push_back(connection.to_element);
             }
-            checked.errors.push_back("Feedback across rate domains through Resampler " + resamplers +
-                                     " is not supported yet; signals may only flow one way between rates.");
+            const auto components = GraphAlgorithms::strongly_connected_components(adjacency);
+            std::unordered_map<std::string, std::size_t> component_of;
+            for (std::size_t c = 0; c < components.size(); ++c)
+                for (const auto& id : components[c]) component_of.emplace(id, c);
+            std::string resamplers;
+            for (std::size_t l = 0; l < links.size(); ++l) {
+                if (component_of.at(link_sources[l]) == component_of.at(links[l].resampler))
+                    resamplers += (resamplers.empty() ? "'" : ", '") + links[l].resampler + "'";
+            }
+            if (!resamplers.empty()) {
+                checked.errors.push_back("Feedback across rate domains through Resampler " + resamplers +
+                                         " is not supported yet; signals may only flow one way between rates.");
+            } else {
+                // Longest path over the acyclic component graph, counting
+                // only connections into a rate-changing Resampler.
+                std::vector<std::vector<std::pair<std::size_t, std::size_t>>> next(components.size());
+                std::vector<std::size_t> incoming(components.size(), 0);
+                for (const auto& connection : schema.connections()) {
+                    const auto from = component_of.find(connection.from_element);
+                    const auto to = component_of.find(connection.to_element);
+                    if (from == component_of.end() || to == component_of.end() || from->second == to->second) continue;
+                    const std::size_t crossing = connection.to_port == 0 && changing.contains(connection.to_element) ? 1 : 0;
+                    next[from->second].emplace_back(to->second, crossing);
+                    ++incoming[to->second];
+                }
+                std::vector<std::size_t> depth(components.size(), 0), ready;
+                for (std::size_t c = 0; c < components.size(); ++c) if (incoming[c] == 0) ready.push_back(c);
+                for (std::size_t i = 0; i < ready.size(); ++i) {
+                    for (const auto& [to, crossing] : next[ready[i]]) {
+                        depth[to] = std::max(depth[to], depth[ready[i]] + crossing);
+                        if (--incoming[to] == 0) ready.push_back(to);
+                    }
+                }
+                // One domain per (rate, depth). Every connection keeps or
+                // raises the depth, and a rate change raises it, so ordering
+                // the domains by depth steps each one after its inputs.
+                std::size_t deepest = 0;
+                for (const auto d : depth) deepest = std::max(deepest, d);
+                std::vector<std::pair<std::size_t, std::size_t>> keys; // (rate index, depth)
+                for (std::size_t d = 0; d <= deepest; ++d) {
+                    for (const auto& spec : schema.elements()) {
+                        if (depth[component_of.at(spec.id)] != d) continue;
+                        const auto key = std::pair{domain(checked.rates.at(spec.id)), d};
+                        auto it = std::ranges::find(keys, key);
+                        if (it == keys.end()) {
+                            keys.push_back(key);
+                            checked.domain_rates.push_back(rates[key.first]);
+                            it = std::prev(keys.end());
+                        }
+                        checked.domain_of.emplace(spec.id, static_cast<std::size_t>(it - keys.begin()));
+                    }
+                }
+                for (std::size_t l = 0; l < links.size(); ++l) {
+                    links[l].input = checked.domain_of.at(link_sources[l]);
+                    links[l].output = checked.domain_of.at(links[l].resampler);
+                }
+                checked.domain_links = std::move(links);
+            }
         } else {
             std::vector<std::size_t> position(rates.size());
             for (std::size_t i = 0; i < order.size(); ++i) {
                 position[order[i]] = i;
                 checked.domain_rates.push_back(rates[order[i]]);
             }
+            for (const auto& spec : schema.elements())
+                checked.domain_of.emplace(spec.id, position[domain(checked.rates.at(spec.id))]);
             for (auto& link : links) {
                 link.input = position[link.input];
                 link.output = position[link.output];
@@ -609,9 +680,15 @@ static CheckedSchema check_schema_impl(const Schema& nested_schema, bool resolve
                 checked.errors.emplace_back("Coupled integration requires a resolved rate at '" + spec.id + "'.");
                 continue;
             }
+            // A rate round trip divides a rate into domains (ADR-033); a
+            // region stays within one, so its stages step together.
+            const auto domain_of = checked.domain_of.find(spec.id);
+            const auto domain = domain_of == checked.domain_of.end() ? 0 : domain_of->second;
             auto it = std::ranges::find_if(checked.coupled_regions, [&](const auto& region) {
                 return region.method == integration->coupled_method() && region.rate == rate->second &&
-                       region.substeps == integration->coupled_substeps();
+                       region.substeps == integration->coupled_substeps() &&
+                       (region.states.empty() || checked.domain_of.find(region.states.front()) == checked.domain_of.end() ||
+                        checked.domain_of.at(region.states.front()) == domain);
             });
             if (it == checked.coupled_regions.end()) {
                 CheckedSchema::CoupledRegion region;

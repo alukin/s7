@@ -112,7 +112,8 @@ struct CheckedSchema {
     // Resolved rate of each element, when validation succeeded.
     std::unordered_map<std::string, Rate> rates;
     // Rate domains (ADR-022): one per distinct rate, in step order (every
-    // Resampler's input domain before its output domain).
+    // Resampler's input domain before its output domain). A rate round trip
+    // divides a rate into several domains by round-trip depth (ADR-033).
     std::vector<Rate> domain_rates;
     // Resamplers that change the rate: element id, input domain, output domain
     // (indices into domain_rates).
@@ -123,6 +124,8 @@ struct CheckedSchema {
     };
     std::vector<DomainLink> domain_links;
     std::vector<CoupledRegion> coupled_regions;
+    // The rate domain of every element (index into domain_rates).
+    std::unordered_map<std::string, std::size_t> domain_of;
 };
 [[nodiscard]] CheckedSchema check_schema(const Schema& schema);
 [[nodiscard]] CheckedSchema check_local_schema(const Schema& schema);

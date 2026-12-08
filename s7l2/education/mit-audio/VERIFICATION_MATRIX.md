@@ -68,7 +68,7 @@ does not replace objective correctness.
 | AU03 | Offline three-band tone EQ and Studio edit/resume/rerun verified at 48 kHz | Live gain control and its audible transients remain open |
 | AU04 | Offline 480-sample echo and dry bypass passed. Studio edit and rerun matched both references | Live audio qualification open |
 | AU07 | Offline gate, compressor and sample-peak limiter verified at 48 kHz, including Studio parameter edits | Live behavior open |
-| AU06 | Hard and tanh clipping verified sample by sample in files, native Studio and fake duplex, with harmonics and folded aliases against the continuous waveform | 4× oversampling awaits rate-domain round trips; Hi-Z live profile and candidate qualification open |
+| AU06 | Hard and tanh clipping verified sample by sample in files, native Studio and fake duplex, with harmonics and folded aliases against the continuous waveform; 4× oversampled hard clip verified against an independent oracle and a twice-folded prediction in files and Studio | Oversampling between live devices refused (faster downstream domain); Hi-Z live profile and candidate qualification open |
 | AU05 | Stereo comb/all-pass impulse and decay verified in files, native Studio and fake duplex | Real-device behavior and candidate qualification open |
 | AU08 | Modulated chorus and feedback flanger verified with file, native Studio and fake duplex runs | Physical audio and candidate qualification open |
 | AU09 | Tremolo sidebands and vibrato pitch verified in finite files, Studio and fake duplex | Physical audio and candidate qualification open |
@@ -266,7 +266,15 @@ The [overdrive lab](AU06/README.md) drives a 1,320 Hz PCM16 tone at half of full
 
 The verifier compares each harmonic with the continuous waveform's Fourier series, after folding every harmonic to its 48 kHz bin, within 2×10⁻⁵ of full scale. For the hard clip it also uses the closed form. At drive 4 the hard clip's third and fifth harmonics were −12.9 and −26.9 dB, and its aliases −43.5 dB in total, as predicted. The 37th harmonic folded to 840 Hz at −64.0 dB. The tanh channel's aliases stayed below the PCM noise floor until drive 16, where they reached −37.8 dB. A 0.25 bias produced second harmonics of −18.9 and −20.9 dB. At level 1.5 the output converter clipped 18,240 channel samples, and its `fault` setting stopped the run with "value out of range". Three seeded multi-tone inputs followed the waveshaper formula at every sample. The saved and biased profiles matched the fake duplex device at three capture chunk sizes.
 
-The Studio workflow `educationAudioOverdrive` runs the saved profile, changes the drive to 16 through F4, and saves, reopens and reruns. Both scope traces matched the formula within 1e-12 at all 12,000 samples, and the exported WAV passed the verifier. 4× oversampling is not built: S7 refuses a 48 → 192 → 48 kHz path as feedback across rate domains (see [open problems](../../docs/OPEN_PROBLEMS.md#simulation-and-rate-domains)). The Hi-Z live profile and release-candidate qualification remain open.
+The Studio workflow `educationAudioOverdrive` runs the saved profile, changes the drive to 16 through F4, and saves, reopens and reruns. Both scope traces matched the formula within 1e-12 at all 12,000 samples, and the exported WAV passed the verifier. `oversampled.s7diagram` runs the same hard clip at 48 kHz (left) and at 192 kHz between Resamplers (right): sample-and-hold up, an 8th-order Butterworth anti-imaging low-pass at 20 kHz, and a 100 dB anti-aliasing filter down. It needs ADR-033, which divides a rate round trip into domains by depth. The verifier recomputes the right channel with its own Butterworth and Kaiser designs; every code matched within 0.5001. Against the continuous waveform folded at 192 kHz, filtered and folded at 48 kHz, harmonics matched within 3×10⁻⁵ FS, the 840 Hz bin within 10⁻⁵ and the alias total within 0.5 dB:
+
+| Profile | 48 kHz aliases | 192 kHz aliases (predicted) | 840 Hz (predicted) |
+| --- | --- | --- | --- |
+| Drive 4 | −43.5 dB | −71.7 (−71.8) dB | −113.1 (−112.1) dB |
+| Drive 16 | −32.0 dB | −58.7 (−58.7) dB | −89.0 (−88.9) dB |
+| Drive 4, bias 0.25 | −43.3 dB | −72.2 (−72.2) dB | −108.7 (−108.7) dB |
+
+A seeded multi-tone input matched sample by sample too. A run with a 6th-order filter in the diagram failed the 8th-order oracle at sample 14, as it should. The same Studio workflow then opens the oversampled diagram, runs it, passes its WAV through the verifier and checks that the Scope's 192 kHz trace equals the WAV codes within rounding. A live run is not possible yet: hardware runs refuse a domain faster than capture. The Hi-Z live profile and release-candidate qualification remain open.
 
 ## AU05 · Parallel combs and all-pass reverberation
 

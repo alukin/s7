@@ -1565,6 +1565,59 @@ on providers whose start is interruptible.
 
 ------------------------------------------------------------------------
 
+# ADR-033
+
+## A rate round trip divides a rate into domains by round-trip depth
+
+**Accepted by the maintainer, 2026-12-08.** [ADR-022](#adr-022) gives a
+graph one rate domain per distinct rate and refuses domains that depend on
+each other in a cycle. Oversampling a nonlinearity (48 → 192 → 48 kHz, found
+with the AU06 overdrive lab) is such a cycle at the level of rates, although
+no signal flows back: the 48 kHz elements before the first `Resampler` and
+those after the second are one domain only because they share a rate.
+
+- **When:** only when the per-rate domains form a cycle. Every graph that
+  validated before keeps its domains and its schedule.
+- **Feedback stays refused:** if a cycle of connections passes through a
+  rate-changing `Resampler`, validation still reports "Feedback across rate
+  domains" (section 8.3 of the [sample rate model](S7_Sample_Rate_Model.md)).
+- **Round-trip depth:** otherwise every element gets a depth, the largest
+  number of rate-changing `Resampler`s on any path of connections that
+  reaches it (an element in a loop with causal memory shares the loop's
+  depth). The graph has one domain per (rate, depth), ordered by depth.
+  Every connection keeps or raises the depth, and a rate change raises it,
+  so each domain steps after the domains it reads.
+- **Interleaving:** two domains of one rate can be joined by a direct
+  connection, for example a shared `Constant` or a two-channel sink fed
+  before and after a round trip. A connection holds only its newest sample,
+  so when several domains share a rate the runtime takes their samples in
+  time order (sample n of a domain at rate r at time n / r, compared
+  exactly), and at equal times in domain order. With one domain per rate it
+  steps domain by domain as before.
+- **Coupled numerical regions** are grouped by domain as well as by rate.
+
+### Alternatives considered
+
+- **One domain per connected part of a rate.** A shared `Constant` or a
+  stereo sink joins both sides of a round trip, so the common oversampling
+  diagram would still be refused.
+- **Always dividing by depth.** It would change the domains of graphs that
+  validate today, and with them the step order observers and failures see,
+  for no gain.
+
+### Consequences
+
+- AU06 runs its hard clip at 48 kHz and at 192 kHz in one diagram.
+- The limits of section 8.3 still apply per domain: a fault partway through
+  a run step leaves earlier domains advanced, and observers record once per
+  run step.
+- Hardware runs still require every domain downstream of capture to be no
+  faster than capture, so a 192 kHz stage between audio devices is refused
+  there.
+- Feedback across rates remains research.
+
+------------------------------------------------------------------------
+
 # Summary
 
 The current S7 architecture is based on the following accepted principles:
@@ -1577,6 +1630,7 @@ The current S7 architecture is based on the following accepted principles:
 - Connections define causality.
 - Cycles require causal memory.
 - One model-time rate per run; rates change only through an explicit Resampler.
+- A rate round trip divides a rate into domains by round-trip depth.
 - SDR samples keep their native format; types added to the wire catalog are advertised by each node.
 - A nested schema behaves exactly like its inlined contents.
 - Observation is independent.

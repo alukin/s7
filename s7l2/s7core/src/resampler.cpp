@@ -83,6 +83,14 @@ Position input_position(const std::uint64_t step, const Rate& input, const Rate&
     return {index.convert_to<std::uint64_t>(), remainder.convert_to<long double>() / denominator.convert_to<long double>()};
 }
 
+bool sample_before(const std::uint64_t a, const Rate& rate_a, const std::uint64_t b, const Rate& rate_b)
+{
+    // a * den_a / num_a < b * den_b / num_b  <=>  a * den_a * num_b < b * den_b * num_a
+    if (rate_a.denominator == 1 && rate_b.denominator == 1)
+        return uint128_t(a) * rate_b.numerator < uint128_t(b) * rate_a.numerator;
+    return uint256_t(a) * rate_a.denominator * rate_b.numerator < uint256_t(b) * rate_b.denominator * rate_a.numerator;
+}
+
 std::uint64_t samples_through(const std::uint64_t step, const Rate& rate, const Rate& model)
 {
     if (rate.denominator==1 && model.denominator==1 && rate.numerator && model.numerator &&
