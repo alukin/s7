@@ -9,12 +9,12 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "s7io/tests"))
 from wav_tone_eq import reference_pcm
 
-result = subprocess.run(sys.argv[1:], check=True, stdout=subprocess.PIPE, text=True)
-received = [int(line) for line in result.stdout.splitlines()]
 expected = [left for left, right in struct.iter_unpack("<hh", reference_pcm(-9))][:513]
-assert len(received) == len(expected), (len(received), len(expected))
-for frame, (actual, reference) in enumerate(zip(received, expected)):
-    assert actual == reference, (frame, actual, reference)
-
-subprocess.run([*sys.argv[1:], "--stall-return"], check=True)
-subprocess.run([*sys.argv[1:], "--stall-uplink"], check=True)
+for diagram, latency in ((Path(sys.argv[-1]), 0), (Path(sys.argv[-1]).with_name("buffered_audio_loop.s7diagram"), 256)):
+    delayed = [0] * latency + expected
+    for options in ([], ["--stall-return"], ["--stall-uplink"], ["--batch"], ["--stall-return", "--batch"], ["--stall-uplink", "--batch"]):
+        result = subprocess.run([*sys.argv[1:-1], str(diagram), *options], check=True, stdout=subprocess.PIPE, text=True)
+        received = [int(line) for line in result.stdout.splitlines()]
+        assert len(received) == len(delayed), (diagram, options, len(received), len(delayed))
+        for frame, (actual, reference) in enumerate(zip(received, delayed)):
+            assert actual == reference, (diagram, options, frame, actual, reference)

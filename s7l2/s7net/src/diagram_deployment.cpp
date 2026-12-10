@@ -386,9 +386,12 @@ void validate_receive_input(const RuntimeNode& node, const std::vector<BoundaryP
     if (node.receive_from.empty()) return;
     for (const auto& pair : pairs) {
         if (pair.kind != BoundaryKind::Frame) continue;
-        if (std::ranges::any_of(pair.consumers, [&](const auto& end) {
-            return end.node_uuid == node.node_uuid && end.element == node.receive_from;
-        })) return;
+        for (const auto& end : pair.consumers) {
+            if (end.node_uuid != node.node_uuid || end.element != node.receive_from) continue;
+            if (end.latency_samples != 0)
+                throw std::invalid_argument("receive_from requires latency_samples = 0 on '" + end.element + "'.");
+            return;
+        }
     }
     throw std::invalid_argument("receive_from must identify a paired NetFrameSource on node " + node.node_uuid + ".");
 }
@@ -882,7 +885,9 @@ auto explicit_boundaries(const json::object& diagram) -> std::vector<BoundaryPai
                     throw std::invalid_argument(what + ": '" + sink.id + "' and '" + source->id + "' differ in '" + name + "'.");
                 }
             }
-            pair.consumers.push_back({source->node, source->id});
+            const auto delay = pair.kind == BoundaryKind::Frame && source->params->contains("latency_samples")
+                ? index_field(*source->params, "latency_samples", source->id) : 0;
+            pair.consumers.push_back({source->node, source->id, delay});
         }
         // producer_node / consumer_nodes are set by deployment (extract_node_schema):
         // whatever the diagram holds there is ignored and overwritten.

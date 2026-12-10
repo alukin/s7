@@ -295,7 +295,7 @@ private:
     mutable std::mutex state_mutex_;
     std::atomic<bool> stepping_{false};
     GraphPacing pacing_;                  // guarded by state_mutex_
-    std::uint64_t pacing_generation_{0};  // changes with every graph (guarded by state_mutex_)
+    std::uint64_t pacing_generation_{0};  // writers hold graph_mutex_ and state_mutex_; readers hold either
     // The active graph's step count and ADR-029 retry exactness, published by
     // the stepping thread after every step (retry_ guarded by state_mutex_).
     std::atomic<std::uint64_t> published_steps_{0};

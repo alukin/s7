@@ -554,9 +554,11 @@ struct FrameSource::Impl {
         check_pool(d, pool, false); require(alias != 0, "zero frame alias");
         metadata_reservation.reserve(pool->budget(), queue.storage_bytes() + sizeof(History));
     }
-    ReceiveResult consume(std::size_t count) {
-        if (closed) return {0, Status::Closed, {}, {}};
-        if (fault != Status::Ok) return {0, fault, {}, lost};
+    ReceiveResult consume(std::size_t count, bool delivered = false) {
+        if (delivered && (queue.empty() || queue.front().info.fault_only || count > queue.front().info.frames - offset))
+            throw std::logic_error("Delivered prefix exceeds the current packet");
+        if (!delivered && closed) return {0, Status::Closed, {}, {}};
+        if (!delivered && fault != Status::Ok) return {0, fault, {}, lost};
         if (queue.empty()) return {0, Status::Backpressure, {}, {}};
         ReceiveResult result;
         if (!queue.front().info.fault_only) {
@@ -571,7 +573,7 @@ struct FrameSource::Impl {
             offset += taken; buffered -= taken;
             if (offset == packet.info.frames) { consumed = packet.sequence + 1; queue.pop_front(); offset = 0; }
         }
-        if (!queue.empty() && queue.front().info.fault_only) {
+        if (!closed && fault == Status::Ok && !queue.empty() && queue.front().info.fault_only) {
             fault = fault_cause(queue.front().info.events[0]);
             const auto& event = queue.front().info.events[0];
             if (get<std::uint16_t>(event.value, 2)) lost = get<std::uint64_t>(event.value, 8);
@@ -629,6 +631,10 @@ Packet FrameSource::front_packet() const {
 }
 BufferPool::Lease FrameSource::front() const { return front_packet().payload; }
 ReceiveResult FrameSource::consume(std::size_t count) { std::lock_guard lock(impl_->mutex); return impl_->consume(count); }
+void FrameSource::commit_delivered(std::size_t count) {
+    std::lock_guard lock(impl_->mutex);
+    impl_->consume(count, true);
+}
 ReceiveResult FrameSource::receive_copy(void* values, std::size_t count) {
     auto& p = *impl_; std::lock_guard lock(p.mutex);
     if (!p.closed && p.fault == Status::Ok && !p.queue.empty() && !p.queue.front().info.fault_only) {

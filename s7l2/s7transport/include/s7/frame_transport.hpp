@@ -195,6 +195,8 @@ public:
     [[nodiscard]] BufferPool::Lease front() const;
     // Explicit consumption, including for retained leases. Never ACK on receipt.
     [[nodiscard]] ReceiveResult consume(std::size_t frames);
+    // Commit a prefix already delivered from front_packet(), even if ingress faulted meanwhile.
+    void commit_delivered(std::size_t count);
     [[nodiscard]] ReceiveResult receive_copy(void* interleaved_values, std::size_t max_frames);
     [[nodiscard]] std::uint64_t next_expected() const;
     [[nodiscard]] std::uint64_t consumed_up_to() const;

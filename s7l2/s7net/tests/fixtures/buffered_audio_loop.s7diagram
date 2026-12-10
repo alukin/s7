@@ -1,0 +1,657 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "buffered_audio_loop",
+  "description": "Mono 48 kHz equalizer loop with 256 frames of declared delay on the playback return. Uses the benchmark fixture device.",
+  "dt": 2.0833333333333333e-05,
+  "studio_run": {
+    "runtime_seconds": 0.021333334
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 510,
+    "height_mm": 210
+  },
+  "schema": {
+    "name": "local_audio_loop",
+    "dt": 2.0833333333333333e-05,
+    "elements": [
+      {
+        "id": "capture",
+        "type": "AudioSource",
+        "params": {
+          "type": "I16",
+          "backend": "fixture",
+          "device": "mono-loop",
+          "channels": [
+            "0"
+          ],
+          "frame_rate": [
+            48000,
+            1
+          ],
+          "block_frames": 64,
+          "queue_frames": 256
+        },
+        "node": "11111111-2222-3333-4444-555555555555"
+      },
+      {
+        "id": "playback",
+        "type": "AudioSink",
+        "params": {
+          "type": "I16",
+          "backend": "fixture",
+          "device": "mono-loop",
+          "channels": [
+            "0"
+          ],
+          "frame_rate": [
+            48000,
+            1
+          ],
+          "block_frames": 64,
+          "queue_frames": 256
+        },
+        "node": "11111111-2222-3333-4444-555555555555"
+      },
+      {
+        "id": "equalizer",
+        "type": "AudioEqualizer",
+        "params": {},
+        "node": "33333333-4444-5555-6666-777777777777"
+      },
+      {
+        "id": "low_db",
+        "type": "Constant",
+        "params": {
+          "type": "F64",
+          "value": 6
+        },
+        "node": "33333333-4444-5555-6666-777777777777"
+      },
+      {
+        "id": "low_mid_db",
+        "type": "Constant",
+        "params": {
+          "type": "F64",
+          "value": 0
+        },
+        "node": "33333333-4444-5555-6666-777777777777"
+      },
+      {
+        "id": "mid_db",
+        "type": "Constant",
+        "params": {
+          "type": "F64",
+          "value": -9
+        },
+        "node": "33333333-4444-5555-6666-777777777777"
+      },
+      {
+        "id": "high_mid_db",
+        "type": "Constant",
+        "params": {
+          "type": "F64",
+          "value": 0
+        },
+        "node": "33333333-4444-5555-6666-777777777777"
+      },
+      {
+        "id": "high_db",
+        "type": "Constant",
+        "params": {
+          "type": "F64",
+          "value": 3
+        },
+        "node": "33333333-4444-5555-6666-777777777777"
+      },
+      {
+        "id": "adc",
+        "type": "Convert",
+        "params": {
+          "from": "I16",
+          "to": "F64",
+          "mode": "normalized"
+        },
+        "node": "33333333-4444-5555-6666-777777777777"
+      },
+      {
+        "id": "output_gain",
+        "type": "Gain",
+        "params": {
+          "type": "F64",
+          "factor": 0.25
+        },
+        "node": "33333333-4444-5555-6666-777777777777"
+      },
+      {
+        "id": "dac",
+        "type": "Convert",
+        "params": {
+          "from": "F64",
+          "to": "I16",
+          "mode": "normalized",
+          "overflow": "saturate"
+        },
+        "node": "33333333-4444-5555-6666-777777777777"
+      },
+      {
+        "id": "uplink_send",
+        "type": "NetFrameSink",
+        "node": "11111111-2222-3333-4444-555555555555",
+        "params": {
+          "type": "I16",
+          "stream_id": "a1c4df7a-88be-4969-922a-557170993872",
+          "channels": [
+            "0"
+          ],
+          "frame_rate": [
+            48000,
+            1
+          ],
+          "max_frames_per_packet": 64,
+          "window_packets": 16,
+          "max_batch_latency_ms": 1,
+          "max_wait_ms": 1000,
+          "max_block_ms": 1000
+        }
+      },
+      {
+        "id": "uplink_receive",
+        "type": "NetFrameSource",
+        "node": "33333333-4444-5555-6666-777777777777",
+        "params": {
+          "type": "I16",
+          "stream_id": "a1c4df7a-88be-4969-922a-557170993872",
+          "channels": [
+            "0"
+          ],
+          "frame_rate": [
+            48000,
+            1
+          ],
+          "max_frames_per_packet": 64,
+          "window_packets": 16,
+          "max_batch_latency_ms": 1,
+          "max_wait_ms": 1000,
+          "max_block_ms": 1000
+        }
+      },
+      {
+        "id": "return_send",
+        "type": "NetFrameSink",
+        "node": "33333333-4444-5555-6666-777777777777",
+        "params": {
+          "type": "I16",
+          "stream_id": "a1c4df7a-88be-4969-922a-557170993873",
+          "channels": [
+            "0"
+          ],
+          "frame_rate": [
+            48000,
+            1
+          ],
+          "max_frames_per_packet": 64,
+          "window_packets": 16,
+          "max_batch_latency_ms": 1,
+          "max_wait_ms": 1000,
+          "max_block_ms": 1000
+        }
+      },
+      {
+        "id": "return_receive",
+        "type": "NetFrameSource",
+        "node": "11111111-2222-3333-4444-555555555555",
+        "params": {
+          "type": "I16",
+          "stream_id": "a1c4df7a-88be-4969-922a-557170993873",
+          "channels": [
+            "0"
+          ],
+          "frame_rate": [
+            48000,
+            1
+          ],
+          "max_frames_per_packet": 64,
+          "window_packets": 16,
+          "max_batch_latency_ms": 1,
+          "max_wait_ms": 1000,
+          "max_block_ms": 1000,
+          "latency_samples": 256
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "low_db",
+        "from_port": 0,
+        "to_element": "equalizer",
+        "to_port": 1
+      },
+      {
+        "from_element": "low_mid_db",
+        "from_port": 0,
+        "to_element": "equalizer",
+        "to_port": 2
+      },
+      {
+        "from_element": "mid_db",
+        "from_port": 0,
+        "to_element": "equalizer",
+        "to_port": 3
+      },
+      {
+        "from_element": "high_mid_db",
+        "from_port": 0,
+        "to_element": "equalizer",
+        "to_port": 4
+      },
+      {
+        "from_element": "high_db",
+        "from_port": 0,
+        "to_element": "equalizer",
+        "to_port": 5
+      },
+      {
+        "from_element": "adc",
+        "from_port": 0,
+        "to_element": "equalizer",
+        "to_port": 0
+      },
+      {
+        "from_element": "equalizer",
+        "from_port": 0,
+        "to_element": "output_gain",
+        "to_port": 0
+      },
+      {
+        "from_element": "output_gain",
+        "from_port": 0,
+        "to_element": "dac",
+        "to_port": 0
+      },
+      {
+        "from_element": "capture",
+        "from_port": 0,
+        "to_element": "uplink_send",
+        "to_port": 0
+      },
+      {
+        "from_element": "uplink_receive",
+        "from_port": 0,
+        "to_element": "adc",
+        "to_port": 0
+      },
+      {
+        "from_element": "dac",
+        "from_port": 0,
+        "to_element": "return_send",
+        "to_port": 0
+      },
+      {
+        "from_element": "return_receive",
+        "from_port": 0,
+        "to_element": "playback",
+        "to_port": 0
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "capture",
+        "title": "A \u00b7 Capture",
+        "position": [
+          2,
+          4
+        ]
+      },
+      {
+        "id": "adc",
+        "title": "PCM to float",
+        "position": [
+          14,
+          4
+        ]
+      },
+      {
+        "id": "low_db",
+        "title": "100 Hz \u00b7 dB",
+        "position": [
+          14,
+          10
+        ]
+      },
+      {
+        "id": "low_mid_db",
+        "title": "400 Hz \u00b7 dB",
+        "position": [
+          14,
+          15
+        ]
+      },
+      {
+        "id": "mid_db",
+        "title": "1.6 kHz \u00b7 dB",
+        "position": [
+          14,
+          20
+        ]
+      },
+      {
+        "id": "high_mid_db",
+        "title": "6 kHz \u00b7 dB",
+        "position": [
+          14,
+          25
+        ]
+      },
+      {
+        "id": "high_db",
+        "title": "12 kHz \u00b7 dB",
+        "position": [
+          14,
+          30
+        ]
+      },
+      {
+        "id": "equalizer",
+        "title": "Tone EQ",
+        "position": [
+          30,
+          12
+        ]
+      },
+      {
+        "id": "output_gain",
+        "title": "Quarter gain",
+        "position": [
+          41,
+          12
+        ]
+      },
+      {
+        "id": "dac",
+        "title": "Float to PCM",
+        "position": [
+          51,
+          12
+        ]
+      },
+      {
+        "id": "playback",
+        "title": "A \u00b7 Playback",
+        "position": [
+          76,
+          26
+        ]
+      },
+      {
+        "id": "uplink_send",
+        "title": "A \u00b7 Send capture",
+        "position": [
+          16,
+          4
+        ]
+      },
+      {
+        "id": "uplink_receive",
+        "title": "B \u00b7 Receive capture",
+        "position": [
+          2,
+          12
+        ]
+      },
+      {
+        "id": "return_send",
+        "title": "B \u00b7 Send processed",
+        "position": [
+          65,
+          12
+        ]
+      },
+      {
+        "id": "return_receive",
+        "title": "A \u00b7 Receive processed",
+        "position": [
+          61,
+          26
+        ]
+      }
+    ],
+    "wires": [
+      {
+        "id": "w0",
+        "from": {
+          "port": [
+            "low_db",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "equalizer",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "low_mid_db",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "equalizer",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "mid_db",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "equalizer",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "high_mid_db",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "equalizer",
+            "in",
+            4
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "high_db",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "equalizer",
+            "in",
+            5
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "adc",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "equalizer",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "equalizer",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "output_gain",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "output_gain",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "dac",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "capture",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "uplink_send",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "uplink_receive",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "adc",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "dac",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "return_send",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "return_receive",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "playback",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      }
+    ]
+  },
+  "runtime_nodes": [
+    {
+      "node_uuid": "11111111-2222-3333-4444-555555555555",
+      "name": "source",
+      "endpoint": "wss://127.0.0.1:9201"
+    },
+    {
+      "node_uuid": "33333333-4444-5555-6666-777777777777",
+      "name": "equalizer",
+      "receive_from": "uplink_receive",
+      "endpoint": "wss://127.0.0.1:9202"
+    }
+  ]
+}

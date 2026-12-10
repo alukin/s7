@@ -1,0 +1,121 @@
+{
+  "configuration": "Release, separate processes on one host, synthetic mono 48 kHz, loopback mTLS, 128-frame capture, 64-frame packets, 256-frame return delay, --batch --trace. No deliberate background workload.",
+  "oracle": "SHA-256 of accepted PCM prefix compared with the existing independent direct-form EQ reference, including the declared 256 leading zeros.",
+  "sources_sha256": {
+    "s7net/src/net_frames.cpp": "cc6c5f9bd6dc1260a0067d8a785b6332174e1fd847966fb0d47278a9b0129114",
+    "s7transport/src/transport.cpp": "09d3ab1725ca9209a18ab7376fa78bd90d7268e5c42a3c9d51c6b8457fa70328",
+    "s7runtime/src/runtime_service.cpp": "2debb0c956a099452841e597e1ee46cf419fcd59f5694f19796c28269c9d56b3",
+    "s7net/tests/audio_loop_peer_smoke.cpp": "f57668e070d244001b907fda3e2fca8573ab470b732dbc2b09bba5bc42db9ac9",
+    "s7net/tests/fixtures/buffered_audio_loop.s7diagram": "34e71a78369ce37f83a95e05a1822140446b7f509936f9015bcdf5724991bf84"
+  },
+  "trials": [
+    {
+      "mode": "soak",
+      "completed": false,
+      "verified_pcm_frames": 14944512,
+      "report": {
+        "block_frames": 128,
+        "block_index": 116754,
+        "captured_frames": 14944640,
+        "accepted_frames": 14944512,
+        "capture_lateness_ns": 2657157,
+        "read_to_stop_report_ns": 4754306,
+        "read_to_first_commit_ns": 116144,
+        "return": {
+          "elements": 14944287,
+          "buffered_elements": 97,
+          "send_log_packets": 0,
+          "packets": 233810,
+          "deadline_detail": "DEADLINE_MISSED buffered_frames=97 waited_for_data=false"
+        },
+        "uplink": {
+          "elements": 14944640,
+          "buffered_elements": 0,
+          "send_log_packets": 5,
+          "packets": 233511
+        },
+        "accepted_pcm16le_sha256": "eab69c52f06dd4ec404435a2029f1d0b5c0301f544f0d34c57912b17df585acd",
+        "deadline_events": [
+          {
+            "kind": "missed_read_lock",
+            "first_frame": 14944287,
+            "frames": 1,
+            "start_ns": 4493662,
+            "end_ns": 4495548,
+            "deadline_ns": 2671975
+          }
+        ],
+        "packet_covering_next_return": {
+          "kind": "admitted",
+          "first_frame": 14944256,
+          "frames": 64,
+          "start_ns": -7202347,
+          "end_ns": -7202347
+        },
+        "error": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=14944543 transferred_frames=14944640 playback_frames=14944512 emergency_output_frames=0"
+      }
+    },
+    {
+      "mode": "measure",
+      "completed": true,
+      "verified_pcm_frames": 540672,
+      "report": {
+        "block_frames": 128,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "e622844443d16d1c3f5af55a28b286a6ac4f0bbce5686b0d644e9ab4d8d4d04b",
+        "return_latency_samples": 256,
+        "block_publishing": true,
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 16,
+            "packets_including_warmup": 8458
+          },
+          "uplink": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 16,
+            "packets_including_warmup": 8448
+          }
+        },
+        "source_read_to_playback": {
+          "p50_ns": 5418487,
+          "p99_ns": 5496918,
+          "p999_ns": 6041672,
+          "max_ns": 7686340,
+          "over_period": 4096
+        },
+        "read_to_first_commit": {
+          "p50_ns": 59085,
+          "p99_ns": 102455,
+          "p999_ns": 178721,
+          "max_ns": 1696490,
+          "over_period": 0
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 25212,
+          "p99_ns": 47631,
+          "p999_ns": 113001,
+          "max_ns": 200581,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 84786,
+          "p99_ns": 143521,
+          "p999_ns": 270841,
+          "max_ns": 1728477,
+          "over_period": 0
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 165419,
+          "p99_ns": 243046,
+          "p999_ns": 969730,
+          "max_ns": 2417395,
+          "over_period": 0
+        }
+      }
+    }
+  ]
+}

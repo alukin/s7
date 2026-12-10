@@ -1,0 +1,713 @@
+{
+  "date": "2026-12-10",
+  "base_commit": "24241896af6cf04c842b2701f42c03da60c3237b",
+  "machine": {
+    "os": "Fedora Linux 45",
+    "kernel": "7.3.8-300.fc45.x86_64",
+    "cpu": "AMD Ryzen 7 4700U",
+    "clocksource": "hpet",
+    "compiler": "GCC 16.2.1",
+    "build": "Release"
+  },
+  "sources_sha256": {
+    "s7hardware/src/hardware.cpp": "7e9c33a682a7f26cdfa923cfb8f9d01cfab96d81424a2d75432e4753a9385133",
+    "s7core/include/s7/packet_boundary.hpp": "041be3ceaf880cf89a68dc33f14b58e77957a12d51149ba3b50d832148f11454",
+    "s7net/include/s7/net_frames.hpp": "6c0d9ca91d1cdb1cbd1f0f656e5e201f73a667f2db255febdc5e1fb9d96cd23e",
+    "s7net/tests/audio_loop_peer_smoke.cpp": "1c00b1699e88cd12db187083ab5554fa9090c59c77d02f176e57247a85d6f111",
+    "s7transport/src/transport.cpp": "d52e3169e910f24599d3cb19ba1ac70d1216b6457ff4a7be2d1e41eee35e68de",
+    "s7net/tests/fixtures/buffered_audio_loop.s7diagram": "34e71a78369ce37f83a95e05a1822140446b7f509936f9015bcdf5724991bf84"
+  },
+  "first_sweep_sha256": {
+    "s7net/tests/audio_loop_peer_smoke.cpp": "520573ddd28907d5214680202de0556f67f5ec4dfa6f200af42568396d5a8ffc",
+    "s7transport/src/transport.cpp": "7548fba5d7acc62e235800ba1e17884585aec67c082a19e9169030df0ce687c6",
+    "build-release/s7net/s7net_audio_loop_peer_smoke": "b7cd0babb402d48ff907f87042e43172954469523b82c325faf702772862f9e4"
+  },
+  "followup_binary_sha256": "bbf05c219b9231283847c58e674e9ca6de635d5bbafc2cfd0c2c7c4233727116",
+  "workload": "Modified worktree, synthetic 48 kHz mono I16, return delay 256, packet cap 64, 16 packets per window, 1 ms batching. Strict deadlines from the first capture, 128 warmup and 4096 measured blocks. All completed PCM digests matched the independent AU03 reference from buffered_audio_loop_2026-12-10.json. Each failure terminated its trial.",
+  "strict_soak": {
+    "start": 1796899943.2065942,
+    "end": 1796899983.0608704,
+    "block": 128,
+    "processes": 2,
+    "completed": false,
+    "result": {
+      "trace": {
+        "block_frames": 128,
+        "block_index": 14401,
+        "captured_frames": 1843456,
+        "accepted_frames": 1843328,
+        "capture_lateness_ns": 241969,
+        "read_to_stop_report_ns": 3263081,
+        "return": {
+          "elements": 1843072,
+          "buffered_elements": 256,
+          "send_log_packets": 0,
+          "packets": 28816
+        },
+        "uplink": {
+          "elements": 1843392,
+          "buffered_elements": 0,
+          "send_log_packets": 2,
+          "packets": 28805,
+          "deadline_detail": "DEADLINE_MISSED"
+        }
+      },
+      "error": "NetFrameSink stream a1c4df7a-88be-4969-922a-557170993872 frame boundary failed: DEADLINE_MISSED graph_frames=1843328 transferred_frames=1843456 playback_frames=1843328 emergency_output_frames=0"
+    }
+  },
+  "commands": {
+    "soak": "Use --strict-soak instead of --strict on both processes for ten measured minutes after warmup.",
+    "single": "s7net_audio_loop_peer_smoke DIAGRAM --strict BLOCK 64",
+    "host": "s7net_audio_loop_peer_smoke DIAGRAM --strict BLOCK 64 --host 127.0.0.1 PORT CERT_DIR",
+    "peer": "s7net_audio_loop_peer_smoke DIAGRAM --strict BLOCK 64 --peer 127.0.0.1 PORT CERT_DIR",
+    "load": "python3 tools/run_g2_audio_demo.py local --runtime build-release/s7runtime/s7runtime --ctl build-release/s7ctl/s7ctl --seconds SECONDS --output DIR"
+  },
+  "definitions": "block_index is zero based and includes warmup. capture_lateness_ns is measured at the synthetic capture read return. read_to_stop_report_ns includes owner cleanup. Missing read_to_first_commit_ns means no sample committed in that capture block. Stream counts were sampled after the run stopped. deadline_detail captures buffered frames and whether this read waited for data under the endpoint lock when the deadline was enforced.",
+  "g2_load": {
+    "seconds": 60.0,
+    "activate_at_ns": 1796899738942139156,
+    "passed": true,
+    "diagram_sha256": "b383fa16060c52309ffe14cbfca63076944f3839764796e8362729d8c7fd4994",
+    "results": {
+      "recorded_samples": {
+        "input": 2889568,
+        "output": 2889568,
+        "rate_hz": 48000.0
+      },
+      "distributed_vs_local": {
+        "compared_samples": 2889568,
+        "input_samples_differing": 0,
+        "output_samples_differing": 0,
+        "local_run_seconds": 1.2993335190112703,
+        "max_abs_output_difference": 0.0,
+        "criterion": "bit-identical",
+        "bit_identical": true
+      },
+      "output_vs_reference_equalizer": {
+        "max_abs_error": 1.9984014443252818e-15,
+        "tolerance": 1e-09
+      }
+    }
+  },
+  "lazy_open_baseline": [
+    {
+      "block": 64,
+      "processes": 1,
+      "completed": false,
+      "result": {
+        "trace": {
+          "block_frames": 64,
+          "block_index": 0,
+          "captured_frames": 64,
+          "accepted_frames": 0,
+          "capture_lateness_ns": 1886,
+          "read_to_stop_report_ns": 1532297,
+          "uplink": {
+            "elements": 0,
+            "buffered_elements": 0,
+            "send_log_packets": 1,
+            "packets": 1
+          }
+        },
+        "error": "NetFrameSink stream a1c4df7a-88be-4969-922a-557170993872 frame boundary failed: DEADLINE_MISSED graph_frames=0 transferred_frames=64 playback_frames=0 emergency_output_frames=0"
+      }
+    },
+    {
+      "block": 128,
+      "processes": 1,
+      "completed": false,
+      "result": {
+        "trace": {
+          "block_frames": 128,
+          "block_index": 0,
+          "captured_frames": 128,
+          "accepted_frames": 0,
+          "capture_lateness_ns": 2305,
+          "read_to_stop_report_ns": 3405205,
+          "read_to_first_commit_ns": 3371542,
+          "return": {
+            "elements": 0,
+            "buffered_elements": 0,
+            "send_log_packets": 0,
+            "packets": 0
+          },
+          "uplink": {
+            "elements": 128,
+            "buffered_elements": 0,
+            "send_log_packets": 2,
+            "packets": 2
+          }
+        },
+        "error": "duplex run ended with timeout graph_frames=128 transferred_frames=128 playback_frames=0 emergency_output_frames=0"
+      }
+    },
+    {
+      "block": 256,
+      "processes": 1,
+      "completed": true,
+      "result": {
+        "block_frames": 256,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "643ee3b3197378e571e2253c069c27e8a090a3ee9d77960b3eacc2ab6ce1a685",
+        "return_latency_samples": 256,
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 16,
+            "packets_including_warmup": 16903
+          },
+          "uplink": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 16,
+            "packets_including_warmup": 16899
+          }
+        },
+        "source_read_to_playback": {
+          "p50_ns": 6563315,
+          "p99_ns": 6947577,
+          "p999_ns": 7628171,
+          "max_ns": 10859404,
+          "over_period": 4096
+        },
+        "read_to_first_commit": {
+          "p50_ns": 630868,
+          "p99_ns": 913092,
+          "p999_ns": 1397505,
+          "max_ns": 3016054,
+          "over_period": 0
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 587916,
+          "p99_ns": 780186,
+          "p999_ns": 1490323,
+          "max_ns": 2675094,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 1222346,
+          "p99_ns": 1607654,
+          "p999_ns": 2276236,
+          "max_ns": 5265053,
+          "over_period": 0
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 1315361,
+          "p99_ns": 1706857,
+          "p999_ns": 2375103,
+          "max_ns": 5591193,
+          "over_period": 1
+        }
+      }
+    }
+  ],
+  "prepared_idle": [
+    {
+      "start": 1796899684.2970698,
+      "end": 1796899690.9747903,
+      "block": 64,
+      "processes": 1,
+      "completed": true,
+      "result": {
+        "block_frames": 64,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "7117aee952986ec5f51d2ca504b8f7f7c615b61266fcd5bf60eed67baf7d22b9",
+        "return_latency_samples": 256,
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 16,
+            "packets_including_warmup": 4224
+          },
+          "uplink": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 16,
+            "packets_including_warmup": 4224
+          }
+        },
+        "source_read_to_playback": {
+          "p50_ns": 5582338,
+          "p99_ns": 5731307,
+          "p999_ns": 5840467,
+          "max_ns": 5976377,
+          "over_period": 4096
+        },
+        "read_to_first_commit": {
+          "p50_ns": 108881,
+          "p99_ns": 149179,
+          "p999_ns": 215108,
+          "max_ns": 305203,
+          "over_period": 0
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 138633,
+          "p99_ns": 248771,
+          "p999_ns": 354300,
+          "max_ns": 511720,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 245907,
+          "p99_ns": 383284,
+          "p999_ns": 502990,
+          "max_ns": 645255,
+          "over_period": 0
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 318339,
+          "p99_ns": 464047,
+          "p999_ns": 570160,
+          "max_ns": 713388,
+          "over_period": 0
+        }
+      }
+    },
+    {
+      "start": 1796899690.9749143,
+      "end": 1796899703.3012252,
+      "block": 128,
+      "processes": 1,
+      "completed": true,
+      "result": {
+        "block_frames": 128,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "e622844443d16d1c3f5af55a28b286a6ac4f0bbce5686b0d644e9ab4d8d4d04b",
+        "return_latency_samples": 256,
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 16,
+            "packets_including_warmup": 8452
+          },
+          "uplink": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 16,
+            "packets_including_warmup": 8449
+          }
+        },
+        "source_read_to_playback": {
+          "p50_ns": 5828106,
+          "p99_ns": 6139524,
+          "p999_ns": 7975626,
+          "max_ns": 8649167,
+          "over_period": 4096
+        },
+        "read_to_first_commit": {
+          "p50_ns": 243953,
+          "p99_ns": 403328,
+          "p999_ns": 858059,
+          "max_ns": 1999529,
+          "over_period": 0
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 245698,
+          "p99_ns": 436712,
+          "p999_ns": 924965,
+          "max_ns": 1501637,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 492724,
+          "p99_ns": 807633,
+          "p999_ns": 1622181,
+          "max_ns": 2199133,
+          "over_period": 0
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 575904,
+          "p99_ns": 903577,
+          "p999_ns": 2732926,
+          "max_ns": 3384727,
+          "over_period": 6
+        }
+      }
+    },
+    {
+      "start": 1796899703.3012967,
+      "end": 1796899705.909701,
+      "block": 256,
+      "processes": 1,
+      "completed": false,
+      "result": {
+        "trace": {
+          "block_frames": 256,
+          "block_index": 477,
+          "captured_frames": 122368,
+          "accepted_frames": 122112,
+          "capture_lateness_ns": 880624,
+          "read_to_stop_report_ns": 5945368,
+          "return": {
+            "elements": 121856,
+            "buffered_elements": 512,
+            "send_log_packets": 0,
+            "packets": 1913
+          },
+          "uplink": {
+            "elements": 122368,
+            "buffered_elements": 0,
+            "send_log_packets": 1,
+            "packets": 1913
+          }
+        },
+        "error": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=122112 transferred_frames=122368 playback_frames=122112 emergency_output_frames=0"
+      }
+    },
+    {
+      "start": 1796899705.9097419,
+      "end": 1796899712.6045353,
+      "block": 64,
+      "processes": 2,
+      "completed": true,
+      "result": {
+        "block_frames": 64,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "7117aee952986ec5f51d2ca504b8f7f7c615b61266fcd5bf60eed67baf7d22b9",
+        "return_latency_samples": 256,
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 16,
+            "packets_including_warmup": 4224
+          },
+          "uplink": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 16,
+            "packets_including_warmup": 4224
+          }
+        },
+        "source_read_to_playback": {
+          "p50_ns": 5641562,
+          "p99_ns": 5801567,
+          "p999_ns": 6040700,
+          "max_ns": 6680786,
+          "over_period": 4096
+        },
+        "read_to_first_commit": {
+          "p50_ns": 123059,
+          "p99_ns": 158608,
+          "p999_ns": 316307,
+          "max_ns": 715863,
+          "over_period": 0
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 181305,
+          "p99_ns": 309114,
+          "p999_ns": 457105,
+          "max_ns": 540773,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 306669,
+          "p99_ns": 457664,
+          "p999_ns": 658175,
+          "max_ns": 962539,
+          "over_period": 0
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 368016,
+          "p99_ns": 523947,
+          "p999_ns": 809677,
+          "max_ns": 1403675,
+          "over_period": 1
+        }
+      }
+    },
+    {
+      "start": 1796899712.604639,
+      "end": 1796899724.9401612,
+      "block": 128,
+      "processes": 2,
+      "completed": true,
+      "result": {
+        "block_frames": 128,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "e622844443d16d1c3f5af55a28b286a6ac4f0bbce5686b0d644e9ab4d8d4d04b",
+        "return_latency_samples": 256,
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 16,
+            "packets_including_warmup": 8448
+          },
+          "uplink": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 16,
+            "packets_including_warmup": 8448
+          }
+        },
+        "source_read_to_playback": {
+          "p50_ns": 5970371,
+          "p99_ns": 6288773,
+          "p999_ns": 6627777,
+          "max_ns": 6909863,
+          "over_period": 4096
+        },
+        "read_to_first_commit": {
+          "p50_ns": 314840,
+          "p99_ns": 497124,
+          "p999_ns": 765451,
+          "max_ns": 936000,
+          "over_period": 0
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 316796,
+          "p99_ns": 490419,
+          "p999_ns": 678429,
+          "max_ns": 863436,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 634430,
+          "p99_ns": 907645,
+          "p999_ns": 1261317,
+          "max_ns": 1594106,
+          "over_period": 0
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 721507,
+          "p99_ns": 1034775,
+          "p999_ns": 1365309,
+          "max_ns": 1678578,
+          "over_period": 0
+        }
+      }
+    },
+    {
+      "start": 1796899724.9402294,
+      "end": 1796899738.3418834,
+      "block": 256,
+      "processes": 2,
+      "completed": false,
+      "result": {
+        "trace": {
+          "block_frames": 256,
+          "block_index": 2307,
+          "captured_frames": 590848,
+          "accepted_frames": 590592,
+          "capture_lateness_ns": 260508,
+          "read_to_stop_report_ns": 6135054,
+          "read_to_first_commit_ns": 4008066,
+          "return": {
+            "elements": 590480,
+            "buffered_elements": 281,
+            "send_log_packets": 0,
+            "packets": 9253
+          },
+          "uplink": {
+            "elements": 590848,
+            "buffered_elements": 0,
+            "send_log_packets": 2,
+            "packets": 9237
+          }
+        },
+        "error": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=590736 transferred_frames=590848 playback_frames=590592 emergency_output_frames=0"
+      }
+    }
+  ],
+  "prepared_loaded": [
+    {
+      "start": 1796899739.3829858,
+      "end": 1796899746.0885084,
+      "block": 64,
+      "processes": 2,
+      "completed": true,
+      "result": {
+        "block_frames": 64,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "7117aee952986ec5f51d2ca504b8f7f7c615b61266fcd5bf60eed67baf7d22b9",
+        "return_latency_samples": 256,
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 16,
+            "packets_including_warmup": 4226
+          },
+          "uplink": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 16,
+            "packets_including_warmup": 4224
+          }
+        },
+        "source_read_to_playback": {
+          "p50_ns": 5600566,
+          "p99_ns": 5809389,
+          "p999_ns": 6091335,
+          "max_ns": 6132191,
+          "over_period": 4096
+        },
+        "read_to_first_commit": {
+          "p50_ns": 112443,
+          "p99_ns": 161331,
+          "p999_ns": 291932,
+          "max_ns": 514234,
+          "over_period": 0
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 154697,
+          "p99_ns": 308275,
+          "p999_ns": 490978,
+          "max_ns": 651890,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 267069,
+          "p99_ns": 461924,
+          "p999_ns": 674588,
+          "max_ns": 783050,
+          "over_period": 0
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 332915,
+          "p99_ns": 541254,
+          "p999_ns": 819657,
+          "max_ns": 863501,
+          "over_period": 0
+        }
+      }
+    },
+    {
+      "start": 1796899746.0885968,
+      "end": 1796899758.4174404,
+      "block": 128,
+      "processes": 2,
+      "completed": true,
+      "result": {
+        "block_frames": 128,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "e622844443d16d1c3f5af55a28b286a6ac4f0bbce5686b0d644e9ab4d8d4d04b",
+        "return_latency_samples": 256,
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 16,
+            "packets_including_warmup": 8452
+          },
+          "uplink": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 16,
+            "packets_including_warmup": 8449
+          }
+        },
+        "source_read_to_playback": {
+          "p50_ns": 5873084,
+          "p99_ns": 6246310,
+          "p999_ns": 6537824,
+          "max_ns": 6759357,
+          "over_period": 4096
+        },
+        "read_to_first_commit": {
+          "p50_ns": 274332,
+          "p99_ns": 487835,
+          "p999_ns": 704898,
+          "max_ns": 1236942,
+          "over_period": 0
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 262460,
+          "p99_ns": 490349,
+          "p999_ns": 813361,
+          "max_ns": 994456,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 538120,
+          "p99_ns": 902197,
+          "p999_ns": 1215850,
+          "max_ns": 1446044,
+          "over_period": 0
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 606183,
+          "p99_ns": 977554,
+          "p999_ns": 1271851,
+          "max_ns": 1513676,
+          "over_period": 0
+        }
+      }
+    },
+    {
+      "start": 1796899758.4175189,
+      "end": 1796899763.6107697,
+      "block": 256,
+      "processes": 2,
+      "completed": false,
+      "result": {
+        "trace": {
+          "block_frames": 256,
+          "block_index": 772,
+          "captured_frames": 197888,
+          "accepted_frames": 197632,
+          "capture_lateness_ns": 552114,
+          "read_to_stop_report_ns": 5645124,
+          "read_to_first_commit_ns": 1258243,
+          "return": {
+            "elements": 197600,
+            "buffered_elements": 0,
+            "send_log_packets": 0,
+            "packets": 3099
+          },
+          "uplink": {
+            "elements": 197888,
+            "buffered_elements": 0,
+            "send_log_packets": 6,
+            "packets": 3096
+          }
+        },
+        "error": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=197856 transferred_frames=197888 playback_frames=197632 emergency_output_frames=0"
+      }
+    }
+  ],
+  "receive_deadline_followup": [
+    {
+      "start": 1796899919.4916878,
+      "end": 1796899942.2329416,
+      "block": 256,
+      "processes": 2,
+      "completed": false,
+      "result": {
+        "trace": {
+          "block_frames": 256,
+          "block_index": 4061,
+          "captured_frames": 1039872,
+          "accepted_frames": 1039616,
+          "capture_lateness_ns": 1021775,
+          "read_to_stop_report_ns": 5513684,
+          "return": {
+            "elements": 1039360,
+            "buffered_elements": 320,
+            "send_log_packets": 0,
+            "packets": 16263,
+            "deadline_detail": "DEADLINE_MISSED buffered_frames=256 waited_for_data=true"
+          },
+          "uplink": {
+            "elements": 1039872,
+            "buffered_elements": 0,
+            "send_log_packets": 8,
+            "packets": 16258
+          }
+        },
+        "error": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=1039616 transferred_frames=1039872 playback_frames=1039616 emergency_output_frames=0"
+      }
+    }
+  ]
+}

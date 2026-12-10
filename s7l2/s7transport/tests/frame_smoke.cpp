@@ -80,6 +80,20 @@ void transfer(f::Encoding encoding, SignalType type) {
         sent.emplace_back(message.bytes().begin(), message.bytes().end());
         check(source.on_message(message.bytes()), "frame rejected");
     }
+    {
+        // Ingress can discover a gap while the graph completes a frame
+        // from its previously decoded packet. Preserve that exact prefix.
+        f::FrameSource interrupted(d, pool(4, false));
+        check(interrupted.on_message(sent.front()), "could not admit the valid prefix");
+        auto gap = sent.back();
+        gap[8] = 3;
+        check(!interrupted.on_message(gap) && interrupted.status() == f::Status::SequenceGap,
+              "missing packet did not stop the reader");
+        interrupted.commit_delivered(1);
+        check(interrupted.buffered_frames() == 7 && interrupted.consumed_up_to() == 0 &&
+              interrupted.status() == f::Status::SequenceGap, "delivery race changed the ACK or original fault");
+        rejects([&] { interrupted.commit_delivered(8); });
+    }
     check(source.next_expected() == 2 && source.consumed_up_to() == 0, "receipt acknowledged consumption");
     check(!source.on_message(sent[0]) && receive->leased_slots() == 2, "duplicate reallocated/accepted");
     sink.detach("a"); sink.resume("a", source.next_expected());

@@ -19,6 +19,7 @@ public:
     // The node's endpoint, bound before the first step (bind_network_endpoint);
     // an unbound element uses RuntimeNetContext's at its first step.
     void bind_endpoint(transport::RuntimeNetEndpointPtr endpoint) { if (!handle_.valid()) endpoint_ = std::move(endpoint); }
+    void prepare_stream() override { ensure_stream(); }
     void on_step_failure() noexcept override;
 protected:
     NetFrameElement(std::string_view name, transport::FrameStreamConfig config, transport::StreamRole role);
@@ -32,18 +33,29 @@ protected:
     bool failed_{};
 };
 
-class NetFrameSink final : public NetFrameElement {
+class NetFrameSink final : public NetFrameElement, public CaptureBlockPublisher {
 public:
     explicit NetFrameSink(transport::FrameStreamConfig config);
+    // Opt-in for the capture-host experiment. Configure before starting the graph.
+    void enable_block_publishing();
+    void begin_capture_block(std::size_t frames) override;
     void step() override;
+private:
+    std::vector<std::byte> batch_;
+    std::size_t staged_{}, remaining_{};
 };
 class NetFrameSource final : public NetFrameElement {
 public:
-    explicit NetFrameSource(transport::FrameStreamConfig config);
+    explicit NetFrameSource(transport::FrameStreamConfig config, std::size_t latency_samples = 0);
+    void prepare_stream() override;
+    [[nodiscard]] std::size_t latency_samples() const noexcept { return latency_samples_; }
     void step() override;
     [[nodiscard]] const frames::Info& last_frame_info() const { return last_info_; }
 private:
+    const std::size_t latency_samples_;
+    std::size_t initial_frames_left_;
     frames::Info last_info_;
+    std::unique_ptr<transport::FrameReader> reader_;
 };
 void register_net_frame_elements(ElementRegistry& registry);
 } // namespace s7

@@ -48,6 +48,57 @@ void local(const char* encoding) {
     }
     RuntimeNetContext::set_endpoint(nullptr);
 }
+void interrupted_publish_batch() {
+    auto endpoint = std::make_shared<transport::InMemoryRuntimeNetEndpoint>();
+    transport::FrameStreamConfig cfg;
+    cfg.descriptor.stream_id = wire::parse_stream_id(id);
+    cfg.descriptor.channels = {"left", "right"};
+    cfg.descriptor.type = SignalType::I16;
+    cfg.descriptor.max_frames_per_packet = 2;
+    cfg.descriptor.window_frames = cfg.descriptor.window_packets * cfg.descriptor.max_frames_per_packet;
+    const auto reader = endpoint->open_frame_consumer(cfg);
+    NetFrameSink sink(cfg);
+    sink.bind_endpoint(endpoint);
+    std::int16_t left = 1, right = -1;
+    sink.bind_inputs(std::array{bind_input<SignalType::I16>(left), bind_input<SignalType::I16>(right)});
+    sink.enable_block_publishing();
+    sink.begin_capture_block(5);
+    for (int i = 0; i < 3; ++i) {
+        sink.step();
+        ++left;
+        --right;
+    }
+    sink.on_step_failure(); // two frames were published, the third was locally staged
+    std::array<std::int16_t, 4> output{};
+    check(endpoint->receive_frames(reader, output.data(), 2).frames == 2 &&
+          output == std::array<std::int16_t, 4>{1, -1, 2, -2}, "lost or reordered the sealed stereo prefix");
+    const auto terminal = endpoint->receive_frames(reader, output.data(), 1);
+    check(!terminal.frames && terminal.status == frames::Status::ContinuityLost, "published an unsealed suffix");
+}
+void buffered_return() {
+    auto endpoint = std::make_shared<transport::InMemoryRuntimeNetEndpoint>();
+    transport::FrameStreamConfig cfg;
+    cfg.descriptor.stream_id = wire::parse_stream_id(id);
+    cfg.descriptor.channels = {"left", "right"};
+    cfg.descriptor.type = SignalType::I16;
+    const auto tx = endpoint->open_frame_producer(cfg);
+    NetFrameSource rx(cfg, 2);
+    rx.bind_endpoint(endpoint);
+    const std::int16_t frames[]{11, -12, 21, -22};
+    for (int i = 0; i < 2; ++i) {
+        rx.step();
+        if (!i) check(endpoint->publish_frames(tx, frames, 2).frames == 2, "cannot queue early return");
+        check(rx.output_ports()[0].as<std::int16_t>() == 0 && rx.output_ports()[1].as<std::int16_t>() == 0 &&
+              rx.last_frame_info().frames == 0, "startup emitted data or claimed a received frame");
+    }
+    for (unsigned i = 0; i < 2; ++i) {
+        rx.step();
+        check(rx.output_ports()[0].as<std::int16_t>() == frames[2*i] &&
+              rx.output_ports()[1].as<std::int16_t>() == frames[2*i+1] &&
+              rx.last_frame_info().first_frame == i && rx.last_frame_info().frames == 1,
+              "buffered return lost channel order or source position");
+    }
+}
 void failure() {
     auto endpoint=std::make_shared<transport::InMemoryRuntimeNetEndpoint>(); RuntimeNetContext::set_endpoint(endpoint);
     auto p=params();p["type"]="I16";
@@ -84,6 +135,19 @@ void expired_receive_keeps_queued_sample() {
           "late queued frame reached the graph");
     check(endpoint.receive_frames(rx, &output, 1).status == frames::Status::DeadlineMissed,
           "expired frame deadline was not latched");
+
+    const auto check_detail = [](const auto& ep, const std::string& detail) {
+        const auto streams = ep.stream_statuses();
+        const auto source = std::ranges::find(streams, transport::StreamRole::Consumer, &transport::StreamStatus::role);
+        check(source != streams.end() && source->recent_faults.size() == 1 &&
+              source->recent_faults.front().detail == detail, "incorrect frame receive deadline evidence");
+    };
+    check_detail(endpoint, "DEADLINE_MISSED buffered_frames=1 waited_for_data=false");
+    transport::InMemoryRuntimeNetEndpoint empty;
+    const auto empty_rx = empty.open_frame_consumer(frame);
+    check(empty.receive_frames(empty_rx, &output, 1, stream::Clock::now() + std::chrono::milliseconds(30)).status ==
+          frames::Status::DeadlineMissed, "empty return did not time out");
+    check_detail(empty, "DEADLINE_MISSED buffered_frames=0 waited_for_data=true");
 
     stream::StreamConfig packet = net_stream_config("8a5e7c3b-1d2f-4a6b-9c8d-7e6f5a4b3c2e");
     const auto sender = endpoint.open_producer(packet);
@@ -151,8 +215,9 @@ void endpoint_limits_and_close() {
     check(producer.stream_statuses().front().unauthorized>0,"frame consumer refusal was not reported");
 }
 void socket(const char* encoding, bool tls) {
-    auto producer=std::make_shared<transport::BeastRuntimeNetEndpoint>();
-    auto consumer=std::make_shared<transport::BeastRuntimeNetEndpoint>();
+    transport::TransportLimits limits{.trace_frames = true};
+    auto producer=std::make_shared<transport::BeastRuntimeNetEndpoint>(limits);
+    auto consumer=std::make_shared<transport::BeastRuntimeNetEndpoint>(limits);
     transport::TlsConfig security;
     if(tls) {
         security.enabled=true;const std::string root=S7_TEST_CERT_DIR;
@@ -176,6 +241,45 @@ void socket(const char* encoding, bool tls) {
     reader.get();
     const auto status = consumer->stream_statuses().front();
     check(status.elements == 58 && status.packets > 0, "frame stream counters do not describe delivered samples");
+
+    const auto verify_trace = [](const auto& events, transport::FrameTraceEvent::Kind kind) {
+        std::uint64_t total = 0;
+        for (const auto& event : events) {
+            if (event.kind != kind) continue;
+            check(event.first_frame == total && event.start <= event.end, "incorrect trace time or frame range");
+            total += event.frames;
+        }
+        check(total == 29, "incomplete traced frame range");
+    };
+    verify_trace(producer->frame_trace(), transport::FrameTraceEvent::Kind::Publish);
+    verify_trace(producer->frame_trace(), transport::FrameTraceEvent::Kind::Sealed);
+    verify_trace(consumer->frame_trace(), transport::FrameTraceEvent::Kind::Admitted);
+
+    // The packet is decoded on the first read. A deadline on the second
+    // sample must leave its suffix queued and its packet unacknowledged.
+    transport::FrameStreamConfig deadline_config;
+    deadline_config.descriptor.stream_id = wire::parse_stream_id("84a00aea-ac62-443e-a02a-56b7ef11b564");
+    deadline_config.descriptor.max_frames_per_packet = 3;
+    deadline_config.descriptor.window_packets = 1;
+    deadline_config.descriptor.window_frames = 3;
+    const auto deadline_tx = producer->open_frame_producer(deadline_config);
+    const auto deadline_rx = consumer->open_frame_consumer(deadline_config);
+    auto packet_reader = consumer->make_frame_reader(deadline_rx);
+    const std::array<float, 3> samples{4, 5, 6};
+    check(producer->publish_frames(deadline_tx, samples.data(), samples.size()).frames == 3, "packet setup failed");
+    float output = 0;
+    frames::Info info;
+    check(packet_reader->read(&output, info, stream::Clock::now() + std::chrono::seconds(2)) == frames::Status::Ok &&
+          output == 4 && info.segment_start && info.frames == 1 && info.first_frame == 0, "wrong cached first frame");
+    check(packet_reader->read(&output, info, stream::Clock::now()) == frames::Status::DeadlineMissed &&
+          output == 4, "cached sample escaped its deadline");
+    const auto streams = consumer->stream_statuses();
+    const auto stopped = std::ranges::find(streams, deadline_config.descriptor.stream_id, &transport::StreamStatus::stream_id);
+    check(stopped != streams.end() && stopped->elements == 1 && stopped->buffered_elements == 2 &&
+          stopped->fault == stream::FaultCode::DeadlineMissed, "cached fault lost the exact consumed prefix");
+    const auto senders = producer->stream_statuses();
+    const auto unacked = std::ranges::find(senders, deadline_config.descriptor.stream_id, &transport::StreamStatus::stream_id);
+    check(unacked != senders.end() && unacked->send_log_depth == 1, "prefetch acknowledged an unfinished packet");
 
     // A graph can fail before its first batch is sealed. The peer must see
     // the ordered terminal even if it subscribes after the graph is gone.
@@ -208,9 +312,10 @@ int main()try {
         if(!frames::encoding_available(encoding))continue;
         local(name); socket(name,false); socket(name,true);
     }
-    failure(); publish_deadlines(); expired_receive_keeps_queued_sample(); endpoint_limits_and_close();
+    interrupted_publish_batch(); buffered_return(); failure(); publish_deadlines(); expired_receive_keeps_queued_sample(); endpoint_limits_and_close();
     for(auto update : {json::object{{"channels",json::array{"x","x"}}}, json::object{{"channels",json::array{}}},
                        json::object{{"frame_rate",json::array{0,1}}},json::object{{"type","I12"}},json::object{{"encoding","lossy"}},
+                       json::object{{"latency_samples",15}},json::object{{"latency_samples",-1}},
                        json::object{{"max_frames_per_packet",4294967296ULL}}}) {
         auto p=params();p["type"]="I16";for(auto& item:update)p[item.key()]=item.value();
         Schema bad{"bad"};add(bad,"rx","NetFrameSource",p);bool rejected=false;

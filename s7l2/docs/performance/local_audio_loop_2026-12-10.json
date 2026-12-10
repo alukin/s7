@@ -1,0 +1,1013 @@
+{
+  "date": "2026-12-10",
+  "base_commit": "24241896af6cf04c842b2701f42c03da60c3237b",
+  "sources_sha256": {
+    "s7transport/src/transport.cpp": "7548fba5d7acc62e235800ba1e17884585aec67c082a19e9169030df0ce687c6",
+    "s7net/tests/audio_loop_peer_smoke.cpp": "0aa85968a452aba72f21cd53de26355b3dde6cf86e5c41f39c31975f676f033c",
+    "s7net/tests/fixtures/local_audio_loop.s7diagram": "3c03bad93fa468e7251a1707083be544fc2eb08950d0e2710498d1dc09106977"
+  },
+  "benchmark_binary_sha256_two_processes": "1b488ebf01883b9a540de103c5f965eefef254bf8ebfa77e1cae3b511573ae07",
+  "revision_notes": "The two-process runs used the listed sources. One-process verified runs preceded a split-peer shutdown and fixture-setup cleanup. The before-change idle sweep used the base transport with the host phase timestamps added.",
+  "machine": {
+    "os": "Fedora Linux 45",
+    "kernel": "7.3.8-300.fc45.x86_64",
+    "cpu": "AMD Ryzen 7 4700U",
+    "clocksource": "hpet",
+    "compiler": "GCC 16.2.1",
+    "build": "Release"
+  },
+  "workload": "Synthetic same-clock mono I16, 48 kHz, 997 Hz tone. Saved two-node EQ over loopback mTLS. 128 warmup blocks, then 4096 measured. End at playback acceptance. All latency fields in nanoseconds.",
+  "commands": {
+    "host": "s7net_audio_loop_peer_smoke DIAGRAM --measure BLOCK [PACKET_FRAMES] --host 127.0.0.1 PORT CERT_DIR",
+    "peer": "s7net_audio_loop_peer_smoke DIAGRAM --measure BLOCK [PACKET_FRAMES] --peer 127.0.0.1 PORT CERT_DIR",
+    "load": "python3 tools/run_g2_audio_demo.py local --runtime build-release/s7runtime/s7runtime --ctl build-release/s7ctl/s7ctl --seconds SECONDS --output DIR"
+  },
+  "load": "G2 two-node recording active for each entire loaded trial, recording and independent checks passed. 65-second load for each sweep.",
+  "reference": "Synthesize int(12000*sin(2*pi*997*i/48000)), apply s7io/tests/wav_tone_eq.py band at (100,+6,low), (1600,-9,peak), (12000,+3,high), round each output divided by four and hash the little-endian I16 samples including warmup.",
+  "one_process": {
+    "idle": [
+      {
+        "block_frames": 64,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "86276c38de7de0867b52c750ab2c8563ca0ad3add19d1b8928736fcb57f2911d",
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 4229
+          },
+          "uplink": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 4226
+          }
+        },
+        "read_to_first_commit": {
+          "p50_ns": 657268,
+          "p99_ns": 900592,
+          "p999_ns": 3653909,
+          "max_ns": 7642634,
+          "over_period": 17
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 35479,
+          "p99_ns": 54126,
+          "p999_ns": 118310,
+          "max_ns": 4761648,
+          "over_period": 1
+        },
+        "read_to_playback": {
+          "p50_ns": 693515,
+          "p99_ns": 951436,
+          "p999_ns": 4638798,
+          "max_ns": 12404282,
+          "over_period": 17
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 763098,
+          "p99_ns": 5147839,
+          "p999_ns": 22395815,
+          "max_ns": 22876258,
+          "over_period": 67
+        },
+        "met_half_period_p999": false
+      },
+      {
+        "block_frames": 128,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "d4c5bd86b019c909f73eafdc91f72aa326932a43285ff1f9d372da2c094ffb87",
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 128,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 4233
+          },
+          "uplink": {
+            "max_frames_per_packet": 128,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 4224
+          }
+        },
+        "read_to_first_commit": {
+          "p50_ns": 894934,
+          "p99_ns": 1526781,
+          "p999_ns": 3732550,
+          "max_ns": 5825178,
+          "over_period": 8
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 46654,
+          "p99_ns": 95821,
+          "p999_ns": 1533834,
+          "max_ns": 3211401,
+          "over_period": 1
+        },
+        "read_to_playback": {
+          "p50_ns": 943264,
+          "p99_ns": 1639922,
+          "p999_ns": 4147961,
+          "max_ns": 6889754,
+          "over_period": 16
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 1017651,
+          "p99_ns": 2036429,
+          "p999_ns": 5106565,
+          "max_ns": 6940928,
+          "over_period": 27
+        },
+        "met_half_period_p999": false
+      },
+      {
+        "block_frames": 256,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "419b796208a61098bcb441b9bb89f5300cfcee43c2882a03ceb50fbd806c7534",
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 256,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 8153
+          },
+          "uplink": {
+            "max_frames_per_packet": 256,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 4225
+          }
+        },
+        "read_to_first_commit": {
+          "p50_ns": 1711299,
+          "p99_ns": 2084316,
+          "p999_ns": 2968846,
+          "max_ns": 5736270,
+          "over_period": 2
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 1447023,
+          "p99_ns": 2030609,
+          "p999_ns": 2180138,
+          "max_ns": 4034679,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 3165655,
+          "p99_ns": 3774035,
+          "p999_ns": 4568330,
+          "max_ns": 8627104,
+          "over_period": 3
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 3238344,
+          "p99_ns": 3858534,
+          "p999_ns": 4991771,
+          "max_ns": 9190518,
+          "over_period": 4
+        },
+        "met_half_period_p999": false
+      }
+    ],
+    "loaded": [
+      {
+        "block_frames": 64,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "86276c38de7de0867b52c750ab2c8563ca0ad3add19d1b8928736fcb57f2911d",
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 4224
+          },
+          "uplink": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 4224
+          }
+        },
+        "read_to_first_commit": {
+          "p50_ns": 518774,
+          "p99_ns": 869094,
+          "p999_ns": 1107179,
+          "max_ns": 1906852,
+          "over_period": 1
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 27099,
+          "p99_ns": 47770,
+          "p999_ns": 69561,
+          "max_ns": 436572,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 546640,
+          "p99_ns": 902757,
+          "p999_ns": 1139656,
+          "max_ns": 1935417,
+          "over_period": 1
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 612343,
+          "p99_ns": 994891,
+          "p999_ns": 1212975,
+          "max_ns": 2000676,
+          "over_period": 2
+        },
+        "g2_active_interval_s": [
+          0.115,
+          6.781
+        ],
+        "met_half_period_p999": false
+      },
+      {
+        "block_frames": 128,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "d4c5bd86b019c909f73eafdc91f72aa326932a43285ff1f9d372da2c094ffb87",
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 128,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 4224
+          },
+          "uplink": {
+            "max_frames_per_packet": 128,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 4224
+          }
+        },
+        "read_to_first_commit": {
+          "p50_ns": 822300,
+          "p99_ns": 1232264,
+          "p999_ns": 1710950,
+          "max_ns": 6442287,
+          "over_period": 3
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 46374,
+          "p99_ns": 88069,
+          "p999_ns": 112024,
+          "max_ns": 177185,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 863996,
+          "p99_ns": 1319843,
+          "p999_ns": 1773876,
+          "max_ns": 6474064,
+          "over_period": 3
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 925007,
+          "p99_ns": 1403311,
+          "p999_ns": 3972956,
+          "max_ns": 6547943,
+          "over_period": 6
+        },
+        "g2_active_interval_s": [
+          6.781,
+          19.097
+        ],
+        "met_half_period_p999": false
+      },
+      {
+        "block_frames": 256,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "419b796208a61098bcb441b9bb89f5300cfcee43c2882a03ceb50fbd806c7534",
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 256,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 7829
+          },
+          "uplink": {
+            "max_frames_per_packet": 256,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 4225
+          }
+        },
+        "read_to_first_commit": {
+          "p50_ns": 1705433,
+          "p99_ns": 2011334,
+          "p999_ns": 3309457,
+          "max_ns": 6893526,
+          "over_period": 1
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 1450655,
+          "p99_ns": 2060850,
+          "p999_ns": 2225184,
+          "max_ns": 2420599,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 3170404,
+          "p99_ns": 3831374,
+          "p999_ns": 4120862,
+          "max_ns": 6946535,
+          "over_period": 2
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 3242549,
+          "p99_ns": 3922343,
+          "p999_ns": 4535484,
+          "max_ns": 8572034,
+          "over_period": 4
+        },
+        "g2_active_interval_s": [
+          19.097,
+          42.672
+        ],
+        "met_half_period_p999": false
+      }
+    ]
+  },
+  "two_processes": {
+    "idle": [
+      {
+        "block_frames": 64,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "86276c38de7de0867b52c750ab2c8563ca0ad3add19d1b8928736fcb57f2911d",
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 4224
+          },
+          "uplink": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 4224
+          }
+        },
+        "read_to_first_commit": {
+          "p50_ns": 637015,
+          "p99_ns": 965403,
+          "p999_ns": 1131275,
+          "max_ns": 1300288,
+          "over_period": 0
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 35758,
+          "p99_ns": 56292,
+          "p999_ns": 96100,
+          "max_ns": 166988,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 671445,
+          "p99_ns": 1006330,
+          "p999_ns": 1169548,
+          "max_ns": 1319005,
+          "over_period": 0
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 739653,
+          "p99_ns": 1079724,
+          "p999_ns": 1234991,
+          "max_ns": 1413411,
+          "over_period": 2
+        },
+        "met_half_period_p999": false
+      },
+      {
+        "block_frames": 128,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "d4c5bd86b019c909f73eafdc91f72aa326932a43285ff1f9d372da2c094ffb87",
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 128,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 4230
+          },
+          "uplink": {
+            "max_frames_per_packet": 128,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 4224
+          }
+        },
+        "read_to_first_commit": {
+          "p50_ns": 1024487,
+          "p99_ns": 1483548,
+          "p999_ns": 3985716,
+          "max_ns": 7627260,
+          "over_period": 13
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 65860,
+          "p99_ns": 102805,
+          "p999_ns": 442857,
+          "max_ns": 1625254,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 1091324,
+          "p99_ns": 1551363,
+          "p999_ns": 4051715,
+          "max_ns": 7702617,
+          "over_period": 15
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 1176685,
+          "p99_ns": 1798123,
+          "p999_ns": 11442982,
+          "max_ns": 15136153,
+          "over_period": 30
+        },
+        "met_half_period_p999": false
+      },
+      {
+        "block_frames": 256,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "419b796208a61098bcb441b9bb89f5300cfcee43c2882a03ceb50fbd806c7534",
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 256,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 8278
+          },
+          "uplink": {
+            "max_frames_per_packet": 256,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 4224
+          }
+        },
+        "read_to_first_commit": {
+          "p50_ns": 1751455,
+          "p99_ns": 2117698,
+          "p999_ns": 2981552,
+          "max_ns": 5907093,
+          "over_period": 1
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 1490462,
+          "p99_ns": 2065807,
+          "p999_ns": 2216732,
+          "max_ns": 2420177,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 3263079,
+          "p99_ns": 3888429,
+          "p999_ns": 4232183,
+          "max_ns": 6924457,
+          "over_period": 1
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 3350012,
+          "p99_ns": 3987974,
+          "p999_ns": 4426019,
+          "max_ns": 7006809,
+          "over_period": 1
+        },
+        "met_half_period_p999": false
+      }
+    ],
+    "loaded": [
+      {
+        "block_frames": 64,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "86276c38de7de0867b52c750ab2c8563ca0ad3add19d1b8928736fcb57f2911d",
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 4224
+          },
+          "uplink": {
+            "max_frames_per_packet": 64,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 4224
+          }
+        },
+        "read_to_first_commit": {
+          "p50_ns": 534768,
+          "p99_ns": 919587,
+          "p999_ns": 1169126,
+          "max_ns": 1282407,
+          "over_period": 0
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 28564,
+          "p99_ns": 53777,
+          "p999_ns": 94355,
+          "max_ns": 290256,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 562424,
+          "p99_ns": 951923,
+          "p999_ns": 1204256,
+          "max_ns": 1355111,
+          "over_period": 1
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 626519,
+          "p99_ns": 1040921,
+          "p999_ns": 1307752,
+          "max_ns": 1424630,
+          "over_period": 3
+        },
+        "g2_active_interval_s": [
+          0.13,
+          6.871
+        ],
+        "met_half_period_p999": false
+      },
+      {
+        "block_frames": 128,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "d4c5bd86b019c909f73eafdc91f72aa326932a43285ff1f9d372da2c094ffb87",
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 128,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 4236
+          },
+          "uplink": {
+            "max_frames_per_packet": 128,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 4224
+          }
+        },
+        "read_to_first_commit": {
+          "p50_ns": 958768,
+          "p99_ns": 1566658,
+          "p999_ns": 3539437,
+          "max_ns": 7297055,
+          "over_period": 9
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 50984,
+          "p99_ns": 96380,
+          "p999_ns": 1803696,
+          "max_ns": 3122281,
+          "over_period": 2
+        },
+        "read_to_playback": {
+          "p50_ns": 1012265,
+          "p99_ns": 1699354,
+          "p999_ns": 3896740,
+          "max_ns": 10419336,
+          "over_period": 17
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 1082930,
+          "p99_ns": 2175835,
+          "p999_ns": 10379840,
+          "max_ns": 15252555,
+          "over_period": 34
+        },
+        "g2_active_interval_s": [
+          6.871,
+          19.244
+        ],
+        "met_half_period_p999": false
+      },
+      {
+        "block_frames": 256,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "419b796208a61098bcb441b9bb89f5300cfcee43c2882a03ceb50fbd806c7534",
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 256,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 7890
+          },
+          "uplink": {
+            "max_frames_per_packet": 256,
+            "max_batch_latency_ms": 1,
+            "window_packets": 4,
+            "packets_including_warmup": 4231
+          }
+        },
+        "read_to_first_commit": {
+          "p50_ns": 1739303,
+          "p99_ns": 2343003,
+          "p999_ns": 3761319,
+          "max_ns": 6588316,
+          "over_period": 1
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 1458057,
+          "p99_ns": 2080961,
+          "p999_ns": 2757505,
+          "max_ns": 4324721,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 3211956,
+          "p99_ns": 3886404,
+          "p999_ns": 5497410,
+          "max_ns": 9252793,
+          "over_period": 6
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 3287489,
+          "p99_ns": 3982200,
+          "p999_ns": 6337852,
+          "max_ns": 9656755,
+          "over_period": 8
+        },
+        "g2_active_interval_s": [
+          19.244,
+          42.916
+        ],
+        "met_half_period_p999": false
+      }
+    ]
+  },
+  "two_processes_256_frames_5ms_batch": {
+    "idle": [
+      {
+        "block_frames": 256,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "419b796208a61098bcb441b9bb89f5300cfcee43c2882a03ceb50fbd806c7534",
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 128,
+            "max_batch_latency_ms": 5,
+            "window_packets": 4,
+            "packets_including_warmup": 8448
+          },
+          "uplink": {
+            "max_frames_per_packet": 128,
+            "max_batch_latency_ms": 5,
+            "window_packets": 4,
+            "packets_including_warmup": 8448
+          }
+        },
+        "read_to_first_commit": {
+          "p50_ns": 1120379,
+          "p99_ns": 1496677,
+          "p999_ns": 2485477,
+          "max_ns": 3249600,
+          "over_period": 0
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 669000,
+          "p99_ns": 880966,
+          "p999_ns": 1368870,
+          "max_ns": 3603900,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 1794407,
+          "p99_ns": 2171614,
+          "p999_ns": 2981692,
+          "max_ns": 5918967,
+          "over_period": 3
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 1882494,
+          "p99_ns": 2267608,
+          "p999_ns": 3586995,
+          "max_ns": 6409229,
+          "over_period": 3
+        },
+        "met_half_period_p999": false
+      },
+      {
+        "block_frames": 256,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "419b796208a61098bcb441b9bb89f5300cfcee43c2882a03ceb50fbd806c7534",
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 32,
+            "max_batch_latency_ms": 5,
+            "window_packets": 32,
+            "packets_including_warmup": 33792
+          },
+          "uplink": {
+            "max_frames_per_packet": 32,
+            "max_batch_latency_ms": 5,
+            "window_packets": 32,
+            "packets_including_warmup": 33792
+          }
+        },
+        "read_to_first_commit": {
+          "p50_ns": 905550,
+          "p99_ns": 1488646,
+          "p999_ns": 2659659,
+          "max_ns": 5228525,
+          "over_period": 0
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 1190777,
+          "p99_ns": 1791684,
+          "p999_ns": 2399364,
+          "max_ns": 6452616,
+          "over_period": 1
+        },
+        "read_to_playback": {
+          "p50_ns": 2114346,
+          "p99_ns": 2816869,
+          "p999_ns": 4610577,
+          "max_ns": 7029916,
+          "over_period": 1
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 2201117,
+          "p99_ns": 2901363,
+          "p999_ns": 4690095,
+          "max_ns": 7091323,
+          "over_period": 2
+        },
+        "met_half_period_p999": false
+      }
+    ],
+    "loaded": [
+      {
+        "block_frames": 256,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "419b796208a61098bcb441b9bb89f5300cfcee43c2882a03ceb50fbd806c7534",
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 128,
+            "max_batch_latency_ms": 5,
+            "window_packets": 4,
+            "packets_including_warmup": 8448
+          },
+          "uplink": {
+            "max_frames_per_packet": 128,
+            "max_batch_latency_ms": 5,
+            "window_packets": 4,
+            "packets_including_warmup": 8448
+          }
+        },
+        "read_to_first_commit": {
+          "p50_ns": 1155508,
+          "p99_ns": 1972849,
+          "p999_ns": 4684609,
+          "max_ns": 7153952,
+          "over_period": 3
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 748828,
+          "p99_ns": 1044950,
+          "p999_ns": 2347822,
+          "max_ns": 3272857,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 1910202,
+          "p99_ns": 2818825,
+          "p999_ns": 6352534,
+          "max_ns": 8013407,
+          "over_period": 7
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 1998717,
+          "p99_ns": 3009840,
+          "p999_ns": 7012734,
+          "max_ns": 10165065,
+          "over_period": 13
+        },
+        "g2_active_interval_s": [
+          0.15,
+          23.798
+        ],
+        "met_half_period_p999": false
+      },
+      {
+        "block_frames": 256,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "419b796208a61098bcb441b9bb89f5300cfcee43c2882a03ceb50fbd806c7534",
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 32,
+            "max_batch_latency_ms": 5,
+            "window_packets": 32,
+            "packets_including_warmup": 33792
+          },
+          "uplink": {
+            "max_frames_per_packet": 32,
+            "max_batch_latency_ms": 5,
+            "window_packets": 32,
+            "packets_including_warmup": 33792
+          }
+        },
+        "read_to_first_commit": {
+          "p50_ns": 958279,
+          "p99_ns": 1595572,
+          "p999_ns": 2919814,
+          "max_ns": 4877926,
+          "over_period": 0
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 1172200,
+          "p99_ns": 1894349,
+          "p999_ns": 3538598,
+          "max_ns": 8568428,
+          "over_period": 1
+        },
+        "read_to_playback": {
+          "p50_ns": 2142003,
+          "p99_ns": 3028345,
+          "p999_ns": 5826567,
+          "max_ns": 10136762,
+          "over_period": 6
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 2229768,
+          "p99_ns": 3190946,
+          "p999_ns": 7119762,
+          "max_ns": 11676318,
+          "over_period": 9
+        },
+        "g2_active_interval_s": [
+          23.799,
+          47.451
+        ],
+        "met_half_period_p999": false
+      }
+    ]
+  },
+  "before_transport_change_one_process_idle": [
+    {
+      "block_frames": 64,
+      "warmup_blocks": 128,
+      "measured_blocks": 4096,
+      "streams": {
+        "return": {
+          "max_frames_per_packet": 64,
+          "max_batch_latency_ms": 1,
+          "window_packets": 4,
+          "packets_including_warmup": 4231
+        },
+        "uplink": {
+          "max_frames_per_packet": 64,
+          "max_batch_latency_ms": 1,
+          "window_packets": 4,
+          "packets_including_warmup": 4224
+        }
+      },
+      "read_to_first_commit": {
+        "p50_ns": 975460,
+        "p99_ns": 1437175,
+        "p999_ns": 3098818,
+        "max_ns": 7411811,
+        "over_period": 69
+      },
+      "first_commit_to_playback": {
+        "p50_ns": 115585,
+        "p99_ns": 166011,
+        "p999_ns": 385938,
+        "max_ns": 5019220,
+        "over_period": 2
+      },
+      "read_to_playback": {
+        "p50_ns": 1091256,
+        "p99_ns": 1558069,
+        "p999_ns": 3989563,
+        "max_ns": 7558755,
+        "over_period": 284
+      },
+      "scheduled_to_playback": {
+        "p50_ns": 1168212,
+        "p99_ns": 6242077,
+        "p999_ns": 13802779,
+        "max_ns": 14361213,
+        "over_period": 1023
+      }
+    },
+    {
+      "block_frames": 128,
+      "warmup_blocks": 128,
+      "measured_blocks": 4096,
+      "streams": {
+        "return": {
+          "max_frames_per_packet": 128,
+          "max_batch_latency_ms": 1,
+          "window_packets": 4,
+          "packets_including_warmup": 7663
+        },
+        "uplink": {
+          "max_frames_per_packet": 128,
+          "max_batch_latency_ms": 1,
+          "window_packets": 4,
+          "packets_including_warmup": 4224
+        }
+      },
+      "read_to_first_commit": {
+        "p50_ns": 1835685,
+        "p99_ns": 2099052,
+        "p999_ns": 2349570,
+        "max_ns": 2882243,
+        "over_period": 1
+      },
+      "first_commit_to_playback": {
+        "p50_ns": 1256149,
+        "p99_ns": 2013219,
+        "p999_ns": 2121193,
+        "max_ns": 2246765,
+        "over_period": 0
+      },
+      "read_to_playback": {
+        "p50_ns": 3136672,
+        "p99_ns": 3825996,
+        "p999_ns": 4208652,
+        "max_ns": 4324238,
+        "over_period": 3338
+      },
+      "scheduled_to_playback": {
+        "p50_ns": 584070252,
+        "p99_ns": 1094298820,
+        "p999_ns": 1103829747,
+        "max_ns": 1104613273,
+        "over_period": 4096
+      }
+    },
+    {
+      "block_frames": 256,
+      "warmup_blocks": 128,
+      "measured_blocks": 4096,
+      "streams": {
+        "return": {
+          "max_frames_per_packet": 256,
+          "max_batch_latency_ms": 1,
+          "window_packets": 4,
+          "packets_including_warmup": 12216
+        },
+        "uplink": {
+          "max_frames_per_packet": 256,
+          "max_batch_latency_ms": 1,
+          "window_packets": 4,
+          "packets_including_warmup": 8116
+        }
+      },
+      "read_to_first_commit": {
+        "p50_ns": 2380649,
+        "p99_ns": 3241503,
+        "p999_ns": 4306498,
+        "max_ns": 5861216,
+        "over_period": 3
+      },
+      "first_commit_to_playback": {
+        "p50_ns": 2505315,
+        "p99_ns": 3125218,
+        "p999_ns": 4019873,
+        "max_ns": 5264289,
+        "over_period": 0
+      },
+      "read_to_playback": {
+        "p50_ns": 4960832,
+        "p99_ns": 5646317,
+        "p999_ns": 7786505,
+        "max_ns": 11125505,
+        "over_period": 356
+      },
+      "scheduled_to_playback": {
+        "p50_ns": 5033887,
+        "p99_ns": 15221847,
+        "p999_ns": 25514078,
+        "max_ns": 26693974,
+        "over_period": 889
+      }
+    }
+  ],
+  "one_process_strict_alternative_packet_settings": {
+    "half": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=975104 transferred_frames=975360 playback_frames=975104 emergency_output_frames=0",
+    "wide": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=0 transferred_frames=256 playback_frames=0 emergency_output_frames=0"
+  },
+  "one_process_strict": {
+    "64": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=0 transferred_frames=64 playback_frames=0 emergency_output_frames=0",
+    "128": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=0 transferred_frames=128 playback_frames=0 emergency_output_frames=0",
+    "256": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=252416 transferred_frames=252672 playback_frames=252416 emergency_output_frames=0"
+  }
+}

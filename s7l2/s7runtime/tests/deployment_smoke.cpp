@@ -1207,6 +1207,13 @@ void test_receive_pacing()
         auto invalid = diagram;
         invalid.at("runtime_nodes").as_array()[1].as_object()["receive_from"] = "tx";
         expect(!deploy(invalid).committed, "a remote sink cannot pace the consumer");
+        invalid = diagram;
+        invalid.at("schema").as_object().at("elements").as_array()[2].as_object()
+            .at("params").as_object()["latency_samples"] = 1;
+        const auto errors = s7::deployment::check_network_boundaries(invalid);
+        expect(!errors.empty() && errors.front().contains("latency_samples"),
+               "offline check must identify a delayed pacing source");
+        expect(!deploy(invalid).committed, "startup silence cannot pace a receive-driven node");
         result = deploy(diagram);
         expect(result.committed, "deploy receive-paced graph: " + (result.errors.empty() ? std::string{} : result.errors.front()));
     }

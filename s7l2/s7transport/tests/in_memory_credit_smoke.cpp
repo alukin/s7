@@ -84,6 +84,18 @@ void test_stereo_capture_block()
     for (const auto& status : endpoint.stream_statuses())
         check(status.packets == 3 && status.elements == input.size(), "incorrect audio packet or sample count");
 
+    // Already queued data and available send credit cannot extend a strict
+    // block deadline. Neither direction may transfer one more stereo frame.
+    check(endpoint.publish_frames(tx, input.data(), 1).frames == 1, "could not queue late audio");
+    const auto expired = std::chrono::steady_clock::now();
+    std::array<std::int16_t, 2> late_output{123, 456};
+    const auto late_read = endpoint.receive_frames(rx, late_output.data(), 1, expired);
+    check(late_read.status == frames::Status::DeadlineMissed && !late_read.frames &&
+              late_output[0] == 123 && late_output[1] == 456, "queued audio played after its deadline");
+    const auto late_write = endpoint.publish_frames(tx, input.data(), 1, expired);
+    check(late_write.status == frames::Status::DeadlineMissed && !late_write.frames,
+          "late producer used available credit");
+
     transport::InMemoryRuntimeNetEndpoint stalled;
     d.window_packets = 1;
     d.window_frames = 64;

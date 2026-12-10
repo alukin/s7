@@ -152,6 +152,7 @@ enum class BoundaryKind { Packet, Frame, Array };
 struct BoundaryEnd {
     std::string node_uuid;
     std::string element;
+    std::size_t latency_samples{}; // local startup delay on frame consumers
 };
 // One sink and the sources with its stream_id, on other nodes (at most one
 // source per node). Their kind, pinned type, shape and packet settings agree.

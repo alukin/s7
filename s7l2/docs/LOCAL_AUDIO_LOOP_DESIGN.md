@@ -1,15 +1,13 @@
 # Local audio loop: microphone → equalizer node → speakers
 
-**Status:** design reviewed with the maintainer on 2026-11-29; decisions
-L1–L6 are recorded in section 9 and supersede the recommendations in
-sections 4–8 where they differ (notably L1: blocks at explicit network
-boundaries, not a pipelined stream). Nothing here is implemented; it is
-an input to 0.3.0 H0. The
-maintainer agreed on 2026-11-28 to design this once the one-way G2 chain and
-printing were done, as a 0.3.0-track item. It depends on the 0.3.0 H0 gate
-("device-paced causal execution", [0.3.0 work plan](RELEASE_0.3.0_WORKPLAN.md))
-and follows the [hardware I/O contract](../../doc/S7_Hardware_IO_Contract.md).
-Decisions needed from the maintainer are collected in section 8.
+**Status on 2026-12-10.** The capture-paced host and receive-paced equalizer
+peer run over explicit mTLS frame boundaries. Section 9 records the
+maintainer's L1–L6 decisions and supersedes the earlier design options.
+Host timing, physical qualification, coordinated segment recovery and
+explicit concealment still determine whether H0 can close.
+[Timing and recovery evidence](#timing-investigation-and-deadline-recovery-2026-12-10) ·
+[0.3.0 work plan](RELEASE_0.3.0_WORKPLAN.md) ·
+[Hardware I/O contract](../../doc/S7_Hardware_IO_Contract.md)
 
 ## 1. Goal
 
@@ -85,6 +83,10 @@ speakers (or headphones) at 48 kHz. **Node B** runs the bundled
   The discontinuity is reported, as a producer restart's sequence gap is.
 
 ## 4. Latency: a pipelined return stream
+
+This section describes the proposed L1 option A. The
+[prototype results](#buffered-return-prototype-2026-12-10) record the subset
+implemented for the device-paced audio host.
 
 The return stream B → A gets an explicit, declared latency of *N* samples.
 Node A's stream end then outputs eq[*n*−*N*] at step *n*, and the first *N*
@@ -289,7 +291,8 @@ counted):
       period.
 
     Either reopens L1 for that topology; option A is then the first
-    candidate.
+    candidate. The December 10 loopback misses triggered this review. See the
+    [buffered return prototype](#buffered-return-prototype-2026-12-10).
 
 - **L4 — Which devices node A may use. DECIDED 2026-11-29: D, one
   full-duplex session first, an explicit adaptive resampler later.**
@@ -634,3 +637,322 @@ Under a concurrent 36 s G2 run, the 64-frame packet configuration reached
 streams counted 16,906 uplink and 16,919 return packets. The measurement
 ran from 0.21 s to 23.80 s after activation, and G2 passed its recording
 and reference checks.
+
+### Timing investigation and deadline recovery, 2026-12-10
+
+The benchmark now timestamps the first host graph commit after each capture.
+`read_to_first_commit` includes the send phase, the peer work and transport
+needed for the first return, and the first receive-side step.
+`first_commit_to_playback` includes any waits for later packets, the remaining
+receive-side steps and the final playback write. The two durations sum to
+the existing read-to-playback duration **per block**. Compute each percentile
+from its own distribution. The PCM16-LE digest includes the warmup and is
+computed after the timed run.
+
+On the original transport, the 128-frame run sent 4,224 uplink packets but
+returned 7,663 packets at the same 128-frame limit. Its median times were
+1.836 ms to the first commit and 1.256 ms from there to playback. Partial
+packets can leave the last samples waiting for a batch timer even when the
+next capture block is ready. The Fedora host used the HPET clocksource.
+The frame publisher now reads the monotonic clock once per append iteration
+for batching and deadlines and refreshes it before retrying. A socket
+receive with buffered data and no caller deadline completes without a
+clock read. Strict capture-block deadlines still apply on both boundaries.
+
+Review against [proposed ADR-031](../../doc/S7_Architectural_Decisions.md#adr-031)
+found the same-rate path admits one backend and device, checks negotiated
+descriptors and session/clock identity, arms playback before capture, and
+preserves the accepted prefix on short writes. The network deadline begins
+when the capture read returns. This makes startup and ordinary blocks
+separately testable. A strict deadline miss reopens L1 under the recorded
+decision. An explicit concealment element also needs a way to receive a
+late-block indication while the device is still running. Today the strict
+receive boundary throws and the duplex owner stops both streams before a
+downstream element can act. The choice of buffering and its added sample
+delay affects that interface.
+
+The strict stall regression now exercises an operator restart after both
+blocked uplink and stalled return. It checks the original deadline fault,
+zero accepted playback and the final emergency-output count. It then checks
+that scalar recovery refuses the frame stream, replaces both graph parts
+on the same endpoints using two fresh stream IDs and reopens the duplex
+session. The failed capture has a distinguishable first sample. All 513
+samples of the replacement run, including the final tail, must match
+AU03's independent equalizer calculation. This verifies a fresh graph and
+new stream identities. Keeping a stream ID across a coordinated segment
+change still needs a control operation carrying the agreed segment and
+sequence boundary. The regression covers one replacement per fault.
+Closed producers retain their sealed prefixes and terminal records for
+peers. Repeated restarts on a long-lived endpoint also need an explicit
+retirement policy for abandoned streams within its frame-buffer budget.
+[Frame recovery contract](FRAME_TRANSPORT.md)
+
+For a split timing run, build `s7net_audio_loop_peer_smoke` at the same
+revision on both machines. Supply the same diagram, block size and packet
+limit, the capture host's reachable numeric address, and a credential
+directory on each machine containing its own node certificate/key and the
+shared CA certificate. The role names are `s7_runtime_node` on the capture
+host and `s7_runtime_node_b` on the peer. The certificate identities must
+match the diagram. Start the capture host first.
+
+```sh
+# On the capture host
+build-release/s7net/s7net_audio_loop_peer_smoke s7net/tests/fixtures/local_audio_loop.s7diagram \
+    --measure 256 64 --host "$capture_address" 19201 "$host_certs"
+# On the equalizer peer
+build-release/s7net/s7net_audio_loop_peer_smoke s7net/tests/fixtures/local_audio_loop.s7diagram \
+    --measure 256 64 --peer "$capture_address" 19201 "$peer_certs"
+```
+
+The capture host measures the complete round trip on its own monotonic
+clock. Use `--strict` in place of `--measure` to stop at the first missed
+deadline, including startup. For a one-process loopback run omit the role,
+address, port and credential directory.
+
+Two processes on the same Fedora 45 host produced the following results
+at 48 kHz. Each row uses the original diagram with a packet limit equal to
+the capture block, a four-packet window and a 1 ms batch timeout. G2 ran
+in two additional processes throughout each loaded measurement. All PCM
+digests matched the independent AU03 difference-equation reference for
+the 997 Hz input.
+
+| Frames | Half period (ms) | Idle p99.9 (ms) | Idle blocks over full period | G2 p99.9 (ms) | G2 blocks over full period |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 64 | 0.667 | 1.170 | 0 | 1.204 | 1 |
+| 128 | 1.333 | 4.052 | 15 | 3.897 | 17 |
+| 256 | 2.667 | 4.232 | 1 | 5.497 | 6 |
+
+Strict one-process checks on the same configuration stopped at the return
+boundary on all three sizes. At 64 and 128 frames the first block missed
+its deadline. At 256 frames the host accepted 252,416 playback frames
+before the miss and submitted none of the next 256. Startup preparation
+alone cannot explain the 256-frame failure.
+
+At 256 capture frames, two 128-frame packets per block with a 5 ms
+batch timeout and four packets of credit lowered the idle median to
+1.794 ms. The p99.9 was 2.982 ms idle and 6.353 ms under G2. With
+32-frame packets and 32 packets of credit, p99.9 was 4.611 ms idle and
+5.827 ms under G2. Neither profile satisfies L5 on this host.
+
+**H0 remains open.** Reopen the L1 lockstep decision before implementing
+the L2 concealment path. The first alternative in the decision record is
+a pipelined return with explicit causal memory and declared sample delay.
+Keep the strict fault and accepted-prefix checks as comparison cases.
+The Fedora VM was unreachable at its documented SSH address during this
+run. Two-process results above use loopback on one host.
+[Machine-readable results and workload](performance/local_audio_loop_2026-12-10.json)
+
+### Buffered return prototype (2026-12-10)
+
+The saved two-node diagram declares `latency_samples = 256` on
+`return_receive`. At 48 kHz the playback signal is shifted by exactly
+5.333 ms of model time. Capture owns the clock, and the equalizer peer
+requires a real uplink frame to advance. The first 256 host ticks emit
+silence, followed by the equalizer's first output on tick 256 (zero-based).
+The source uses the ordered receive queue. Both streams use
+64-frame packets, a 1 ms batch timeout and a 16-packet window.
+[Saved diagram](../s7net/tests/fixtures/buffered_audio_loop.s7diagram)
+
+The finite-input test clocks 256 additional ticks and verifies the
+entire 513-frame EQ response against AU03's independent difference equation.
+The stalled-peer tests check the accepted playback prefix, the latched
+deadline fault and clean restart with fresh stream IDs. The prototype uses
+the existing audio-host schedule and wire format. Admission of general
+feedback cycles through a delayed stream and L2 concealment remain open.
+[Frame source contract](FRAME_ELEMENTS.md#ports-and-settings)
+
+Two native processes exchanged mono I16 frames over loopback mTLS. Each row
+covers 4,096 capture blocks after 128 warmup blocks. Service time starts at
+the current capture read and ends at playback acceptance. Source age starts
+at the capture read that supplied the last sample in that playback block.
+The zero-delay control uses the same packet size, window, EQ and device
+block as the buffered 256-frame case. G2 ran in two additional processes
+throughout each loaded trial.
+
+| Capture frames | Delay frames | Idle service p99.9 (ms) | G2 service p99.9 (ms) | Idle / G2 service blocks over period | Idle / G2 source age p99.9 (ms) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 64 | 256 | 0.788 | 0.642 | 0 / 0 | 6.168 / 6.030 |
+| 128 | 256 | 6.861 | 2.330 | 109 / 3 | 12.836 / 8.147 |
+| 256 | 256 | 2.067 | 2.478 | 0 / 0 | 7.402 / 7.809 |
+| 256 | 0 | 4.691 | 6.431 | 2 / 18 | 4.691 / 6.431 |
+
+At 256 capture frames, buffering brought p99.9 block service below the
+2.667 ms half-period target on both runs. The signal itself arrived later
+than in the zero-delay control. The 128-frame profile exceeded a full
+period on 109 idle blocks and three loaded blocks. The original L5
+round-trip target remains unmet.
+
+Strict one-process runs stopped at all three sizes. At 64 frames, the
+uplink missed the first block deadline. At 128, the graph completed the
+first block but playback timed out before accepting it. At 256, playback
+accepted 230,656 frames before a return deadline miss. These runs exercised
+synthetic duplex on one host. H0 still needs a repeatable strict profile,
+separate limits for service time and source age, host-to-VM measurements
+and physical capture-to-playback latency.
+[Machine-readable results and reproduction commands](performance/buffered_audio_loop_2026-12-10.json)
+
+### Strict startup and return deadlines (2026-12-10)
+
+Opening the host frame streams on the first graph tick put their pool
+reservations inside the first device deadline. In a one-process baseline,
+the 64-frame uplink expired before publishing any samples. At 128 frames,
+the first commit took 3.372 ms against a 2.667 ms period. The device
+accepted no playback. The 256-frame baseline completed that run.
+
+The duplex owner now opens both frame streams at execution start before
+arming playback and starting capture. Startup silence, sample counts and
+strict deadlines still start at the same graph and device events. A
+regression check inspects both streams at playback start and requires
+zero transferred elements.
+
+| Capture frames | One process, idle | Two processes, idle | Two processes, G2 | Two-process G2 p99.9 service / source age |
+| ---: | --- | --- | --- | ---: |
+| 64 | Completed | Completed | Completed | 0.675 / 6.091 ms |
+| 128 | Completed | Completed | Completed | 1.216 / 6.538 ms |
+| 256 | Miss at block 477 | Miss at block 2,307 | Miss at block 772 | Incomplete |
+
+Each trial enforced deadlines during warmup and attempted 4,096 measured
+blocks. All six completed trials matched the independent PCM digest.
+The loaded 256-frame host committed 224 frames of the failed block and
+submitted none of it to playback. In the two-process trials, 128 capture
+frames met the 1.333 ms half-period threshold for *block service* both idle
+and under G2. Its loaded source age was 6.538 ms.
+
+In a subsequent strict two-process run, the 256-frame host stopped at
+block 4,061. Its first return read for that block found the queue empty
+and entered the wait. When the reader checked the deadline again, 256
+frames were queued and the deadline had expired. By the time the host
+reported the stop, 320 frames were queued. These observations narrow the
+miss to the wait for return data and the reader's resumption. Distinguishing
+late arrival from late resumption requires timestamps at packet admission
+and at the return from the wait.
+
+The 128-frame candidate also ran with `--strict-soak` on both processes,
+which requests ten measured minutes after warmup. On the idle host it
+stopped after 1,843,328 accepted frames (38.4 seconds of audio). The
+uplink published 64 of the next 128 frames before its deadline expired.
+The return still held 256 frames at stop. A deeper return buffer alone
+cannot address this uplink failure. The documented Fedora VM also timed
+out on SSH. **H0 remains open** pending sustained strict timing, VM and
+physical duplex evidence. [Strict traces and commands](performance/strict_audio_startup_2026-12-10.json)
+
+### Uplink publishing and return wakeup experiment (2026-12-10)
+
+The capture-host harness accepts `--batch` and `--trace` before the optional
+`--host` or `--peer` arguments. With `--batch`, the uplink sink still reads
+its wired inputs at each scalar graph evaluation. It collects the interleaved
+channel values in preallocated storage and calls the transport at the packet
+limit or the end of the current capture read, including short final reads.
+The local gather uses the capture block’s time budget. The transport batch
+timer starts on submission. A failed graph abandons its staged suffix, and
+the sealed prefix stays available to the peer. The experiment uses 128-frame capture reads, 64-frame packets,
+and 256 frames of declared return delay. Ordinary diagrams use per-frame
+publishing.
+
+On the host, `--trace` enables a 1,024-event ring protected by the transport
+table mutex. The publish interval spans call entry to lock acquisition.
+Packet seal and admission events identify the range of stream frames. A
+receive-wait event spans entry to the condition-variable wait through mutex
+reacquisition, with the requested frame and the number buffered on wake.
+A failed receive also records when it entered the transport and first acquired
+the mutex. The ring retains earlier admissions for buffered frames. Duplicate
+packets add no admission event. On a strict stop the harness
+reports the recent events relative to the failed capture read, the actual
+deadline and a digest of all accepted playback frames. The performance
+comparison runs with tracing off; separate traced trials diagnose misses.
+
+| Host load | Uplink frames per call | Current block service p99.9 (ms) | Source age p99.9 (ms) | Audio accepted before first strict miss (s) |
+| --- | ---: | ---: | ---: | ---: |
+| Idle | 1 | 1.661 | 7.772 | 26.219 |
+| Idle | 64 | 0.430 | 5.857 | 242.984 |
+| G2 | 1 | 1.332 | 6.669 | 46.240 |
+| G2 | 64 | 0.824 | 6.258 | 70.259 |
+
+The timing columns use 4,096 measured capture blocks after 128 warmup
+blocks, with one separate strict ten-minute attempt per row. Each attempt
+stopped at the return boundary. The G2 consumer advanced over every loaded
+trial. Time to first miss varied between runs; these four observations do
+not establish a failure rate. In the traced idle failures the batched host
+entered publish twice in the failing block versus 128 times in the scalar
+case. In both cases the failed receive found frames queued and the read
+deadline already expired without entering a data wait.
+
+A further batched strict run captured an empty-queue wait for return frame
+567,936. Relative to the capture read, the host entered the receive call at
+1.000 ms, acquired the mutex at 1.002 ms and began waiting at 1.006 ms.
+The packet containing that exact frame entered the ordered queue at 2.038 ms.
+The deadline was 2.668 ms. By the time the wait returned with the mutex at
+3.023 ms, the deadline had passed by 0.355 ms. Admission preceded the
+deadline by 0.630 ms, and admission to reader resumption took 0.985 ms.
+The run stopped with 568,192 playback frames accepted. All completed outputs
+and every stopped trial's accepted prefix matched the independent EQ reference.
+
+Keep batching opt-in. The next timing experiment should measure the
+intervals from admission to notification, mutex release, reader scheduling
+and mutex reacquisition. This one miss establishes a late return from the
+wait with data already available; attributing the delay to the scheduler or
+to a particular mutex owner requires those additional measurements.
+[Raw event traces, trial settings and PCM digests](performance/uplink_batch_2026-12-10.json)
+
+### H0 deadline code review (2026-12-10)
+
+The strict two-process test drives capture with a synthetic clock and copies
+playback into memory. A failure records a missed S7 graph deadline before
+submission to playback. The run does not open a PipeWire stream.
+
+Two Release reproductions used Linux task-switch records synchronized to
+the host capture and transport timestamps. Both used 128-frame capture,
+64-frame packets, batched uplink and the saved 256-frame return delay.
+
+- After 627,328 accepted frames, the packet covering the failed read had
+  already been admitted 4.047 ms before capture returned. The kernel
+  preempted the graph thread from +0.499 to +2.595 ms and again from +2.604
+  to +2.699 ms, across the +2.674 ms deadline. The read began at +2.705 ms
+  and acquired the endpoint mutex in 0.978 µs. Playback depended on the
+  graph thread getting CPU time even with the required samples queued.
+- After 7,311,360 accepted frames, an earlier read in the same block waited
+  from +0.297 to +2.446 ms. Its packet was admitted at +2.427 ms. The graph
+  then processed 56 frames from that packet. With 72 frames still buffered,
+  the next scalar read started 4.4 µs before the deadline and acquired the
+  endpoint mutex 6.3 µs after it. The final lock acquisition crossed the
+  deadline, but most of this block's budget had gone to waiting for data.
+
+The return element calls the transport once per frame. Each call takes the
+endpoint table mutex and the frame source mutex. The I/O thread shares the
+table mutex for packet admission and outbound write scheduling. A bounded
+per-stream packet handoff would let the graph consume consecutive frames
+locally while preserving causal step order, ordered faults and the exact
+consumed prefix. Playback would still need enough completed audio queued
+to cover graph-thread scheduling delays. The two traces identify different
+immediate causes and do not establish a failure rate.
+[Correlated graph and scheduler events](performance/h0_scheduler_review_2026-12-10.json)
+
+### Packet reads on the socket graph path (2026-12-10)
+
+A WebSocket frame consumer now decodes the next admitted packet into a
+bounded native buffer. The graph thread reads consecutive frames from it
+without taking the endpoint or source mutex. It checks its block deadline
+and publishes one atomic consumption position per frame. A concurrent
+stream fault or close stops that cursor. The endpoint reconciles the exact
+prefix on refill, ingress, status, fault, close or ACK processing. The
+producer receives credit only for consumed packets. The per-frame graph
+step, channel order, event offsets and segment-start indication are preserved.
+
+The I/O pump obtains the next outbound message under the table mutex and
+releases it before copying frame bytes or starting the socket write. The
+receive-paced peer also snapshots pending activation and pacing together,
+releases retired devices on a graph change and publishes retry metadata on
+change. The device block deadline still applies to the complete graph run
+and playback handoff.
+
+With 128-frame capture, 64-frame packets and the 256-frame return delay,
+the separate-process idle timing run completed 4,096 measured blocks with
+read-to-playback p50 0.085 ms, p99 0.144 ms and p99.9 0.271 ms. The strict
+ten-minute trial stopped at 14,944,512 accepted frames (311.344 s). Capture
+had returned 2.657 ms late relative to its schedule. Within that block the
+failed receive entered the table at +4.494 ms, after the +2.672 ms deadline,
+and acquired it in 1.886 µs with 97 frames buffered. The trace does not
+attribute the intervening delay to a specific thread or mutex owner.
+Both PCM digests matched the independent EQ reference for their full accepted
+prefix. H0 timing qualification remains open.
+[Settings, packet timestamps and PCM evidence](performance/h0_packet_reader_2026-12-10.json)

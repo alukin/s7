@@ -455,6 +455,10 @@ RunStats Run::execute_capture(std::uint64_t frames, std::chrono::milliseconds ti
         const auto start_deadline = [&] { return std::chrono::steady_clock::now() + timeout; };
         if (!interrupted()) {
             if (audio_divisor_ == 1) {
+                if (send_boundary_ && return_boundary_) {
+                    send_boundary_->prepare_stream();
+                    return_boundary_->prepare_stream();
+                }
                 dynamic_cast<DuplexProvider&>(*provider_).set_frame_limit(frames);
                 stats.status = start_stream(*audio_stream_, start_deadline(), st, timing.start);
             }
@@ -479,6 +483,8 @@ RunStats Run::execute_capture(std::uint64_t frames, std::chrono::milliseconds ti
                 const auto count=audio_sink_ ? audio_frames_through(end)-audio_frames_through(stats.graph_frames) : 0;
                 if (count) audio_sink_->stage(audio_block_.bytes(),count);
                 boundary.stage(block_.bytes(),input.frames);
+                if (auto* publisher = dynamic_cast<CaptureBlockPublisher*>(send_boundary_))
+                    publisher->begin_capture_block(input.frames);
                 step_to(stats,end,observe);
                 boundary.unstage();
                 if (count) {

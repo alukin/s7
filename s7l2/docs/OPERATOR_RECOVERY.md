@@ -26,7 +26,7 @@ The Studio certificate authorizes changes; read-only commands need only TLS.
 | `s7ctl streams <url> tls` | every stream: `state`, `fault`, positions, `replayed`, `lost_resumes`, `recent_faults` (kept across recovery), and `execution` (inexact retries) |
 | `s7ctl deployments <url> tls` | the active revision and the deployment history: `committed`, `aborted`, `restored`, `restore_failed`, with a message when something went wrong |
 | `s7ctl config <url> tls` | the deployed diagram and its revision |
-| `s7ctl recover <url> <stream_id> tls` | `RECOVER_STREAM`: clears the stream's fault; the node resumes stepping |
+| `s7ctl recover <url> <stream_id> tls` | Clears a scalar stream fault and allows the node to resume stepping. The current frame endpoint returns `recovered: false`. |
 | `s7ctl deploy <diagram> tls` | a new revision on every node of the diagram |
 
 The node's log says the same in one line each: `runtime.execution.stopped=error`
@@ -51,6 +51,13 @@ The node's log says the same in one line each: `runtime.execution.stopped=error`
 | Studio's Run refuses a placed diagram | "NetSink '…' on node … is not deployed" | Deploy the diagram first; Run receives only from deployed producers | Nothing |
 
 ## Limits of this evidence
+
+For the device-paced audio loop, a missed frame deadline stops the duplex
+run. Inspect both nodes and preserve the transferred, committed, accepted
+and emergency-output counts. To start a fresh run, give each explicit
+boundary pair a new stream ID, deploy both updated graph parts and restart
+capture with fresh processing state. This abandons the unplayed suffix of
+the previous capture. [Loop restart regression](LOCAL_AUDIO_LOOP_DESIGN.md#timing-investigation-and-deadline-recovery-2026-12-10)
 
 - The failure scenarios ran with both nodes on one host and, on 2026-11-30,
   with node B on a second host, a VM on the same machine

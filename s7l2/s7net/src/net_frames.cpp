@@ -86,23 +86,66 @@ NetFrameSink::NetFrameSink(transport::FrameStreamConfig config)
     for (std::size_t i = 0; i < config_.descriptor.channels.size(); ++i)
         register_input(i, config_.descriptor.channels[i], config_.descriptor.type, nullptr);
 }
+void NetFrameSink::enable_block_publishing() {
+    if (handle_.valid()) throw std::logic_error("configure block publishing before opening the stream");
+    const auto frame_bytes = input_count() * signal_type_info(config_.descriptor.type).storage_bytes;
+    batch_.resize(max_packet_frames() * frame_bytes);
+}
+void NetFrameSink::begin_capture_block(std::size_t frames) {
+    if (batch_.empty()) return;
+    if (remaining_ || staged_) throw std::logic_error("unfinished frame publish block");
+    remaining_ = frames;
+}
 void NetFrameSink::step() {
     ensure_stream();
     const auto stride = signal_type_info(config_.descriptor.type).storage_bytes;
+    auto* destination = remaining_ ? batch_.data() + staged_ * input_count() * stride
+                                   : static_cast<std::byte*>(storage_.get());
     for (std::size_t i = 0; i < input_count(); ++i)
-        std::memcpy(reinterpret_cast<std::uint8_t*>(storage_.get()) + i * stride, input_binding(i), stride);
-    const auto result = endpoint_->publish_frames(handle_, storage_.get(), 1, block_deadline());
-    if (result.frames != 1 || result.status != frames::Status::Ok) fail(result.status);
+        std::memcpy(destination + i * stride, input_binding(i), stride);
+    auto count = std::size_t{1};
+    if (remaining_) {
+        ++staged_;
+        --remaining_;
+        if (staged_ < max_packet_frames() && remaining_) return;
+        destination = batch_.data();
+        count = staged_;
+    }
+    const auto result = endpoint_->publish_frames(handle_, destination, count, block_deadline());
+    staged_ = 0;
+    if (result.frames != count || result.status != frames::Status::Ok) fail(result.status);
 }
-NetFrameSource::NetFrameSource(transport::FrameStreamConfig config)
-    : NetFrameElement("NetFrameSource", std::move(config), transport::StreamRole::Consumer) {
+NetFrameSource::NetFrameSource(transport::FrameStreamConfig config, std::size_t latency_samples)
+    : NetFrameElement("NetFrameSource", std::move(config), transport::StreamRole::Consumer),
+      latency_samples_(latency_samples), initial_frames_left_(latency_samples) {
+    if (latency_samples > config_.descriptor.window_frames)
+        throw std::invalid_argument("NetFrameSource latency_samples exceeds its receive window");
     const auto stride = signal_type_info(config_.descriptor.type).storage_bytes;
     for (std::size_t i = 0; i < config_.descriptor.channels.size(); ++i)
         register_output(i, config_.descriptor.channels[i], config_.descriptor.type,
             reinterpret_cast<std::uint8_t*>(storage_.get()) + i * stride);
 }
-void NetFrameSource::step() {
+void NetFrameSource::prepare_stream() {
+    const bool opening = !handle_.valid();
     ensure_stream();
+    if (opening) {
+        try { reader_ = endpoint_->make_frame_reader(handle_); }
+        catch (...) { on_step_failure(); throw; }
+    }
+}
+void NetFrameSource::step() {
+    if (failed_ || !handle_.valid()) prepare_stream();
+    // Output storage starts at typed zero. Subscribe immediately so early
+    // returns accumulate in the bounded transport queue in sequence order.
+    if (initial_frames_left_) {
+        --initial_frames_left_;
+        return;
+    }
+    if (reader_) {
+        const auto status = reader_->read(storage_.get(), last_info_, block_deadline());
+        if (status != frames::Status::Ok) fail(status);
+        return;
+    }
     const auto result = endpoint_->receive_frames(handle_, storage_.get(), 1, block_deadline());
     // A valid final frame precedes an ordered terminal; deliver that prefix.
     if (result.frames != 1) fail(result.status);
@@ -115,7 +158,7 @@ void register_net_frame_elements(ElementRegistry& registry) {
         registry.register_element(ElementDescriptor(name, [name](const ElementCreationContext& ctx) -> std::unique_ptr<Element> {
             auto config = config_from_params(ctx);
             if (name == "NetFrameSink") return std::make_unique<NetFrameSink>(std::move(config));
-            return std::make_unique<NetFrameSource>(std::move(config));
+            return std::make_unique<NetFrameSource>(std::move(config), ctx.get_int("latency_samples"));
         }, metadata.at(name)));
     }
 }

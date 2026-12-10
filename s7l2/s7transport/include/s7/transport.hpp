@@ -161,6 +161,16 @@ struct ReceiveResult {
     std::vector<wire::TimestampRecord> timestamps;
 };
 
+// Diagnostic events on one endpoint's steady clock. Frame ranges are local,
+// zero-based offsets in the stream. Publish and Wait carry the call interval.
+struct FrameTraceEvent {
+    enum class Kind { Publish, Sealed, Admitted, Wait, MissedReadLock };
+    Kind kind;
+    wire::StreamId stream_id;
+    std::uint64_t first_frame, frames;
+    std::chrono::steady_clock::time_point start, end, deadline;
+};
+
 struct TransportLimits {
     std::size_t frame_buffer_bytes{64 * 1024 * 1024}; // node-wide reserved frame capacity
     std::size_t max_pending_control_requests{64}; // queued + executing handlers across all peers
@@ -169,6 +179,7 @@ struct TransportLimits {
     // Bounds each connection's TCP connect, TLS and WebSocket handshake, in
     // both directions; a peer that never completes one is dropped.
     std::chrono::milliseconds handshake_timeout{10'000};
+    bool trace_frames{}; // retain the last 1024 events on a Beast endpoint
 };
 
 struct TransportStats {
@@ -179,6 +190,15 @@ struct TransportStats {
     std::uint64_t messages_received{};
     std::uint64_t malformed_messages{};
     std::uint64_t unknown_stream_packets{}; // data packets for a stream alias not consumed here (dropped)
+};
+
+// Exclusive, graph-thread reader. A packet may be decoded ahead of the graph,
+// but each successful call consumes exactly one frame. The destination holds
+// one native value per channel. The stream stays exclusive until close.
+class FrameReader {
+public:
+    virtual ~FrameReader() = default;
+    virtual frames::Status read(void* values, frames::Info& info, stream::Clock::time_point due) = 0;
 };
 
 class IRuntimeNetEndpoint {
@@ -205,6 +225,7 @@ public:
     virtual auto receive_frames(StreamHandle, void*, std::size_t,
                              stream::Clock::time_point = stream::Clock::time_point::max()) -> frames::ReceiveResult
         { throw std::invalid_argument("Endpoint does not support frame streams"); }
+    virtual std::unique_ptr<FrameReader> make_frame_reader(StreamHandle) { return {}; }
     virtual void fault_frames(StreamHandle) {}
 
     // Elements are host storage of the stream's type. Blocks while the send
@@ -286,6 +307,7 @@ public:
     // state_dir: where producer sequence reservations are kept (empty: in memory).
     explicit BeastRuntimeNetEndpoint(TransportLimits limits = {}, std::string state_dir = {});
     ~BeastRuntimeNetEndpoint() override;
+    [[nodiscard]] std::vector<FrameTraceEvent> frame_trace() const;
 
     [[nodiscard]] auto backend_name() const -> std::string override;
 
@@ -339,6 +361,7 @@ public:
                              stream::Clock::time_point due = stream::Clock::time_point::max()) -> frames::PublishResult override;
     auto receive_frames(StreamHandle, void*, std::size_t,
                              stream::Clock::time_point due = stream::Clock::time_point::max()) -> frames::ReceiveResult override;
+    std::unique_ptr<FrameReader> make_frame_reader(StreamHandle) override;
     void fault_frames(StreamHandle) override;
     void close_stream(StreamHandle handle) override;
     auto publish(StreamHandle handle, const void* elements, std::size_t count,

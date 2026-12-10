@@ -1,0 +1,108 @@
+{
+  "fixture": "s7net/tests/fixtures/buffered_audio_loop.s7diagram",
+  "settings": {
+    "rate_hz": 48000,
+    "capture_frames": 128,
+    "packet_frames": 64,
+    "uplink_batch": true,
+    "synthetic_duplex": true,
+    "transport": "loopback WebSocket/TLS"
+  },
+  "method": "Release bench with one extra field capturing the monotonic timestamp of capture read completion. Linux perf task switch records use the same clock. Event times in ns relative to that read. Trial 1 also intercepts host endpoint mutex operations. These diagnostic runs stop on the first fault and do not estimate its frequency.",
+  "trials": [
+    {
+      "deadline_ns": 2674210,
+      "read_mono_ns": 277913525027484,
+      "accepted": 627328,
+      "return_status": {
+        "elements": 627173,
+        "buffered_elements": 155,
+        "send_log_packets": 0,
+        "packets": 9828,
+        "deadline_detail": "DEADLINE_MISSED buffered_frames=27 waited_for_data=false"
+      },
+      "missed_read": {
+        "kind": "missed_read_lock",
+        "first_frame": 627173,
+        "frames": 1,
+        "start_ns": 2704636,
+        "end_ns": 2705614,
+        "deadline_ns": 2674210
+      },
+      "main_off_cpu": [
+        {
+          "start_ns": 57758,
+          "end_ns": 133954,
+          "preempt": false
+        },
+        {
+          "start_ns": 498730,
+          "end_ns": 2594568,
+          "preempt": true
+        },
+        {
+          "start_ns": 2603996,
+          "end_ns": 2698909,
+          "preempt": true
+        }
+      ],
+      "wanted_admission": {
+        "kind": "admitted",
+        "first_frame": 627136,
+        "frames": 64,
+        "start_ns": -4047246,
+        "end_ns": -4047246
+      },
+      "receive_waits": []
+    },
+    {
+      "deadline_ns": 2673302,
+      "read_mono_ns": 278127711739658,
+      "accepted": 7311360,
+      "return_status": {
+        "elements": 7311224,
+        "buffered_elements": 200,
+        "send_log_packets": 0,
+        "packets": 114553,
+        "deadline_detail": "DEADLINE_MISSED buffered_frames=72 waited_for_data=false"
+      },
+      "missed_read": {
+        "kind": "missed_read_lock",
+        "first_frame": 7311224,
+        "frames": 1,
+        "start_ns": 2668878,
+        "end_ns": 2679563,
+        "deadline_ns": 2673302
+      },
+      "main_off_cpu": [
+        {
+          "start_ns": 300523,
+          "end_ns": 2440011,
+          "preempt": false
+        },
+        {
+          "start_ns": 2673278,
+          "end_ns": 2678097,
+          "preempt": false
+        }
+      ],
+      "wanted_admission": {
+        "kind": "admitted",
+        "first_frame": 7311168,
+        "frames": 64,
+        "start_ns": 2426881,
+        "end_ns": 2426881
+      },
+      "receive_waits": [
+        {
+          "kind": "receive_wait",
+          "first_frame": 7311168,
+          "frames": 64,
+          "start_ns": 297171,
+          "end_ns": 2445738,
+          "deadline_ns": 2673302
+        }
+      ]
+    }
+  ]
+}

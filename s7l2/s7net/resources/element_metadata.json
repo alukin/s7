@@ -604,6 +604,16 @@
           "enum_values": []
         },
         {
+          "name": "latency_samples",
+          "type": "int",
+          "description": "Receiver delay in simultaneous sample frames. Outputs zero on every channel for this many steps before consuming frame zero. Requires independent pacing and must fit the receive window.",
+          "default": 0,
+          "required": false,
+          "enum_values": [],
+          "min": 0,
+          "max": 67108864
+        },
+        {
           "name": "encoding",
           "type": "enum",
           "description": "Independent lossless blocks; both ends must select the same encoding. Missing codec support is an error.",

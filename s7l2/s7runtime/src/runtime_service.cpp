@@ -35,6 +35,7 @@
 
 #include "s7/io.hpp"
 #include "s7/net.hpp"
+#include "s7/net_frames.hpp"
 #include "s7/element_registry.hpp"
 #include "s7/platform.hpp"
 #include <s7/json_parse.hpp>
@@ -749,6 +750,8 @@ public:
             const auto input = graph.elements.find(part.receive_from);
             if (input == graph.elements.end() || input->second->type_name() != "NetFrameSource")
                 throw std::invalid_argument("Frame receive pacing requires the selected NetFrameSource.");
+            if (dynamic_cast<const NetFrameSource&>(*input->second).latency_samples())
+                throw std::invalid_argument("Frame receive pacing requires latency_samples = 0 on its pacing source.");
             if (hardware || graph.domains.size() != 1 || graph.domains.front().rate != part.model_time_rate)
                 throw std::invalid_argument("Frame receive pacing requires one model-rate domain and no device pacing master.");
             staged->pacing_source = PacingSource::Receive;
@@ -1023,12 +1026,8 @@ auto RuntimeService::pending_activation_ns() const -> std::optional<std::int64_t
 bool RuntimeService::step_generation(const std::uint64_t generation)
 {
     std::lock_guard<std::mutex> lock(graph_mutex_);
-    {
-        std::lock_guard<std::mutex> state(state_mutex_);
-        if (generation != pacing_generation_ || !graph_) {
-            return false;
-        }
-    }
+    // Graph replacement updates the generation while holding both locks.
+    if (generation != pacing_generation_ || !graph_) return false;
     try {
         graph_->step();
     } catch (...) {
@@ -1043,8 +1042,10 @@ void RuntimeService::publish_step_state()
 {
     published_steps_ = graph_->step_count();
     const auto& retry = graph_->retry_exactness();
-    std::lock_guard<std::mutex> state(state_mutex_);
+    // Writers hold graph_mutex_. Acquire the state lock for control-plane
+    // readers only when there is a new fault or deployment to publish.
     if (retry.inexact_faults != retry_.inexact_faults || retry_generation_ != pacing_generation_) {
+        std::lock_guard<std::mutex> state(state_mutex_);
         retry_ = retry;
         retry_generation_ = pacing_generation_;
     }
@@ -1095,18 +1096,21 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
         if (deadline && now >= *deadline) {
             break;
         }
-        if (apply_due_activation()) {
-            out << "runtime.execution=activated\n";
-        }
-        // Wake for a scheduled activation, whatever the current graph does meanwhile.
+        // Snapshot pending activation and pacing together on the common path.
+        // Re-enter after installing a graph so both reflect its generation.
         wake_limit = steady::time_point::max();
-        if (const auto at = pending_activation_ns()) {
-            wake_limit = now + std::chrono::nanoseconds(std::max<std::int64_t>(0, *at - clock::utc_now_ns()));
-        }
+        bool activation_due = false;
+        bool generation_changed = false;
         {
             std::lock_guard<std::mutex> lock(state_mutex_);
+            if (pending_) {
+                const auto delay = pending_->pacing.origin_utc_ns - clock::utc_now_ns();
+                activation_due = delay <= 0;
+                wake_limit = now + std::chrono::nanoseconds(std::max<std::int64_t>(0, delay));
+            }
             if (!have_generation || generation != pacing_generation_) {
                 // A new graph: its own pacing, from its first step.
+                generation_changed = true;
                 have_generation = true;
                 generation = pacing_generation_;
                 current = pacing_;
@@ -1124,7 +1128,11 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
         }
         // A graph with hardware elements is paced by its device (ADR-030); a
         // device run ends with its graph, or when stopped, replaced or failed.
-        destroy_retired_live();
+        if (generation_changed) destroy_retired_live();
+        if (activation_due) {
+            if (apply_due_activation()) out << "runtime.execution=activated\n";
+            continue;
+        }
         if (current.source == PacingSource::Device) {
             if (device_done_generation != generation) {
                 serve_device(generation, stop_requested, deadline, out, err, stats);

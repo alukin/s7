@@ -48,6 +48,18 @@ consumption ACK after reconnect. Fixed frame aliases use CRC-32 of the UUID with
 the high bit set; a local alias collision is rejected, requiring a different UUID.
 Scalar aliases occupy the lower half of the alias space.
 
+`NetFrameSource.latency_samples` declares the receiver's startup delay in
+complete multichannel frames. The default is zero. A source with delay D
+emits typed zeros for D ticks, then consumes frame zero on tick D (counting
+from zero). The networked duplex host opens both frame streams at execution
+start, before arming playback or starting capture. Other graph owners open
+each stream on its first evaluation. Early arrivals occupy the
+existing ordered receive window. D must fit within
+`max_frames_per_packet × window_packets`. Each subsequent tick needs one real
+frame by its deadline. A receiver that paces its node through `receive_from`
+requires D = 0. For a finite recording, clock D additional ticks to play its
+final D frames. [Saved audio example](../s7net/tests/fixtures/buffered_audio_loop.s7diagram)
+
 ## Failed samples and lifecycle
 
 If a graph sample fails, the runtime restores its published outputs as before
@@ -59,6 +71,12 @@ terminal after the sealed prefix, with an unknown loss count. A peer can drain
 that prefix and acknowledge the terminal even after the graph releases the producer.
 Earlier completed rate-domain samples retain their existing progress.
 This notification does not change legacy elements' retry behavior.
+
+For a frame receive deadline miss, `STREAM_STATUS.recent_faults[].detail`
+records `buffered_frames` at the deadline check and `waited_for_data` for the
+failed read. A nonzero queue with `waited_for_data=false` means that the
+reader found the deadline already expired before consuming a queued frame.
+The live queue count can change after the fault.
 
 Rebuild the affected graph with a new stream UUID, coordinating both endpoints,
 after a boundary fault. Legacy `RECOVER_STREAM` deliberately refuses frame
