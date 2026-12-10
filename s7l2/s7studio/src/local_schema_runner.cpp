@@ -299,7 +299,9 @@ void LocalSchemaRunner::executeRunLoop(std::shared_ptr<const RunConfiguration> c
             auto nextProgress = std::chrono::steady_clock::now();
             s7::NodeRunOptions options;
             if (configuration->ticks >= 0) options.max_steps = static_cast<std::uint64_t>(configuration->ticks);
+            options.needs_proceed = [this] { return pendingObservation_ || pauseRequested_.load() || stopRequested_.load(); };
             options.proceed = [this, id] {
+                if (std::exchange(pendingObservation_, false)) publishBlock();
                 if (pauseRequested_.load() && ring_) {
                     // A paused run shows its latest samples as soon as it
                     // reports Paused: deliver them before pausing.
@@ -321,7 +323,7 @@ void LocalSchemaRunner::executeRunLoop(std::shared_ptr<const RunConfiguration> c
             options.committed = [&](const s7::NodeRuntime& graph, const std::uint64_t steps) {
                 completedTicks_.store(static_cast<long>(std::min<std::uint64_t>(steps, std::numeric_limits<long>::max())));
                 captureArrays(graph);
-                captureFrame();
+                captureFrame(true);
                 if (const auto now = std::chrono::steady_clock::now(); now >= nextProgress) {
                     const long completed = completedTicks_.load();
                     postRunEvent(id, [this, completed] { emit ticksProgress(completed, totalTicks_); });
@@ -437,7 +439,7 @@ void LocalSchemaRunner::captureArrays(const s7::NodeRuntime& runtime)
     }
 }
 
-void LocalSchemaRunner::captureFrame()
+void LocalSchemaRunner::captureFrame(bool deferPublication)
 {
     if (!ring_) return;
     compiledProbes_->read_display(distinctValues_);
@@ -455,7 +457,10 @@ void LocalSchemaRunner::captureFrame()
     constexpr auto flushInterval = std::chrono::milliseconds(20);
     if (block.frames == ring_->capacity() ||
         ((block.frames & 63) == 0 && std::chrono::steady_clock::now() - blockStart_ >= flushInterval))
-        publishBlock();
+    {
+        if (deferPublication) pendingObservation_ = true;
+        else publishBlock();
+    }
 }
 
 void LocalSchemaRunner::publishBlock(const bool midRun)
@@ -479,6 +484,7 @@ void LocalSchemaRunner::publishBlock(const bool midRun)
 
 void LocalSchemaRunner::startObservation(const std::uint64_t id)
 {
+    pendingObservation_ = false;
     if (probes_.empty()) return;
     // D3: 1,024-frame blocks; up to 64 of them, fewer when many probes would
     // make the ring larger than about 16 MiB.

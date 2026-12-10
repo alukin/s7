@@ -18,6 +18,7 @@ namespace s7 {
 namespace {
 
 std::mutex g_runtime_endpoint_mutex;
+std::atomic<bool> g_has_runtime_endpoint{};
 transport::RuntimeNetEndpointPtr g_runtime_endpoint;
 
 stream::StreamConfig config_from_params(const ElementCreationContext& ctx, const SignalType type)
@@ -166,10 +167,12 @@ void RuntimeNetContext::set_endpoint(transport::RuntimeNetEndpointPtr endpoint)
 {
     std::lock_guard<std::mutex> lock(g_runtime_endpoint_mutex);
     g_runtime_endpoint = std::move(endpoint);
+    g_has_runtime_endpoint.store(bool(g_runtime_endpoint), std::memory_order_release);
 }
 
 auto RuntimeNetContext::endpoint() -> transport::RuntimeNetEndpointPtr
 {
+    if (!g_has_runtime_endpoint.load(std::memory_order_acquire)) return {};
     std::lock_guard<std::mutex> lock(g_runtime_endpoint_mutex);
     return g_runtime_endpoint;
 }

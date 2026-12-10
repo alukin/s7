@@ -62,6 +62,12 @@ void interrupted_publish_batch() {
     std::int16_t left = 1, right = -1;
     sink.bind_inputs(std::array{bind_input<SignalType::I16>(left), bind_input<SignalType::I16>(right)});
     sink.enable_block_publishing();
+    sink.begin_paced_block(2);
+    sink.step();
+    sink.finish_paced_block(); // a scheduled activation cut the burst short
+    std::array<std::int16_t, 2> tail{};
+    check(endpoint->receive_frames(reader, tail.data(), 1).frames == 1 &&
+          tail == std::array<std::int16_t, 2>{1, -1}, "early completion lost the short stereo packet");
     sink.begin_capture_block(5);
     for (int i = 0; i < 3; ++i) {
         sink.step();

@@ -39,15 +39,20 @@ public:
     // Opt-in for the capture-host experiment. Configure before starting the graph.
     void enable_block_publishing();
     void begin_capture_block(std::size_t frames) override;
+    void begin_paced_block(std::size_t frames);
+    void finish_paced_block();
     void step() override;
 private:
     std::vector<std::byte> batch_;
     std::size_t staged_{}, remaining_{};
+    bool paced_{};
+    Deadline batch_due_{};
 };
 class NetFrameSource final : public NetFrameElement {
 public:
     explicit NetFrameSource(transport::FrameStreamConfig config, std::size_t latency_samples = 0);
     void prepare_stream() override;
+    transport::StreamHandle pacing_handle() { prepare_stream(); return handle_; }
     [[nodiscard]] std::size_t latency_samples() const noexcept { return latency_samples_; }
     void step() override;
     [[nodiscard]] const frames::Info& last_frame_info() const { return last_info_; }

@@ -86,7 +86,8 @@ public:
     bool writeCsv(QIODevice& output, const QVector<ChannelId>& selection = {}, QString* error = nullptr) const;
     bool writeAlignedCsv(QIODevice& output, const QVector<ChannelId>& inputs, QString* error = nullptr) const;
 private:
-    bool spill();
+    QString spill();
+    mutable std::mutex storageMutex_; // serializes journal position and storage transitions
     const std::uint64_t runId_;
     const qsizetype memoryLimit_;
     const QString temporaryDirectory_;

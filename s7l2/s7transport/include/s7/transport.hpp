@@ -222,9 +222,17 @@ public:
     virtual auto publish_frames(StreamHandle, const void*, std::size_t,
                              stream::Clock::time_point = stream::Clock::time_point::max()) -> frames::PublishResult
         { throw std::invalid_argument("Endpoint does not support frame streams"); }
+    virtual frames::PublishResult publish_frame_packet(StreamHandle handle, const void* values, std::size_t count,
+                                                       stream::Clock::time_point due) {
+        return publish_frames(handle, values, count, due);
+    }
     virtual auto receive_frames(StreamHandle, void*, std::size_t,
                              stream::Clock::time_point = stream::Clock::time_point::max()) -> frames::ReceiveResult
         { throw std::invalid_argument("Endpoint does not support frame streams"); }
+    // A scheduling hint. Wait without consuming or acknowledging input.
+    // Zero means the caller's wake deadline elapsed; a terminal wakes a step
+    // so that its ordinary failure/rollback path observes the fault.
+    virtual std::size_t await_frame_batch(StreamHandle, stream::Clock::time_point, const std::function<bool()>&) { return 1; }
     virtual std::unique_ptr<FrameReader> make_frame_reader(StreamHandle) { return {}; }
     virtual void fault_frames(StreamHandle) {}
 
@@ -282,6 +290,8 @@ public:
                              stream::Clock::time_point due = stream::Clock::time_point::max()) -> frames::PublishResult override;
     auto receive_frames(StreamHandle, void*, std::size_t,
                              stream::Clock::time_point due = stream::Clock::time_point::max()) -> frames::ReceiveResult override;
+    std::unique_ptr<FrameReader> make_frame_reader(StreamHandle) override;
+    std::size_t await_frame_batch(StreamHandle, stream::Clock::time_point, const std::function<bool()>&) override;
     void fault_frames(StreamHandle) override;
     void close_stream(StreamHandle handle) override;
     auto publish(StreamHandle handle, const void* elements, std::size_t count,
@@ -297,7 +307,7 @@ public:
 
 private:
     struct Impl;
-    std::unique_ptr<Impl> impl_;
+    std::shared_ptr<Impl> impl_;
 };
 
 class BeastRuntimeNetEndpoint final : public IRuntimeNetEndpoint {
@@ -359,9 +369,11 @@ public:
     auto open_frame_consumer(const FrameStreamConfig&) -> StreamHandle override;
     auto publish_frames(StreamHandle, const void*, std::size_t,
                              stream::Clock::time_point due = stream::Clock::time_point::max()) -> frames::PublishResult override;
+    frames::PublishResult publish_frame_packet(StreamHandle, const void*, std::size_t, stream::Clock::time_point) override;
     auto receive_frames(StreamHandle, void*, std::size_t,
                              stream::Clock::time_point due = stream::Clock::time_point::max()) -> frames::ReceiveResult override;
     std::unique_ptr<FrameReader> make_frame_reader(StreamHandle) override;
+    std::size_t await_frame_batch(StreamHandle, stream::Clock::time_point, const std::function<bool()>&) override;
     void fault_frames(StreamHandle) override;
     void close_stream(StreamHandle handle) override;
     auto publish(StreamHandle handle, const void* elements, std::size_t count,

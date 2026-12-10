@@ -1231,10 +1231,13 @@ void test_receive_pacing()
         descriptor.window_packets = descriptor.window_frames = 8;
         const auto endpoint = peer.network_endpoint();
         const auto tx = endpoint->open_frame_producer(config);
-        const std::int16_t samples[]{123,456,789};
-        expect(endpoint->publish_frames(tx, samples, 3).frames == 3, "queue three received frames");
         std::atomic<bool> stop{false};
         std::ostringstream out, err;
+        const auto idle = peer.serve(stop, std::chrono::steady_clock::now() + std::chrono::milliseconds(10), out, err);
+        expect(idle.steps == 0 && peer.step_count() == 0 && !out.str().contains("stopped=error"),
+               "a service deadline interrupts the empty receive without consuming or faulting the stream");
+        const std::int16_t samples[]{123,456,789};
+        expect(endpoint->publish_frames(tx, samples, 3).frames == 3, "queue three received frames");
         const auto stats = peer.serve(stop, std::chrono::steady_clock::now() + std::chrono::milliseconds(300), out, err);
         expect(stats.steps == 3 && peer.step_count() == 3 && out.str().contains("runtime.execution.stopped=error"),
                "consume all available frames before the second clock slot and fault on empty input: " + out.str() + err.str());

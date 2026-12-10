@@ -356,6 +356,21 @@ void test_producer_restart_is_a_gap()
 // still used only once its range is durable, and a failed write is reported.
 void test_reservation_ahead()
 {
+    struct DelayedStore final : stream::SequenceStore {
+        std::uint64_t durable{}, requested{};
+        std::uint64_t reserved_end(const wire::StreamId&) override { return durable; }
+        void reserve(const wire::StreamId&, std::uint64_t end) override { durable = end; }
+        void reserve_ahead(const wire::StreamId&, std::uint64_t end) override { requested = end; }
+        bool reservation_ready(const wire::StreamId&, std::uint64_t end) override { return end <= durable; }
+        std::uint64_t await(const wire::StreamId&, std::uint64_t end) override {
+            expect(end <= durable, "a packet readiness check must never wait for an outstanding write");
+            return durable;
+        }
+    } delayed;
+    stream::SequenceReservation pending(delayed, wire::random_stream_id());
+    expect(!pending.ready(0), "hold the first packet until its range is durable");
+    delayed.durable = delayed.requested;
+    expect(pending.ready(0), "a completed reservation unblocks the packet");
     const auto dir = std::filesystem::temp_directory_path() / ("s7-seq-ahead-" + std::to_string(std::random_device{}()));
     const auto id = wire::random_stream_id();
     {

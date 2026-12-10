@@ -146,6 +146,9 @@ public:
     virtual void reserve_ahead(const wire::StreamId& stream, const std::uint64_t end) { reserve(stream, end); }
     // Waits until a reservation of at least `end`, started by reserve_ahead, is
     // durable, and returns the durable end. Throws if that write failed.
+    // Synchronous stores finish in reserve_ahead. Async stores override this
+    // predicate so an I/O thread never waits for its own producer to seal.
+    virtual bool reservation_ready(const wire::StreamId&, std::uint64_t) { return true; }
     virtual std::uint64_t await(const wire::StreamId&, const std::uint64_t end) { return end; }
 };
 
@@ -163,6 +166,7 @@ public:
     // Makes `sequence` safe to use (waiting only as described above) and
     // starts the next range ahead when half of this one is used.
     void cover(std::uint64_t sequence);
+    bool ready(std::uint64_t sequence);
 
 private:
     SequenceStore& store_;
@@ -193,6 +197,7 @@ public:
     std::uint64_t reserved_end(const wire::StreamId& stream) override;
     void reserve(const wire::StreamId& stream, std::uint64_t end) override;
     void reserve_ahead(const wire::StreamId& stream, std::uint64_t end) override;
+    bool reservation_ready(const wire::StreamId& stream, std::uint64_t end) override;
     std::uint64_t await(const wire::StreamId& stream, std::uint64_t end) override;
 
 private:

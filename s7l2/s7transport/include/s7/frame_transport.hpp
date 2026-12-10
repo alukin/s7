@@ -47,19 +47,19 @@ public:
     class Lease {
     public:
         Lease() = default;
-        Lease(const Lease&) = default;
+        Lease(const Lease&);
         Lease(Lease&&) noexcept = default;
         Lease& operator=(Lease other) noexcept;
         ~Lease();
         [[nodiscard]] std::span<const std::uint8_t> bytes() const;
         [[nodiscard]] std::size_t capacity_bytes() const;
         [[nodiscard]] Lease slice(std::size_t offset, std::size_t size) const;
-        [[nodiscard]] explicit operator bool() const { return bool(slot_); }
+        [[nodiscard]] explicit operator bool() const { return bool(state_); }
     private:
         friend class BufferPool;
         struct Slot;
         std::shared_ptr<State> state_;
-        std::shared_ptr<Slot> slot_;
+        Slot* slot_{}; // owned by state_; reusable after the last lease releases it
         std::size_t offset_{}, size_{};
     };
     BufferPool(std::size_t slots, std::size_t slot_bytes, std::shared_ptr<BufferBudget> budget = {});
@@ -176,6 +176,7 @@ public:
     // Recovery requires the terminal marker to have been consumed by all peers.
     void recover(wire::StreamId new_segment);
     void close();
+    [[nodiscard]] bool sequence_ready();
     [[nodiscard]] SourceState state() const;
     [[nodiscard]] std::size_t log_depth() const;
     [[nodiscard]] std::uint64_t next_sequence() const;
@@ -190,8 +191,10 @@ public:
     FrameSource(Descriptor descriptor, std::shared_ptr<BufferPool> receive_pool, std::uint32_t alias = 1);
     ~FrameSource();
     // Peer authorization belongs to the connection owner before calling this.
-    bool on_message(std::span<const std::uint8_t> message);
+    bool on_message(std::span<const std::uint8_t> message, std::uint32_t* admitted_frames = nullptr);
     [[nodiscard]] Packet front_packet() const;
+    // Empty while waiting, zero at a terminal, otherwise the readable prefix of the front packet.
+    [[nodiscard]] std::optional<std::size_t> next_batch() const;
     [[nodiscard]] BufferPool::Lease front() const;
     // Explicit consumption, including for retained leases. Never ACK on receipt.
     [[nodiscard]] ReceiveResult consume(std::size_t frames);

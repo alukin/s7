@@ -155,7 +155,7 @@ private:
     double timeSpan_ = 20;
     void appendLocked(std::int64_t step, double time, std::span<const double> values);
     void appendTimeLocked(std::int64_t step, double time, std::span<const double> values, bool gap);
-    void storeTimeSampleLocked(const TimeSample& sample, bool gap, const std::array<bool, maxChannels>& invalid);
+    void storeTimeSample(std::vector<TimeBucket>& buckets, std::uint64_t stride, const TimeSample& sample, bool gap, const std::array<bool, maxChannels>& invalid);
     void resetTriggerLocked(bool discardCompleted);
     void appendTriggerLocked(std::int64_t step, double time, std::span<const double> values, bool gap);
     void publishTriggerLocked(bool partial);

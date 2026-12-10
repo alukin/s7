@@ -26,6 +26,8 @@
 #include "s7/transport.hpp"
 
 namespace s7 {
+class NetFrameSource;
+class NetFrameSink;
 
 struct JsonElementDefinition {
     std::string id;
@@ -149,6 +151,9 @@ struct NodeRunOptions {
     // observation service (ADR-030). It must not change the graph.
     std::function<void(const NodeRuntime&, std::uint64_t steps)> committed{};
     std::function<void(const std::string&)> log{};
+    // Optional nonblocking fast check for a proceed callback that normally
+    // does nothing. Only call proceed outside the graph lock when requested.
+    std::function<bool()> needs_proceed{};
 };
 
 struct NodeRunResult {
@@ -272,6 +277,8 @@ private:
     struct ActiveGraph {
         std::unique_ptr<NodeRuntime> owned;
         std::unique_ptr<hardware::LiveRun> live;
+        NetFrameSource* pacing_input{};
+        NetFrameSink* packet_output{}; // simple one-input/one-output receive-paced graph
         [[nodiscard]] NodeRuntime* get() const { return live ? &live->runtime() : owned.get(); }
         NodeRuntime* operator->() const { return get(); }
         explicit operator bool() const { return owned || live; }
@@ -306,7 +313,8 @@ private:
     std::atomic<std::int64_t> max_lag_ns_{0};
     std::atomic<std::uint64_t> grid_rebases_{0};
     // Steps the graph if it is still the one of `generation`.
-    bool step_generation(std::uint64_t generation);
+    bool step_generation(std::uint64_t generation, ServeStats& stats, std::chrono::steady_clock::time_point wake,
+                         const std::function<bool()>& interrupted);
     // A committed graph waiting for its activation time (guarded by state_mutex_).
     struct PendingGraph {
         ActiveGraph runtime;
@@ -314,6 +322,7 @@ private:
         GraphPacing pacing; // origin: the activation time
     };
     std::optional<PendingGraph> pending_;
+    std::atomic<std::uint64_t> activation_revision_{};
     // Makes `runtime` the active graph (the previous one is destroyed first).
     void install_graph(ActiveGraph runtime, const std::vector<transport::DataPeer>& data_peers, GraphPacing pacing);
     // Installs the pending graph once its activation time has come; returns

@@ -133,6 +133,7 @@ std::size_t LiveAcquisition::capacity() const { std::lock_guard lock(mutex_); re
 LiveStatus LiveAcquisition::status() const { std::lock_guard lock(mutex_); return {finished_, error_, received_}; }
 std::size_t LiveAcquisition::allocatedBytes() const
 {
+    std::lock_guard lock(mutex_);
     auto bytes = timeBuckets_.capacity()*sizeof(TimeBucket) + steps_.capacity()*sizeof(std::int64_t) + (times_.capacity()+values_.capacity())*sizeof(double);
     for (const auto& bank : triggerBanks_) bytes += bank.steps.capacity()*sizeof(std::int64_t)+(bank.times.capacity()+bank.values.capacity())*sizeof(double);
     return bytes;
@@ -170,38 +171,69 @@ std::optional<LiveFrame> LiveAcquisition::snapshot() const
 bool LiveAcquisition::setTimeSpan(double seconds)
 {
     if (!std::isfinite(seconds) || seconds <= 0) return false;
-    const long double stride = std::max(1.L, std::ceil(static_cast<long double>(seconds)/(static_cast<long double>(dt_)*(timeBuckets_.size()-1))));
+    const auto width = static_cast<std::size_t>(channels_.size());
+    const auto size = timePositionBudget / (2 * width + 2);
+    const long double stride = std::max(1.L, std::ceil(static_cast<long double>(seconds)/(static_cast<long double>(dt_)*(size-1))));
     if (stride > static_cast<long double>(std::numeric_limits<std::uint64_t>::max()/2)) return false;
-    std::lock_guard lock(mutex_);
-    // Smaller viewports reuse the wider retained history. When widening,
-    // merge existing extrema into larger buckets instead of losing the trace.
-    if (timeReceived_ && seconds <= timeSpan_) return true;
     const auto next = static_cast<std::uint64_t>(stride);
-    if (next != timeStride_ && timeReceived_) {
+    std::vector<TimeBucket> snapshot;
+    for (;;) {
+        std::unique_lock lock(mutex_);
+        if (timeReceived_ && seconds <= timeSpan_) return true;
+        if (!timeReceived_ || next == timeStride_) {
+            if (timeSpan_ != seconds || timeStride_ != next) ++timeGeneration_;
+            timeSpan_ = seconds;
+            timeStride_ = next;
+            return true;
+        }
+        if (snapshot.empty()) {
+            lock.unlock();
+            snapshot.resize(size);
+            continue;
+        }
+        const auto generation = timeGeneration_;
+        const auto start = timeReceived_;
+        std::copy(timeBuckets_.begin(), timeBuckets_.end(), snapshot.begin());
+        lock.unlock();
         struct Retained { TimeSample sample; bool gap; std::array<bool, maxChannels> invalid; };
-        std::vector<Retained> retained; retained.reserve(timePositionBudget);
-        for (const auto& bucket : timeBuckets_) if (bucket.index != std::numeric_limits<std::uint64_t>::max()) {
-            retained.push_back({bucket.first, bucket.gaps, bucket.invalid}); retained.push_back({bucket.last, bucket.gaps, bucket.invalid});
-            for (std::size_t c = 0; c < static_cast<std::size_t>(channels_.size()); ++c) {
-                retained.push_back({bucket.low[c], bucket.gaps, bucket.invalid}); retained.push_back({bucket.high[c], bucket.gaps, bucket.invalid});
+        std::vector<Retained> retained;
+        retained.reserve(timePositionBudget);
+        for (const auto& bucket : snapshot) if (bucket.index != std::numeric_limits<std::uint64_t>::max()) {
+            retained.push_back({bucket.first, bucket.gaps, bucket.invalid});
+            retained.push_back({bucket.last, bucket.gaps, bucket.invalid});
+            for (std::size_t c = 0; c < width; ++c) {
+                retained.push_back({bucket.low[c], bucket.gaps, bucket.invalid});
+                retained.push_back({bucket.high[c], bucket.gaps, bucket.invalid});
             }
         }
-        std::sort(retained.begin(), retained.end(), [](const auto& a, const auto& z) { return a.sample.sequence < z.sample.sequence; });
-        for (auto& bucket : timeBuckets_) bucket.index = std::numeric_limits<std::uint64_t>::max();
-        timeStride_ = next;
+        std::ranges::sort(retained, {}, [](const Retained& p) { return p.sample.sequence; });
+        std::vector<TimeBucket> rebuilt(size);
         std::optional<std::uint64_t> previous;
-        for (const auto& sample : retained) if (!previous || *previous != sample.sample.sequence) {
-            storeTimeSampleLocked(sample.sample, sample.gap, sample.invalid); previous = sample.sample.sequence;
+        for (const auto& point : retained) if (previous != point.sample.sequence) {
+            storeTimeSample(rebuilt, next, point.sample, point.gap, point.invalid);
+            previous = point.sample.sequence;
         }
+        lock.lock();
+        if (generation != timeGeneration_ || timeReceived_ - start >= storagePositions) continue;
+        for (auto seq = start; seq < timeReceived_; ++seq) {
+            const auto slot = seq % storagePositions;
+            TimeSample point{seq, steps_[slot], times_[slot], {}};
+            std::copy_n(values_.begin() + slot * width, width, point.values.begin());
+            storeTimeSample(rebuilt, next, point, steps_[slot] != steps_[(seq-1) % storagePositions]+1, {});
+        }
+        timeBuckets_.swap(rebuilt);
+        timeStride_ = next;
+        timeSpan_ = seconds;
         ++timeGeneration_;
-    } else timeStride_ = next;
-    timeSpan_ = seconds; return true;
+        lock.unlock();
+        return true;
+    }
 }
 double LiveAcquisition::timeSpan() const { std::lock_guard lock(mutex_); return timeSpan_; }
-void LiveAcquisition::storeTimeSampleLocked(const TimeSample& sample, bool gap, const std::array<bool, maxChannels>& invalid)
+void LiveAcquisition::storeTimeSample(std::vector<TimeBucket>& buckets, std::uint64_t stride, const TimeSample& sample, bool gap, const std::array<bool, maxChannels>& invalid)
 {
-    const auto bucketIndex = sample.sequence/timeStride_;
-    auto& bucket = timeBuckets_[static_cast<std::size_t>(bucketIndex%timeBuckets_.size())];
+    const auto bucketIndex = sample.sequence/stride;
+    auto& bucket = buckets[static_cast<std::size_t>(bucketIndex%buckets.size())];
     const auto width = static_cast<std::size_t>(channels_.size());
     if (bucket.index != bucketIndex) {
         bucket.index = bucketIndex; bucket.first = sample; bucket.gaps = false; bucket.invalid.fill(false);
@@ -218,7 +250,7 @@ void LiveAcquisition::appendTimeLocked(std::int64_t step, double time, std::span
 {
     TimeSample sample; sample.sequence = received_-1; sample.step = step; sample.time = time;
     std::copy(values.begin(), values.end(), sample.values.begin());
-    storeTimeSampleLocked(sample, gap, {}); timeReceived_ = received_;
+    storeTimeSample(timeBuckets_, timeStride_, sample, gap, {}); timeReceived_ = received_;
 }
 LiveFrame LiveAcquisition::timeSnapshot() const
 {

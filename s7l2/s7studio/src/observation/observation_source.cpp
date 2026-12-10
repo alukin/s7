@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 // SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
 
+#include <optional>
 #include "observation/observation_source.hpp"
 #include "observation/step_aligner.hpp"
 #include <QDir>
@@ -43,33 +44,33 @@ QVector<Channel> ObservationSource::channels() const { std::lock_guard lock(mute
 SourceStatus ObservationSource::status() const { std::lock_guard lock(mutex_); return status_; }
 void ObservationSource::addCaptureLoss(std::uint64_t n) { std::lock_guard lock(mutex_); status_.captureDropped += n; }
 
-bool ObservationSource::spill()
+QString ObservationSource::spill()
 {
     if (createStorage_) file_ = createStorage_();
     else {
         auto temporary = std::make_unique<QTemporaryFile>(temporaryDirectory_ + QStringLiteral("/s7-observation-XXXXXX"));
         if (!temporary->open()) {
-            status_.storageError = temporary->errorString(); return false;
+            return temporary->errorString();
         }
         file_ = std::move(temporary);
     }
     if (!file_ || !file_->isOpen() || !file_->isWritable() || file_->isSequential()) {
-        status_.storageError = file_ ? file_->errorString() : QStringLiteral("Observation storage is unavailable.");
-        file_.reset(); return false;
+        const auto error = QStringLiteral("Observation storage is unavailable. ") + (file_ ? file_->errorString() : QString{});
+        file_.reset(); return error;
     }
-    // File I/O is serialized by mutex_; no QObject event delivery is used.
+    // File I/O is serialized by storageMutex_; no QObject event delivery is used.
     // A retained source may outlive the worker and be released on the UI thread.
     if (file_->parent() || file_->thread() != QThread::currentThread()) {
-        status_.storageError = QStringLiteral("Observation storage must be unparented and created by its producer.");
-        file_.reset(); return false;
+        const auto error = QStringLiteral("Observation storage must be unparented and created by its producer.");
+        file_.reset(); return error;
     }
     file_->moveToThread(nullptr);
     const auto bytes = memory_.size() * static_cast<qint64>(sizeof(Sample));
     if (file_->write(reinterpret_cast<const char*>(memory_.constData()), bytes) != bytes) {
-        status_.storageError = QStringLiteral("Observation history write failed: ") + file_->errorString();
-        file_.reset(); return false;
+        const auto error = QStringLiteral("Observation history write failed: ") + file_->errorString();
+        file_.reset(); return error;
     }
-    memory_.clear(); memory_.squeeze(); return true;
+    memory_.clear(); memory_.squeeze(); return {};
 }
 bool ObservationSource::append(const Sample& sample)
 {
@@ -77,8 +78,8 @@ bool ObservationSource::append(const Sample& sample)
 }
 bool ObservationSource::append(const std::span<const Sample> samples)
 {
-    // One lock per batch: the producer delivers whole blocks of frames.
-    std::lock_guard lock(mutex_);
+    std::lock_guard journal(storageMutex_);
+    std::unique_lock lock(mutex_);
     if (status_.finished || !status_.storageError.isEmpty()) return false;
     for (const auto& sample : samples) {
         if (sample.channel >= static_cast<ChannelId>(channels_.size())) {
@@ -87,17 +88,26 @@ bool ObservationSource::append(const std::span<const Sample> samples)
     }
     auto pending = samples;
     while (!pending.empty()) {
-        if (!file_ && memory_.size() >= memoryLimit_ && !spill()) return false;
+        if (!file_ && memory_.size() >= memoryLimit_) {
+            lock.unlock();
+            auto error = spill();
+            lock.lock();
+            if (!error.isEmpty()) { status_.storageError = std::move(error); return false; }
+        }
         std::span<const Sample> chunk;
         if (file_) {
             // Every remaining sample goes to the file in one write.
             chunk = pending;
             const auto offset = static_cast<qint64>(status_.samples) * static_cast<qint64>(sizeof(Sample));
             const auto bytes = static_cast<qint64>(chunk.size_bytes());
+            lock.unlock();
             if (file_->pos() != offset && !file_->seek(offset)) {
+                lock.lock();
                 status_.storageError = QStringLiteral("Observation history write failed: ") + file_->errorString(); return false;
             }
-            if (const auto written = file_->write(reinterpret_cast<const char*>(chunk.data()), bytes); written != bytes) {
+            const auto written = file_->write(reinterpret_cast<const char*>(chunk.data()), bytes);
+            lock.lock();
+            if (written != bytes) {
                 // Keep the complete samples that did reach storage, as a
                 // per-sample writer would have: the recording is a prefix.
                 const auto kept = written > 0 ? static_cast<std::size_t>(written) / sizeof(Sample) : 0;
@@ -125,32 +135,40 @@ bool ObservationSource::append(const std::span<const Sample> samples)
 }
 bool ObservationSource::finish(bool stopped, const QString& runError)
 {
-    std::lock_guard lock(mutex_);
+    std::lock_guard journal(storageMutex_);
+    std::unique_lock lock(mutex_);
     if (status_.finished) return !status_.incomplete();
+    auto storageError = status_.storageError;
+    lock.unlock();
+    std::optional<std::uint64_t> stored;
     auto* file = dynamic_cast<QFileDevice*>(file_.get());
     try {
         const bool flushed = !file_ || (flushStorage_ ? flushStorage_(*file_) : !file || file->flush());
-        if (!flushed) status_.storageError = QStringLiteral("Observation history flush failed: ") + file_->errorString();
+        if (!flushed) storageError = QStringLiteral("Observation history flush failed: ") + file_->errorString();
     } catch (const std::exception& ex) {
-        status_.storageError = QStringLiteral("Observation history flush failed: ") + QString::fromUtf8(ex.what());
+        storageError = QStringLiteral("Observation history flush failed: ") + QString::fromUtf8(ex.what());
     } catch (...) {
-        status_.storageError = QStringLiteral("Unknown observation history flush failure.");
+        storageError = QStringLiteral("Unknown observation history flush failure.");
     }
-    if (file && !status_.storageError.isEmpty()) {
+    if (file && !storageError.isEmpty()) {
         // A failed QFile flush leaves unwritten data in Qt's write buffer.
         // Reads/seeks would retry that flush and hide the valid on-disk prefix.
         // Closing discards the failed buffer; reopening read-only exposes only
         // complete records that actually reached the backing file.
         file_->close();
         if (file_->open(QIODevice::ReadOnly)) {
-            const auto stored = static_cast<std::uint64_t>(std::max(qint64(0), file_->size())) / sizeof(Sample);
-            const auto retained = std::min(status_.samples, stored);
-            status_.captureDropped += status_.samples - retained;
-            status_.samples = retained;
-            for (auto& tail : tails_) while (!tail.empty() && tail.back().first >= retained) tail.pop_back();
+            stored = static_cast<std::uint64_t>(std::max(qint64(0), file_->size())) / sizeof(Sample);
         } else {
-            status_.storageError += QStringLiteral("; cannot reopen retained observation history: ") + file_->errorString();
+            storageError += QStringLiteral("; cannot reopen retained observation history: ") + file_->errorString();
         }
+    }
+    lock.lock();
+    status_.storageError = std::move(storageError);
+    if (stored) {
+        const auto retained = std::min(status_.samples, *stored);
+        status_.captureDropped += status_.samples - retained;
+        status_.samples = retained;
+        for (auto& tail : tails_) while (!tail.empty() && tail.back().first >= retained) tail.pop_back();
     }
     status_.runError = runError;
     status_.stopped = stopped;
@@ -159,11 +177,13 @@ bool ObservationSource::finish(bool stopped, const QString& runError)
 }
 Page ObservationSource::read(std::uint64_t cursor, qsizetype limit) const
 {
-    std::lock_guard lock(mutex_);
+    std::lock_guard journal(storageMutex_);
+    std::unique_lock lock(mutex_);
     Page page; page.next = std::min(cursor, status_.samples);
     // Both the caller and the source bound each query, even for hostile limits.
     const auto count = static_cast<qsizetype>(std::min<std::uint64_t>(status_.samples - page.next,
         static_cast<std::uint64_t>(std::clamp(limit, qsizetype(0), qsizetype(16'384)))));
+    lock.unlock();
     if (count == 0) return page;
     if (file_) {
         page.samples.resize(count);

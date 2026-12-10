@@ -250,12 +250,13 @@ struct FrameReadProgress {
     std::size_t accounted{}; // table mutex
 };
 
-class SocketFrameReader final : public FrameReader {
+class PacketFrameReader final : public FrameReader {
 public:
-    using Refill = std::function<frames::Status(SocketFrameReader&, Clock::time_point)>;
-    SocketFrameReader(const frames::Descriptor& d, std::shared_ptr<FrameReadProgress> progress,
-                      const std::shared_ptr<frames::BufferBudget>& budget, Refill refill)
-        : progress_(std::move(progress)), refill_(std::move(refill)), type_(d.type),
+    using Refill = std::function<frames::Status(PacketFrameReader&, Clock::time_point)>;
+    PacketFrameReader(const frames::Descriptor& d, std::shared_ptr<FrameReadProgress> progress,
+                      const std::shared_ptr<frames::BufferBudget>& budget, Refill refill,
+                      std::function<void()> packet_consumed = {})
+        : progress_(std::move(progress)), refill_(std::move(refill)), packet_consumed_(std::move(packet_consumed)), type_(d.type),
           stride_(d.channels.size() * signal_type_info(d.type).storage_bytes) {
         visit_signal_type(type_, [&]<SignalType T>() {
             using Value = signal_storage_t<T>;
@@ -309,11 +310,13 @@ public:
             event.offset = 0;
         }
         ++offset_;
+        if (packet_consumed_ && offset_ == info_.frames) packet_consumed_();
         return frames::Status::Ok;
     }
 private:
     std::shared_ptr<FrameReadProgress> progress_;
     Refill refill_;
+    std::function<void()> packet_consumed_;
     SignalType type_;
     std::size_t stride_;
     std::shared_ptr<void> data_;
@@ -353,6 +356,7 @@ struct FrameStreamState {
     frames::Status fault{frames::Status::Ok};
     std::size_t buffered_at_receive_deadline{};
     bool waited_at_receive_deadline{};
+    bool pending_terminal{};
 
     FrameStreamState(FrameStreamConfig value, StreamRole role, stream::SequenceStore& sequences,
                      std::shared_ptr<frames::BufferBudget> node_budget)
@@ -375,10 +379,25 @@ struct FrameStreamState {
         } else source = std::make_unique<frames::FrameSource>(d, pool, alias);
     }
     ~FrameStreamState() { budget->release(reserved_pending); }
+    bool sequence_ready() {
+        try { return sink->sequence_ready(); }
+        catch (const std::runtime_error&) {
+            fault = frames::Status::StateLost;
+            pending_terminal = false;
+            return false;
+        }
+    }
     bool flush(Clock::time_point now, bool force = false) {
+        if (pending_terminal) {
+            if (!sequence_ready()) return false;
+            sink->fault(frames::Status::ContinuityLost);
+            pending_terminal = false;
+            return true;
+        }
         if (!sink || !pending_frames || fault != frames::Status::Ok) return false;
         const auto& d = config.descriptor;
         if (!force && pending_frames < d.max_frames_per_packet && now - pending_since < config.max_batch_latency) return false;
+        if (!sequence_ready()) return false;
         const auto result = sink->publish_copy(pending.data(), pending_frames);
         if (result.status != frames::Status::Ok && result.status != frames::Status::Backpressure) fault = result.status;
         if (!result.frames) return false;
@@ -480,6 +499,7 @@ public:
     // Called with the lock held after producer data or consumer progress changed,
     // so the transport can send (posts work; must not block).
     std::function<void(StreamEntry&)> on_producer_data;
+    bool flush_local_scalar_writes{}; // local peers can consume even a single pending sample immediately
     std::function<void(StreamEntry&)> on_consumer_opened;
     // After the graph took elements (lock held): an in-memory consumer acknowledges.
     std::function<void(StreamEntry&)> on_consumed;
@@ -598,6 +618,7 @@ public:
                 return {done, f.fault};
             }
             const bool sealed_before_append = f.flush(now);
+            if (f.fault != frames::Status::Ok) return {done, f.fault};
             if (f.pending_frames < f.config.descriptor.max_frames_per_packet) {
                 if (!f.pending_frames) f.pending_since = now;
                 const auto take = std::min(count - done, f.config.descriptor.max_frames_per_packet - f.pending_frames);
@@ -605,6 +626,7 @@ public:
                     static_cast<const std::uint8_t*>(values) + done * stride, take * stride);
                 f.pending_frames += take; done += take; f.published += take;
                 const bool sealed_after_append = f.flush(now, flush_partial);
+                if (f.fault != frames::Status::Ok) return {done, f.fault};
                 if ((sealed_before_append || sealed_after_append) && on_producer_data) on_producer_data(entry);
                 // Sealing a packet can free staging capacity synchronously.
                 // Recheck it before waiting for another thread to return credit.
@@ -617,7 +639,7 @@ public:
         return {done, frames::Status::Ok};
     }
     frames::ReceiveResult receive_frames(StreamHandle handle, void* values, std::size_t count, Clock::time_point due,
-                                         const std::function<void(StreamEntry&)>& starving = {}, SocketFrameReader* reader = nullptr) {
+                                         const std::function<void(StreamEntry&)>& starving = {}, PacketFrameReader* reader = nullptr) {
         const auto entered = trace ? Clock::now() : Clock::time_point{};
         std::unique_lock lock(mutex);
         const auto acquired = trace ? Clock::now() : Clock::time_point{};
@@ -651,7 +673,7 @@ public:
                     return {packet.info.frames, frames::Status::Ok, {}, {}};
                 }
             }
-            auto result = f.source->receive_copy(values, count);
+            auto result = reader ? f.source->consume(0) : f.source->receive_copy(values, count);
             f.received += result.frames;
             if (on_consumed) on_consumed(entry);
             if (result.frames || (result.status != frames::Status::Ok && result.status != frames::Status::Backpressure) || count == 0)
@@ -669,6 +691,41 @@ public:
             }
         }
     }
+    std::unique_ptr<FrameReader> make_reader(StreamHandle handle, PacketFrameReader::Refill refill,
+                                             std::function<void()> consumed = {}) {
+        std::lock_guard lock(mutex);
+        auto& entry = require(handle, StreamRole::Consumer);
+        if (!entry.open || !entry.frame || !entry.frame->source || entry.frame->reader)
+            throw std::logic_error("Expected an open frame consumer without a reader");
+        auto& frame = *entry.frame;
+        auto progress = std::make_shared<FrameReadProgress>();
+        auto reader = std::make_unique<PacketFrameReader>(frame.config.descriptor, progress, frame.budget,
+                                                          std::move(refill), std::move(consumed));
+        frame.reader = std::move(progress);
+        return reader;
+    }
+
+    std::size_t await_frame_batch(StreamHandle handle, Clock::time_point wake, const std::function<bool()>& interrupted) {
+        std::unique_lock lock(mutex);
+        auto& entry = require(handle, StreamRole::Consumer);
+        if (!entry.frame || !entry.frame->source) throw std::invalid_argument("Not a frame consumer");
+        auto& f = *entry.frame;
+        f.reconcile_reader();
+        const auto due = std::min(wake, Clock::now() + f.config.max_wait);
+        while (entry.open && f.fault == frames::Status::Ok) {
+            if (const auto ready = f.source->next_batch()) return std::max<std::size_t>(1, *ready);
+            if (interrupted()) return 0;
+            const auto now = Clock::now();
+            if (now >= due) {
+                if (due == wake) return 0;
+                f.source->sink_underflow();
+                break;
+            }
+            // Service stop and scheduled replacements have no stream packet.
+            changed.wait_until(lock, std::min(due, now + std::chrono::milliseconds(5)));
+        }
+        return 1; // let the normal graph step observe the terminal
+    }
     void fault_frames(StreamHandle handle) {
         std::lock_guard lock(mutex);
         if (auto* entry = find(handle); entry && entry->open && entry->frame) {
@@ -677,7 +734,8 @@ public:
             if (frame.sink && frame.sink->state() == frames::SourceState::Active) {
                 // Sealed packets remain replayable. The unsealed batch may contain
                 // the failed graph step, and total loss beyond it is unknown.
-                frame.sink->fault(frames::Status::ContinuityLost);
+                frame.pending_terminal = true;
+                frame.flush(Clock::now());
                 frame.pending_frames = 0;
                 if (on_producer_data) on_producer_data(*entry);
             }
@@ -704,7 +762,7 @@ public:
             it->second->note_fault();
             // A released graph no longer publishes, but its peers can still
             // attach and drain the sealed prefix and the ordered terminal.
-            if (f.sink && f.sink->state() == frames::SourceState::Active) f.sink->close();
+            if (f.sink && !f.pending_terminal && f.sink->state() == frames::SourceState::Active) f.sink->close();
             if (f.source) f.source->close();
         }
         changed.notify_all();
@@ -735,9 +793,10 @@ public:
             auto batch = count - done;
             if (due != Clock::time_point::max() && !entry.config.explicit_timestamps())
                 batch = std::min<std::size_t>(batch, entry.config.max_elements_per_packet);
+            const auto sequence = producer.next_sequence();
             const auto added = producer.append(bytes + done * element_bytes, batch, now, times);
             done += added;
-            if (on_producer_data) {
+            if (on_producer_data && (flush_local_scalar_writes || producer.next_sequence() != sequence)) {
                 on_producer_data(entry);
             }
             if (added == batch) continue;
@@ -1011,19 +1070,34 @@ struct InMemoryRuntimeNetEndpoint::Impl {
         table.changed.notify_all();
     }
 
+    void acknowledge_frame(StreamEntry& entry) {
+        auto& rx = *entry.frame;
+        const auto next = rx.source->consumed_up_to();
+        if (next == rx.acked) return;
+        if (auto* producer = table.find_producer(entry.config.stream_id)) {
+            producer->frame->sink->acknowledge("local", next);
+            rx.acked = next;
+            if (producer->frame->flush(Clock::now(), true)) transfer(entry.config.stream_id);
+            table.changed.notify_all();
+        }
+    }
     std::unordered_set<std::string> attached;
 };
 
-InMemoryRuntimeNetEndpoint::InMemoryRuntimeNetEndpoint() : impl_(std::make_unique<Impl>())
+InMemoryRuntimeNetEndpoint::InMemoryRuntimeNetEndpoint() : impl_(std::make_shared<Impl>())
 {
     auto* impl = impl_.get();
+    impl->table.flush_local_scalar_writes = true;
     impl->table.on_producer_data = [impl](StreamEntry& entry) {
         // Within one process there is nothing to batch for: seal at once.
         if (entry.producer) entry.producer->flush(Clock::now(), true);
         impl->transfer(entry.config.stream_id);
     };
     impl->table.on_consumer_opened = [impl](StreamEntry& entry) { impl->transfer(entry.config.stream_id); };
-    impl->table.on_consumed = [impl](StreamEntry& entry) { impl->transfer(entry.config.stream_id); };
+    impl->table.on_consumed = [impl](StreamEntry& entry) {
+        if (entry.frame) impl->acknowledge_frame(entry);
+        else impl->transfer(entry.config.stream_id);
+    };
 }
 
 InMemoryRuntimeNetEndpoint::~InMemoryRuntimeNetEndpoint() { impl_->table.shutdown_frames(); }
@@ -1046,10 +1120,22 @@ auto InMemoryRuntimeNetEndpoint::open_consumer(const stream::StreamConfig& confi
 auto InMemoryRuntimeNetEndpoint::open_frame_producer(const FrameStreamConfig& config) -> StreamHandle { return impl_->table.open_frame(config, StreamRole::Producer); }
 auto InMemoryRuntimeNetEndpoint::open_frame_consumer(const FrameStreamConfig& config) -> StreamHandle { return impl_->table.open_frame(config, StreamRole::Consumer); }
 auto InMemoryRuntimeNetEndpoint::publish_frames(StreamHandle handle, const void* values, std::size_t count, Clock::time_point due) -> frames::PublishResult { return impl_->table.publish_frames(handle, values, count, true, due); }
-auto InMemoryRuntimeNetEndpoint::receive_frames(StreamHandle handle, void* values, std::size_t count, Clock::time_point due) -> frames::ReceiveResult { return impl_->table.receive_frames(handle, values, count, due, [impl = impl_.get()](StreamEntry& entry) {
-        if (auto* producer = impl->table.find_producer(entry.config.stream_id); producer && producer->frame) producer->frame->flush(Clock::now(), true);
-        impl->transfer(entry.config.stream_id);
-    }); }
+auto InMemoryRuntimeNetEndpoint::receive_frames(StreamHandle handle, void* values, std::size_t count, Clock::time_point due) -> frames::ReceiveResult {
+    return impl_->table.receive_frames(handle, values, count, due);
+}
+std::unique_ptr<FrameReader> InMemoryRuntimeNetEndpoint::make_frame_reader(StreamHandle handle) {
+    return impl_->table.make_reader(handle, [impl = impl_, handle](PacketFrameReader& reader, Clock::time_point due) {
+        return impl->table.receive_frames(handle, nullptr, 1, due, {}, &reader).status;
+    }, [impl = impl_, handle] {
+        std::lock_guard lock(impl->table.mutex);
+        auto& entry = *impl->table.find(handle);
+        entry.frame->reconcile_reader();
+        impl->acknowledge_frame(entry);
+    });
+}
+std::size_t InMemoryRuntimeNetEndpoint::await_frame_batch(StreamHandle handle, Clock::time_point wake, const std::function<bool()>& interrupted) {
+    return impl_->table.await_frame_batch(handle, wake, interrupted);
+}
 void InMemoryRuntimeNetEndpoint::fault_frames(StreamHandle handle) { impl_->table.fault_frames(handle); }
 
 void InMemoryRuntimeNetEndpoint::close_stream(const StreamHandle handle)
@@ -1418,7 +1504,7 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                 if (message.size() >= wire::kDataHeaderBytes && (message[7] & 0x80)) {
                     const auto alias = std::uint32_t(message[4]) | std::uint32_t(message[5]) << 8 |
                         std::uint32_t(message[6]) << 16 | std::uint32_t(message[7]) << 24;
-                    std::lock_guard lock(table.mutex);
+                    std::unique_lock lock(table.mutex);
                     if (auto* entry = table.find_consumer_by_alias(alias); entry && entry->frame) {
                         if (!connection.resumed.contains(alias)) {
                             ++entry->unauthorized;
@@ -1426,14 +1512,19 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                         }
                         auto& frame = *entry->frame;
                         frame.reconcile_reader();
-                        const auto before = table.trace ? frame.source->buffered_frames() : 0;
-                        if (!frame.source->on_message(message) && frame.source->status() != frames::Status::Ok)
-                            frame.stop_reader();
-                        if (table.trace && frame.source->buffered_frames() > before) {
+                        const auto first = table.trace ? frame.received + frame.source->buffered_frames() : 0;
+                        // A frame stream keeps its entry until endpoint destruction.
+                        // This I/O thread owns admission; FrameSource serializes
+                        // decode with reads and close independently of other streams.
+                        lock.unlock();
+                        std::uint32_t admitted_frames{};
+                        const bool accepted = frame.source->on_message(message, &admitted_frames);
+                        lock.lock();
+                        if (!accepted && frame.source->status() != frames::Status::Ok) frame.stop_reader();
+                        if (table.trace && admitted_frames) {
                             const auto admitted = Clock::now();
                             table.trace->add({FrameTraceEvent::Kind::Admitted, entry->config.stream_id,
-                                              frame.received + before, frame.source->buffered_frames() - before,
-                                              admitted, admitted, {}});
+                                              first, admitted_frames, admitted, admitted, {}});
                         }
                         consumer_sources[entry->handle.value] = connection.weak_from_this();
                         table.changed.notify_all();
@@ -1644,8 +1735,11 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                 if (entry.frame) {
                     auto& f = *entry.frame;
                     f.reconcile_reader();
-                    if (f.sink) flushed |= f.flush(now);
-                    else if (const auto consumed = f.source->consumed_up_to(); consumed != f.acked) {
+                    if (f.sink) {
+                        const auto before = f.fault;
+                        flushed |= f.flush(now);
+                        if (f.fault != before) table.changed.notify_all();
+                    } else if (const auto consumed = f.source->consumed_up_to(); consumed != f.acked) {
                         if (const auto it = consumer_sources.find(entry.handle.value); it != consumer_sources.end()) {
                             if (auto connection = it->second.lock()) {
                                 acks.emplace_back(std::move(connection), to_bytes({wire::ControlKind::Ack, f.alias, consumed, {}}));
@@ -2364,20 +2458,18 @@ auto BeastRuntimeNetEndpoint::open_consumer(const stream::StreamConfig& config) 
 auto BeastRuntimeNetEndpoint::open_frame_producer(const FrameStreamConfig& config) -> StreamHandle { return impl_->table.open_frame(config, StreamRole::Producer); }
 auto BeastRuntimeNetEndpoint::open_frame_consumer(const FrameStreamConfig& config) -> StreamHandle { return impl_->table.open_frame(config, StreamRole::Consumer); }
 auto BeastRuntimeNetEndpoint::publish_frames(StreamHandle handle, const void* values, std::size_t count, Clock::time_point due) -> frames::PublishResult { return impl_->table.publish_frames(handle, values, count, false, due); }
+frames::PublishResult BeastRuntimeNetEndpoint::publish_frame_packet(StreamHandle handle, const void* values,
+                                                                    std::size_t count, Clock::time_point due) {
+    return impl_->table.publish_frames(handle, values, count, true, due);
+}
 auto BeastRuntimeNetEndpoint::receive_frames(StreamHandle handle, void* values, std::size_t count, Clock::time_point due) -> frames::ReceiveResult { return impl_->table.receive_frames(handle, values, count, due, {}); }
 std::unique_ptr<FrameReader> BeastRuntimeNetEndpoint::make_frame_reader(StreamHandle handle) {
-    std::lock_guard lock(impl_->table.mutex);
-    auto* entry = impl_->table.find(handle);
-    if (!entry || !entry->open || !entry->frame || !entry->frame->source || entry->frame->reader)
-        throw std::logic_error("Expected an open frame consumer without a reader");
-    auto progress = std::make_shared<FrameReadProgress>();
-    auto& frame = *entry->frame;
-    auto reader = std::make_unique<SocketFrameReader>(frame.config.descriptor, progress, frame.budget,
-        [impl = impl_, handle](SocketFrameReader& cursor, Clock::time_point due) {
-            return impl->table.receive_frames(handle, nullptr, 1, due, {}, &cursor).status;
-        });
-    frame.reader = std::move(progress);
-    return reader;
+    return impl_->table.make_reader(handle, [impl = impl_, handle](PacketFrameReader& cursor, Clock::time_point due) {
+        return impl->table.receive_frames(handle, nullptr, 1, due, {}, &cursor).status;
+    });
+}
+std::size_t BeastRuntimeNetEndpoint::await_frame_batch(StreamHandle handle, Clock::time_point wake, const std::function<bool()>& interrupted) {
+    return impl_->table.await_frame_batch(handle, wake, interrupted);
 }
 void BeastRuntimeNetEndpoint::fault_frames(StreamHandle handle) { impl_->table.fault_frames(handle); }
 

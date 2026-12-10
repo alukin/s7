@@ -36,6 +36,7 @@
 #include "s7/io.hpp"
 #include "s7/net.hpp"
 #include "s7/net_frames.hpp"
+#include "s7/net_arrays.hpp"
 #include "s7/element_registry.hpp"
 #include "s7/platform.hpp"
 #include <s7/json_parse.hpp>
@@ -754,7 +755,25 @@ public:
                 throw std::invalid_argument("Frame receive pacing requires latency_samples = 0 on its pacing source.");
             if (hardware || graph.domains.size() != 1 || graph.domains.front().rate != part.model_time_rate)
                 throw std::invalid_argument("Frame receive pacing requires one model-rate domain and no device pacing master.");
+            staged->runtime.pacing_input = dynamic_cast<NetFrameSource*>(input->second.get());
             staged->pacing_source = PacingSource::Receive;
+        }
+        if (hardware || staged->runtime.pacing_input) {
+            NetFrameSink* sink = nullptr;
+            NetFrameSource* source = nullptr;
+            std::size_t boundaries = 0;
+            for (const auto& [id, element] : graph.elements) {
+                if (dynamic_cast<const PacketBoundary*>(element.get()) || dynamic_cast<const NetArrayElement*>(element.get()))
+                    ++boundaries;
+                if (auto* tx = dynamic_cast<NetFrameSink*>(element.get())) sink = tx;
+                if (auto* rx = dynamic_cast<NetFrameSource*>(element.get())) source = rx;
+            }
+            if (boundaries == 2 && sink && source) {
+                // The duplex capture owner knows the exact send-phase length.
+                // The receive-paced owner may only use the already admitted input.
+                sink->enable_block_publishing();
+                if (staged->runtime.pacing_input) staged->runtime.packet_output = sink;
+            }
         }
         // The plugin decides: it returns nothing for a graph without hardware.
         if (service_.live_run_factory_ && part.model_time_rate) {
@@ -791,6 +810,7 @@ public:
             // The serving loop installs it at that time; the current graph runs until then.
             std::lock_guard<std::mutex> lock(service_.state_mutex_);
             service_.pending_ = PendingGraph{std::move(graph.runtime), graph.data_peers, pacing};
+            ++service_.activation_revision_;
             return;
         }
         {
@@ -1023,15 +1043,36 @@ auto RuntimeService::pending_activation_ns() const -> std::optional<std::int64_t
     return pending_ ? std::optional<std::int64_t>{pending_->pacing.origin_utc_ns} : std::nullopt;
 }
 
-bool RuntimeService::step_generation(const std::uint64_t generation)
+bool RuntimeService::step_generation(std::uint64_t generation, ServeStats& stats,
+                                     std::chrono::steady_clock::time_point wake, const std::function<bool()>& interrupted)
 {
-    std::lock_guard<std::mutex> lock(graph_mutex_);
-    // Graph replacement updates the generation while holding both locks.
+    std::unique_lock lock(graph_mutex_);
     if (generation != pacing_generation_ || !graph_) return false;
+    std::size_t count = 1;
     try {
-        graph_->step();
+        if (graph_.pacing_input) {
+            // Allocate return buffers and start its durable sequence reservation
+            // before advertising readiness for the first input packet.
+            if (graph_.packet_output) graph_.packet_output->prepare_stream();
+            const auto handle = graph_.pacing_input->pacing_handle();
+            const auto step = graph_->step_count();
+            lock.unlock();
+            const auto available = network_endpoint_->await_frame_batch(handle, wake, interrupted);
+            lock.lock();
+            if (!available || interrupted() || generation != pacing_generation_ || !graph_ || graph_->step_count() != step) return false;
+            if (graph_.packet_output) {
+                count = std::min<std::size_t>(available, 64);
+                graph_.packet_output->begin_paced_block(count);
+            }
+        }
+        for (std::size_t i = 0; i < count; ++i) {
+            if (graph_.packet_output && (interrupted() || std::chrono::steady_clock::now() >= wake)) break;
+            graph_->step();
+            ++stats.steps;
+        }
+        if (graph_.packet_output) graph_.packet_output->finish_paced_block();
     } catch (...) {
-        publish_step_state();
+        if (lock.owns_lock() && graph_) publish_step_state();
         throw;
     }
     publish_step_state();
@@ -1099,10 +1140,12 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
         // Snapshot pending activation and pacing together on the common path.
         // Re-enter after installing a graph so both reflect its generation.
         wake_limit = steady::time_point::max();
+        std::uint64_t revision;
         bool activation_due = false;
         bool generation_changed = false;
         {
             std::lock_guard<std::mutex> lock(state_mutex_);
+            revision = activation_revision_.load();
             if (pending_) {
                 const auto delay = pending_->pacing.origin_utc_ns - clock::utc_now_ns();
                 activation_due = delay <= 0;
@@ -1192,10 +1235,9 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
 
         try {
             set_stepping(true);
-            if (!step_generation(generation)) {
-                continue; // the graph changed meanwhile
-            }
-            ++stats.steps;
+            const auto interrupted = [&] { return stop_requested.load() || activation_revision_.load() != revision; };
+            if (!step_generation(generation, stats, std::min(wake_limit, deadline.value_or(steady::time_point::max())),
+                                 interrupted)) continue;
         } catch (const std::exception& ex) {
             // A failed step (e.g. a stream fault): keep serving the control
             // plane so the fault can be inspected, and resume after a recovery.
@@ -1379,7 +1421,11 @@ auto RuntimeService::run(const NodeRunOptions& options, const std::stop_token st
     set_stepping(true);
     try {
         while (result.steps < limit && !stop.stop_requested()) {
-            if (options.proceed) {
+            // Give graph inspectors and replacements a boundary even in a long
+            // uninterrupted run with neither probes nor a pause request.
+            constexpr std::uint64_t control_interval = 256;
+            if (options.proceed && (!options.needs_proceed || options.needs_proceed() ||
+                                    result.steps % control_interval == 0)) {
                 lock.unlock(); // a pause must not hold the graph
                 const bool go = options.proceed();
                 lock.lock();

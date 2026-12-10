@@ -102,7 +102,7 @@ private:
     // Observation (plan WP3): the stepping thread copies probe values into
     // blocks; one distributor thread delivers them to the recording and the
     // live views, and notifies the UI.
-    void captureFrame();
+    void captureFrame(bool deferPublication = false);
     void captureArrays(const s7::NodeRuntime& runtime);
     // midRun: a hand-over while stepping continues. Only then may drop mode
     // discard a block when the ring is full, and only then does waiting for
@@ -176,6 +176,7 @@ private:
     std::unique_ptr<observation::ProbeBlockRing> ring_;
     std::thread distributor_;
     std::chrono::steady_clock::time_point blockStart_{};
+    bool pendingObservation_{}; // run thread; delivered before the next step or on finish
     std::chrono::nanoseconds throttled_{};
     std::uint64_t droppedFrames_ = 0;
     // Distributor scratch, reused for every block.

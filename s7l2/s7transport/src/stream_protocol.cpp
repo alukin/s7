@@ -167,6 +167,16 @@ void FileSequenceStore::reserve_ahead(const wire::StreamId& stream, const std::u
     changed_.notify_all();
 }
 
+bool FileSequenceStore::reservation_ready(const wire::StreamId& stream, std::uint64_t end)
+{
+    const auto key = wire::to_string(stream);
+    std::lock_guard lock(mutex_);
+    const auto it = written_.find(key);
+    if (const auto failure = failed_.find(key); failure != failed_.end())
+        throw std::runtime_error("Sequence reservation for stream " + key + " failed: " + failure->second);
+    return it != written_.end() && it->second >= end;
+}
+
 std::uint64_t FileSequenceStore::await(const wire::StreamId& stream, const std::uint64_t end)
 {
     const auto key = wire::to_string(stream);
@@ -227,6 +237,19 @@ SequenceReservation::SequenceReservation(SequenceStore& store, const wire::Strea
     }
     requested_end_ = first_ + kSequenceReservation;
     store_.reserve_ahead(stream_, requested_end_);
+}
+
+bool SequenceReservation::ready(std::uint64_t sequence)
+{
+    if (sequence < durable_end_) return true;
+    if (requested_end_ <= sequence) {
+        if (sequence > UINT64_MAX - kSequenceReservation) throw std::overflow_error("Sequence reservation overflow");
+        requested_end_ = sequence + kSequenceReservation;
+        store_.reserve_ahead(stream_, requested_end_);
+    }
+    if (!store_.reservation_ready(stream_, requested_end_)) return false;
+    cover(sequence);
+    return true;
 }
 
 void SequenceReservation::cover(const std::uint64_t sequence)

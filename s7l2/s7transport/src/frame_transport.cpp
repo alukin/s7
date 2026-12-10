@@ -55,6 +55,7 @@ public:
     std::size_t storage_bytes() const { return slots_.capacity() * sizeof(std::optional<T>); }
     T& operator[](std::size_t index) { return *slots_[(first_ + index) % slots_.size()]; }
     T& front() { return (*this)[0]; }
+    const T& front() const { return *slots_[first_]; }
     void push_back(T value) {
         if (size_ == slots_.size()) throw std::length_error("frame ring full");
         slots_[(first_ + size_) % slots_.size()].emplace(std::move(value)); ++size_;
@@ -133,24 +134,34 @@ void BufferBudget::release(std::size_t bytes) noexcept { used_.fetch_sub(bytes);
 struct BufferPool::Lease::Slot {
     explicit Slot(std::size_t size) : data(std::make_unique<std::uint8_t[]>(size)) {}
     std::unique_ptr<std::uint8_t[]> data;
+    std::atomic<std::size_t> references{};
 };
 struct BufferPool::State {
     Reservation reserved;
     std::mutex mutex;
     std::condition_variable_any changed;
-    std::vector<std::shared_ptr<Lease::Slot>> slots;
+    std::vector<std::unique_ptr<Lease::Slot>> slots;
+    std::vector<Lease::Slot*> free;
     std::size_t slot_bytes{};
     bool closed{};
 };
+BufferPool::Lease::Lease(const Lease& other)
+    : state_(other.state_), slot_(other.slot_), offset_(other.offset_), size_(other.size_) {
+    if (state_) slot_->references.fetch_add(1, std::memory_order_relaxed);
+}
 BufferPool::Lease& BufferPool::Lease::operator=(Lease other) noexcept {
     std::swap(state_, other.state_); std::swap(slot_, other.slot_);
     std::swap(offset_, other.offset_); std::swap(size_, other.size_); return *this;
 }
 BufferPool::Lease::~Lease() {
-    // Synchronize predicate changes with waiters to avoid missed notifications.
-    if (state_) { std::lock_guard lock(state_->mutex); slot_.reset(); state_->changed.notify_all(); }
+    if (!state_ || slot_->references.fetch_sub(1, std::memory_order_acq_rel) != 1) return;
+    {
+        std::lock_guard lock(state_->mutex);
+        state_->free.push_back(slot_);
+    }
+    state_->changed.notify_all(); // cancellation may also have awakened a waiter
 }
-Bytes BufferPool::Lease::bytes() const { return slot_ ? Bytes(slot_->data.get() + offset_, size_) : Bytes{}; }
+Bytes BufferPool::Lease::bytes() const { return state_ ? Bytes(slot_->data.get() + offset_, size_) : Bytes{}; }
 std::size_t BufferPool::Lease::capacity_bytes() const { return state_ ? state_->slot_bytes : 0; }
 BufferPool::Lease BufferPool::Lease::slice(std::size_t offset, std::size_t size) const {
     if (offset > size_ || size > size_ - offset) throw std::out_of_range("lease slice");
@@ -161,19 +172,27 @@ BufferPool::BufferPool(std::size_t slots, std::size_t bytes, std::shared_ptr<Buf
     state_->slot_bytes = bytes;
     state_->reserved.reserve(std::move(budget), slots * bytes);
     state_->slots.reserve(slots);
-    for (std::size_t i = 0; i < slots; ++i) state_->slots.push_back(std::make_shared<Lease::Slot>(bytes));
+    state_->free.reserve(slots);
+    for (std::size_t i = 0; i < slots; ++i) {
+        state_->slots.push_back(std::make_unique<Lease::Slot>(bytes));
+        state_->free.push_back(state_->slots.back().get());
+    }
 }
 BufferPool::~BufferPool() { close(); }
 BufferPool::Lease BufferPool::copy(Bytes bytes) { return wait_copy(bytes, stream::Clock::now()); }
 BufferPool::Lease BufferPool::wait_copy(Bytes bytes, stream::Clock::time_point deadline, std::stop_token stop) {
     if (bytes.size() > state_->slot_bytes) throw std::length_error("block exceeds pool slot");
     std::unique_lock lock(state_->mutex);
-    const auto available = [&] { return std::ranges::find_if(state_->slots, [](const auto& s) { return s.use_count() == 1; }); };
-    state_->changed.wait_until(lock, stop, deadline, [&] { return state_->closed || available() != state_->slots.end(); });
-    if (state_->closed || stop.stop_requested()) return {};
-    const auto it = available();
-    if (it == state_->slots.end()) return {};
-    Lease result; result.state_ = state_; result.slot_ = *it; result.size_ = bytes.size();
+    if (state_->free.empty())
+        state_->changed.wait_until(lock, stop, deadline, [&] { return state_->closed || !state_->free.empty(); });
+    if (state_->closed || stop.stop_requested() || state_->free.empty()) return {};
+    Lease result;
+    result.state_ = state_;
+    result.slot_ = state_->free.back();
+    state_->free.pop_back();
+    result.slot_->references.store(1, std::memory_order_relaxed);
+    result.size_ = bytes.size();
+    lock.unlock();
     std::copy(bytes.begin(), bytes.end(), result.slot_->data.get());
     return result;
 }
@@ -184,7 +203,7 @@ std::size_t BufferPool::slot_bytes() const { return state_->slot_bytes; }
 std::shared_ptr<BufferBudget> BufferPool::budget() const { return state_->reserved.budget; }
 std::size_t BufferPool::leased_slots() const {
     std::lock_guard lock(state_->mutex);
-    return std::ranges::count_if(state_->slots, [](const auto& s) { return s.use_count() > 1; });
+    return state_->slots.size() - state_->free.size();
 }
 
 bool encoding_available(Encoding encoding) {
@@ -535,6 +554,11 @@ void FrameSink::recover(wire::StreamId segment) {
     p.segment = segment; p.frame = 0; p.cause = Status::Ok; p.state = SourceState::Active;
 }
 void FrameSink::close() { auto& p = *impl_; std::lock_guard lock(p.mutex); p.state = SourceState::Closed; }
+bool FrameSink::sequence_ready() {
+    auto& p = *impl_;
+    std::lock_guard lock(p.mutex);
+    return p.reservation.ready(p.next);
+}
 SourceState FrameSink::state() const { std::lock_guard lock(impl_->mutex); return impl_->state; }
 std::size_t FrameSink::log_depth() const { std::lock_guard lock(impl_->mutex); return impl_->log.size(); }
 std::uint64_t FrameSink::next_sequence() const { std::lock_guard lock(impl_->mutex); return impl_->next; }
@@ -588,7 +612,8 @@ struct FrameSource::Impl {
 FrameSource::FrameSource(Descriptor d, std::shared_ptr<BufferPool> pool, std::uint32_t alias)
     : impl_(std::make_unique<Impl>(std::move(d), std::move(pool), alias)) {}
 FrameSource::~FrameSource() = default;
-bool FrameSource::on_message(Bytes bytes) {
+bool FrameSource::on_message(Bytes bytes, std::uint32_t* admitted_frames) {
+    if (admitted_frames) *admitted_frames = 0;
     auto& p = *impl_; std::lock_guard lock(p.mutex);
     if (p.closed || p.fault != Status::Ok) return false;
     try {
@@ -610,10 +635,20 @@ bool FrameSource::on_message(Bytes bytes) {
         else require(info.segment == *p.segment && !info.segment_start, "unapproved segment change");
         require(info.first_frame == p.frame, "noncontiguous frame position");
         p.queue.push_back(std::move(packet)); p.segment = info.segment; p.frame += info.frames;
-        p.buffered += info.frames; p.terminal = info.fault_only; ++p.next; return true;
+        p.buffered += info.frames; p.terminal = info.fault_only; ++p.next;
+        if (admitted_frames) *admitted_frames = info.frames;
+        return true;
     } catch (const wire::FormatError&) { p.fault = Status::Malformed; }
       catch (const std::length_error&) { p.fault = Status::Malformed; }
     p.history.add({p.fault, p.next, p.frame, p.segment.value_or(wire::StreamId{}), {}}); return false;
+}
+std::optional<std::size_t> FrameSource::next_batch() const {
+    const auto& p = *impl_;
+    std::lock_guard lock(p.mutex);
+    if (p.closed || p.fault != Status::Ok) return 0;
+    if (p.queue.empty()) return {};
+    const auto& info = p.queue.front().info;
+    return info.fault_only ? 0 : info.frames - p.offset;
 }
 Packet FrameSource::front_packet() const {
     auto& p = *impl_; std::lock_guard lock(p.mutex);

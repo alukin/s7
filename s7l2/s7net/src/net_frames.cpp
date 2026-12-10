@@ -96,6 +96,18 @@ void NetFrameSink::begin_capture_block(std::size_t frames) {
     if (remaining_ || staged_) throw std::logic_error("unfinished frame publish block");
     remaining_ = frames;
 }
+void NetFrameSink::begin_paced_block(std::size_t frames) {
+    begin_capture_block(frames);
+    paced_ = true;
+}
+void NetFrameSink::finish_paced_block() {
+    if (staged_) {
+        const auto result = endpoint_->publish_frame_packet(handle_, batch_.data(), staged_, block_deadline());
+        if (result.frames != staged_ || result.status != frames::Status::Ok) fail(result.status);
+    }
+    staged_ = remaining_ = 0;
+    paced_ = false;
+}
 void NetFrameSink::step() {
     ensure_stream();
     const auto stride = signal_type_info(config_.descriptor.type).storage_bytes;
@@ -105,13 +117,15 @@ void NetFrameSink::step() {
         std::memcpy(destination + i * stride, input_binding(i), stride);
     auto count = std::size_t{1};
     if (remaining_) {
+        if (paced_ && !staged_) batch_due_ = stream::Clock::now() + config_.max_batch_latency;
         ++staged_;
         --remaining_;
-        if (staged_ < max_packet_frames() && remaining_) return;
+        if (staged_ < max_packet_frames() && remaining_ && (!paced_ || stream::Clock::now() < batch_due_)) return;
         destination = batch_.data();
         count = staged_;
     }
-    const auto result = endpoint_->publish_frames(handle_, destination, count, block_deadline());
+    const auto result = paced_ ? endpoint_->publish_frame_packet(handle_, destination, count, block_deadline())
+                               : endpoint_->publish_frames(handle_, destination, count, block_deadline());
     staged_ = 0;
     if (result.frames != count || result.status != frames::Status::Ok) fail(result.status);
 }
