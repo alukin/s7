@@ -20,7 +20,68 @@ This plan owns the 0.3.0 **qualification matrix**, subject to the formal
 mark their tests passed. Completed 0.2.0 content is a regression baseline.
 The ongoing 0.3.0 feature/backlog research remains in RELEASE_0.3.0.md.
 
-## Implementation kickoff (2026-12-03)
+## Remaining work as of 2026-12-10
+
+**Hold the release candidate.** At `2424189`, Linux headless CI passed
+216/216 tests. All 24 SDR and 12 audio lab IDs have saved diagrams and
+lab-specific verification records. VID01–VID04 have development results.
+The outstanding work is concentrated in timing, live device support,
+same-diagram replay and qualification of the installed release. The latest
+published baseline is v0.2.0. CMake's 0.2.1 is the internal three-package
+build. [CI run](https://github.com/alukin/s7/actions/runs/48047439436) ·
+[Package results](NATIVE_LINUX_PACKAGES.md#three-package-check-021-2026-12-05)
+
+### Start now
+
+| Gates | Work | Evidence needed to finish |
+| --- | --- | --- |
+| H0 · Network audio timing and recovery | Socket frame readers decode each packet once. The idle 128-frame profile measured read-to-playback p99.9 of 0.271 ms. The strict run stopped after 311.344 s with 97 frames queued. | Qualify the ten-minute strict gate, graph scheduling and completed playback headroom, source age, VM and physical duplex latency. Coordinated segment recovery and L2 concealment with click and transition limits remain open. [Packet reader results](LOCAL_AUDIO_LOOP_DESIGN.md#packet-reads-on-the-socket-graph-path-2026-12-10) |
+| H6 · GStreamer live audio | Implement one explicitly selected same-clock capture/playback profile. The provider currently rejects live duplex during preparation or start. Establish clock and device identity, negotiated caps, bounded stop/drain and mismatch refusal before enabling that path. | Device-free tests exercise admission, stalls, cancellation and disconnect. Physical GS-A2 then compares bypass and one effect with the native baseline on the same interface. [Provider](../s7gstreamer/src/audio_provider.cpp) · [GS-A2 contract](RELEASE_0.3.0_GSTREAMER.md#mandatory-acceptance-tests) |
+| H5/H8 · Camera replay | Use the qualified HP webcam geometry and one saved processing model for both live capture and file replay. GS-V2 used the camera diagram while GS-V1 used the small BR-V fixture diagram. Preserve the captured input, layout, sequence, timing provenance and diagram hash. | Replay the capture with identical initial state and compare the transformed pixels to an independent reference. Record live FPS and frame age at output handoff separately. Repeat VID01–VID04 on the candidate. [BR-V replay](VIDEO_IO_FRAME_DESIGN.md#br-v-packed-frame-replay) · [Camera evidence](RELEASE_0.3.0_GSTREAMER.md#implementation-status-2026-12-04) |
+| H1/H2/H6/H7 · Installed workflows | Map each lab to its existing oracle, required physical profile and outstanding student checks. Exercise the installed Studio GStreamer route, a backend-disabled build and missing optional elements. Reuse the 0.2.1 Fedora/Ubuntu fresh, minimal and upgrade checks. | Each lab's installed guide opens its editable diagram and fixtures, and its required run/edit/rerun and negative case have evidence. GS-X records the installed route, optional dependency diagnostics and absence of device activation during validation. [SDR ledger](../education/mit-sdr/VERIFICATION_MATRIX.md) · [Audio ledger](../education/mit-audio/VERIFICATION_MATRIX.md) · [Package checks](NATIVE_LINUX_PACKAGES.md) |
+
+### Schedule the two physical benches independently
+
+1. **Audio — H0/H2/H3/H6/H8.** Start with AU02 native 48 kHz identity on
+   one same-clock interface and an independent analog loopback reference.
+   Record actual periods, median/p95/p99/worst lag, uncertainty, queues,
+   CPU and xruns under normal and stressed loads. Evaluate the 10 ms
+   target. Reuse that setup for the required lab profiles, in particular
+   AU06 Hi-Z and AU12 pedalboard, then GS-A2 and the network loop as each
+   becomes ready. AU06's 4× variant currently runs offline. Use its
+   supported base-rate graph for live clipping and record that limit.
+   Capture and replay BR-A F32 through the same saved model and compare
+   samples. [Device results](HARDWARE_IO_LIVE_TESTS.md) ·
+   [Audio measurement profile](../education/mit-audio/REALTIME_PROFILE.md)
+2. **Radio — H1/H4/H8.** On Pluto Rev. B and the two LibreSDRs, record
+   public-provider availability, settings readback, bounded RX, scaling,
+   continuity and cancellation per device. Capture BR-S C32 and verify
+   replay against the same graph. Use the course matrix to cover the
+   required RX and cable profiles, including SDR22 calibrated link and
+   stop, SDR23 independent recording and live RX, and SDR24 two-radio
+   clock measurements with uncertainty. Schedule the operator and
+   calibrated coax bench for the finite TX/RX cases. Earlier RX and tone
+   observations establish feasibility. Delivery at nominal rate and loss
+   counters still need explicit evidence wherever claimed.
+   [RF profiles](../education/mit-sdr/HARDWARE_PROFILES.md) ·
+   [Existing radio measurements](HARDWARE_IO_LIVE_TESTS.md#radio-evidence-and-limits)
+
+### Candidate and release decision — H7
+
+Once the engineering and bench runs meet the named profiles, set the
+0.3.0 version, pin one candidate SHA, and record package checksums. Run
+the full numeric, transport, headless, Studio and SDK regressions and the
+0.2.0 baseline checks. Repeat the required lab, hardware, replay and video
+profiles with that candidate. Exercise fresh, minimal, upgrade and
+relocated installations, including Fedora 45 RPMs and Ubuntu 26.04 DEBs,
+and record the supported Windows/Wine results with their actual platform.
+For every H0–H8 row retain the command, graph/fixture hashes, host,
+expected and observed results, and limitations. Publish only when every
+mandatory row has candidate evidence or the maintainer has explicitly
+revised the contract. The bench schedule and H0 measurements determine
+when a release date can be set.
+
+## Implementation kickoff (historical, 2026-12-03)
 
 Use the [published 0.2.0 release](RELEASE_0.2.0_NOTES.md) at
 `v0.2.0` (`30904c2`) as the regression baseline. The first engineering
@@ -293,7 +354,7 @@ Contract and exit criteria:
 | VID04 | Raw profile through GStreamer appsink/appsrc (GS-V1): exact RGB24 and YUY2 reconstruction against independent pixel math, padded GRAY8 output, converters refused unless explicitly allowed and then reported, end of stream, stall, SIGINT cancellation, missing element and missing input. No codec is permitted, so no lossy metric applies. [Evidence](RELEASE_0.3.0_GSTREAMER.md#implementation-status-2026-12-04) | Repeat on release candidate |
 | GStreamer audio and video | Separate [s7gstreamer](../s7gstreamer/README.md) library (maintainer decision 2026-12-04). [Synthetic GS-A1 and GS-V1](RELEASE_0.3.0_GSTREAMER.md#implementation-status-2026-12-04) pass through saved S7 graphs on the Ubuntu development host and the Fedora 45 VM. GS-V2 passed on both with the HP webcam, including frame age, a display sink, permission denial, unplug and recovery | GS-A2 (sound card), remaining GS-X package and Studio checks, candidate qualification |
 | H8 hardware/model boundary and replay | BR-A F32 stereo and BR-S C32 I/Q models verified against independent sample oracles with SDK-provider capture and file replay. [Audio/radio evidence](HARDWARE_IO.md#h8-br-a--single-model-f32-capture-and-replay). [BR-V packed-frame replay and SDK reader](VIDEO_IO_FRAME_DESIGN.md#br-v-packed-frame-replay) verified offline | Physical BR-A and BR-S inputs, GStreamer webcam BR-V profile and pinned candidate qualification |
-| Hardware-oriented runtime | [Proposed ADR-031](../../doc/S7_Architectural_Decisions.md#adr-031) records same-clock duplex and independent slower playback. Fake duplex tests cover clock/session admission and partial progress. [Capture block transport](LOCAL_AUDIO_LOOP_DESIGN.md#capture-blocks-spanning-network-packets) covers short tails and exhausted credit. [Loopback mTLS equalizer](LOCAL_AUDIO_LOOP_DESIGN.md#equalizer-peer-on-a-local-mtls-connection) verifies 513 drained PCM frames through the two-phase duplex host and receive-paced headless peer. The [capture block deadline](LOCAL_AUDIO_LOOP_DESIGN.md#strict-return-deadline) stops a blocked uplink or stalled return before playback | Read/write/drain host deadline measurements are available in `s7hw`. [One-host G2 load](LOCAL_AUDIO_LOOP_DESIGN.md#one-host-block-timing-2026-12-03) missed the p99.9 target at 64, 128 and 256 frames. Review ADR-031, investigate overruns, measure the Fedora VM and qualify physical profiles |
+| Hardware-oriented runtime | [Proposed ADR-031](../../doc/S7_Architectural_Decisions.md#adr-031) records same-clock duplex and independent slower playback. Fake duplex tests cover clock/session admission and partial progress. [Capture block transport](LOCAL_AUDIO_LOOP_DESIGN.md#capture-blocks-spanning-network-packets) covers short tails and exhausted credit. [Loopback mTLS equalizer](LOCAL_AUDIO_LOOP_DESIGN.md#equalizer-peer-on-a-local-mtls-connection) verifies 513 drained PCM frames through the two-phase duplex host and receive-paced headless peer. The [capture block deadline](LOCAL_AUDIO_LOOP_DESIGN.md#strict-return-deadline) stops a blocked uplink or stalled return before playback | [Two-process host measurements and fresh-ID restart](LOCAL_AUDIO_LOOP_DESIGN.md#timing-investigation-and-deadline-recovery-2026-12-10) are available. Review L1, qualify VM and physical timing, coordinated frame recovery and explicit concealment |
 | Candidate release artifacts | Not prepared | Gate-specific evidence pinned to the same source and package revision |
 
 The [native compiler (0.4.0)](RELEASE_0.4.0.md),
@@ -315,7 +376,7 @@ is explicitly outside this course release**.
 its qualified PDF/print pathways in 0.3.0 regressions. It is not a
 new 0.3.0 feature.
 
-## First handoff for implementation agents
+## Original kickoff handoff (historical)
 
 Inspect source **before** changing APIs. Create a capability matrix
 mapping each SDR/AU/VID requirement to actual code locations and existing
