@@ -142,7 +142,7 @@ struct BufferPool::State {
     std::condition_variable_any changed;
     std::vector<std::unique_ptr<Lease::Slot>> slots;
     std::vector<Lease::Slot*> free;
-    std::size_t slot_bytes{};
+    std::size_t slot_bytes{}, waiters{};
     bool closed{};
 };
 BufferPool::Lease::Lease(const Lease& other)
@@ -155,11 +155,13 @@ BufferPool::Lease& BufferPool::Lease::operator=(Lease other) noexcept {
 }
 BufferPool::Lease::~Lease() {
     if (!state_ || slot_->references.fetch_sub(1, std::memory_order_acq_rel) != 1) return;
+    bool waiting;
     {
         std::lock_guard lock(state_->mutex);
         state_->free.push_back(slot_);
+        waiting = state_->waiters != 0;
     }
-    state_->changed.notify_all(); // cancellation may also have awakened a waiter
+    if (waiting) state_->changed.notify_one();
 }
 Bytes BufferPool::Lease::bytes() const { return state_ ? Bytes(slot_->data.get() + offset_, size_) : Bytes{}; }
 std::size_t BufferPool::Lease::capacity_bytes() const { return state_ ? state_->slot_bytes : 0; }
@@ -183,9 +185,18 @@ BufferPool::Lease BufferPool::copy(Bytes bytes) { return wait_copy(bytes, stream
 BufferPool::Lease BufferPool::wait_copy(Bytes bytes, stream::Clock::time_point deadline, std::stop_token stop) {
     if (bytes.size() > state_->slot_bytes) throw std::length_error("block exceeds pool slot");
     std::unique_lock lock(state_->mutex);
-    if (state_->free.empty())
+    if (state_->free.empty() && !state_->closed && !stop.stop_requested() && stream::Clock::now() < deadline) {
+        ++state_->waiters;
         state_->changed.wait_until(lock, stop, deadline, [&] { return state_->closed || !state_->free.empty(); });
-    if (state_->closed || stop.stop_requested() || state_->free.empty()) return {};
+        --state_->waiters;
+    }
+    if (state_->closed || state_->free.empty()) return {};
+    if (stop.stop_requested()) {
+        // Cancellation may win after a release woke this allocator.
+        // Pass the available slot to another waiter.
+        if (state_->waiters) state_->changed.notify_one();
+        return {};
+    }
     Lease result;
     result.state_ = state_;
     result.slot_ = state_->free.back();

@@ -956,3 +956,90 @@ attribute the intervening delay to a specific thread or mutex owner.
 Both PCM digests matched the independent EQ reference for their full accepted
 prefix. H0 timing qualification remains open.
 [Settings, packet timestamps and PCM evidence](performance/h0_packet_reader_2026-12-10.json)
+
+### Packet handoff on the receive-paced EQ peer (2026-12-10)
+
+The receive-paced service waits for its input outside the graph mutex.
+It caches the stream handle for one graph generation and checks the generation and sample position after the wait. When
+the pacing source and a frame sink are the graph's only network boundaries,
+the service evaluates up to 64 samples already present in the front packet.
+Each frame from the model-rate pacing input advances one model tick. The
+compiled scheduler runs the rate domains due at that tick. The sink appends
+one output per evaluation of its own domain and submits at the packet limit,
+batch latency limit, or end of the burst. A
+scheduled activation or a service stop can shorten the burst.
+
+On the deployed duplex host the validated two-phase capture owner also
+groups its uplink writes at packet and capture-read boundaries. A sink
+outside a capture or receive burst still publishes its current frame.
+
+The graph thread owns the decoded packet and its read cursor. The atomic
+delivered position arbitrates a concurrent close or fault at a single frame
+boundary. Acknowledgements cover fully consumed packets. In-memory delivery
+uses the same reader and can return credit as soon as the last frame is
+consumed. Buffer views share immutable bytes. Only the final release returns
+a slot to the pool. A release wakes one allocator when any are waiting. Disk-backed frame producers wait
+for a durable sequence range before sealing a packet, while the endpoint
+continues serving other streams.
+
+The ordinary scalar protocol also supports one-element explicit timestamps,
+retry after a failed graph step and streams that can reopen after recovery.
+Its socket sender wakes the I/O pump when a packet seals. Bound scalar reads
+and writes still serialize through the endpoint table. The H0 fixture uses
+frame streams in both directions.
+
+The GStreamer 1.28.9 IIR equalizer takes its band lock twice per input buffer,
+then runs the sample loop after releasing that lock. Its streaming pad still
+serializes buffer delivery. A queue dequeues under its own lock and releases
+it before calling downstream. The audio ring advances an atomic segment counter
+and signals a waiting thread when needed. [Equalizer](https://github.com/GStreamer/gstreamer/blob/1.28.9/subprojects/gst-plugins-good/gst/equalizer/gstiirequalizer.c#L824-L867) · [Pad delivery](https://github.com/GStreamer/gstreamer/blob/1.28.9/subprojects/gstreamer/gst/gstpad.c#L4542-L4605) · [Queue handoff](https://github.com/GStreamer/gstreamer/blob/1.28.9/subprojects/gstreamer/plugins/elements/gstqueue.c#L1441-L1475) · [Audio ring](https://github.com/GStreamer/gstreamer/blob/1.28.9/subprojects/gst-plugins-base/gst-libs/gst/audio/gstaudioringbuffer.c#L2229-L2247)
+
+FFmpeg 9.0.2 queues an audio frame on a filter link and marks the consumer
+ready. The graph scheduler selects a ready filter to run. Its biquad filter
+can reuse a writable frame and gives each channel job its own filter history
+and the frame's sample count. S7 can keep its compiled causal order while
+using the same distinction between buffer handoff and sample evaluation.
+[Frame handoff](https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavfilter/avfilter.c#L1111-L1117) · [Scheduler](https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavfilter/avfiltergraph.c#L1616-L1633) · [Channel processing](https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavfilter/af_biquads.c#L1240-L1265)
+
+A receive-paced embedded node can have slower or faster domains joined by
+resamplers. With 17 input samples, numbered 0 through 16 at 48 kHz,
+the last admitted model time is 16/48,000 s. A 16 kHz sink emits six samples
+through that time and a 96 kHz sink emits 33. The regression compares each
+one to a scalar reference driven by the input samples due at its own time.
+The distributed static planner separately admits one rate domain. Extending
+that planner requires a cross-node schedule and credit bounds for each rate.
+[Distributed schedule contract](DISTRIBUTED_CAUSAL_SCHEDULE.md)
+
+On this host the GStreamer equalizer plugin processed 540,672 mono samples
+at 48 kHz with a nonzero band gain. For buffers of 64, 128 and 256 samples,
+a GLib mutex interposer counted 16,896, 8,448 and 4,224 acquisitions from
+the EQ streaming thread's two band-lock sites. Pipeline setup, pads, devices
+and network transport are outside those counts. FFmpeg's single-threaded
+48 kHz biquad produced identical PCM hashes with the same three input frame
+sizes. These offline checks isolate filter and buffer behavior.
+
+On the instrumented 540,672-frame S7 EQ run, the peer stepping thread
+acquired the publish mutex 8,448 times, the graph mutex 8,449 times and
+the service-state mutex 8,449 times. The corresponding earlier counts were
+540,672, 540,673 and 540,674. These are acquisitions at those call sites.
+The transport also synchronizes packet admission, credit and recycling.
+
+The first packet-handoff revision completed the ten-minute strict synthetic
+profile on the ordinary Linux scheduler. All 28,816,384 playback frames,
+including warmup, matched the independent reference. Read-to-playback
+p99.9 was 0.621 ms and the maximum was 1.824 ms. The separate interval
+from scheduled capture to playback reached 6.470 ms. With the follow-up
+reader and writer changes, the same strict profile stopped after 9,673,088
+accepted frames (201.523 s). Its complete prefix matched. The needed packet
+had been admitted 4.511 ms before the failing capture read. At the deadline
+check 136 frames were buffered. The read entered the table 2.006 µs after
+the deadline and acquired its mutex in 0.978 µs. The trace locates the miss
+but does not identify the cause of the preceding delay. [Trial data and reference checks](performance/h0_packet_handoff_2026-12-10.json)
+
+In a separate run of the follow-up revision, only the synthetic capture
+host's graph thread ran with Linux round-robin priority 1. The host socket
+workers and all peer threads retained ordinary scheduling. The full
+ten minutes passed with the same 28,816,384-frame digest. Read-to-playback
+p99.9 was 0.355 ms and the maximum was 1.206 ms. Source-to-playback p99.9
+was 6.125 ms, including the declared return delay. These are synthetic
+loopback trials; repeatability under load and physical duplex latency remain open.

@@ -50,7 +50,13 @@ void pools() {
     auto held = p.copy(value); check(bool(held), "pool not reusable");
     std::stop_source stop;
     auto cancelled = std::async(std::launch::async, [&] { return p.wait_copy(value, s7::stream::Clock::now() + 2s, stop.get_token()); });
-    stop.request_stop(); check(!cancelled.get(), "cancelled pool wait succeeded");
+    auto continuing = std::async(std::launch::async, [&] { return p.wait_copy(value, s7::stream::Clock::now() + 5s); });
+    stop.request_stop();
+    held = {};
+    check(!cancelled.get(), "cancelled pool wait succeeded");
+    check(continuing.wait_for(1s) == std::future_status::ready, "cancelled allocator stranded an available slot");
+    held = continuing.get();
+    check(bool(held), "the remaining allocator must receive the free slot");
     auto closing = std::async(std::launch::async, [&] { return p.wait_copy(value, s7::stream::Clock::now() + 2s); });
     p.close(); check(!closing.get() && held.bytes()[2] == 3, "close did not wake/preserve lease");
     f::BufferPool::Lease survives;

@@ -62,7 +62,7 @@ void interrupted_publish_batch() {
     std::int16_t left = 1, right = -1;
     sink.bind_inputs(std::array{bind_input<SignalType::I16>(left), bind_input<SignalType::I16>(right)});
     sink.enable_block_publishing();
-    sink.begin_paced_block(2);
+    sink.begin_paced_block();
     sink.step();
     sink.finish_paced_block(); // a scheduled activation cut the burst short
     std::array<std::int16_t, 2> tail{};

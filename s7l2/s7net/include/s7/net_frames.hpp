@@ -36,10 +36,10 @@ protected:
 class NetFrameSink final : public NetFrameElement, public CaptureBlockPublisher {
 public:
     explicit NetFrameSink(transport::FrameStreamConfig config);
-    // Opt-in for the capture-host experiment. Configure before starting the graph.
+    // Reserve packet staging before either a duplex capture or receive-paced run.
     void enable_block_publishing();
     void begin_capture_block(std::size_t frames) override;
-    void begin_paced_block(std::size_t frames);
+    void begin_paced_block();
     void finish_paced_block();
     void step() override;
 private:

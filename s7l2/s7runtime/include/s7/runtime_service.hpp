@@ -151,8 +151,8 @@ struct NodeRunOptions {
     // observation service (ADR-030). It must not change the graph.
     std::function<void(const NodeRuntime&, std::uint64_t steps)> committed{};
     std::function<void(const std::string&)> log{};
-    // Optional nonblocking fast check for a proceed callback that normally
-    // does nothing. Only call proceed outside the graph lock when requested.
+    // Optional fast check for a proceed callback that normally does nothing.
+    // A true result or a periodic control boundary runs proceed outside the graph lock.
     std::function<bool()> needs_proceed{};
 };
 
@@ -313,7 +313,8 @@ private:
     std::atomic<std::int64_t> max_lag_ns_{0};
     std::atomic<std::uint64_t> grid_rebases_{0};
     // Steps the graph if it is still the one of `generation`.
-    bool step_generation(std::uint64_t generation, ServeStats& stats, std::chrono::steady_clock::time_point wake,
+    bool step_generation(std::uint64_t generation, ServeStats& stats, transport::StreamHandle* input,
+                         std::chrono::steady_clock::time_point wake,
                          const std::function<bool()>& interrupted);
     // A committed graph waiting for its activation time (guarded by state_mutex_).
     struct PendingGraph {

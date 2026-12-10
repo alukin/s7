@@ -753,8 +753,10 @@ public:
                 throw std::invalid_argument("Frame receive pacing requires the selected NetFrameSource.");
             if (dynamic_cast<const NetFrameSource&>(*input->second).latency_samples())
                 throw std::invalid_argument("Frame receive pacing requires latency_samples = 0 on its pacing source.");
-            if (hardware || graph.domains.size() != 1 || graph.domains.front().rate != part.model_time_rate)
-                throw std::invalid_argument("Frame receive pacing requires one model-rate domain and no device pacing master.");
+            if (part.paired_boundaries && graph.domains.size() != 1)
+                throw std::invalid_argument("Distributed static schedules require one rate domain.");
+            if (hardware || graph.rates.at(part.receive_from) != part.model_time_rate)
+                throw std::invalid_argument("Frame receive pacing requires a model-rate pacing input and no device pacing master.");
             staged->runtime.pacing_input = dynamic_cast<NetFrameSource*>(input->second.get());
             staged->pacing_source = PacingSource::Receive;
         }
@@ -1043,27 +1045,32 @@ auto RuntimeService::pending_activation_ns() const -> std::optional<std::int64_t
     return pending_ ? std::optional<std::int64_t>{pending_->pacing.origin_utc_ns} : std::nullopt;
 }
 
-bool RuntimeService::step_generation(std::uint64_t generation, ServeStats& stats,
+bool RuntimeService::step_generation(std::uint64_t generation, ServeStats& stats, transport::StreamHandle* input,
                                      std::chrono::steady_clock::time_point wake, const std::function<bool()>& interrupted)
 {
-    std::unique_lock lock(graph_mutex_);
-    if (generation != pacing_generation_ || !graph_) return false;
+    // A handle belongs to one graph generation and survives graph disposal. The
+    // stepping thread can wait on it before taking ownership of the graph.
+    std::size_t available = 1;
+    std::uint64_t step = 0;
+    if (input) {
+        if (!input->valid()) {
+            std::lock_guard lock(graph_mutex_);
+            if (generation != pacing_generation_ || !graph_) return false;
+            if (graph_.packet_output) graph_.packet_output->prepare_stream();
+            *input = graph_.pacing_input->pacing_handle();
+        }
+        step = published_steps_.load();
+        available = network_endpoint_->await_frame_batch(*input, wake, interrupted);
+        if (!available) return false;
+    }
+    std::lock_guard lock(graph_mutex_);
+    if (generation != pacing_generation_ || !graph_ ||
+        (input && (graph_->step_count() != step || interrupted()))) return false;
     std::size_t count = 1;
     try {
-        if (graph_.pacing_input) {
-            // Allocate return buffers and start its durable sequence reservation
-            // before advertising readiness for the first input packet.
-            if (graph_.packet_output) graph_.packet_output->prepare_stream();
-            const auto handle = graph_.pacing_input->pacing_handle();
-            const auto step = graph_->step_count();
-            lock.unlock();
-            const auto available = network_endpoint_->await_frame_batch(handle, wake, interrupted);
-            lock.lock();
-            if (!available || interrupted() || generation != pacing_generation_ || !graph_ || graph_->step_count() != step) return false;
-            if (graph_.packet_output) {
-                count = std::min<std::size_t>(available, 64);
-                graph_.packet_output->begin_paced_block(count);
-            }
+        if (graph_.packet_output) {
+            count = std::min<std::size_t>(available, 64);
+            graph_.packet_output->begin_paced_block();
         }
         for (std::size_t i = 0; i < count; ++i) {
             if (graph_.packet_output && (interrupted() || std::chrono::steady_clock::now() >= wake)) break;
@@ -1072,7 +1079,7 @@ bool RuntimeService::step_generation(std::uint64_t generation, ServeStats& stats
         }
         if (graph_.packet_output) graph_.packet_output->finish_paced_block();
     } catch (...) {
-        if (lock.owns_lock() && graph_) publish_step_state();
+        publish_step_state();
         throw;
     }
     publish_step_state();
@@ -1105,6 +1112,7 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
 
     std::uint64_t generation = 0;
     GraphPacing current;
+    transport::StreamHandle pacing_input{};
     bool have_generation = false;
     std::int64_t grid_index = 0;  // grid: index of the next step
     std::uint64_t inexact_reported = 0; // ADR-029 faults already logged for inexact_generation
@@ -1157,6 +1165,7 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
                 have_generation = true;
                 generation = pacing_generation_;
                 current = pacing_;
+                pacing_input = {};
                 grid_index = 0;
                 next_rate_step = now;
                 if (faulted) {
@@ -1236,8 +1245,9 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
         try {
             set_stepping(true);
             const auto interrupted = [&] { return stop_requested.load() || activation_revision_.load() != revision; };
-            if (!step_generation(generation, stats, std::min(wake_limit, deadline.value_or(steady::time_point::max())),
-                                 interrupted)) continue;
+            const auto wake = std::min(wake_limit, deadline.value_or(steady::time_point::max()));
+            if (!step_generation(generation, stats, current.source == PacingSource::Receive ? &pacing_input : nullptr,
+                                 wake, interrupted)) continue;
         } catch (const std::exception& ex) {
             // A failed step (e.g. a stream fault): keep serving the control
             // plane so the fault can be inspected, and resume after a recovery.

@@ -1,0 +1,350 @@
+{
+  "configuration": "Release, separate synthetic 48 kHz mono host and EQ peer over loopback mTLS, 128 capture frames, 64 frames per packet, 256 frames of return delay, --batch --trace.",
+  "baseline_revision": "ce9b1ab",
+  "counts_method": "pthread_mutex_lock interposer, executable call sites on the peer stepping thread. Includes warmup and teardown. The separate strict soak runs without the interposer.",
+  "baseline_mutex_calls": {
+    "StreamTable::publish_frames": 540672,
+    "RuntimeService::step_generation": 540673,
+    "RuntimeService::serve": 540674
+  },
+  "peer_mutex_calls": {
+    "RuntimeService::step_generation": 16898,
+    "StreamTable::publish_frames": 8462,
+    "RuntimeService::serve": 8449
+  },
+  "instrumented": {
+    "exit_status": "host 0 peer 0",
+    "completed": true,
+    "verified_pcm_frames": 540672,
+    "report": {
+      "block_frames": 128,
+      "warmup_blocks": 128,
+      "measured_blocks": 4096,
+      "rendered_pcm16le_sha256": "e622844443d16d1c3f5af55a28b286a6ac4f0bbce5686b0d644e9ab4d8d4d04b",
+      "return_latency_samples": 256,
+      "block_publishing": true,
+      "streams": {
+        "return": {
+          "max_frames_per_packet": 64,
+          "max_batch_latency_ms": 1,
+          "window_packets": 16,
+          "packets_including_warmup": 8462
+        },
+        "uplink": {
+          "max_frames_per_packet": 64,
+          "max_batch_latency_ms": 1,
+          "window_packets": 16,
+          "packets_including_warmup": 8448
+        }
+      },
+      "source_read_to_playback": {
+        "p50_ns": 5403417,
+        "p99_ns": 5795990,
+        "p999_ns": 6020807,
+        "max_ns": 7242665,
+        "over_period": 4096
+      },
+      "read_to_first_commit": {
+        "p50_ns": 47352,
+        "p99_ns": 78082,
+        "p999_ns": 104341,
+        "max_ns": 363589,
+        "over_period": 0
+      },
+      "first_commit_to_playback": {
+        "p50_ns": 21511,
+        "p99_ns": 48259,
+        "p999_ns": 64393,
+        "max_ns": 88627,
+        "over_period": 0
+      },
+      "read_to_playback": {
+        "p50_ns": 69212,
+        "p99_ns": 115866,
+        "p999_ns": 155115,
+        "max_ns": 383075,
+        "over_period": 0
+      },
+      "scheduled_to_playback": {
+        "p50_ns": 154048,
+        "p99_ns": 570566,
+        "p999_ns": 759955,
+        "max_ns": 1971952,
+        "over_period": 0
+      }
+    }
+  },
+  "strict": {
+    "exit_status": "host 0 peer 0",
+    "completed": true,
+    "verified_pcm_frames": 28816384,
+    "report": {
+      "block_frames": 128,
+      "warmup_blocks": 128,
+      "measured_blocks": 225000,
+      "rendered_pcm16le_sha256": "803df639dcae743d28f0a1f4b7e4b1630658368cc6f65ddfa8bc915b98e2fd84",
+      "return_latency_samples": 256,
+      "block_publishing": true,
+      "streams": {
+        "return": {
+          "max_frames_per_packet": 64,
+          "max_batch_latency_ms": 1,
+          "window_packets": 16,
+          "packets_including_warmup": 450261
+        },
+        "uplink": {
+          "max_frames_per_packet": 64,
+          "max_batch_latency_ms": 1,
+          "window_packets": 16,
+          "packets_including_warmup": 450256
+        }
+      },
+      "source_read_to_playback": {
+        "p50_ns": 5604906,
+        "p99_ns": 5686398,
+        "p999_ns": 5985315,
+        "max_ns": 11734734,
+        "over_period": 224998
+      },
+      "read_to_first_commit": {
+        "p50_ns": 60971,
+        "p99_ns": 77034,
+        "p999_ns": 146734,
+        "max_ns": 1630286,
+        "over_period": 0
+      },
+      "first_commit_to_playback": {
+        "p50_ns": 219298,
+        "p99_ns": 263786,
+        "p999_ns": 547130,
+        "max_ns": 1265018,
+        "over_period": 0
+      },
+      "read_to_playback": {
+        "p50_ns": 279291,
+        "p99_ns": 332440,
+        "p999_ns": 620672,
+        "max_ns": 1823604,
+        "over_period": 0
+      },
+      "scheduled_to_playback": {
+        "p50_ns": 358084,
+        "p99_ns": 431846,
+        "p999_ns": 738592,
+        "max_ns": 6469557,
+        "over_period": 3
+      }
+    }
+  },
+  "first_handoff_revision": "16d366b",
+  "followup_peer_mutex_calls": {
+    "StreamTable::publish_frames": 8448,
+    "RuntimeService::step_generation": 8449,
+    "RuntimeService::serve": 8449
+  },
+  "followup_instrumented": {
+    "exit_status": "host 0 peer 0",
+    "completed": true,
+    "verified_pcm_frames": 540672,
+    "report": {
+      "block_frames": 128,
+      "warmup_blocks": 128,
+      "measured_blocks": 4096,
+      "rendered_pcm16le_sha256": "e622844443d16d1c3f5af55a28b286a6ac4f0bbce5686b0d644e9ab4d8d4d04b",
+      "return_latency_samples": 256,
+      "block_publishing": true,
+      "streams": {
+        "return": {
+          "max_frames_per_packet": 64,
+          "max_batch_latency_ms": 1,
+          "window_packets": 16,
+          "packets_including_warmup": 8448
+        },
+        "uplink": {
+          "max_frames_per_packet": 64,
+          "max_batch_latency_ms": 1,
+          "window_packets": 16,
+          "packets_including_warmup": 8448
+        }
+      },
+      "source_read_to_playback": {
+        "p50_ns": 5415487,
+        "p99_ns": 5776143,
+        "p999_ns": 6032457,
+        "max_ns": 8065229,
+        "over_period": 4096
+      },
+      "read_to_first_commit": {
+        "p50_ns": 58666,
+        "p99_ns": 84437,
+        "p999_ns": 100012,
+        "max_ns": 2823644,
+        "over_period": 1
+      },
+      "first_commit_to_playback": {
+        "p50_ns": 24794,
+        "p99_ns": 43301,
+        "p999_ns": 51473,
+        "max_ns": 72704,
+        "over_period": 0
+      },
+      "read_to_playback": {
+        "p50_ns": 83878,
+        "p99_ns": 117332,
+        "p999_ns": 146455,
+        "max_ns": 2848786,
+        "over_period": 1
+      },
+      "scheduled_to_playback": {
+        "p50_ns": 169209,
+        "p99_ns": 538343,
+        "p999_ns": 825806,
+        "max_ns": 3425358,
+        "over_period": 2
+      }
+    }
+  },
+  "followup_strict": {
+    "exit_status": "host 1 peer 1",
+    "completed": false,
+    "verified_pcm_frames": 9673088,
+    "report": {
+      "block_frames": 128,
+      "block_index": 75571,
+      "captured_frames": 9673216,
+      "accepted_frames": 9673088,
+      "capture_lateness_ns": 66676,
+      "read_to_stop_report_ns": 2796761,
+      "read_to_first_commit_ns": 52311,
+      "return": {
+        "elements": 9672952,
+        "buffered_elements": 200,
+        "send_log_packets": 0,
+        "packets": 151209,
+        "deadline_detail": "DEADLINE_MISSED buffered_frames=136 waited_for_data=false"
+      },
+      "uplink": {
+        "elements": 9673216,
+        "buffered_elements": 0,
+        "send_log_packets": 3,
+        "packets": 151145
+      },
+      "accepted_pcm16le_sha256": "335a98e73d6091c25270cb943756d31c121270d0ac272eccc7605b024684ef55",
+      "deadline_events": [
+        {
+          "kind": "missed_read_lock",
+          "first_frame": 9672952,
+          "frames": 1,
+          "start_ns": 2672794,
+          "end_ns": 2673772,
+          "deadline_ns": 2670788
+        }
+      ],
+      "covering_return_packet": {
+        "kind": "admitted",
+        "first_frame": 9672896,
+        "frames": 64,
+        "start_ns": -4511203,
+        "end_ns": -4511203
+      }
+    }
+  },
+  "reference_filters": {
+    "gstreamer": {
+      "version": "1.28.9",
+      "command": "gst-launch-1.0 -q audiotestsrc num-buffers=N samplesperbuffer=B ! audio/x-raw,rate=48000,channels=1,format=S16LE ! equalizer-3bands band1=3 ! fakesink sync=false",
+      "frames": 540672,
+      "method": "Intercept g_mutex_lock from libgstequalizer.so on the filter streaming thread. N=540672/B. Two steady call sites in the equalizer, startup excluded.",
+      "band_mutex_acquisitions_by_samples_per_buffer": {
+        "64": 16896,
+        "128": 8448,
+        "256": 4224
+      }
+    },
+    "ffmpeg": {
+      "version": "9.0.2",
+      "frames": 540672,
+      "frame_sizes": [
+        64,
+        128,
+        256
+      ],
+      "command": "ffmpeg -v error -filter_threads 1 -f s16le -ar 48000 -ac 1 -i reference.pcm -af atrim=end_sample=540672,asetnsamples=n=B:p=0,equalizer=f=1000:g=3 -c:a pcm_s16le -f hash -hash sha256 -",
+      "input": "S7 independent EQ reference mono PCM, first 540672 frames",
+      "output_sha256": "bf95f5967b325d7507449f34f667277209ac400fcf43b74dc8ac5454dacfd1a5"
+    }
+  },
+  "followup_sources_sha256": {
+    "s7runtime/src/runtime_service.cpp": "13166cc65004a8f8fcb0f6e9e96f669801cb3be059b6bfbdb22f1d8cfe290800",
+    "s7net/src/net_frames.cpp": "11b46a1b511973ccdbd843373a06f1ba3199e9840f2eafbae1b86fad1ca0513e",
+    "s7transport/src/frame_transport.cpp": "6d5ec195489719170c90d260c76d9c5ed7f7b219f70de0f5ad2b34ca14fddafb",
+    "s7transport/src/transport.cpp": "76e39edf53a21c05e3bd4e03afc2516c863cf63b07b2804aaf85aa24b538bb95",
+    "s7net/tests/audio_loop_peer_smoke.cpp": "f57668e070d244001b907fda3e2fca8573ab470b732dbc2b09bba5bc42db9ac9",
+    "s7net/tests/fixtures/buffered_audio_loop.s7diagram": "34e71a78369ce37f83a95e05a1822140446b7f509936f9015bcdf5724991bf84"
+  },
+  "strict_arguments": "s7net_audio_loop_peer_smoke buffered_audio_loop.s7diagram --strict-soak 128 64 --batch --trace --{host|peer} 127.0.0.1 PORT CERT_DIR",
+  "oracle": "SHA-256 of the entire accepted little-endian PCM prefix, including 256 startup frames, compared with the independent direct-form EQ reference.",
+  "followup_strict_host_graph_RR_1": {
+    "exit_status": "host 0 peer 0",
+    "completed": true,
+    "verified_pcm_frames": 28816384,
+    "report": {
+      "block_frames": 128,
+      "warmup_blocks": 128,
+      "measured_blocks": 225000,
+      "rendered_pcm16le_sha256": "803df639dcae743d28f0a1f4b7e4b1630658368cc6f65ddfa8bc915b98e2fd84",
+      "return_latency_samples": 256,
+      "block_publishing": true,
+      "streams": {
+        "return": {
+          "max_frames_per_packet": 64,
+          "max_batch_latency_ms": 1,
+          "window_packets": 16,
+          "packets_including_warmup": 450425
+        },
+        "uplink": {
+          "max_frames_per_packet": 64,
+          "max_batch_latency_ms": 1,
+          "window_packets": 16,
+          "packets_including_warmup": 450256
+        }
+      },
+      "source_read_to_playback": {
+        "p50_ns": 5574664,
+        "p99_ns": 5850045,
+        "p999_ns": 6125356,
+        "max_ns": 6456120,
+        "over_period": 225000
+      },
+      "read_to_first_commit": {
+        "p50_ns": 50704,
+        "p99_ns": 84437,
+        "p999_ns": 116215,
+        "max_ns": 846396,
+        "over_period": 0
+      },
+      "first_commit_to_playback": {
+        "p50_ns": 188849,
+        "p99_ns": 256175,
+        "p999_ns": 274752,
+        "max_ns": 761610,
+        "over_period": 0
+      },
+      "read_to_playback": {
+        "p50_ns": 239972,
+        "p99_ns": 325317,
+        "p999_ns": 355068,
+        "max_ns": 1205725,
+        "over_period": 0
+      },
+      "scheduled_to_playback": {
+        "p50_ns": 273246,
+        "p99_ns": 558077,
+        "p999_ns": 826223,
+        "max_ns": 1249021,
+        "over_period": 0
+      }
+    }
+  },
+  "scheduling_trial": "Linux SCHED_RR priority 1 applied to the host main thread after startup reported waiting for benchmark peer and before launching the peer. Equivalent to chrt -r -p 1 HOST_MAIN_TID. Checked thread policies during execution: host main RR/1, host socket workers and all peer threads SCHED_OTHER. Scope limited to the benchmark process lifetime."
+}

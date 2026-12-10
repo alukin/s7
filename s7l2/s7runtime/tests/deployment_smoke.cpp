@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
+#include <array>
 #include <cassert>
 #include <atomic>
 #include <chrono>
@@ -15,6 +16,7 @@
 #include <optional>
 #include <random>
 #include <stdexcept>
+#include <span>
 #include <sstream>
 #include <string>
 #include <thread>
@@ -30,6 +32,7 @@
 #include <s7/control_plane.hpp>
 #include <s7/element_registry.hpp>
 #include <s7/runtime_service.hpp>
+#include <s7/resampler.hpp>
 #include <s7/transport.hpp>
 
 #ifndef S7_TEST_CERT_DIR
@@ -1181,7 +1184,7 @@ void test_receive_pacing()
             s7::ControlPlaneOptions{.authorization = studio_authorization(), .deployment_host = host, .clock_sync = assumed_clock}};
         const auto studio = verified_peer("s7_studio.cert.pem");
         const json::object params{{"type","I16"}, {"channels",json::array{"mono"}}, {"frame_rate",json::array{1,1}},
-            {"stream_id",stream}, {"max_frames_per_packet",1}, {"window_packets",8}, {"max_wait_ms",50}};
+            {"stream_id",stream}, {"max_frames_per_packet",1}, {"window_packets",8}, {"max_wait_ms",250}};
         const json::object diagram{
             {"dt",1.0}, {"document_kind","s7.diagram"},
             {"runtime_nodes",json::array{json::object{{"node_uuid",kNodeUuid},{"endpoint","wss://a"}},
@@ -1220,6 +1223,24 @@ void test_receive_pacing()
     {
         s7::RuntimeService peer{definition, state};
         peer.initialize_graph();
+        std::atomic<bool> stop{false};
+        std::ostringstream out, err;
+        s7::ServeStats stats;
+        const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+        std::jthread serving([&] { stats = peer.serve(stop, limit, out, err); });
+        // Wait until the service has opened the pacing stream with no sender.
+        while (peer.network_endpoint()->stream_statuses().empty() && std::chrono::steady_clock::now() < limit)
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        const bool opened = !peer.network_endpoint()->stream_statuses().empty();
+        peer.release_graph();
+        stop = true;
+        serving.join();
+        expect(opened && stats.steps == 0 && !out.str().contains("stopped=error"),
+               "releasing a waiting graph must discard its stream readiness without stepping the replacement");
+    }
+    {
+        s7::RuntimeService peer{definition, state};
+        peer.initialize_graph();
         expect(peer.execution_timing().at("pacing") == "receive", "restore receive pacing from the saved deployment");
         s7::transport::FrameStreamConfig config;
         auto& descriptor = config.descriptor;
@@ -1238,7 +1259,7 @@ void test_receive_pacing()
                "a service deadline interrupts the empty receive without consuming or faulting the stream");
         const std::int16_t samples[]{123,456,789};
         expect(endpoint->publish_frames(tx, samples, 3).frames == 3, "queue three received frames");
-        const auto stats = peer.serve(stop, std::chrono::steady_clock::now() + std::chrono::milliseconds(300), out, err);
+        const auto stats = peer.serve(stop, std::chrono::steady_clock::now() + std::chrono::milliseconds(650), out, err);
         expect(stats.steps == 3 && peer.step_count() == 3 && out.str().contains("runtime.execution.stopped=error"),
                "consume all available frames before the second clock slot and fault on empty input: " + out.str() + err.str());
         const auto verify_underrun = [&](std::string_view state_name) {
@@ -1255,6 +1276,78 @@ void test_receive_pacing()
         endpoint->close_stream(tx);
     }
     std::filesystem::remove_all(state);
+}
+
+// One received model-rate frame advances a tick. The output domain decides
+// independently how many samples exist at or before that tick's model time.
+void test_receive_paced_resampling(unsigned output_hz)
+{
+    const s7::Rate input_rate{48000, 1}, output_rate{output_hz, 1};
+    const auto directory = make_temp_state_dir("receive-resample");
+    {
+        auto definition = s7::JsonSchemaLoader::load_from_json(constant_gain_fragment(1.0));
+        s7::RuntimeService node{definition, directory};
+        auto stream_config = [](unsigned rate, unsigned packet) {
+            s7::transport::FrameStreamConfig config;
+            auto& d = config.descriptor;
+            d.type = s7::SignalType::F64;
+            d.frame_rate = {rate, 1};
+            d.max_frames_per_packet = packet;
+            d.window_frames = d.window_packets * packet;
+            return config;
+        };
+        const auto input = stream_config(48000, 5), output = stream_config(output_hz, 3);
+        auto params = [](const s7::transport::FrameStreamConfig& config) {
+            const auto& d = config.descriptor;
+            return json::object{{"stream_id", s7::wire::to_string(d.stream_id)}, {"type", "F64"},
+                {"channels", json::array{"mono"}}, {"frame_rate", json::array{d.frame_rate.numerator, 1}},
+                {"max_frames_per_packet", d.max_frames_per_packet}, {"window_packets", d.window_packets}, {"max_wait_ms", 1000}};
+        };
+        s7::NodePart part;
+        part.model_time_rate = input_rate;
+        part.receive_from = "rx";
+        part.schema = {{"name", "receive-resample"}, {"elements", json::array{
+            json::object{{"id","rx"},{"type","NetFrameSource"},{"params",params(input)}},
+            json::object{{"id","convert"},{"type","Resampler"},{"params",json::object{{"order",1},{"output_rate_hz",output_hz}}}},
+            json::object{{"id","tx"},{"type","NetFrameSink"},{"params",params(output)}}}},
+            {"connections",json::array{
+                json::object{{"from_element","rx"},{"from_port",0},{"to_element","convert"},{"to_port",0}},
+                json::object{{"from_element","convert"},{"from_port",0},{"to_element","tx"},{"to_port",0}}}}};
+        node.deploy(part);
+        const auto endpoint = node.network_endpoint();
+        const auto sender = endpoint->open_frame_producer(input);
+        const auto receiver = endpoint->open_frame_consumer(output);
+        std::array<double, 17> samples{};
+        for (std::size_t i = 0; i < samples.size(); ++i) samples[i] = static_cast<double>((7 * i + 1) % 11);
+        expect(endpoint->publish_frames(sender, samples.data(), samples.size()).frames == samples.size(), "queue resampler input");
+        std::atomic<bool> stop{false};
+        std::ostringstream out, err;
+        const auto stats = node.serve(stop, std::chrono::steady_clock::now() + std::chrono::milliseconds(100), out, err);
+        expect(stats.steps == samples.size() && !out.str().contains("stopped=error"), "advance exactly the input ticks: " + err.str() + out.str());
+
+        s7::Resampler reference(1);
+        double value{};
+        const s7::InputBinding binding = &value;
+        reference.bind_inputs(std::span(&binding, 1));
+        reference.adopt_rate(output_rate);
+        reference.adopt_input_rate(input_rate);
+        const auto expected = s7::resampling::samples_through(samples.size() - 1, output_rate, input_rate);
+        const auto statuses = endpoint->stream_statuses();
+        const auto it = std::ranges::find_if(statuses, [&](const auto& st) {
+            return st.stream_id == output.descriptor.stream_id && st.role == s7::transport::StreamRole::Producer;
+        });
+        expect(it != statuses.end() && it->elements == expected, "publish exactly the samples due in the output domain");
+        std::size_t taken = 0;
+        for (std::uint64_t j = 0; j < expected; ++j) {
+            const auto need = s7::resampling::samples_through(j, input_rate, output_rate);
+            while (taken < need) { value = samples.at(taken++); reference.capture_input(); }
+            reference.step();
+            double actual{};
+            expect(endpoint->receive_frames(receiver, &actual, 1).frames == 1 &&
+                   actual == *static_cast<const double*>(reference.outputs()[0]), "transport batching changed resampler output");
+        }
+    }
+    std::filesystem::remove_all(directory);
 }
 
 void test_grid_pacing()
@@ -1640,6 +1733,9 @@ try {
     test_large_deployment_over_mtls();
     test_clock_loss();
     test_receive_pacing();
+    test_receive_paced_resampling(16000);
+    test_receive_paced_resampling(44100);
+    test_receive_paced_resampling(96000);
     test_grid_pacing();
     test_control_answers_while_a_step_waits();
     test_node_core_api();

@@ -96,8 +96,9 @@ void NetFrameSink::begin_capture_block(std::size_t frames) {
     if (remaining_ || staged_) throw std::logic_error("unfinished frame publish block");
     remaining_ = frames;
 }
-void NetFrameSink::begin_paced_block(std::size_t frames) {
-    begin_capture_block(frames);
+void NetFrameSink::begin_paced_block() {
+    if (batch_.empty() || remaining_ || staged_ || paced_)
+        throw std::logic_error("invalid receive-paced publish block");
     paced_ = true;
 }
 void NetFrameSink::finish_paced_block() {
@@ -111,16 +112,18 @@ void NetFrameSink::finish_paced_block() {
 void NetFrameSink::step() {
     ensure_stream();
     const auto stride = signal_type_info(config_.descriptor.type).storage_bytes;
-    auto* destination = remaining_ ? batch_.data() + staged_ * input_count() * stride
+    const bool batching = paced_ || remaining_;
+    auto* destination = batching ? batch_.data() + staged_ * input_count() * stride
                                    : static_cast<std::byte*>(storage_.get());
     for (std::size_t i = 0; i < input_count(); ++i)
         std::memcpy(destination + i * stride, input_binding(i), stride);
     auto count = std::size_t{1};
-    if (remaining_) {
+    if (batching) {
         if (paced_ && !staged_) batch_due_ = stream::Clock::now() + config_.max_batch_latency;
         ++staged_;
-        --remaining_;
-        if (staged_ < max_packet_frames() && remaining_ && (!paced_ || stream::Clock::now() < batch_due_)) return;
+        if (!paced_) --remaining_;
+        const bool keep_gathering = paced_ ? stream::Clock::now() < batch_due_ : remaining_ != 0;
+        if (staged_ < max_packet_frames() && keep_gathering) return;
         destination = batch_.data();
         count = staged_;
     }
