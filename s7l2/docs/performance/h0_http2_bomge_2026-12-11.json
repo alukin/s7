@@ -1,0 +1,126 @@
+{
+  "status": "passed strict timing qualification on the named profile",
+  "runtime_revision": "2807191449ae103a761d857f5b3d7bfa1ec305e8",
+  "hardware": "BOMGE USB Audio Device (0d8c:0247), analog output-to-input stereo cables",
+  "backend": "PortAudio via explicit ALSA PipeWire PCM",
+  "alsa_config": "</usr/share/alsa/alsa.conf>\npcm.s7bomge {\n    type pipewire\n    playback_node \"alsa_output.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00.2.analog-stereo\"\n    capture_node \"alsa_input.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00.2.analog-stereo\"\n    rate 48000\n    channels 2\n    hint { show on description \"S7 BOMGE duplex test\" }\n}\n",
+  "host_profile": "Linux, hardware owner SCHED_RR 1; 48 kHz stereo; 256-frame blocks; PortAudio latency request 1024 frames",
+  "fixture_sha256": "2d33b18abd35eca6d1f48e7785fefbf48710162f665ce487a48c10c8c5ae3b7d",
+  "effective_diagram_sha256": "5edc0969f265f6c7f3ea27b95cb72634a8194bb31fb2b251de2ea5e0b92bd9b0",
+  "controlled_eq_peer": "Separate local process; independent control and data TCP connections; HTTP/2 over TLS",
+  "reserve_frames": 8192,
+  "short_run_target_frames": 1081344,
+  "acceptance": {
+    "exact_pcm_mismatches": 0,
+    "max_marker_delay_change_samples": 1,
+    "p999_completed_service_ms_less_than": 2.6666666666666665,
+    "over_budget": "Stop at the first unavailable return frame plus reserve, during the imposed hold; zero emergency output."
+  },
+  "controlled": [
+    {
+      "service_ms_p999": 0.57238834,
+      "output_frames": 1081344,
+      "pcm_mismatches": 0,
+      "markers": 21,
+      "marker_delay_frames": [
+        13437,
+        13437
+      ],
+      "requested_hold_ms": 50,
+      "observed_hold_ms": 43.106578988954425,
+      "expected_fault": false,
+      "trial": "repeat-1-hold-50",
+      "host_result": "ok graph_frames=1081344 transferred_frames=1081344 playback_frames=1081344 emergency_output_frames=0 native_error=0"
+    },
+    {
+      "service_ms_p999": 0.5733181050000005,
+      "output_frames": 193024,
+      "pcm_mismatches": 0,
+      "markers": 3,
+      "marker_delay_frames": [
+        13949,
+        13949
+      ],
+      "first_missing_frame": 184832,
+      "requested_hold_ms": 300,
+      "observed_hold_ms": 292.1942659886554,
+      "expected_fault": true,
+      "trial": "repeat-1-hold-300",
+      "host_result": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=193024 transferred_frames=193280 playback_frames=193024 emergency_output_frames=0",
+      "ms_from_hold_start_to_deadline": 174.296265,
+      "deadline_report_lateness_ms": 0.024399
+    },
+    {
+      "service_ms_p999": 0.528504393,
+      "output_frames": 1081344,
+      "pcm_mismatches": 0,
+      "markers": 21,
+      "marker_delay_frames": [
+        13949,
+        13949
+      ],
+      "requested_hold_ms": 50,
+      "observed_hold_ms": 43.307019979692996,
+      "expected_fault": false,
+      "trial": "repeat-2-hold-50",
+      "host_result": "ok graph_frames=1081344 transferred_frames=1081344 playback_frames=1081344 emergency_output_frames=0 native_error=0"
+    },
+    {
+      "service_ms_p999": 0.5687074570000004,
+      "output_frames": 192512,
+      "pcm_mismatches": 0,
+      "markers": 3,
+      "marker_delay_frames": [
+        13949,
+        13949
+      ],
+      "first_missing_frame": 184320,
+      "requested_hold_ms": 300,
+      "observed_hold_ms": 292.09320596419275,
+      "expected_fault": true,
+      "trial": "repeat-2-hold-300",
+      "host_result": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=192512 transferred_frames=192768 playback_frames=192512 emergency_output_frames=0",
+      "ms_from_hold_start_to_deadline": 174.487906,
+      "deadline_report_lateness_ms": 0.029428
+    }
+  ],
+  "physical_lan": {
+    "peer": "win.alhome, Ethernet at peer and Wi-Fi at host; uncompensated single-device analog marker measurement",
+    "ten_minute_pass": {
+      "frames_in": 28832768,
+      "frames_out": 28832768,
+      "delay": 8192,
+      "markers": 600,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.461505,
+        0.5605212200000009,
+        1.549759
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        277.9375,
+        277.9375,
+        277.9375
+      ],
+      "first_last_ms": [
+        277.9375,
+        277.9375
+      ],
+      "min_abs_marker_correlation": [
+        0.9961192875761687,
+        0.8593381830280781
+      ]
+    },
+    "earlier_same_reserve_deadline_stop_seconds": 531.728
+  },
+  "lower_reserve_limit": {
+    "reserve_frames": 2048,
+    "observed_return_hold_ms": 10.362,
+    "stopped_after_frames": 295680,
+    "first_missing": 293632,
+    "injected_hold_starts_seconds_after_connect": 4,
+    "stop_after_audio_seconds": 6.16,
+    "conclusion": "Several runs passed. A separate deadline miss after the hold excludes this profile from qualification."
+  }
+}

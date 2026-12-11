@@ -10,6 +10,7 @@
 #include <s7/schema_library.hpp>
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <cmath>
 #include <numbers>
@@ -111,6 +112,8 @@ boost::json::array packet_events(const transport::BeastRuntimeNetEndpoint& endpo
     }
     return events;
 }
+
+#include "audio_loop_physical_fixture.inc"
 
 class AudioStream final : public hardware::Stream {
 public:
@@ -233,10 +236,11 @@ int main(int argc, char** argv) try {
         cert_dir = argv[argc - 1];
         argc -= 4;
     }
-    bool batch = false, trace_frames = false;
+    bool batch = false, trace_frames = false, physical = false;
     while (argc > 2) {
         const std::string_view option = argv[argc - 1];
         if (option == "--batch") batch = true;
+        else if (option == "--physical") physical = true;
         else if (option == "--trace") trace_frames = true;
         else break;
         --argc;
@@ -263,6 +267,11 @@ int main(int argc, char** argv) try {
     constexpr std::size_t warmup = 128;
     const std::size_t measured_blocks = soak ? 600 * 48000 / block : 4096;
     const auto peer_timeout = std::chrono::seconds(soak ? 660 : measure ? 120 : 5);
+    if (physical) {
+        require(remote_host && strict && batch, "--physical requires --strict or --strict-soak, --batch and --host");
+        require(std::getenv("S7_TEST_AUDIO_DEVICE") && std::getenv("S7_TEST_AUDIO_LATENCY_FRAMES") &&
+                std::getenv("S7_TEST_AUDIO_OUTPUT_DIR"), "physical fixture requires an explicit device, latency and output directory");
+    }
     auto& registry = ElementRegistry::instance();
     register_builtin_elements(registry);
     register_net_elements(registry);
@@ -388,6 +397,38 @@ int main(int argc, char** argv) try {
         return 0;
     }
     require(bind_network_endpoint(host, a) == 2, "host must use both explicit boundaries");
+    if (physical) {
+        const auto frames = (warmup + measured_blocks) * block;
+        Bench bench(frames);
+        dynamic_cast<NetFrameSink&>(*host.elements.at("uplink_send")).enable_block_publishing();
+        hardware::Run owner(std::move(host), [&](auto) { return std::make_unique<BenchDevice>(bench); });
+        try {
+            const auto result = owner.execute(frames, std::chrono::seconds(1));
+            std::cerr << hardware::to_string(result.status) << " " << result.frame_counts()
+                      << " native_error=" << result.native_error << '\n';
+            require(result.status == hardware::Status::Ok && result.playback_frames == frames &&
+                    result.emergency_output_frames == 0, "physical run failed");
+            const auto until = Bench::Clock::now() + std::chrono::seconds(2);
+            for (;;) {
+                const auto states = a->stream_statuses();
+                if (std::ranges::any_of(states, [&](const auto& st) {
+                    return st.role == transport::StreamRole::Consumer && st.elements + st.buffered_elements == frames;
+                })) break;
+                require(Bench::Clock::now() < until, "return stream incomplete");
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
+        } catch (...) {
+            std::ofstream evidence(std::filesystem::path(std::getenv("S7_TEST_AUDIO_OUTPUT_DIR")) / "transport.json");
+            const auto origin = Bench::Clock::now();
+            evidence << boost::json::object{
+                {"origin_monotonic_ns", std::chrono::duration_cast<std::chrono::nanoseconds>(origin.time_since_epoch()).count()},
+                {"events", packet_events(*a, origin)}};
+            bench.save();
+            throw;
+        }
+        bench.save();
+        return 0;
+    }
     AudioFixture fixture;
     if (measure) {
         require(latency <= warmup * block, "timing warmup must cover the return delay");

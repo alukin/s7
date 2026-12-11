@@ -1184,3 +1184,41 @@ a continuity fault. The synthetic capture fixture accepts
 Physical results from the experimental HTTP/3 branch motivated these changes.
 The TCP backport still needs its own hardware qualification.
 [Experimental BOMGE measurements](https://github.com/alukin/s7/blob/e483fa9/s7l2/docs/performance/h0_bomge_quic_fixes_2026-12-11.json)
+
+### Strict H0 hardware qualification on HTTP/2 (2026-12-11)
+
+The capture host owns one BOMGE USB stereo duplex session at 48 kHz. The
+left output emits a chirp once per second and the left input drives the
+EQ peer. The right output plays the returned EQ samples. Two analog cables
+connect the outputs to the corresponding inputs. The marker measurement
+uses one hardware clock. The independent EQ calculation checks every
+submitted sample, including the initial silence and the prefix before a fault.
+
+The controlled profile uses 256-frame blocks and packets, a fixed
+8,192-frame return reserve (170.67 ms), a 1,024-frame PortAudio latency
+request, and round-robin priority 1 for the capture host's owner thread.
+A separate local peer runs the same HTTP/2/TLS EQ graph as the LAN peer.
+A loopback TCP relay briefly withholds peer-to-host bytes. Each short run
+uses a fresh connection and graph. The check requires zero emergency
+output, exact PCM, marker delay stable to one sample, and p99.9 completed
+block service time under half a block period. The long hold must overlap
+the missing frame's deadline, and playback must stop precisely at that frame
+plus the declared return delay. The cross-host measurements exercise a
+different condition: delay on the physical LAN is uncontrolled.
+
+On Linux, build the fixture and select the exact duplex device. The checker
+requires NumPy, SciPy and permission to set RR priority 1. For the
+recorded PipeWire run, the process-local ALSA PCM named `s7bomge` selected
+the BOMGE analog stereo source and sink explicitly. Verify both channels
+in both directions with `pw-link -l`. Use a fresh directory for the raw PCM,
+marker timings, relay observations and fault traces.
+
+```sh
+cmake --build build-release --target s7net_audio_loop_peer_smoke --parallel 2
+ALSA_CONFIG_PATH=/path/to/bomge-asound.conf PIPEWIRE_PROPS='{ node.dont-fallback = true }' \
+OPENBLAS_NUM_THREADS=1 python3 tools/hardware/qualify_audio_deadline.py \
+  build-release/s7net/s7net_audio_loop_peer_smoke /tmp/s7-h0-qualification \
+  --device 'name:ALSA: s7bomge'
+```
+
+[Hardware measurements, fixture hashes and profile limits](performance/h0_http2_bomge_2026-12-11.json)
