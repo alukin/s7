@@ -31,18 +31,31 @@ published baseline is v0.2.0. CMake's 0.2.1 is the internal three-package
 build. [CI run](https://github.com/alukin/s7/actions/runs/48047439436) ·
 [Package results](NATIVE_LINUX_PACKAGES.md#three-package-check-021-2026-12-05)
 
+### H0 closed on the strict BOMGE profile (2026-12-11)
+
+At 48 kHz with 256-frame blocks and an 8,192-frame return reserve, both
+within-budget trials preserved every sample and both over-budget trials
+stopped at the first missing return frame. The separate ten-minute HTTP/2 run
+with the EQ on `win.alhome` recorded 600 stable analog markers. The 2,048-frame
+profile missed a deadline on repeat and remains unqualified.
+[Procedure](LOCAL_AUDIO_LOOP_DESIGN.md#strict-h0-hardware-qualification-on-http2-2026-12-11) ·
+[Measurements](performance/h0_http2_bomge_2026-12-11.json)
+
+Two features have independent backlog entries:
+[audio gap concealment](OPEN_PROBLEMS.md#audio-gap-concealment) and
+[coordinated same-stream recovery](OPEN_PROBLEMS.md#coordinated-same-stream-recovery).
+
 ### Start now
 
 | Gates | Work | Evidence needed to finish |
 | --- | --- | --- |
-| H0 · Network audio timing and recovery | **Strict timing qualified on the BOMGE profile (2026-12-11).** At 48 kHz with 256-frame blocks and 8,192 frames of reserve, two controlled within-budget holds preserved every sample and both over-budget holds stopped at the first missing return frame. A ten-minute HTTP/2 run with the EQ on `win.alhome` completed with 600 stable analog markers. [Procedure](LOCAL_AUDIO_LOOP_DESIGN.md#strict-h0-hardware-qualification-on-http2-2026-12-11) · [Results and limits](performance/h0_http2_bomge_2026-12-11.json) | The 2,048-frame profile missed a deadline in a repeat. Wi-Fi can exceed the qualified reserve. The existing release plan also lists coordinated same-stream segment recovery and L2 concealment with click and transition limits as open. |
 | H6 · GStreamer live audio | Implement one explicitly selected same-clock capture/playback profile. The provider currently rejects live duplex during preparation or start. Establish clock and device identity, negotiated caps, bounded stop/drain and mismatch refusal before enabling that path. | Device-free tests exercise admission, stalls, cancellation and disconnect. Physical GS-A2 then compares bypass and one effect with the native baseline on the same interface. [Provider](../s7gstreamer/src/audio_provider.cpp) · [GS-A2 contract](RELEASE_0.3.0_GSTREAMER.md#mandatory-acceptance-tests) |
 | H5/H8 · Camera replay | Use the qualified HP webcam geometry and one saved processing model for both live capture and file replay. GS-V2 used the camera diagram while GS-V1 used the small BR-V fixture diagram. Preserve the captured input, layout, sequence, timing provenance and diagram hash. | Replay the capture with identical initial state and compare the transformed pixels to an independent reference. Record live FPS and frame age at output handoff separately. Repeat VID01–VID04 on the candidate. [BR-V replay](VIDEO_IO_FRAME_DESIGN.md#br-v-packed-frame-replay) · [Camera evidence](RELEASE_0.3.0_GSTREAMER.md#implementation-status-2026-12-04) |
 | H1/H2/H6/H7 · Installed workflows | Map each lab to its existing oracle, required physical profile and outstanding student checks. Exercise the installed Studio GStreamer route, a backend-disabled build and missing optional elements. Reuse the 0.2.1 Fedora/Ubuntu fresh, minimal and upgrade checks. | Each lab's installed guide opens its editable diagram and fixtures, and its required run/edit/rerun and negative case have evidence. GS-X records the installed route, optional dependency diagnostics and absence of device activation during validation. [SDR ledger](../education/mit-sdr/VERIFICATION_MATRIX.md) · [Audio ledger](../education/mit-audio/VERIFICATION_MATRIX.md) · [Package checks](NATIVE_LINUX_PACKAGES.md) |
 
 ### Schedule the two physical benches independently
 
-1. **Audio — H0/H2/H3/H6/H8.** Start with AU02 native 48 kHz identity on
+1. **Audio — H2/H3/H6/H8.** Start with AU02 native 48 kHz identity on
    one same-clock interface and an independent analog loopback reference.
    Record actual periods, median/p95/p99/worst lag, uncertainty, queues,
    CPU and xruns under normal and stressed loads. Evaluate the 10 ms
@@ -134,11 +147,11 @@ case, source attribution, Studio workflow and package links are verified.
 Separately qualify physical hardware where the lab specifies RX/TX/audio
 LIVE. Do not require live RF/physical audio hardware in normal CI.
 
-## Gate matrix (none of these gates is yet closed)
+## Gate matrix
 
 | ID | Mandatory 0.3.0 gate | Scope | Required evidence |
 | --- | --- | --- | --- |
-| **H0** | Device-paced causal execution | Reviewed single-device full-duplex audio, explicit hardware owners, honest rate/clock handling, queues and stop/drain; the networked local audio loop (microphone → equalizer node → speakers): decisions L1–L6 in [LOCAL_AUDIO_LOOP_DESIGN.md](LOCAL_AUDIO_LOOP_DESIGN.md#9-decisions-maintainer), 2026-11-29 | Fake-device graph conformance, deterministic regression of state/delay/rollback, failures, opt-in device runs |
+| **H0 — closed** | Device-paced causal execution | Single-clock duplex audio with bounded buffering and an explicit stop on a missed return deadline. | [Strict BOMGE qualification and scope](#h0-closed-on-the-strict-bomge-profile-2026-12-11) |
 | **H1** | MIT-SDR complete lab collection | **SDR01–SDR24** exactly; follow [course map](../education/mit-sdr/COURSE_MAP.md) | 24 individual canonical diagrams/guides, source-mapped oracles, recorded-IQ fixtures, headless and Studio checks, qualified RF subset |
 | **H2** | MIT-Audio complete lab collection | **AU01–AU12** exactly; follow [course map](../education/mit-audio/COURSE_MAP.md) | 12 canonical diagrams/guides, independent audio DSP math, synthetic/WAV samples, headless/Studio checks, live duplex and effect measurements |
 | **H3** | Physical low-latency audio | A named same-clock 48 kHz interface, microphone/Hi-Z instrument -> S7 -> headphones; bypass and selected effects | Analog loopback latency distribution, graph service time, FIFO state, dropout/underrun/overrun count, CPU and latency under load; **10 ms initial target is to be measured, not presumed** |

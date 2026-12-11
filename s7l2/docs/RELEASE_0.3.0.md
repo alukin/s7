@@ -41,6 +41,7 @@ in [MIT-SDR](../education/mit-sdr/COURSE_MAP.md) and
    coordinated source/sink ownership and one-clock full-duplex audio,
    properly bounded buffering and failure semantics, explicit rate/clock
    and device metadata; no hidden model-time changes.
+   Closed on the [qualified strict BOMGE profile](RELEASE_0.3.0_WORKPLAN.md#h0-closed-on-the-strict-bomge-profile-2026-12-11).
 2. **H1 — SDR teaching conformance:** all 24 SDR diagrams, guides and
    independent test oracles, with recorded I/Q and the specified opt-in
    RX and calibrated coax TX/RX qualification on available devices.

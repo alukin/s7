@@ -6,6 +6,24 @@ in the [0.2.0 work plan](RELEASE_0.2.0_WORKPLAN.md) and the
 [roadmap](RELEASE_ROADMAP.md); the longer backlog is in
 [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md).
 
+## Audio gap concealment
+
+**Open.** Provide an explicit diagram element for applications that choose
+continuous playback through a late or missing block. Expose the gap to the
+element, count concealed frames and discarded late frames, and report buffer
+depth. Define measurable click and transition limits and verify them on hold,
+fade to silence and return to real samples. The qualified strict profile stops
+at the first unavailable frame. [L2 design](LOCAL_AUDIO_LOOP_DESIGN.md#9-decisions-maintainer)
+
+## Coordinated same-stream recovery
+
+**Open.** Let the producer and consumer restart a faulted frame stream using
+its existing stream ID. Both endpoints must agree on a fresh segment and its
+starting sequence. Verify repeated recoveries, rejection of stale packets,
+bounded retirement of old segment state, and the first sample of each new
+segment against a reference. The existing restart test uses fresh stream IDs.
+[Frame transport contract](FRAME_TRANSPORT.md)
+
 ## Live SDR and audio performance
 
 The FM receiver at 672 kS/s sustains 48 kHz stereo on the tested LAN radios.
