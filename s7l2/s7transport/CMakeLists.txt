@@ -123,3 +123,11 @@ target_link_libraries(s7transport_beast_stream_smoke PRIVATE s7transport)
 target_compile_definitions(s7transport_beast_stream_smoke PRIVATE
     S7_TEST_CERT_DIR="${PROJECT_SOURCE_DIR}/s7runtime/examples/certs")
 add_test(NAME s7transport_beast_stream_smoke COMMAND s7transport_beast_stream_smoke)
+
+target_sources(s7transport PRIVATE src/quic_tls.cpp)
+s7_add_test_executable(s7transport_quic_tls_smoke tests/quic_tls_smoke.cpp)
+target_link_libraries(s7transport_quic_tls_smoke PRIVATE s7transport)
+target_compile_definitions(s7transport_quic_tls_smoke PRIVATE
+    S7_TEST_CERT_DIR="${PROJECT_SOURCE_DIR}/s7runtime/examples/certs")
+add_test(NAME s7transport_quic_tls_smoke COMMAND s7transport_quic_tls_smoke)
+set_tests_properties(s7transport_quic_tls_smoke PROPERTIES TIMEOUT 15)
