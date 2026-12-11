@@ -92,6 +92,137 @@
       ],
       "accepted_pcm16le_sha256": "867c2dfca21945a6a496107f418b3878e9b97f603e5cccdb0e035f06deca8e38",
       "reference_prefix_sha256": "867c2dfca21945a6a496107f418b3878e9b97f603e5cccdb0e035f06deca8e38"
+    },
+    {
+      "block_frames": 128,
+      "block_index": 37,
+      "captured_frames": 4864,
+      "accepted_frames": 4736,
+      "capture_lateness_ns": 81977,
+      "read_to_stop_report_ns": 2960386,
+      "read_to_first_commit_ns": 83459,
+      "return": {
+        "elements": 4544,
+        "buffered_elements": 0,
+        "send_log_packets": 0,
+        "packets": 71,
+        "deadline_detail": "DEADLINE_MISSED buffered_frames=0 waited_for_data=true"
+      },
+      "uplink": {
+        "elements": 4864,
+        "buffered_elements": 0,
+        "send_log_packets": 6,
+        "packets": 77
+      },
+      "events": [
+        {
+          "kind": "missed_read_lock",
+          "first_frame": 4544,
+          "frames": 1,
+          "start_ns": 181724,
+          "end_ns": 183610,
+          "deadline_ns": 2671835
+        }
+      ],
+      "accepted_pcm16le_sha256": "b36be6ddcb7e2d8c6c4850487c7249eda566d881fd3de3c944e02b24bbc9cb8f",
+      "return_latency_frames": 256,
+      "window_packets": 16,
+      "profile": "strict-soak",
+      "reference_prefix_sha256": "b36be6ddcb7e2d8c6c4850487c7249eda566d881fd3de3c944e02b24bbc9cb8f"
+    },
+    {
+      "block_frames": 128,
+      "block_index": 8,
+      "captured_frames": 1152,
+      "accepted_frames": 1024,
+      "capture_lateness_ns": 81832,
+      "read_to_stop_report_ns": 2911079,
+      "return": {
+        "elements": 0,
+        "buffered_elements": 0,
+        "send_log_packets": 0,
+        "packets": 0
+      },
+      "uplink": {
+        "elements": 1088,
+        "buffered_elements": 0,
+        "send_log_packets": 17,
+        "packets": 17,
+        "deadline_detail": "DEADLINE_MISSED"
+      },
+      "events": [],
+      "accepted_pcm16le_sha256": "e5a00aa9991ac8a5ee3109844d84a55583bd20572ad3ffcd42792f3c36b183ad",
+      "return_latency_frames": 1024,
+      "window_packets": 16,
+      "profile": "strict",
+      "reference_prefix_sha256": "e5a00aa9991ac8a5ee3109844d84a55583bd20572ad3ffcd42792f3c36b183ad"
+    },
+    {
+      "block_frames": 128,
+      "block_index": 2201,
+      "captured_frames": 281856,
+      "accepted_frames": 281728,
+      "capture_lateness_ns": 73520,
+      "read_to_stop_report_ns": 2957103,
+      "return": {
+        "elements": 280704,
+        "buffered_elements": 0,
+        "send_log_packets": 0,
+        "packets": 4386,
+        "deadline_detail": "DEADLINE_MISSED buffered_frames=0 waited_for_data=true"
+      },
+      "uplink": {
+        "elements": 281856,
+        "buffered_elements": 0,
+        "send_log_packets": 19,
+        "packets": 4405
+      },
+      "events": [
+        {
+          "kind": "missed_read_lock",
+          "first_frame": 280704,
+          "frames": 1,
+          "start_ns": 57828,
+          "end_ns": 59225,
+          "deadline_ns": 2671835
+        }
+      ],
+      "accepted_pcm16le_sha256": "2a9157631a8b03d090ac8c163c09fbd7dc807c711e18f027116ba9ccd33efc38",
+      "return_latency_frames": 1024,
+      "window_packets": 64,
+      "profile": "strict",
+      "reference_prefix_sha256": "2a9157631a8b03d090ac8c163c09fbd7dc807c711e18f027116ba9ccd33efc38"
     }
-  ]
+  ],
+  "matched_interface_capture": {
+    "peer_records": [
+      {
+        "first_frame": 4480,
+        "timestamp_epoch_s": "1796972328.391932",
+        "tcp_seq": "993493381:993493619"
+      },
+      {
+        "first_frame": 4544,
+        "timestamp_epoch_s": "1796972328.392282",
+        "tcp_seq": "993493679:993493917"
+      }
+    ],
+    "host_records": [
+      {
+        "first_frame": 4480,
+        "timestamp_epoch_s": "1796972328.393489",
+        "tcp_seq": "993493381:993493619"
+      },
+      {
+        "first_frame": 4544,
+        "timestamp_epoch_s": "1796972328.400412",
+        "tcp_seq": "993493679:993493917"
+      }
+    ],
+    "captured_packets_per_interface": 310,
+    "kernel_capture_drops_per_interface": 0,
+    "peer_spacing_us": 350,
+    "host_spacing_us": 6923,
+    "additional_return_spacing_us": 6573
+  }
 }

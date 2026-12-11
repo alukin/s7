@@ -1060,3 +1060,31 @@ scheduling and return transit. The next measurement needs timestamps
 at peer packet receipt and return send to separate those intervals.
 Physical duplex latency remains unmeasured because the fixture synthesizes
 capture and playback. [Trial data](performance/h0_physical_lan_2026-12-11.json)
+
+#### Matched packet captures on the physical LAN
+
+A third strict trial stopped at return frame 4544 after accepting 4,736
+playback frames. Header captures on the peer Ethernet and host Wi-Fi
+interfaces each recorded 310 packets with zero kernel capture drops.
+The data connection carried 76 separate 238-byte return data segments of
+64 frames each. Matching TCP sequence ranges identified return packets
+71 and 72, starting at frames 4480 and 4544. Their spacing grew from
+0.350 ms at peer egress to 6.923 ms at host ingress. The extra 6.573 ms
+between capture points follows from differences measured on each host's
+own clock. It does not require synchronized clocks.
+
+The host admitted frame 4480 at 3.811 ms before the failing capture read.
+The next packet was due 2.672 ms after that read. This left 6.483 ms
+between the previous admission and the deadline. The EQ had already
+produced the next packet. The return path stretched its arrival spacing
+beyond the available headroom. The captures do not distinguish the AP,
+radio, drivers or host receive scheduling within that interval.
+
+Two short strict trials tested additional headroom. At 1,024 frames
+of return delay (21.33 ms) and the original 16-packet window, the uplink
+hit its publish deadline after 1,024 playback frames. With the window
+raised to 64 packets on both streams, playback reached 281,728 frames
+(5.87 s) before a return deadline miss. All three accepted prefixes
+matched the independent EQ reference with the corresponding startup
+delay. A larger fixed buffer alone has yet to qualify this path.
+[Packet timings and headroom trials](performance/h0_physical_lan_2026-12-11.json)
