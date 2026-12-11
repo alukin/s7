@@ -709,6 +709,16 @@ clock. Use `--strict` in place of `--measure` to stop at the first missed
 deadline, including startup. For a one-process loopback run omit the role,
 address, port and credential directory.
 
+For ten minutes of timing measurements, pass `--measure-soak` on both
+machines. To record each capture wait, set `S7_TEST_CAPTURE_TRACE` to a
+CSV path on the capture host. Each row gives the zero-based block index
+and four signed offsets from the block's scheduled capture time in
+nanoseconds. The timestamps bracket the pacing wait, capture read and
+playback completion. A negative entry offset records time available to
+wait. The fixture buffers the trace in memory and writes it after the run,
+including on a strict stop. An empty playback column indicates that the
+block did not complete playback.
+
 Two processes on the same Fedora 45 host produced the following results
 at 48 kHz. Each row uses the original diagram with a packet limit equal to
 the capture block, a four-packet window and a 1 ms batch timeout. G2 ran
@@ -1168,3 +1178,111 @@ These measurements locate this stall before peer processing. They do not
 establish which link or driver caused the TCP loss indication. Every
 accepted PCM prefix in the three trials matched the independent reference.
 [Matched events, TCP samples and reference digests](performance/h0_ack_deadline_2026-12-11.json)
+
+### QUIC capture pacing on the physical LAN (2026-12-11)
+
+With eight CPU load workers on the capture host, the synthetic 48 kHz
+loop through `win.alhome` completed ten minutes using 256-frame blocks
+and a 12,288-frame return delay. All 28,832,768 rendered samples matched
+the independent reference. Six blocks exceeded the 5.333 ms scheduled
+playback deadline. Four were already over budget when the capture wait
+returned. Median wake lateness in each quarter stayed between 62 and
+64 µs. The worst wake returned 9.325 ms late, followed by 4.059 ms and
+0.065 ms on the next two blocks.
+
+Two short loaded trials with the host main thread at round-robin priority
+1 kept maximum wake lateness below 40 µs and met every playback deadline.
+Two ordinary-scheduling trials substituting an absolute Linux monotonic
+timer reached 4.475 ms and 6.762 ms. These tests exercise synthetic
+capture and buffered playback. Device-clock drift, physical latency and
+phase accuracy require measurements at the audio device.
+[Capture wait trials and PCM reference checks](performance/h0_quic_capture_wait_2026-12-11.json)
+
+### BOMGE physical duplex over QUIC (2026-12-11)
+
+The capture host ran the production PortAudio duplex provider on the BOMGE at
+48 kHz. A bench adapter emitted one low-level marker per second on the left
+output. The left input fed the S7 graph. The right output played the EQ result
+and the right input recorded its cable return. Subtracting the two capture
+positions measures physical delay on one sample clock, including the return
+buffer and analog recapture. Every submitted EQ sample in all thirteen S7
+trials matched an independent calculation on the recorded input.
+
+| Strict trial | Physical marker delay | Result |
+| --- | --- | --- |
+| Local EQ, eight host CPU workers, 256-frame blocks, 512-frame return delay | 45.917 ms | 22.5 s passed |
+| LAN EQ, idle host, 256-frame blocks, 2,048-frame return delay | 83.250 ms | 22.5 s passed |
+| LAN EQ, loaded host, 256-frame blocks, 4,096-frame return delay | 125.917 ms | Return deadline missed at 14.51 s. Adjacent return packets were admitted 105.567 ms apart. |
+| LAN EQ, loaded host, 256-frame blocks, 8,192-frame return delay | 211.229 ms at all 600 markers | Ten minutes passed with 28,832,768 playback frames including warmup. |
+| Same LAN setup, fresh run | 211.250 → 209.792 → 208.333 ms | Two 70-frame decreases followed by 454 markers at the last value. Return deadline missed at 589.75 s. |
+
+The long runs used round-robin priority 1 for the capture graph owner and
+device callback. Both reported zero emergency playback frames. The repeat
+needed return frame 28,300,096 and had zero frames buffered at the deadline.
+The nearest independent host and peer traces establish the missing return.
+They cannot assign the delay to a specific network hop.
+
+A direct PortAudio control ran both physical channels for ten minutes under
+the same CPU load with F32 application samples. All 28,800,000 frames
+completed with zero callback flags. Of 599 alternating markers, 558 had
+an offset of 848 frames, 24 had 804 frames and 17 had 760 frames. The two
+44-frame decreases appeared with S7 and the network absent. The transfers
+alone cannot identify the component that changed the offset.
+
+In a separate fault injection the host stopped after 183,808 submitted frames
+when the EQ peer was paused for half a second. On resumption a QUIC write
+exception escaped the peer's posted Asio pump and terminated the process
+with SIGABRT. A fresh host and peer completed 1,081,344 frames with matching
+PCM. Coordinated recovery within a running session remains open.
+[Physical sweep, equalizer checks and peer backtrace](performance/h0_bomge_duplex_2026-12-11.json)
+
+### QUIC transport and host deadline fixes on the BOMGE duplex loop
+
+The physical test exposed three independent costs. The receive-paced peer
+split a 256-frame input packet into four 64-frame handoffs. It now processes
+the available causal prefix of the current packet, checking for interruption
+at each graph step. Each output still applies its own packet and time limits,
+including after a rate change.
+
+OpenSSL's implicit QUIC event handling emitted separate UDP datagrams while
+the HTTP/3 layer was submitting parts of the same message. The I/O thread
+now queues messages, advances each connection inside its error handler and
+flushes QUIC after a batch. Matched captures at both interfaces counted
+17,070 host datagrams for approximately 3,044 audio blocks before this
+change and 1,166 for approximately 728 afterwards. Wi-Fi still introduced
+measurable delay. In the second capture two audio-sized return datagrams
+left peer Ethernet 4.314 ms apart and arrived at host Wi-Fi 47.977 ms apart.
+These are differences between intervals measured separately on each host.
+
+A distinct uplink failure occurred with all 8,192 return frames buffered.
+The real-time graph owner spent 5.531 ms acquiring the stream-table lock
+while its block deadline was 5.333 ms. The Linux stream table now requests
+priority inheritance so an ordinary transport thread holding the lock can
+finish while a higher-priority device thread waits. The acquisition stays at
+the packet boundary.
+
+At the same 8,192-frame return delay, the first run with priority inheritance
+completed all 28,832,768 frames under host CPU load. The recorded EQ output
+matched the independent reference sample for sample. The physical delay
+decreased in steps from 211.271 to 205.313 ms. The repeat stopped after
+16,456,192 frames (342.837 s) when the duplex device reported lost continuity.
+At shutdown the return still held 8,192 frames and the uplink send log was
+empty. Every submitted sample matched and the device submitted zero emergency
+frames. On this build, pausing the peer for 500 ms produced a strict host
+deadline fault and an orderly benchmark failure on the peer. Fresh processes
+then completed 1,081,344 frames with matching PCM.
+
+The BOMGE USB Audio Class descriptors identify playback clock source 13
+as synchronized to USB start-of-frame and capture clock source 15 as an
+internal programmable clock. The physical marker offset changed even in the
+direct PortAudio control. A shared application duplex session on this
+interface therefore provides insufficient evidence of analog phase stability.
+
+With the PortAudio latency request increased to 1,024 frames, direct ALSA
+completed a ten-minute run alongside the release tests with zero callback
+flags and exact PCM. Physical marker delay decreased from 227.250 to
+224.333 ms. Through a process-local PipeWire route to the same cabled ports,
+the short run completed with exact PCM and 268.271–268.292 ms measured
+delay. The operator disconnected the interface during the long PipeWire
+run, ending that trial before qualification.
+[Recorded hardware and QUIC results](performance/h0_bomge_quic_fixes_2026-12-11.json)

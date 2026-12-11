@@ -1,0 +1,512 @@
+{
+  "setup": "Same cabled BOMGE, split stereo chirp, 48 kHz I16, 256-frame device blocks and 256-frame graph packets. Host al1 connects over 2.4 GHz Wi-Fi to the Ethernet-connected EQ peer on win.alhome using mutually authenticated QUIC. PortAudio requested 512 frames per direction. Host device owner SCHED_RR priority 1. See h0_bomge_duplex_2026-12-11.json for the independent EQ and marker methods.",
+  "changes": {
+    "rr-fixed": "Guard QUIC writes and process the available causal prefix of a packet.",
+    "rr-coalesced": "Also batch QUIC events explicitly.",
+    "rr-pi": "Also use a priority-inheriting stream-table mutex on Linux. The second soak includes the final explicit CONNECTION_CLOSE flush.",
+    "rr-final": "Final build including explicit CONNECTION_CLOSE flush."
+  },
+  "soak": "--strict-soak 256 256 --batch --trace, 128 warmup blocks and 600 measured seconds, eight local CPU workers. Four GUI test processes also competed for CPU during the first approximately four minutes of the first PI soak.",
+  "pause": "500 ms SIGSTOP followed by SIGCONT on the peer. A deadline fault and a controlled benchmark exit are expected. Restart is a fresh pair of processes.",
+  "wire_matching": "Matched UDP payloads in tcpdump captures at both endpoints. Direction 16 = host to peer, 23 = peer to host. Intervals use each endpoint clock independently.",
+  "trials": [
+    {
+      "name": "rr-fixed-pause",
+      "diagram_sha256": "5edc0969f265f6c7f3ea27b95cb72634a8194bb31fb2b251de2ea5e0b92bd9b0",
+      "submitted_pcm_sha256": "508877d8111d28c66c404deac9424be2a1fda984c1a5b861c64fd9196645764e",
+      "host_status": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=186880 transferred_frames=187136 playback_frames=186880 emergency_output_frames=0",
+      "frames_in": 187136,
+      "frames_out": 186880,
+      "delay": 8192,
+      "markers": 3,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.456582,
+        0.7796744650000348,
+        1.132813
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        211.25,
+        211.25,
+        211.25
+      ],
+      "first_last_ms": [
+        211.25,
+        211.25
+      ],
+      "min_abs_marker_correlation": [
+        0.9941448387760945,
+        0.8957402085180035
+      ],
+      "fault_snapshot": {
+        "return": {
+          "elements": 178688,
+          "buffered": 0,
+          "packets": 698,
+          "send_log": 0,
+          "detail": "DEADLINE_MISSED buffered_frames=0 waited_for_data=true"
+        },
+        "uplink": {
+          "elements": 187136,
+          "buffered": 0,
+          "packets": 732,
+          "send_log": 34,
+          "detail": "STATE_LOST"
+        }
+      },
+      "last_uplink_publish_lock_ns": 1396
+    },
+    {
+      "name": "rr-fixed-4096",
+      "diagram_sha256": "54edcd96f24a445da326b32d0c5b2a45cad32281d50913a8d8e1f1416d085a31",
+      "submitted_pcm_sha256": "9c573bc1b20b3f54d9c3d8cbd059176f0dc7290631758652552e05dad094da1c",
+      "host_status": "ok graph_frames=1081344 transferred_frames=1081344 playback_frames=1081344 emergency_output_frames=0",
+      "frames_in": 1081344,
+      "frames_out": 1081344,
+      "delay": 4096,
+      "markers": 21,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.3746595,
+        0.44777012600000005,
+        2.261784
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        125.89583333333333,
+        125.89583333333333,
+        125.89583333333333
+      ],
+      "first_last_ms": [
+        125.89583333333333,
+        125.89583333333333
+      ],
+      "min_abs_marker_correlation": [
+        0.9954692461477919,
+        0.8897246444087529
+      ]
+    },
+    {
+      "name": "rr-fixed-wire",
+      "diagram_sha256": "68b60f448894b9d823bb7ec969d6a0bb6f0011edd84a26d10467dfab6827d299",
+      "submitted_pcm_sha256": "53e87375c613bc53f627ab1411d57bb3e13be337c59f2453e6fe1faf7d27ff2c",
+      "host_status": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=779264 transferred_frames=779520 playback_frames=779264 emergency_output_frames=0",
+      "frames_in": 779520,
+      "frames_out": 779264,
+      "delay": 2048,
+      "markers": 15,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.363868,
+        0.42583199200000044,
+        0.526596
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        83.22916666666667,
+        83.25,
+        83.25
+      ],
+      "first_last_ms": [
+        83.25,
+        83.22916666666667
+      ],
+      "min_abs_marker_correlation": [
+        0.9984635736308928,
+        0.8828065636242948
+      ],
+      "paired_capture": {
+        "16": {
+          "packets": 17070,
+          "matched": 17070,
+          "audio_size_datagrams": 3042,
+          "largest_excess_spacing_ms": 68.21727752685547,
+          "associated_tx_spacing_ms": 4.768848419189453,
+          "associated_rx_spacing_ms": 72.98612594604492,
+          "associated_index": 3032
+        },
+        "23": {
+          "packets": 16765,
+          "matched": 16765,
+          "audio_size_datagrams": 3026,
+          "largest_excess_spacing_ms": 10.803937911987305,
+          "associated_tx_spacing_ms": 5.781888961791992,
+          "associated_rx_spacing_ms": 16.585826873779297,
+          "associated_index": 1744
+        }
+      },
+      "fault_snapshot": {
+        "return": {
+          "elements": 777216,
+          "buffered": 2304,
+          "packets": 3046,
+          "send_log": 0,
+          "detail": "DEADLINE_MISSED buffered_frames=0 waited_for_data=true"
+        },
+        "uplink": {
+          "elements": 779520,
+          "buffered": 0,
+          "packets": 3046,
+          "send_log": 0,
+          "detail": "STATE_LOST"
+        }
+      },
+      "last_uplink_publish_lock_ns": 977
+    },
+    {
+      "name": "rr-coalesced-wire",
+      "diagram_sha256": "68b60f448894b9d823bb7ec969d6a0bb6f0011edd84a26d10467dfab6827d299",
+      "submitted_pcm_sha256": "170b18b668ab99cf48c84b26808572b8b4a19fb6f067049499675fda5601cce2",
+      "host_status": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=186112 transferred_frames=186368 playback_frames=186112 emergency_output_frames=0",
+      "frames_in": 186368,
+      "frames_out": 186112,
+      "delay": 2048,
+      "markers": 3,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.366942,
+        0.4274288660000005,
+        0.430775
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        83.27083333333333,
+        83.27083333333333,
+        83.27083333333333
+      ],
+      "first_last_ms": [
+        83.27083333333333,
+        83.27083333333333
+      ],
+      "min_abs_marker_correlation": [
+        0.9912415905039522,
+        0.8882802065757958
+      ],
+      "paired_capture": {
+        "16": {
+          "packets": 1166,
+          "matched": 1166,
+          "audio_size_datagrams": 673,
+          "largest_excess_spacing_ms": 41.86105728149414,
+          "associated_tx_spacing_ms": 5.57708740234375,
+          "associated_rx_spacing_ms": 47.43814468383789,
+          "associated_index": 664
+        },
+        "23": {
+          "packets": 1158,
+          "matched": 1158,
+          "audio_size_datagrams": 684,
+          "largest_excess_spacing_ms": 43.66278648376465,
+          "associated_tx_spacing_ms": 4.314184188842773,
+          "associated_rx_spacing_ms": 47.97697067260742,
+          "associated_index": 682
+        }
+      },
+      "fault_snapshot": {
+        "return": {
+          "elements": 184064,
+          "buffered": 2304,
+          "packets": 729,
+          "send_log": 0,
+          "detail": "DEADLINE_MISSED buffered_frames=0 waited_for_data=true"
+        },
+        "uplink": {
+          "elements": 186368,
+          "buffered": 0,
+          "packets": 729,
+          "send_log": 0,
+          "detail": "STATE_LOST"
+        }
+      },
+      "last_uplink_publish_lock_ns": 1466
+    },
+    {
+      "name": "rr-coalesced-soak",
+      "diagram_sha256": "5edc0969f265f6c7f3ea27b95cb72634a8194bb31fb2b251de2ea5e0b92bd9b0",
+      "submitted_pcm_sha256": "d05f699ee0a29aaf402231c276600db87dd0195d48f7a7f89b32f09f377f3c1c",
+      "host_status": "NetFrameSink stream a1c4df7a-88be-4969-922a-557170993872 frame boundary failed: DEADLINE_MISSED graph_frames=7528448 transferred_frames=7528704 playback_frames=7528448 emergency_output_frames=0",
+      "frames_in": 7528704,
+      "frames_out": 7528448,
+      "delay": 8192,
+      "markers": 156,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.397671,
+        0.5238548940000025,
+        3.833398
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        208.33333333333334,
+        209.79166666666666,
+        211.25
+      ],
+      "first_last_ms": [
+        211.25,
+        208.33333333333334
+      ],
+      "min_abs_marker_correlation": [
+        0.9991211589410052,
+        0.879593135363604
+      ],
+      "fault_snapshot": {
+        "return": {
+          "elements": 7520256,
+          "buffered": 8192,
+          "packets": 29409,
+          "send_log": 0,
+          "detail": "STATE_LOST"
+        },
+        "uplink": {
+          "elements": 7528448,
+          "buffered": 0,
+          "packets": 29409,
+          "send_log": 0,
+          "detail": "DEADLINE_MISSED"
+        }
+      },
+      "last_uplink_publish_lock_ns": 5530596
+    },
+    {
+      "name": "rr-pi-soak-8192",
+      "diagram_sha256": "5edc0969f265f6c7f3ea27b95cb72634a8194bb31fb2b251de2ea5e0b92bd9b0",
+      "submitted_pcm_sha256": "e21d7c3f94cffe81fd590fad489587b233ff0fae97bea8c7a69355c18487d25e",
+      "host_status": "ok graph_frames=28832768 transferred_frames=28832768 playback_frames=28832768 emergency_output_frames=0",
+      "frames_in": 28832768,
+      "frames_out": 28832768,
+      "delay": 8192,
+      "markers": 600,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.371621,
+        0.4700769810000048,
+        3.4761
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        205.3125,
+        206.89583333333334,
+        211.27083333333334
+      ],
+      "first_last_ms": [
+        211.27083333333334,
+        205.3125
+      ],
+      "min_abs_marker_correlation": [
+        0.9890892722340199,
+        0.880549486670117
+      ]
+    },
+    {
+      "name": "rr-pi-repeat-8192",
+      "diagram_sha256": "5edc0969f265f6c7f3ea27b95cb72634a8194bb31fb2b251de2ea5e0b92bd9b0",
+      "submitted_pcm_sha256": "c8d63619f13a24b3e12d51485308c963bf4a8ff8086c58f8cc506bd112c9c30c",
+      "host_status": "continuity lost graph_frames=16456192 transferred_frames=16456192 playback_frames=16456192 emergency_output_frames=0",
+      "frames_in": 16456192,
+      "frames_out": 16456192,
+      "delay": 8192,
+      "markers": 342,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.363169,
+        0.4271936110000003,
+        3.180741
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        203.83333333333334,
+        206.875,
+        211.25
+      ],
+      "first_last_ms": [
+        211.25,
+        203.83333333333334
+      ],
+      "min_abs_marker_correlation": [
+        0.9995208307026208,
+        0.8896843459621039
+      ],
+      "fault_snapshot": {
+        "return": {
+          "elements": 16448000,
+          "buffered": 8192,
+          "packets": 64283,
+          "send_log": 0
+        },
+        "uplink": {
+          "elements": 16456192,
+          "buffered": 0,
+          "packets": 64282,
+          "send_log": 0
+        }
+      },
+      "last_uplink_publish_lock_ns": 1396
+    },
+    {
+      "name": "rr-final-pause",
+      "diagram_sha256": "5edc0969f265f6c7f3ea27b95cb72634a8194bb31fb2b251de2ea5e0b92bd9b0",
+      "submitted_pcm_sha256": "78be1307f9ef75e9d0a626191d72c7233844d9b23cf32f5a449f7a376f4e0250",
+      "host_status": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=186368 transferred_frames=186624 playback_frames=186368 emergency_output_frames=0",
+      "frames_in": 186624,
+      "frames_out": 186368,
+      "delay": 8192,
+      "markers": 3,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.479768,
+        0.5556317480000007,
+        0.576043
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        211.25,
+        211.25,
+        211.25
+      ],
+      "first_last_ms": [
+        211.25,
+        211.25
+      ],
+      "min_abs_marker_correlation": [
+        0.9878839395812826,
+        0.8951499010816277
+      ],
+      "fault_snapshot": {
+        "return": {
+          "elements": 178176,
+          "buffered": 0,
+          "packets": 696,
+          "send_log": 0,
+          "detail": "DEADLINE_MISSED buffered_frames=0 waited_for_data=true"
+        },
+        "uplink": {
+          "elements": 186624,
+          "buffered": 0,
+          "packets": 730,
+          "send_log": 34,
+          "detail": "STATE_LOST"
+        }
+      },
+      "last_uplink_publish_lock_ns": 1956
+    },
+    {
+      "name": "rr-final-restart",
+      "diagram_sha256": "5edc0969f265f6c7f3ea27b95cb72634a8194bb31fb2b251de2ea5e0b92bd9b0",
+      "submitted_pcm_sha256": "b6f9d4e43a17f71f6c814dc34c35c8bd847f5b063fa927c7fa9c6153d5ab2403",
+      "host_status": "ok graph_frames=1081344 transferred_frames=1081344 playback_frames=1081344 emergency_output_frames=0",
+      "frames_in": 1081344,
+      "frames_out": 1081344,
+      "delay": 8192,
+      "markers": 21,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.4420195,
+        0.5551349410000002,
+        0.569548
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        211.25,
+        211.25,
+        211.25
+      ],
+      "first_last_ms": [
+        211.25,
+        211.25
+      ],
+      "min_abs_marker_correlation": [
+        0.9993861996113288,
+        0.8916692458120362
+      ]
+    }
+  ],
+  "final_physical_host_sha256": "a3d563ee8f8d74acc55943398496626ab1a26ece95a2eb0eab0d4400d695f686",
+  "final_peer_sha256": "8cb4d8dd967fcc4837618dfccca171deb33f0f5b7d0398425d0c1b3c79a92981",
+  "device_clock_descriptors": {
+    "playback": {
+      "bClockID": 13,
+      "bmAttributes": 7,
+      "description": "internal programmable, synchronized to USB SOF"
+    },
+    "capture": {
+      "bClockID": 15,
+      "bmAttributes": 3,
+      "description": "internal programmable"
+    },
+    "source": "lsusb -v -d 0d8c:0247"
+  },
+  "native_retests": [
+    {
+      "frames_in": 28832768,
+      "frames_out": 28832768,
+      "delay": 8192,
+      "markers": 600,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.429588,
+        0.9754039280000105,
+        2.14731
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        224.33333333333334,
+        224.33333333333334,
+        227.25
+      ],
+      "first_last_ms": [
+        227.25,
+        224.33333333333334
+      ],
+      "min_abs_marker_correlation": [
+        0.9633965926012384,
+        0.8843669009134728
+      ],
+      "name": "rr-flags-1024",
+      "route": "Direct ALSA hw:2,0",
+      "portaudio_requested_latency_frames": 1024,
+      "load": "normal host activity including release test suite; no synthetic CPU workers",
+      "host_status": "ok graph_frames=28832768 transferred_frames=28832768 playback_frames=28832768 emergency_output_frames=0",
+      "callback_report": "physical callback frames=28833792 flags=0x0 last_flag_frame=0 null_input=0 null_output=0",
+      "submitted_pcm_sha256": "2d6a3fa0b31f3a3ba10e8d41fe97d94863a9d3cc7e66a04756f31e3616693ffd"
+    },
+    {
+      "frames_in": 1081344,
+      "frames_out": 1081344,
+      "delay": 8192,
+      "markers": 21,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.378534,
+        0.5475835800000002,
+        0.556907
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        268.2708333333333,
+        268.2708333333333,
+        268.2916666666667
+      ],
+      "first_last_ms": [
+        268.2708333333333,
+        268.2708333333333
+      ],
+      "min_abs_marker_correlation": [
+        0.9983553082149561,
+        0.8834500363212753
+      ],
+      "name": "rr-pw-test",
+      "route": "PipeWire ALSA PCM targeting BOMGE capture and playback nodes",
+      "portaudio_requested_latency_frames": 1024,
+      "load": "normal host activity including release test suite; no synthetic CPU workers",
+      "host_status": "ok graph_frames=1081344 transferred_frames=1081344 playback_frames=1081344 emergency_output_frames=0",
+      "callback_report": "physical callback frames=1082368 flags=0x0 last_flag_frame=0 null_input=0 null_output=0",
+      "submitted_pcm_sha256": "ad813bff3487e8d7f5754de8ba893f0cf0419223d7fe00aac5735262dfb64ce7"
+    }
+  ],
+  "pipewire_alsa_config": "</usr/share/alsa/alsa.conf>\npcm.s7bomge {\n    type pipewire\n    playback_node \"alsa_output.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00.pro-output-0\"\n    capture_node \"alsa_input.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00.pro-input-0\"\n    rate 48000\n    channels 2\n    hint { show on description \"S7 BOMGE duplex test\" }\n}\n",
+  "interrupted_trial": {
+    "name": "rr-pw-soak",
+    "reason": "Operator disconnected the BOMGE and requested a stop. Excluded from timing and pass/fail results."
+  }
+}

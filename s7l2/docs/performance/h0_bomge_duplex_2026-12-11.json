@@ -1,0 +1,595 @@
+{
+  "base_revision": "bfaa437d35e72a1b11610d5529882302c828e81f",
+  "fixture": "s7net/tests/fixtures/lan_audio_loop.s7diagram; host and peer override block and packet size per trial and configure the listed return delay",
+  "peer_binary_sha256": "8208012c1d10f2f377bb2c64b78f94d95ebd74e764eb8bb39e0240a4ed6333f2",
+  "traced_host_binary_sha256": "996c10504e95c2c0ad04677e9bd9a8dc9b8ebfe43b048996c25de8956a799b20",
+  "host": "al1, Fedora, Linux 7.3.8-300.fc45.x86_64",
+  "interface": "BOMGE 0d8c:0247, direct ALSA PortAudio stereo full-duplex I16 at 48000 Hz",
+  "peer": "win.alhome; host over 2.4 GHz Wi-Fi with power save enabled, peer via Ethernet",
+  "transport": "mutual-TLS QUIC",
+  "bench": "Test-only adapter uses the production PortAudio duplex provider. Left output emits a 100 ms low-level chirp once per second. Left input feeds the production S7 graph. The remote EQ result drives right output. Right input records its wired return. Markers stay outside the feedback path. Both recordings use the same hardware session. Reported physical delay is the difference between matched marker positions on the two recorded channels, including the extra analogue recapture and EQ group delay.",
+  "checks": "Every submitted right-output frame compared with a separately computed equalizer on the captured left input, including declared startup delay. Reported service time starts on the return of a physical capture read and ends at playback acceptance. The fixture stops on a hardware fault or missed return deadline. Marker correlation samples physical delay once per second. Completion does not measure ADC timestamp accuracy.",
+  "settings": "Host graph owner SCHED_RR 1. Verified audio callback RR 1, preexisting host transport threads ordinary. PortAudio host latency request 512 frames per direction unless specified; application queue four blocks. Loaded trials run eight CPU workers on the eight-logical-CPU capture host. Both nodes use identical packet and block limits. Short trials 4224 blocks, full soaks ten minutes plus 128 warmup blocks.",
+  "trials": [
+    {
+      "frames_in": 344192,
+      "frames_out": 344064,
+      "delay": 2048,
+      "markers": 6,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.1796645,
+        0.22274291000000002,
+        0.239343
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        72.5625,
+        72.58333333333333,
+        72.58333333333333
+      ],
+      "first_last_ms": [
+        72.58333333333333,
+        72.58333333333333
+      ],
+      "min_abs_marker_correlation": [
+        0.9921949075566577,
+        0.8702440238472874
+      ],
+      "run": "rr-128-load",
+      "local_peer": false,
+      "host_load": true,
+      "portaudio_latency_request_frames": 512,
+      "block_frames": 128,
+      "host_report": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=344064 transferred_frames=344192 playback_frames=344064 emergency_output_frames=0",
+      "diagram_sha256": "68b60f448894b9d823bb7ec969d6a0bb6f0011edd84a26d10467dfab6827d299",
+      "submitted_pcm_sha256": "d6e07d369e62bcdd7df22a26579ee4458a792d67f97569a30f001021247ca1ec"
+    },
+    {
+      "frames_in": 1081344,
+      "frames_out": 1081344,
+      "delay": 2048,
+      "markers": 21,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.429099,
+        0.5581374070000003,
+        0.592037
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        83.25,
+        83.25,
+        83.25
+      ],
+      "first_last_ms": [
+        83.25,
+        83.25
+      ],
+      "min_abs_marker_correlation": [
+        0.9938318606127101,
+        0.8711780150875293
+      ],
+      "run": "rr-256-idle",
+      "local_peer": false,
+      "host_load": false,
+      "portaudio_latency_request_frames": 512,
+      "block_frames": 256,
+      "host_report": "ok graph_frames=1081344 transferred_frames=1081344 playback_frames=1081344 emergency_output_frames=0",
+      "diagram_sha256": "68b60f448894b9d823bb7ec969d6a0bb6f0011edd84a26d10467dfab6827d299",
+      "submitted_pcm_sha256": "7470ac14918a55b67fae8529bce30f8148486ac7100a5678d726256e1a6642ad"
+    },
+    {
+      "frames_in": 365312,
+      "frames_out": 365056,
+      "delay": 2048,
+      "markers": 7,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.365334,
+        2.4572373250001607,
+        4.776589
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        83.25,
+        83.25,
+        83.25
+      ],
+      "first_last_ms": [
+        83.25,
+        83.25
+      ],
+      "min_abs_marker_correlation": [
+        0.9991265604911146,
+        0.8738681283199986
+      ],
+      "run": "rr-256-load",
+      "local_peer": false,
+      "host_load": true,
+      "portaudio_latency_request_frames": 512,
+      "block_frames": 256,
+      "host_report": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=365056 transferred_frames=365312 playback_frames=365056 emergency_output_frames=0",
+      "diagram_sha256": "68b60f448894b9d823bb7ec969d6a0bb6f0011edd84a26d10467dfab6827d299",
+      "submitted_pcm_sha256": "f5d001546708e29fcffa07f98e4574962715bde9872198fc46f42171e4797f91"
+    },
+    {
+      "frames_in": 270336,
+      "frames_out": 270336,
+      "delay": 2048,
+      "markers": 5,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.094913,
+        0.14554515500000012,
+        0.265463
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        67.22916666666667,
+        67.22916666666667,
+        67.25
+      ],
+      "first_last_ms": [
+        67.22916666666667,
+        67.22916666666667
+      ],
+      "min_abs_marker_correlation": [
+        0.998268315792102,
+        0.8722727835002597
+      ],
+      "run": "rr-64-load",
+      "local_peer": false,
+      "host_load": true,
+      "portaudio_latency_request_frames": 512,
+      "block_frames": 64,
+      "host_report": "ok graph_frames=270336 transferred_frames=270336 playback_frames=270336 emergency_output_frames=0",
+      "diagram_sha256": "68b60f448894b9d823bb7ec969d6a0bb6f0011edd84a26d10467dfab6827d299",
+      "submitted_pcm_sha256": "afd4afbfc012f6caed2eb26b15b798d6f9d020ce237974b931537b6893bae373"
+    },
+    {
+      "frames_in": 184064,
+      "frames_out": 183808,
+      "delay": 8192,
+      "markers": 3,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.4981715,
+        0.6125655090000145,
+        0.692886
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        211.25,
+        211.25,
+        211.25
+      ],
+      "first_last_ms": [
+        211.25,
+        211.25
+      ],
+      "min_abs_marker_correlation": [
+        0.9980499362729092,
+        0.8916439292635872
+      ],
+      "run": "rr-lan-pause",
+      "local_peer": false,
+      "host_load": false,
+      "portaudio_latency_request_frames": 512,
+      "block_frames": 256,
+      "host_report": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=183808 transferred_frames=184064 playback_frames=183808 emergency_output_frames=0",
+      "final_stream_status": {
+        "return": {
+          "elements": 175616,
+          "buffered": 0,
+          "packets": 2744,
+          "send_log": 0,
+          "detail": "DEADLINE_MISSED buffered_frames=0 waited_for_data=true"
+        },
+        "uplink": {
+          "elements": 184064,
+          "buffered": 0,
+          "packets": 720,
+          "send_log": 34,
+          "detail": "STATE_LOST"
+        }
+      },
+      "largest_retained_return_admission_gap_ms": 123.718438,
+      "gap_adjacent_first_frames": [
+        175296,
+        175360
+      ],
+      "diagram_sha256": "5edc0969f265f6c7f3ea27b95cb72634a8194bb31fb2b251de2ea5e0b92bd9b0",
+      "submitted_pcm_sha256": "c1151cc52d109a3cb129e6bb5e9c792f2315041f0fa4793b2e5dfcd4be1d7be6",
+      "fault_injection": "Pause disposable EQ peer for 500 ms beginning four seconds after launching it, then resume.",
+      "peer_result": "SIGABRT following uncaught QUIC stream write failed",
+      "peer_stack": [
+        "Http3WebSocket::flush",
+        "Connection::write_next",
+        "pump_connection",
+        "schedule_pump posted Asio handler",
+        "I/O thread"
+      ]
+    },
+    {
+      "frames_in": 1081344,
+      "frames_out": 1081344,
+      "delay": 8192,
+      "markers": 21,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.443976,
+        0.5581542840000001,
+        0.593364
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        211.25,
+        211.25,
+        211.25
+      ],
+      "first_last_ms": [
+        211.25,
+        211.25
+      ],
+      "min_abs_marker_correlation": [
+        0.9954964544514363,
+        0.8853706977677657
+      ],
+      "run": "rr-lan-restart",
+      "local_peer": false,
+      "host_load": false,
+      "portaudio_latency_request_frames": 512,
+      "block_frames": 256,
+      "host_report": "ok graph_frames=1081344 transferred_frames=1081344 playback_frames=1081344 emergency_output_frames=0",
+      "diagram_sha256": "5edc0969f265f6c7f3ea27b95cb72634a8194bb31fb2b251de2ea5e0b92bd9b0",
+      "submitted_pcm_sha256": "562ac1be495f04b352d0e2e2db94b555396edccdaa4f230b06b4a3c44a45a9bc"
+    },
+    {
+      "frames_in": 1081344,
+      "frames_out": 1081344,
+      "delay": 512,
+      "markers": 22,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.443416,
+        0.5505774420000003,
+        1.301265
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        51.25,
+        51.25,
+        51.25
+      ],
+      "first_last_ms": [
+        51.25,
+        51.25
+      ],
+      "min_abs_marker_correlation": [
+        0.9880938414684004,
+        0.8774070432211395
+      ],
+      "run": "rr-local",
+      "local_peer": true,
+      "host_load": false,
+      "portaudio_latency_request_frames": 512,
+      "block_frames": 256,
+      "host_report": "ok graph_frames=1081344 transferred_frames=1081344 playback_frames=1081344 emergency_output_frames=0",
+      "diagram_sha256": "7c79181ea527c0b73fe35e366770feb6f0ab6e9ee1cc8e6cbfafe7e9209e6e99",
+      "submitted_pcm_sha256": "10448db64da9e94a024579f60fa1ccc13b2bb34cfd7883403bfe6c32e7a8047f"
+    },
+    {
+      "frames_in": 29696,
+      "frames_out": 29568,
+      "delay": 256,
+      "markers": 0,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.197718,
+        1.6385459400000015,
+        1.648441
+      ],
+      "run": "rr-local-128-low",
+      "local_peer": true,
+      "host_load": true,
+      "portaudio_latency_request_frames": 128,
+      "block_frames": 128,
+      "host_report": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=29632 transferred_frames=29696 playback_frames=29568 emergency_output_frames=0",
+      "final_stream_status": {
+        "return": {
+          "elements": 29376,
+          "buffered": 320,
+          "packets": 468,
+          "send_log": 0,
+          "detail": "DEADLINE_MISSED buffered_frames=64 waited_for_data=true"
+        },
+        "uplink": {
+          "elements": 29696,
+          "buffered": 0,
+          "packets": 233,
+          "send_log": 0,
+          "detail": "STATE_LOST"
+        }
+      },
+      "largest_retained_return_admission_gap_ms": 6.720733,
+      "gap_adjacent_first_frames": [
+        14784,
+        14848
+      ],
+      "diagram_sha256": "2047b0cad1d587f4919e359541cd9588564b2e26ad81157a94acc8f4d14ff216",
+      "submitted_pcm_sha256": "98409a2b98fa292a907368c305f493f49a7401e289d49b0d40b9a2f217c93b5a"
+    },
+    {
+      "frames_in": 1081344,
+      "frames_out": 1081344,
+      "delay": 512,
+      "markers": 22,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.3726335,
+        0.45565329900000007,
+        0.868396
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        45.916666666666664,
+        45.916666666666664,
+        45.916666666666664
+      ],
+      "first_last_ms": [
+        45.916666666666664,
+        45.916666666666664
+      ],
+      "min_abs_marker_correlation": [
+        0.9925148602297109,
+        0.8892459887793432
+      ],
+      "run": "rr-local-256-low",
+      "local_peer": true,
+      "host_load": true,
+      "portaudio_latency_request_frames": 256,
+      "block_frames": 256,
+      "host_report": "ok graph_frames=1081344 transferred_frames=1081344 playback_frames=1081344 emergency_output_frames=0",
+      "diagram_sha256": "7c79181ea527c0b73fe35e366770feb6f0ab6e9ee1cc8e6cbfafe7e9209e6e99",
+      "submitted_pcm_sha256": "c303383314cdee522092c8912790a830d84338cac31ca1e4e01568ab8a023c9a"
+    },
+    {
+      "frames_in": 320,
+      "frames_out": 256,
+      "delay": 128,
+      "markers": 0,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.0806655,
+        0.7557348380000002,
+        0.757697
+      ],
+      "run": "rr-local-64-low",
+      "local_peer": true,
+      "host_load": true,
+      "portaudio_latency_request_frames": 128,
+      "block_frames": 64,
+      "host_report": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=256 transferred_frames=320 playback_frames=256 emergency_output_frames=0",
+      "final_stream_status": {
+        "return": {
+          "elements": 128,
+          "buffered": 192,
+          "packets": 6,
+          "send_log": 0,
+          "detail": "DEADLINE_MISSED buffered_frames=0 waited_for_data=true"
+        },
+        "uplink": {
+          "elements": 320,
+          "buffered": 0,
+          "packets": 6,
+          "send_log": 0,
+          "detail": "STATE_LOST"
+        }
+      },
+      "largest_retained_return_admission_gap_ms": 5.880554,
+      "gap_adjacent_first_frames": [
+        192,
+        256
+      ],
+      "diagram_sha256": "539e3a94ac3cb972ced8bcc1d38b7eb8ce890c593b2da0f1ca962440a4efe666",
+      "submitted_pcm_sha256": "0fac53f7f414fec4d2cf22497b754867982351f231279e7c5480e10dcd668c7f"
+    },
+    {
+      "frames_in": 696832,
+      "frames_out": 696576,
+      "delay": 4096,
+      "markers": 13,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.361983,
+        0.41120840000000036,
+        3.129965
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        125.91666666666667,
+        125.91666666666667,
+        125.91666666666667
+      ],
+      "first_last_ms": [
+        125.91666666666667,
+        125.91666666666667
+      ],
+      "min_abs_marker_correlation": [
+        0.9994583024564578,
+        0.87881008089857
+      ],
+      "run": "rr-soak-4096",
+      "local_peer": false,
+      "host_load": true,
+      "portaudio_latency_request_frames": 512,
+      "block_frames": 256,
+      "host_report": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=696576 transferred_frames=696832 playback_frames=696576 emergency_output_frames=0",
+      "final_stream_status": {
+        "return": {
+          "elements": 692480,
+          "buffered": 4352,
+          "packets": 10889,
+          "send_log": 0,
+          "detail": "DEADLINE_MISSED buffered_frames=0 waited_for_data=true"
+        },
+        "uplink": {
+          "elements": 696832,
+          "buffered": 0,
+          "packets": 2723,
+          "send_log": 0,
+          "detail": "STATE_LOST"
+        }
+      },
+      "largest_retained_return_admission_gap_ms": 105.566659,
+      "gap_adjacent_first_frames": [
+        692416,
+        692480
+      ],
+      "diagram_sha256": "54edcd96f24a445da326b32d0c5b2a45cad32281d50913a8d8e1f1416d085a31",
+      "submitted_pcm_sha256": "0a1a5d46d0b699b27ec639852c056dd477de8fb46c87f7e3450aac0a952c235e"
+    },
+    {
+      "frames_in": 28832768,
+      "frames_out": 28832768,
+      "delay": 8192,
+      "markers": 600,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.375811,
+        0.4467251100000004,
+        2.748076
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        211.22916666666666,
+        211.22916666666666,
+        211.22916666666666
+      ],
+      "first_last_ms": [
+        211.22916666666666,
+        211.22916666666666
+      ],
+      "min_abs_marker_correlation": [
+        0.9879888552094699,
+        0.8795289325748871
+      ],
+      "run": "rr-soak-8192",
+      "local_peer": false,
+      "host_load": true,
+      "portaudio_latency_request_frames": 512,
+      "block_frames": 256,
+      "host_report": "ok graph_frames=28832768 transferred_frames=28832768 playback_frames=28832768 emergency_output_frames=0",
+      "diagram_sha256": "5edc0969f265f6c7f3ea27b95cb72634a8194bb31fb2b251de2ea5e0b92bd9b0",
+      "submitted_pcm_sha256": "23aa74a15166bdbaad0870b4686c69e5a2d70af89efd2fd316112bae45564847"
+    },
+    {
+      "frames_in": 28308480,
+      "frames_out": 28308224,
+      "delay": 8192,
+      "markers": 589,
+      "reference_mismatches": 0,
+      "max_lsb_error": 0,
+      "service_ms_p50_p999_max": [
+        0.383423,
+        0.46298962000000127,
+        3.391725
+      ],
+      "capture_left_to_capture_right_ms_min_median_max": [
+        208.33333333333334,
+        208.33333333333334,
+        211.25
+      ],
+      "first_last_ms": [
+        211.25,
+        208.33333333333334
+      ],
+      "min_abs_marker_correlation": [
+        0.9993427563694318,
+        0.8840870753738524
+      ],
+      "run": "rr-soak-repeat-8192",
+      "local_peer": false,
+      "host_load": true,
+      "portaudio_latency_request_frames": 512,
+      "block_frames": 256,
+      "host_report": "NetFrameSource stream a1c4df7a-88be-4969-922a-557170993873 frame boundary failed: DEADLINE_MISSED graph_frames=28308288 transferred_frames=28308480 playback_frames=28308224 emergency_output_frames=0",
+      "final_stream_status": {
+        "return": {
+          "elements": 28300096,
+          "buffered": 0,
+          "packets": 442189,
+          "send_log": 0,
+          "detail": "DEADLINE_MISSED buffered_frames=0 waited_for_data=true"
+        },
+        "uplink": {
+          "elements": 28308480,
+          "buffered": 0,
+          "packets": 110581,
+          "send_log": 34,
+          "detail": "STATE_LOST"
+        }
+      },
+      "largest_retained_return_admission_gap_ms": 109.585738,
+      "gap_adjacent_first_frames": [
+        27968192,
+        27968256
+      ],
+      "diagram_sha256": "5edc0969f265f6c7f3ea27b95cb72634a8194bb31fb2b251de2ea5e0b92bd9b0",
+      "submitted_pcm_sha256": "396a9be9d9c8dcbc6d26ef68206cb4b50ed5ded0810f5fa3fedf840156151a82",
+      "analog_marker_delay_plateaus": [
+        {
+          "frames": 10140,
+          "markers": 82
+        },
+        {
+          "frames": 10070,
+          "markers": 53
+        },
+        {
+          "frames": 10000,
+          "markers": 454
+        }
+      ],
+      "missing_return_first_frame": 28300096
+    }
+  ],
+  "direct_device_control": {
+    "configuration": "Direct PortAudio, BOMGE via ALSA, stereo F32 application, 48 kHz, 256-frame callbacks and requested latency 512 frames, SCHED_RR 1 with eight CPU workers. Alternating left and right chirps once per second; output and capture indices share one duplex stream.",
+    "frames": 28800000,
+    "direct_duplex_callback_report": "frames=28800000 flags=0",
+    "1": {
+      "markers": 300,
+      "first_last_frames": [
+        848.0,
+        760.0
+      ],
+      "min_max_frames": [
+        760.0,
+        848.0
+      ],
+      "min_abs_correlation": 0.9994837641716003
+    },
+    "2": {
+      "markers": 299,
+      "first_last_frames": [
+        848.0,
+        760.0
+      ],
+      "min_max_frames": [
+        760.0,
+        848.0
+      ],
+      "min_abs_correlation": 0.9994505643844604
+    },
+    "marker_offset_histogram_frames": {
+      "848": 558,
+      "804": 24,
+      "760": 17
+    }
+  },
+  "bench_archive_sha256": "df2e73df4633b86a3a5ae854ba83f22d789db9d9b9e6fe355fca4f2bc6673a22"
+}

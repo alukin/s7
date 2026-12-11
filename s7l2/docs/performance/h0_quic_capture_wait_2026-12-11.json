@@ -1,0 +1,781 @@
+{
+  "base_revision": "bfaa437d35e72a1b11610d5529882302c828e81f",
+  "fixture": "s7net/tests/fixtures/lan_audio_loop.s7diagram",
+  "peer": "win.alhome",
+  "transport": "QUIC with mutual TLS",
+  "sample_rate_hz": 48000,
+  "block_frames": 256,
+  "packet_limit_frames": 256,
+  "return_delay_frames": 12288,
+  "method": "All runs used --batch --trace and S7_TEST_CAPTURE_TRACE on the host. Busy runs used eight local yes processes writing to /dev/null on an eight-logical-CPU host. rr runs set SCHED_RR priority 1 on the host main thread after its listener started. All other runs used ordinary scheduling. The two absolute runs substituted clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME) with EINTR retry for the capture wait in an experimental host binary. The peer binary stayed the same throughout the timer comparison. busy-strict used --strict, busy-soak used --measure-soak, all other runs used --measure. Misses count scheduled capture to playback over one block period, including warmup.",
+  "clock": "All four timestamps use the capture host's steady clock.",
+  "pcm_reference": "AU03 independent equalizer output with the LAN diagram's 12,288-sample return delay, including the strict run's accepted prefix.",
+  "trace_row": [
+    "zero_based_block",
+    "wait_entry_minus_due_ns",
+    "wait_return_minus_due_ns",
+    "read_done_minus_due_ns",
+    "playback_minus_due_ns"
+  ],
+  "trials": [
+    {
+      "run": "idle",
+      "blocks_including_warmup": 4224,
+      "playback_misses": 0,
+      "already_over_period_at_wait_entry": 0,
+      "first_over_period_at_wait_return": 0,
+      "first_over_period_at_read_completion": 0,
+      "first_over_period_at_playback_completion": 0,
+      "longest_streak_wake_over_period": 0,
+      "wake_lateness_ns_by_quarter": [
+        {
+          "p50": 71996,
+          "p99": 293213,
+          "max": 824761
+        },
+        {
+          "p50": 77015,
+          "p99": 293747,
+          "max": 349575
+        },
+        {
+          "p50": 74819,
+          "p99": 361832,
+          "max": 684603
+        },
+        {
+          "p50": 71767,
+          "p99": 307514,
+          "max": 1069873
+        }
+      ],
+      "final_block": [
+        4223,
+        -5123684,
+        66416,
+        68371,
+        135418
+      ],
+      "blocks_around_latest_wake": [
+        [
+          3991,
+          -5145699,
+          80718,
+          83162,
+          231992
+        ],
+        [
+          3992,
+          -5093799,
+          1069873,
+          1072248,
+          1189300
+        ],
+        [
+          3993,
+          -4136910,
+          69282,
+          71237,
+          248562
+        ],
+        [
+          3994,
+          -5077997,
+          132287,
+          134173,
+          232298
+        ],
+        [
+          3995,
+          -5096286,
+          67974,
+          70348,
+          155204
+        ]
+      ],
+      "pcm16le_reference_match": true,
+      "pcm16le_sha256": "f289bb19e990f1b828d52453d1bc403d03f4b91e83ce19caddf4ceb0fd65c971"
+    },
+    {
+      "run": "busy-strict",
+      "blocks_including_warmup": 585,
+      "playback_misses": 1,
+      "already_over_period_at_wait_entry": 0,
+      "first_over_period_at_wait_return": 0,
+      "first_over_period_at_read_completion": 0,
+      "first_over_period_at_playback_completion": 1,
+      "longest_streak_wake_over_period": 0,
+      "wake_lateness_ns_by_quarter": [
+        {
+          "p50": 62597,
+          "p99": 2341447,
+          "max": 2383983
+        },
+        {
+          "p50": 64593,
+          "p99": 2176966,
+          "max": 2510370
+        },
+        {
+          "p50": 175231,
+          "p99": 2508468,
+          "max": 3006470
+        },
+        {
+          "p50": 63502,
+          "p99": 2512780,
+          "max": 5101268
+        }
+      ],
+      "final_block": [
+        584,
+        -3338913,
+        5101268,
+        5103643,
+        5540563
+      ],
+      "blocks_around_latest_wake": [
+        [
+          583,
+          -4883158,
+          1591932,
+          1593328,
+          1989112
+        ],
+        [
+          584,
+          -3338913,
+          5101268,
+          5103643,
+          5540563
+        ]
+      ],
+      "pcm16le_reference_match": true,
+      "pcm16le_sha256": "08aabdb2cfc4ada0130005915056de076b19b6420e8a9ff1b913b78e7f8765b0"
+    },
+    {
+      "run": "busy",
+      "blocks_including_warmup": 4224,
+      "playback_misses": 1,
+      "already_over_period_at_wait_entry": 0,
+      "first_over_period_at_wait_return": 1,
+      "first_over_period_at_read_completion": 0,
+      "first_over_period_at_playback_completion": 0,
+      "longest_streak_wake_over_period": 1,
+      "wake_lateness_ns_by_quarter": [
+        {
+          "p50": 62137,
+          "p99": 2317183,
+          "max": 5457957
+        },
+        {
+          "p50": 62092,
+          "p99": 2701058,
+          "max": 3791761
+        },
+        {
+          "p50": 62366,
+          "p99": 2166636,
+          "max": 3770270
+        },
+        {
+          "p50": 62451,
+          "p99": 2758020,
+          "max": 4266367
+        }
+      ],
+      "final_block": [
+        4223,
+        -5108250,
+        756856,
+        758741,
+        855959
+      ],
+      "blocks_around_latest_wake": [
+        [
+          385,
+          -5201614,
+          62447,
+          63844,
+          117691
+        ],
+        [
+          386,
+          -5208030,
+          5457957,
+          5460331,
+          5551403
+        ],
+        [
+          387,
+          222888,
+          225262,
+          226659,
+          277433
+        ],
+        [
+          388,
+          -5051570,
+          63452,
+          65338,
+          128334
+        ],
+        [
+          389,
+          -5196758,
+          62484,
+          63462,
+          119823
+        ]
+      ],
+      "pcm16le_reference_match": true,
+      "pcm16le_sha256": "f289bb19e990f1b828d52453d1bc403d03f4b91e83ce19caddf4ceb0fd65c971"
+    },
+    {
+      "run": "rr-busy",
+      "blocks_including_warmup": 4224,
+      "playback_misses": 0,
+      "already_over_period_at_wait_entry": 0,
+      "first_over_period_at_wait_return": 0,
+      "first_over_period_at_read_completion": 0,
+      "first_over_period_at_playback_completion": 0,
+      "longest_streak_wake_over_period": 0,
+      "wake_lateness_ns_by_quarter": [
+        {
+          "p50": 9258,
+          "p99": 18216,
+          "max": 31636
+        },
+        {
+          "p50": 9083,
+          "p99": 16633,
+          "max": 29766
+        },
+        {
+          "p50": 9579,
+          "p99": 17546,
+          "max": 28082
+        },
+        {
+          "p50": 8912,
+          "p99": 14830,
+          "max": 19220
+        }
+      ],
+      "final_block": [
+        4223,
+        -5264413,
+        7890,
+        9286,
+        69908
+      ],
+      "blocks_around_latest_wake": [
+        [
+          544,
+          -5256389,
+          15354,
+          16821,
+          83588
+        ],
+        [
+          545,
+          -5244996,
+          31636,
+          34430,
+          127457
+        ],
+        [
+          546,
+          -5200709,
+          11531,
+          12927,
+          77809
+        ],
+        [
+          547,
+          -5246515,
+          9096,
+          10493,
+          62454
+        ],
+        [
+          548,
+          -5263197,
+          9035,
+          10432,
+          64349
+        ]
+      ],
+      "pcm16le_reference_match": true,
+      "pcm16le_sha256": "f289bb19e990f1b828d52453d1bc403d03f4b91e83ce19caddf4ceb0fd65c971"
+    },
+    {
+      "run": "busy-repeat",
+      "blocks_including_warmup": 4224,
+      "playback_misses": 0,
+      "already_over_period_at_wait_entry": 0,
+      "first_over_period_at_wait_return": 0,
+      "first_over_period_at_read_completion": 0,
+      "first_over_period_at_playback_completion": 0,
+      "longest_streak_wake_over_period": 0,
+      "wake_lateness_ns_by_quarter": [
+        {
+          "p50": 62116,
+          "p99": 1835897,
+          "max": 2789866
+        },
+        {
+          "p50": 62164,
+          "p99": 1556368,
+          "max": 3071593
+        },
+        {
+          "p50": 62080,
+          "p99": 1957488,
+          "max": 2691068
+        },
+        {
+          "p50": 62222,
+          "p99": 2344600,
+          "max": 2981366
+        }
+      ],
+      "final_block": [
+        4223,
+        -5199741,
+        61946,
+        63343,
+        135907
+      ],
+      "blocks_around_latest_wake": [
+        [
+          1737,
+          -5190156,
+          62451,
+          63429,
+          119720
+        ],
+        [
+          1738,
+          -5209283,
+          3071593,
+          3072990,
+          3131307
+        ],
+        [
+          1739,
+          -2193436,
+          61562,
+          62540,
+          126234
+        ],
+        [
+          1740,
+          -5198509,
+          978293,
+          979759,
+          1036050
+        ],
+        [
+          1741,
+          -4292953,
+          60742,
+          61720,
+          118919
+        ]
+      ],
+      "pcm16le_reference_match": true,
+      "pcm16le_sha256": "f289bb19e990f1b828d52453d1bc403d03f4b91e83ce19caddf4ceb0fd65c971"
+    },
+    {
+      "run": "rr-busy-repeat",
+      "blocks_including_warmup": 4224,
+      "playback_misses": 0,
+      "already_over_period_at_wait_entry": 0,
+      "first_over_period_at_wait_return": 0,
+      "first_over_period_at_read_completion": 0,
+      "first_over_period_at_playback_completion": 0,
+      "longest_streak_wake_over_period": 0,
+      "wake_lateness_ns_by_quarter": [
+        {
+          "p50": 9374,
+          "p99": 24801,
+          "max": 30514
+        },
+        {
+          "p50": 9051,
+          "p99": 25112,
+          "max": 39788
+        },
+        {
+          "p50": 9099,
+          "p99": 19700,
+          "max": 28348
+        },
+        {
+          "p50": 9634,
+          "p99": 17500,
+          "max": 27638
+        }
+      ],
+      "final_block": [
+        4223,
+        -5264552,
+        8728,
+        10194,
+        80593
+      ],
+      "blocks_around_latest_wake": [
+        [
+          1279,
+          -5259831,
+          8280,
+          9677,
+          71695
+        ],
+        [
+          1280,
+          -5254095,
+          39788,
+          43070,
+          162776
+        ],
+        [
+          1281,
+          -5163364,
+          10603,
+          12489,
+          75973
+        ],
+        [
+          1282,
+          -5253030,
+          9565,
+          11031,
+          68300
+        ],
+        [
+          1283,
+          -5260842,
+          9225,
+          10203,
+          72710
+        ]
+      ],
+      "pcm16le_reference_match": true,
+      "pcm16le_sha256": "f289bb19e990f1b828d52453d1bc403d03f4b91e83ce19caddf4ceb0fd65c971"
+    },
+    {
+      "run": "busy-soak",
+      "blocks_including_warmup": 112628,
+      "playback_misses": 6,
+      "already_over_period_at_wait_entry": 0,
+      "first_over_period_at_wait_return": 4,
+      "first_over_period_at_read_completion": 0,
+      "first_over_period_at_playback_completion": 2,
+      "longest_streak_wake_over_period": 1,
+      "wake_lateness_ns_by_quarter": [
+        {
+          "p50": 62429,
+          "p99": 2244221,
+          "max": 4759069
+        },
+        {
+          "p50": 63351,
+          "p99": 2218195,
+          "max": 9136575
+        },
+        {
+          "p50": 63280,
+          "p99": 2237567,
+          "max": 9324867
+        },
+        {
+          "p50": 63198,
+          "p99": 2127404,
+          "max": 6396270
+        }
+      ],
+      "final_block": [
+        112627,
+        -5198659,
+        62626,
+        64023,
+        126530
+      ],
+      "blocks_around_latest_wake": [
+        [
+          80796,
+          -5204263,
+          294200,
+          295667,
+          358593
+        ],
+        [
+          80797,
+          -4969991,
+          9324867,
+          9326753,
+          9384930
+        ],
+        [
+          80798,
+          4056416,
+          4058791,
+          4060257,
+          4122276
+        ],
+        [
+          80799,
+          -1206309,
+          64786,
+          66252,
+          134975
+        ],
+        [
+          80800,
+          -5189418,
+          64254,
+          65721,
+          131021
+        ]
+      ],
+      "pcm16le_reference_match": true,
+      "pcm16le_sha256": "384df10dca66d303f8aef815dddb384960b051af5e1d518dde080bf9168abd42"
+    },
+    {
+      "run": "absolute-1",
+      "blocks_including_warmup": 4224,
+      "playback_misses": 0,
+      "already_over_period_at_wait_entry": 0,
+      "first_over_period_at_wait_return": 0,
+      "first_over_period_at_read_completion": 0,
+      "first_over_period_at_playback_completion": 0,
+      "longest_streak_wake_over_period": 0,
+      "wake_lateness_ns_by_quarter": [
+        {
+          "p50": 61895,
+          "p99": 2368299,
+          "max": 4439048
+        },
+        {
+          "p50": 62504,
+          "p99": 2638278,
+          "max": 3322159
+        },
+        {
+          "p50": 61633,
+          "p99": 1594971,
+          "max": 4474804
+        },
+        {
+          "p50": 61709,
+          "p99": 1742080,
+          "max": 4146653
+        }
+      ],
+      "final_block": [
+        4223,
+        -5205468,
+        62033,
+        63919,
+        157854
+      ],
+      "blocks_around_latest_wake": [
+        [
+          2513,
+          -5175835,
+          64568,
+          66034,
+          172262
+        ],
+        [
+          2514,
+          -5155345,
+          4474804,
+          4477179,
+          4565387
+        ],
+        [
+          2515,
+          -762219,
+          64063,
+          65948,
+          137954
+        ],
+        [
+          2516,
+          -5190071,
+          67512,
+          69398,
+          167943
+        ],
+        [
+          2517,
+          -5160642,
+          152674,
+          155048,
+          232362
+        ]
+      ],
+      "pcm16le_reference_match": true,
+      "pcm16le_sha256": "f289bb19e990f1b828d52453d1bc403d03f4b91e83ce19caddf4ceb0fd65c971"
+    },
+    {
+      "run": "standard-control",
+      "blocks_including_warmup": 4224,
+      "playback_misses": 0,
+      "already_over_period_at_wait_entry": 0,
+      "first_over_period_at_wait_return": 0,
+      "first_over_period_at_read_completion": 0,
+      "first_over_period_at_playback_completion": 0,
+      "longest_streak_wake_over_period": 0,
+      "wake_lateness_ns_by_quarter": [
+        {
+          "p50": 63583,
+          "p99": 2079709,
+          "max": 3845233
+        },
+        {
+          "p50": 63687,
+          "p99": 2130933,
+          "max": 3863701
+        },
+        {
+          "p50": 62781,
+          "p99": 2087470,
+          "max": 2840474
+        },
+        {
+          "p50": 63158,
+          "p99": 2187049,
+          "max": 2724443
+        }
+      ],
+      "final_block": [
+        4223,
+        -5197714,
+        64618,
+        66574,
+        142281
+      ],
+      "blocks_around_latest_wake": [
+        [
+          1331,
+          -5201955,
+          69038,
+          70924,
+          132942
+        ],
+        [
+          1332,
+          -5195643,
+          3863701,
+          3866565,
+          3962316
+        ],
+        [
+          1333,
+          -1361030,
+          62806,
+          63784,
+          128735
+        ],
+        [
+          1334,
+          -5200268,
+          66674,
+          68630,
+          135397
+        ],
+        [
+          1335,
+          -5188858,
+          64745,
+          66142,
+          144503
+        ]
+      ],
+      "pcm16le_reference_match": true,
+      "pcm16le_sha256": "f289bb19e990f1b828d52453d1bc403d03f4b91e83ce19caddf4ceb0fd65c971"
+    },
+    {
+      "run": "absolute-2",
+      "blocks_including_warmup": 4224,
+      "playback_misses": 2,
+      "already_over_period_at_wait_entry": 0,
+      "first_over_period_at_wait_return": 2,
+      "first_over_period_at_read_completion": 0,
+      "first_over_period_at_playback_completion": 0,
+      "longest_streak_wake_over_period": 1,
+      "wake_lateness_ns_by_quarter": [
+        {
+          "p50": 61972,
+          "p99": 2072298,
+          "max": 3559513
+        },
+        {
+          "p50": 62389,
+          "p99": 2286904,
+          "max": 6761883
+        },
+        {
+          "p50": 61616,
+          "p99": 1903694,
+          "max": 5334078
+        },
+        {
+          "p50": 61975,
+          "p99": 2118284,
+          "max": 3558180
+        }
+      ],
+      "final_block": [
+        4223,
+        -5196315,
+        60286,
+        61683,
+        142697
+      ],
+      "blocks_around_latest_wake": [
+        [
+          1780,
+          -5190696,
+          956025,
+          957422,
+          1030196
+        ],
+        [
+          1781,
+          -4298388,
+          6761883,
+          6764258,
+          6850720
+        ],
+        [
+          1782,
+          1523602,
+          1525907,
+          1527373,
+          1588903
+        ],
+        [
+          1783,
+          -3724456,
+          70460,
+          72346,
+          176059
+        ],
+        [
+          1784,
+          -5152455,
+          61618,
+          63573,
+          142284
+        ]
+      ],
+      "pcm16le_reference_match": true,
+      "pcm16le_sha256": "f289bb19e990f1b828d52453d1bc403d03f4b91e83ce19caddf4ceb0fd65c971"
+    }
+  ]
+}
