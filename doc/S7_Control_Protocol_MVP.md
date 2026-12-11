@@ -2,7 +2,11 @@
 
 **Status:** MVP contract, implemented by the C++ runtime (2026-10-06). The conformance script `s7l2/s7runtime/tests/fixtures/control_v1.json` (section 9) is its message schema.
 **Version:** 0.3
-**Transport:** WebSocket carrying UTF-8 JSON messages.
+**Transport.** Each control connection opens its own TCP connection and establishes
+a WebSocket on `/control` using HTTP/2 Extended CONNECT. The receiver advertises
+`SETTINGS_ENABLE_CONNECT_PROTOCOL` before the client sends CONNECT.
+WebSocket text frames carry UTF-8 JSON. TLS endpoints negotiate ALPN `h2`.
+[Wire transport profile](S7_Network_Wire_Protocol_v1.md)
 
 This document defines how the S7 control Studio and runtime nodes identify one another, discover peers, exchange network configuration, and prepare/commit a configuration update. It is intended to be implementable in C++, Rust, Python, and JVM runtimes without depending on a shared implementation library.
 

@@ -7,7 +7,7 @@
 #include <boost/asio/ssl.hpp>
 #include <boost/beast.hpp>
 #include <boost/beast/ssl.hpp>
-#include <boost/beast/websocket/ssl.hpp>
+#include "http2_socket.hpp"
 #include <cstring>
 #include <future>
 #include <iostream>
@@ -16,12 +16,12 @@ namespace f = s7::frames;
 namespace w = s7::wire;
 namespace asio = boost::asio;
 namespace beast = boost::beast;
-namespace ws = beast::websocket;
+
 using tcp = asio::ip::tcp;
 namespace {
 void check(bool value, const char* error) { if (!value) throw std::runtime_error(error); }
 template<class Socket> void exchange(Socket& socket, f::FrameSink& sink) {
-    socket.binary(true); socket.read_message_max(f::kMaxMessageBytes);
+    socket.binary(true);
     for (int block = 0; block < 12; ++block) {
         std::vector<float> input(256);
         for (std::size_t i = 0; i < input.size(); ++i) input[i] = float(block * 256 + i) / 4096;
@@ -43,7 +43,7 @@ template<class Socket> void exchange(Socket& socket, f::FrameSink& sink) {
     check(sink.state() == f::SourceState::Faulted, "socket terminal not consumed");
 }
 template<class Socket> void ingest(Socket& socket, f::FrameSource& source) {
-    socket.binary(true); socket.read_message_max(f::kMaxMessageBytes);
+    socket.binary(true);
     for (int block = 0; block < 13; ++block) {
         beast::flat_buffer buffer; socket.read(buffer); const auto data = buffer.cdata();
         check(source.on_message(std::span(static_cast<const std::uint8_t*>(data.data()), data.size())), "socket frame rejected");
@@ -77,22 +77,22 @@ void run(bool tls, f::Encoding encoding) {
     }
     auto server = std::async(std::launch::async, [&] {
         if (tls) {
-            ws::stream<beast::ssl_stream<tcp::socket>> socket(io, context);
+            s7::transport::test::Http2Socket<beast::ssl_stream<tcp::socket>> socket(io, context);
             acceptor.accept(beast::get_lowest_layer(socket)); socket.next_layer().handshake(asio::ssl::stream_base::server);
             socket.accept(); ingest(socket, source);
             boost::system::error_code ec; beast::get_lowest_layer(socket).shutdown(tcp::socket::shutdown_both, ec);
         } else {
-            ws::stream<tcp::socket> socket(io); acceptor.accept(socket.next_layer()); socket.accept(); ingest(socket, source);
+            s7::transport::test::Http2Socket<tcp::socket> socket(io); acceptor.accept(socket.next_layer()); socket.accept(); ingest(socket, source);
             boost::system::error_code ec; socket.next_layer().shutdown(tcp::socket::shutdown_both, ec);
         }
     });
     if (tls) {
-        ws::stream<beast::ssl_stream<tcp::socket>> socket(io, context);
+        s7::transport::test::Http2Socket<beast::ssl_stream<tcp::socket>> socket(io, context);
         beast::get_lowest_layer(socket).connect(acceptor.local_endpoint());
-        socket.next_layer().handshake(asio::ssl::stream_base::client); socket.handshake("localhost", "/frames"); exchange(socket, sink);
+        socket.next_layer().handshake(asio::ssl::stream_base::client); socket.handshake("localhost", "/data"); exchange(socket, sink);
     } else {
-        ws::stream<tcp::socket> socket(io); socket.next_layer().connect(acceptor.local_endpoint());
-        socket.handshake("localhost", "/frames"); exchange(socket, sink);
+        s7::transport::test::Http2Socket<tcp::socket> socket(io); socket.next_layer().connect(acceptor.local_endpoint());
+        socket.handshake("localhost", "/data"); exchange(socket, sink);
     }
     server.get();
 }

@@ -56,7 +56,7 @@ set_tests_properties(s7runtime_cli_valid_numbers PROPERTIES
     PASS_REGULAR_EXPRESSION "runtime.execution=stepping step_rate_hz=100.5" TIMEOUT 30)
 
 s7_add_test_executable(s7runtime_control_smoke tests/control_plane_smoke.cpp)
-target_link_libraries(s7runtime_control_smoke PRIVATE s7node)
+target_link_libraries(s7runtime_control_smoke PRIVATE s7node s7http2)
 
 target_compile_definitions(s7runtime_control_smoke PRIVATE
     S7_TEST_CERT_DIR="${PROJECT_SOURCE_DIR}/s7runtime/examples/certs"

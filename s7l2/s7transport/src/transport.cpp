@@ -3,6 +3,8 @@
 
 #include "s7/transport.hpp"
 #include "ack_queue.hpp"
+#include "http2_tunnel.hpp"
+#include "websocket_frames.hpp"
 #include "stream_table_mutex.hpp"
 #include "s7/tls_server_name.hpp"
 
@@ -31,13 +33,9 @@
 #include <boost/asio/ssl/context.hpp>
 #include <boost/asio/steady_timer.hpp>
 #include <boost/asio/thread_pool.hpp>
-#include <boost/beast/core/flat_buffer.hpp>
+#include <boost/asio/write.hpp>
 #include <boost/beast/core/tcp_stream.hpp>
-#include <boost/beast/http/read.hpp>
-#include <boost/beast/http/string_body.hpp>
 #include <boost/beast/ssl.hpp>
-#include <boost/beast/websocket.hpp>
-#include <boost/beast/websocket/ssl.hpp>
 
 #include <zlib.h>
 #include <openssl/evp.h>
@@ -1197,11 +1195,19 @@ auto InMemoryRuntimeNetEndpoint::recover_stream(const wire::StreamId& stream_id)
 namespace {
 
 using Tcp = boost::asio::ip::tcp;
-namespace websocket = boost::beast::websocket;
-namespace http = boost::beast::http;
 namespace ssl = boost::asio::ssl;
-using PlainWs = websocket::stream<boost::beast::tcp_stream>;
-using TlsWs = websocket::stream<boost::beast::ssl_stream<boost::beast::tcp_stream>>;
+using TcpStream = boost::beast::tcp_stream;
+using TlsStream = boost::beast::ssl_stream<TcpStream>;
+using ErrorCode = boost::system::error_code;
+static constexpr unsigned char h2_alpn[] = {2, 'h', '2'};
+
+bool negotiated_http2(SSL* socket)
+{
+    const unsigned char* protocol{};
+    unsigned size{};
+    SSL_get0_alpn_selected(socket, &protocol, &size);
+    return size == 2 && std::memcmp(protocol, "h2", 2) == 0;
+}
 using Bytes = std::vector<std::uint8_t>;
 
 constexpr std::size_t kMaxQueuedWrites = 64; // per connection, before the producer waits for write completions
@@ -1210,7 +1216,7 @@ constexpr auto kReconnectDelay = std::chrono::seconds(1);
 constexpr auto kAcceptRetryDelay = std::chrono::milliseconds(100);
 // RESUMEs for streams not (yet) produced here, kept per connection.
 constexpr std::size_t kMaxPendingResumes = 1024;
-constexpr const char* kNodeHeader = "S7-Node"; // the sender's node UUID, in both handshake directions
+
 
 // Data and control messages are small and already batched by the stream protocol
 // (max_elements_per_packet, max_batch_latency). Nagle's algorithm would hold each small
@@ -1245,9 +1251,18 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
         // Consumer side: aliases of the local consumer streams RESUMEd here;
         // packets for any other alias are refused.
         std::unordered_set<std::uint32_t> resumed;
-        std::unique_ptr<PlainWs> plain;
-        std::unique_ptr<TlsWs> tls;
-        boost::beast::flat_buffer read_buffer;
+        std::shared_ptr<Tcp::resolver> resolver;
+        std::unique_ptr<TcpStream> plain;
+        std::unique_ptr<TlsStream> tls;
+        std::unique_ptr<detail::Http2Tunnel> tunnel;
+        std::optional<detail::FrameDecoder> decoder;
+        std::array<uint8_t, 16384> input{};
+        boost::asio::steady_timer timer;
+        std::function<void(std::exception_ptr)> complete;
+        bool registered{}, wire_busy{};
+        std::deque<Bytes> pongs;
+        std::optional<Bytes> close_reply;
+        bool finishing{};
         std::deque<detail::SocketWrite> writes;
         bool writing{false};
         bool closed{false};
@@ -1262,84 +1277,171 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
         // Outbound control: the response to the request in flight.
         std::shared_ptr<std::promise<std::string>> pending_response;
 
-        explicit Connection(Impl& owner) : impl(owner) {}
+        explicit Connection(Impl& owner) : impl(owner), timer(owner.io) {}
 
-        template <typename F>
-        void with_ws(F&& f)
+        template<typename F> void with_stream(F&& f)
         {
+            if (tls) f(*tls); else f(*plain);
+        }
+
+        TcpStream& tcp() { return tls ? boost::beast::get_lowest_layer(*tls) : *plain; }
+
+        void arm_timeout()
+        {
+            impl.handshakes.insert(shared_from_this());
+            timer.expires_after(impl.limits.handshake_timeout);
+            timer.async_wait([self = shared_from_this()](ErrorCode ec) {
+                if (!ec) self->fail("HTTP/2 handshake timed out");
+            });
+        }
+
+        void fail(std::string why)
+        {
+            if (closed) return;
+            if (complete) std::exchange(complete, {})(std::make_exception_ptr(std::runtime_error(why)));
+            close();
+        }
+
+        void start_h2(ListenerChannels channels, std::string authority = {}, std::string target = {})
+        {
+            if (closed) return;
             if (tls) {
-                f(*tls);
-            } else {
-                f(*plain);
+                if (!negotiated_http2(tls->native_handle())) return fail("TLS peer did not negotiate h2");
+                peer = ControlPeer{true, verified_peer_certificate(tls->native_handle())};
             }
-        }
-
-        // Beast applies no WebSocket handshake timeout by default, and the
-        // TCP timer is disabled for the WebSocket layer; bound the handshake
-        // here. start() later installs the running-connection timeouts.
-        void bound_handshake()
-        {
-            websocket::stream_base::timeout timeout{};
-            timeout.handshake_timeout = impl.limits.handshake_timeout;
-            timeout.idle_timeout = websocket::stream_base::none();
-            timeout.keep_alive_pings = false;
-            with_ws([&timeout](auto& ws) { ws.set_option(timeout); });
-        }
-
-        // Announces this node in the handshake (request or response).
-        void decorate()
-        {
-            if (impl.node_uuid.empty()) {
-                return;
-            }
-            with_ws([uuid = impl.node_uuid](auto& ws) {
-                ws.set_option(websocket::stream_base::decorator([uuid](auto& message) { message.set(kNodeHeader, uuid); }));
-            });
-        }
-
-        void start()
-        {
-            with_ws([this](auto& ws) {
-                ws.set_option(websocket::stream_base::timeout::suggested(boost::beast::role_type::server));
-                ws.read_message_max(is_data ? wire::kMaxPayloadBytes + 4096 : kMaxControlMessageBytes);
-            });
+            tunnel = std::make_unique<detail::Http2Tunnel>(outbound, bool(tls),
+                channels != ListenerChannels::Data, channels != ListenerChannels::Control,
+                impl.node_uuid, std::move(authority), std::move(target));
             read();
+            flush();
         }
 
         void read()
         {
-            with_ws([self = shared_from_this()](auto& ws) {
-                ws.async_read(self->read_buffer, [self](const boost::system::error_code& ec, std::size_t) {
-                    self->on_read(ec);
+            with_stream([self = shared_from_this()](auto& socket) {
+                socket.async_read_some(boost::asio::buffer(self->input), [self](ErrorCode ec, size_t n) {
+                    if (ec) return self->fail(ec.message());
+                    if (self->closed) return;
+                    try {
+                        self->tunnel->receive(std::span(self->input).first(n));
+                        if (self->tunnel->open() && !self->registered) self->admit();
+                        if (!self->closed && self->registered) self->receive_messages();
+                        if (self->tunnel->ended() && !self->close_reply && !self->finishing) return self->close();
+                        if (!self->closed) { self->flush(); self->read(); }
+                    } catch (const std::exception& e) { self->fail(e.what()); }
                 });
             });
         }
 
-        void on_read(const boost::system::error_code& ec)
+        void admit()
         {
-            if (ec) {
-                close();
-                return;
+            if (impl.stopping || (outbound && !impl.current(link))) return fail("HTTP/2 link replaced");
+            is_data = tunnel->path().ends_with("/data");
+            claimed_node = tunnel->peer_node();
+            if (outbound && !link->expected_node_uuid.empty()) {
+                const bool mismatch = tls ? check_node_identity(peer.certificate, link->expected_node_uuid) != NodeIdentity::Verified :
+                                            !claimed_node.empty() && claimed_node != link->expected_node_uuid;
+                if (mismatch) {
+                    const auto actual = tls ? (peer.certificate ? node_uuid_of(*peer.certificate) : std::nullopt)
+                                            : std::optional<std::string>(claimed_node);
+                    const std::string error = std::string(is_data ? "data peer " : "control peer ") + link->url.host + ":" +
+                        link->url.port + " is " + (actual ? "node " + *actual : "not a node certificate") +
+                        ", not node " + link->expected_node_uuid +
+                        (tls ? " (certificate identity mismatch)" : " (identity mismatch)");
+                    impl.record_error(error);
+                    return fail(error);
+                }
             }
-            const auto data = read_buffer.cdata();
-            const std::span<const std::uint8_t> message(static_cast<const std::uint8_t*>(data.data()), data.size());
-            ++impl.messages_received;
-            if (is_data) {
-                impl.on_data_message(*this, message);
-            } else {
-                impl.on_control_message(*this, std::string(reinterpret_cast<const char*>(message.data()), message.size()));
+            impl.handshakes.erase(shared_from_this());
+            registered = true;
+            timer.cancel();
+            decoder.emplace(outbound, is_data ? wire::kMaxPayloadBytes + 4096 : kMaxControlMessageBytes);
+            impl.register_connection(shared_from_this());
+            if (complete) std::exchange(complete, {})(nullptr);
+        }
+
+        void receive_messages()
+        {
+            decoder->append(tunnel->read());
+            while (!closed && !close_reply && !finishing) {
+                auto message = decoder->next();
+                if (!message) return;
+                if (message->opcode == 8) {
+                    close_reply = detail::ws_frame(outbound, 8, message->payload);
+                    timer.expires_after(std::chrono::seconds(2));
+                    timer.async_wait([self = shared_from_this()](ErrorCode ec) {
+                        if (!ec) self->close();
+                    });
+                    return;
+                }
+                if (message->opcode == 9) {
+                    if (pongs.size() >= kMaxQueuedWrites) return close();
+                    pongs.push_back(detail::ws_frame(outbound, 10, message->payload));
+                    continue;
+                }
+                if (message->opcode == 10) continue;
+                if (message->opcode != (is_data ? 2 : 1)) return close();
+                ++impl.messages_received;
+                if (is_data) impl.on_data_message(*this, message->payload);
+                else impl.on_control_message(*this, std::string(message->payload.begin(), message->payload.end()));
             }
-            read_buffer.consume(read_buffer.size());
-            if (!closed) {
-                read();
-            }
+        }
+
+        void flush()
+        {
+            if (wire_busy || closed || !tunnel) return;
+            try {
+                auto bytes = tunnel->output();
+                if (!bytes.empty()) {
+                    auto buffer = std::make_shared<Bytes>(std::move(bytes));
+                    wire_busy = true;
+                    with_stream([self = shared_from_this(), buffer](auto& socket) {
+                        boost::asio::async_write(socket, boost::asio::buffer(*buffer), [self, buffer](ErrorCode ec, size_t) {
+                            self->wire_busy = false;
+                            if (ec) self->fail(ec.message()); else self->flush();
+                        });
+                    });
+                    return;
+                }
+                if (tunnel->refused()) return fail("HTTP/2 CONNECT refused");
+                if (!tunnel->drained()) return;
+                if (writing) {
+                    writing = false;
+                    const auto& front = writes.front();
+                    if (!is_data) {
+                        queued_control_bytes -= front.bytes->size();
+                        impl.pending_control_write_bytes -= front.bytes->size();
+                    }
+                    if (front.trace) {
+                        auto trace = *front.trace;
+                        trace.kind = FrameTraceEvent::Kind::WriteCompleted;
+                        trace.end = Clock::now();
+                        std::lock_guard lock(impl.table.mutex);
+                        impl.table.trace->add(trace);
+                    }
+                    writes.pop_front();
+                    ++impl.messages_sent;
+                }
+                if (finishing) return close();
+                if (close_reply) {
+                    finishing = true;
+                    tunnel->write(std::move(*close_reply), true);
+                    close_reply.reset();
+                    flush();
+                    return;
+                }
+                if (!pongs.empty()) {
+                    tunnel->write(std::move(pongs.front()));
+                    pongs.pop_front();
+                    flush();
+                } else if (!writes.empty()) write_next();
+                else if (registered && is_data) impl.pump_connection(*this);
+            } catch (const std::exception& e) { fail(e.what()); }
         }
 
         void send(std::shared_ptr<const Bytes> bytes, const bool binary, std::optional<FrameTraceEvent> trace = {})
         {
-            if (closed) {
-                return;
-            }
+            if (closed || finishing || close_reply) return;
             if (!is_data && (bytes->size() > kMaxControlMessageBytes || writes.size() >= kMaxQueuedWrites ||
                              bytes->size() > impl.limits.max_pending_control_bytes - impl.pending_control_write_bytes)) {
                 impl.record_error("control message of " + std::to_string(bytes->size()) +
@@ -1359,40 +1461,14 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
 
         void write_next()
         {
-            if (writes.empty() || closed) {
-                writing = false;
-                return;
-            }
-            writing = true;
-            auto& front = writes.front();
-            if (front.trace) front.trace->start = Clock::now();
-            const auto bytes = front.bytes;
-            const bool binary = front.binary;
-            with_ws([self = shared_from_this(), bytes, binary](auto& ws) {
-                ws.binary(binary);
-                ws.async_write(boost::asio::buffer(*bytes), [self, bytes](const boost::system::error_code& ec, std::size_t) {
-                    if (ec || self->closed) {
-                        self->close();
-                        return;
-                    }
-                    if (!self->is_data) {
-                        self->queued_control_bytes -= bytes->size();
-                        self->impl.pending_control_write_bytes -= bytes->size();
-                    }
-                    if (auto& trace = self->writes.front().trace) {
-                        trace->kind = FrameTraceEvent::Kind::WriteCompleted;
-                        trace->end = Clock::now();
-                        std::lock_guard lock(self->impl.table.mutex);
-                        self->impl.table.trace->add(*trace);
-                    }
-                    ++self->impl.messages_sent;
-                    self->writes.pop_front();
-                    self->write_next();
-                    if (self->is_data && self->writes.size() < kMaxQueuedWrites / 2) {
-                        self->impl.pump_connection(*self);
-                    }
-                });
-            });
+            if (writes.empty() || closed || writing || !tunnel->drained()) return;
+            try {
+                writing = true;
+                auto& front = writes.front();
+                if (front.trace) front.trace->start = Clock::now();
+                tunnel->write(detail::ws_frame(outbound, front.binary ? 2 : 1, *front.bytes));
+                flush();
+            } catch (const std::exception& e) { fail(e.what()); }
         }
 
         void close()
@@ -1401,20 +1477,20 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                 return;
             }
             closed = true;
+            impl.handshakes.erase(shared_from_this());
+            if (resolver) resolver->cancel();
             cancelled.store(true);
             impl.pending_control_write_bytes -= queued_control_bytes;
             queued_control_bytes = 0;
+            timer.cancel();
             boost::system::error_code ignored;
-            if (tls) {
-                boost::beast::get_lowest_layer(*tls).socket().close(ignored);
-            } else if (plain) {
-                boost::beast::get_lowest_layer(*plain).socket().close(ignored);
-            }
+            if (tls || plain) tcp().socket().close(ignored);
+            if (complete) std::exchange(complete, {})(std::make_exception_ptr(std::runtime_error("HTTP/2 link closed")));
             if (pending_response) {
                 pending_response->set_exception(std::make_exception_ptr(std::runtime_error("control connection closed")));
                 pending_response.reset();
             }
-            impl.on_connection_closed(shared_from_this());
+            if (registered) impl.on_connection_closed(shared_from_this());
         }
     };
 
@@ -1461,6 +1537,7 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                 if (listener) listener->acceptor.close(ignored);
             }
             self->tick_timer.cancel();
+            for (const auto& pending : std::vector<ConnectionPtr>(self->handshakes.begin(), self->handshakes.end())) pending->close();
             for (const auto& connection : std::vector<ConnectionPtr>(self->connections.begin(), self->connections.end())) {
                 connection->close();
             }
@@ -1944,65 +2021,20 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
     void handshake_inbound(Tcp::socket socket, const std::shared_ptr<Listener>& listener)
     {
         auto connection = std::make_shared<Connection>(*this);
-        auto request = std::make_shared<http::request<http::string_body>>();
-        auto buffer = std::make_shared<boost::beast::flat_buffer>();
-        // Counts this handshake until its last handler is gone, whichever
-        // stage it ends in (every stage's handler holds a copy of finish).
         ++inbound_handshakes;
-        auto pending = std::shared_ptr<void>(nullptr, [self = shared_from_this()](void*) { --self->inbound_handshakes; });
-        auto finish = [self = shared_from_this(), connection, request, listener, pending](const boost::system::error_code& ec) {
-            if (ec || self->stopping) {
-                return;
-            }
-            const auto target = std::string(request->target());
-            const bool data = target.ends_with("/data");
-            const bool control = target.ends_with("/control");
-            if ((!data && !control) || (data && listener->channels == ListenerChannels::Control) ||
-                (control && listener->channels == ListenerChannels::Data)) {
-                ++self->connections_rejected;
-                // This connection is not registered. Close the socket now;
-                // an asynchronous close here could outlive its owner or wait
-                // indefinitely for a peer to finish the close handshake.
-                connection->close();
-                return;
-            }
-            connection->is_data = target.ends_with("/data");
-            connection->claimed_node = std::string((*request)[kNodeHeader]);
-            self->register_connection(connection);
+        connection->complete = [self = shared_from_this()](std::exception_ptr error) {
+            --self->inbound_handshakes;
+            if (error) ++self->connections_rejected;
         };
+        connection->arm_timeout();
         if (listener->tls) {
-            connection->tls = std::make_unique<TlsWs>(boost::beast::tcp_stream(std::move(socket)), *listener->tls);
-            boost::beast::get_lowest_layer(*connection->tls).expires_after(limits.handshake_timeout);
-            connection->tls->next_layer().async_handshake(
-                ssl::stream_base::server, [self = shared_from_this(), connection, request, buffer, finish](const boost::system::error_code& ec) {
-                    if (ec) {
-                        return;
-                    }
-                    connection->peer = ControlPeer{true, verified_peer_certificate(connection->tls->next_layer().native_handle())};
-                    http::async_read(connection->tls->next_layer(), *buffer, *request,
-                                     [connection, request, buffer, finish](const boost::system::error_code& read_ec, std::size_t) {
-                                         if (read_ec) {
-                                             return;
-                                         }
-                                         boost::beast::get_lowest_layer(*connection->tls).expires_never();
-                                         connection->bound_handshake();
-                                         connection->decorate();
-                                         connection->tls->async_accept(*request, finish);
-                                     });
-                });
+            connection->tls = std::make_unique<TlsStream>(TcpStream(std::move(socket)), *listener->tls);
+            connection->tls->async_handshake(ssl::stream_base::server, [connection, listener](ErrorCode ec) {
+                if (ec) connection->fail(ec.message()); else connection->start_h2(listener->channels);
+            });
         } else {
-            connection->plain = std::make_unique<PlainWs>(boost::beast::tcp_stream(std::move(socket)));
-            boost::beast::get_lowest_layer(*connection->plain).expires_after(limits.handshake_timeout);
-            http::async_read(connection->plain->next_layer(), *buffer, *request,
-                             [connection, request, buffer, finish](const boost::system::error_code& ec, std::size_t) {
-                                 if (ec) {
-                                     return;
-                                 }
-                                 boost::beast::get_lowest_layer(*connection->plain).expires_never();
-                                 connection->bound_handshake();
-                                 connection->decorate();
-                                 connection->plain->async_accept(*request, finish);
-                             });
+            connection->plain = std::make_unique<TcpStream>(std::move(socket));
+            connection->start_h2(listener->channels);
         }
     }
 
@@ -2022,7 +2054,7 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
             connection->consumer_key = "node:" + connection->peer_node;
         }
         connections.insert(connection);
-        connection->start();
+
         if (connection->is_data) {
             on_data_connection(*connection);
         }
@@ -2104,87 +2136,26 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
         connection->link = link;
         const auto target = ws_target_for_path(url, is_data ? "/data" : "/control");
         const auto host = (url.host.find(':') != std::string::npos ? "[" + url.host + "]" : url.host) + ":" + url.port;
-        auto fail = [complete](const boost::system::error_code& ec, const char* stage) {
-            complete(std::make_exception_ptr(std::runtime_error(std::string("connect failed (") + stage + "): " + ec.message())));
-        };
-        auto response = std::make_shared<websocket::response_type>();
-        auto resolver = std::make_shared<Tcp::resolver>(io);
-        resolver->async_resolve(url.host, url.port, [self = shared_from_this(), resolver, connection, link, target, host, complete, fail,
-                                                     response](const boost::system::error_code& ec, Tcp::resolver::results_type results) {
-            if (ec) {
-                return fail(ec, "resolve");
-            }
-            auto on_ws = [self, connection, link, complete, fail, response](const boost::system::error_code& ws_ec) {
-                if (ws_ec) {
-                    return fail(ws_ec, "websocket handshake");
-                }
-                if (!self->current(link)) {
-                    connection->close();
-                    return complete(nullptr);
-                }
-                connection->claimed_node = std::string((*response)[kNodeHeader]);
-                if (!connection->tls && !link->expected_node_uuid.empty() && !connection->claimed_node.empty() &&
-                    connection->claimed_node != link->expected_node_uuid) {
-                    const auto error = "data peer " + link->url.host + ":" + link->url.port + " is node " + connection->claimed_node +
-                                       ", not node " + link->expected_node_uuid + " (identity mismatch)";
-                    self->record_error(error);
-                    connection->close();
-                    return complete(std::make_exception_ptr(std::runtime_error(error)));
-                }
-                if (connection->tls) {
-                    connection->peer = ControlPeer{true, verified_peer_certificate(connection->tls->next_layer().native_handle())};
-                    if (!link->expected_node_uuid.empty() &&
-                        check_node_identity(connection->peer.certificate, link->expected_node_uuid) != NodeIdentity::Verified) {
-                        const auto presented = connection->peer.certificate
-                            ? node_uuid_of(*connection->peer.certificate) : std::nullopt;
-                        const auto error = std::string(connection->is_data ? "data peer " : "control peer ") +
-                            link->url.host + ":" + link->url.port + " is " +
-                            (presented ? "node " + *presented : "not a node certificate") + ", not node " +
-                            link->expected_node_uuid + " (certificate identity mismatch)";
-                        self->record_error(error);
-                        connection->close();
-                        return complete(std::make_exception_ptr(std::runtime_error(error)));
-                    }
-                }
-                self->register_connection(connection);
-                complete(nullptr);
-            };
-            if (link->tls) {
-                connection->tls = std::make_unique<TlsWs>(boost::beast::tcp_stream(self->io), *link->tls);
-                if (!set_tls_server_name(connection->tls->next_layer().native_handle(), link->url.host))
-                    return complete(std::make_exception_ptr(std::runtime_error("Could not configure TLS server name.")));
-                auto& tcp = boost::beast::get_lowest_layer(*connection->tls);
-                tcp.expires_after(self->limits.handshake_timeout);
-                tcp.async_connect(results, [connection, target, host, on_ws, fail, response](const boost::system::error_code& c_ec, const auto&) {
-                    if (c_ec) {
-                        return fail(c_ec, "tcp connect");
-                    }
-                    set_no_delay(boost::beast::get_lowest_layer(*connection->tls).socket());
-                    connection->tls->next_layer().async_handshake(ssl::stream_base::client, [connection, target, host, on_ws, fail, response](const boost::system::error_code& h_ec) {
-                        if (h_ec) {
-                            return fail(h_ec, "tls handshake");
-                        }
-                        boost::beast::get_lowest_layer(*connection->tls).expires_never();
-                        connection->bound_handshake();
-                        connection->decorate();
-                        connection->tls->async_handshake(*response, host, target, on_ws);
-                    });
-                });
-            } else {
-                connection->plain = std::make_unique<PlainWs>(boost::beast::tcp_stream(self->io));
-                auto& tcp = boost::beast::get_lowest_layer(*connection->plain);
-                tcp.expires_after(self->limits.handshake_timeout);
-                tcp.async_connect(results, [connection, target, host, on_ws, fail, response](const boost::system::error_code& c_ec, const auto&) {
-                    if (c_ec) {
-                        return fail(c_ec, "tcp connect");
-                    }
-                    set_no_delay(boost::beast::get_lowest_layer(*connection->plain).socket());
-                    boost::beast::get_lowest_layer(*connection->plain).expires_never();
-                    connection->bound_handshake();
-                    connection->decorate();
-                    connection->plain->async_handshake(*response, host, target, on_ws);
-                });
-            }
+        connection->complete = std::move(complete);
+        if (link->tls) {
+            connection->tls = std::make_unique<TlsStream>(TcpStream(io), *link->tls);
+            if (!set_tls_server_name(connection->tls->native_handle(), url.host))
+                return connection->fail("Could not configure TLS server name");
+        } else connection->plain = std::make_unique<TcpStream>(io);
+        connection->arm_timeout();
+        auto resolver = connection->resolver = std::make_shared<Tcp::resolver>(io);
+        resolver->async_resolve(url.host, url.port, [resolver, connection, target, host](ErrorCode ec, Tcp::resolver::results_type results) {
+            if (ec || connection->closed) return connection->fail(ec.message());
+            connection->tcp().async_connect(results, [connection, host, target](ErrorCode err, const auto&) {
+                if (err || connection->closed) return connection->fail(err.message());
+                set_no_delay(connection->tcp().socket());
+                auto start = [connection, host, target](ErrorCode error) {
+                    if (error) connection->fail(error.message());
+                    else connection->start_h2(ListenerChannels::Both, host, target);
+                };
+                if (connection->tls) connection->tls->async_handshake(ssl::stream_base::client, start);
+                else start({});
+            });
         });
     }
 
@@ -2243,7 +2214,7 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
     std::size_t inbound_handshakes{0}; // io thread only
     std::array<std::shared_ptr<Listener>, 2> listeners;
     std::unordered_map<std::string, LinkPtr> links;
-    std::unordered_set<ConnectionPtr> connections;
+    std::unordered_set<ConnectionPtr> connections, handshakes;
     std::unordered_map<std::uint64_t, std::weak_ptr<Connection>> consumer_sources; // consumer handle -> data source (lock: table.mutex)
     // (producer handle, consumer key) -> the connection the consumer receives on (lock: table.mutex).
     std::map<std::pair<std::uint64_t, stream::ConsumerKey>, std::weak_ptr<Connection>> routes;
@@ -2273,7 +2244,7 @@ BeastRuntimeNetEndpoint::~BeastRuntimeNetEndpoint()
 
 auto BeastRuntimeNetEndpoint::backend_name() const -> std::string
 {
-    return "beast";
+    return "http2";
 }
 
 void BeastRuntimeNetEndpoint::set_node_uuid(const std::string& node_uuid)
@@ -2291,6 +2262,14 @@ auto BeastRuntimeNetEndpoint::configure_server(const std::uint16_t port, const T
             throw std::invalid_argument("TLS server requires cert_file, key_file, and ca_file.");
         }
         context = std::make_shared<ssl::context>(ssl::context::tls_server);
+        SSL_CTX_set_alpn_select_cb(context->native_handle(), [](SSL*, const unsigned char** out, unsigned char* len,
+                const unsigned char* offered, unsigned size, void*) {
+            unsigned char* selected{};
+            if (SSL_select_next_proto(&selected, len, h2_alpn, sizeof(h2_alpn), offered, size) != OPENSSL_NPN_NEGOTIATED)
+                return SSL_TLSEXT_ERR_ALERT_FATAL;
+            *out = selected;
+            return SSL_TLSEXT_ERR_OK;
+        }, nullptr);
         context->set_options(ssl::context::default_workarounds | ssl::context::no_sslv2 | ssl::context::single_dh_use);
         context->use_certificate_chain_file(tls.cert_file);
         context->use_private_key_file(tls.key_file, ssl::context::pem);
@@ -2351,6 +2330,8 @@ auto make_client_tls(const ParsedWebSocketUrl& url, const TlsConfig& tls) -> std
     // without an expected node UUID (s7ctl info/config/...) would otherwise
     // accept any publicly trusted certificate.
     auto context = std::make_shared<ssl::context>(ssl::context::tls_client);
+    if (SSL_CTX_set_alpn_protos(context->native_handle(), h2_alpn, sizeof(h2_alpn)) != 0)
+        throw std::runtime_error("Could not configure h2 ALPN");
     context->use_certificate_chain_file(tls.cert_file);
     context->use_private_key_file(tls.key_file, ssl::context::pem);
     context->load_verify_file(tls.ca_file);
@@ -2360,7 +2341,8 @@ auto make_client_tls(const ParsedWebSocketUrl& url, const TlsConfig& tls) -> std
 
 } // namespace
 
-void BeastRuntimeNetEndpoint::configure_client(const std::string& url, const TlsConfig& tls, const bool connect_data, std::string expected_node_uuid)
+void BeastRuntimeNetEndpoint::configure_client(const std::string& url, const TlsConfig& tls, const bool connect_data, std::string expected_node_uuid,
+                                              std::function<bool()> interrupted)
 {
     auto link = std::make_shared<Impl::Link>();
     link->key = Impl::kClientLink;
@@ -2381,6 +2363,15 @@ void BeastRuntimeNetEndpoint::configure_client(const std::string& url, const Tls
             }
         });
     });
+    while (interrupted && future.wait_for(std::chrono::milliseconds(20)) != std::future_status::ready) {
+        if (!interrupted()) continue;
+        impl_->run_on_io([&] {
+            impl_->remove_link(link->key);
+            for (auto& pending : std::vector<Impl::ConnectionPtr>(impl_->handshakes.begin(), impl_->handshakes.end()))
+                if (pending->link == link) pending->close();
+        });
+        throw std::runtime_error("Control connection interrupted");
+    }
     future.get();
 }
 
@@ -2446,7 +2437,8 @@ void BeastRuntimeNetEndpoint::set_control_request_handler(ControlRequestHandler 
     impl_->control_handler = std::move(handler);
 }
 
-auto BeastRuntimeNetEndpoint::request_control_json(const std::string& request_json, const std::chrono::milliseconds timeout) -> std::string
+auto BeastRuntimeNetEndpoint::request_control_json(const std::string& request_json, const std::chrono::milliseconds timeout,
+                                                   std::function<bool()> interrupted) -> std::string
 {
     if (timeout <= std::chrono::milliseconds::zero() || request_json.size() > kMaxControlMessageBytes)
         throw std::invalid_argument("Control request exceeds its size limit or has a nonpositive timeout");
@@ -2464,7 +2456,12 @@ auto BeastRuntimeNetEndpoint::request_control_json(const std::string& request_js
         }
         response->set_exception(std::make_exception_ptr(std::runtime_error("control channel is not connected")));
     });
-    if (future.wait_for(timeout) != std::future_status::ready) {
+    const auto deadline = Clock::now() + timeout;
+    while (interrupted && !interrupted() && Clock::now() < deadline) {
+        if (future.wait_until(std::min(deadline, Clock::now() + std::chrono::milliseconds(20))) == std::future_status::ready)
+            return future.get();
+    }
+    if (future.wait_until(interrupted ? Clock::now() : deadline) != std::future_status::ready) {
         // Retire the entire connection before another request can acquire the
         // mutex. A late reply must never satisfy a subsequent request.
         impl_->run_on_io([&] {

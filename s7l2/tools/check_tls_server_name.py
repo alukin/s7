@@ -10,6 +10,7 @@ import sys
 
 def check(command, certs, host, address, family, expected):
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.set_alpn_protocols(["h2"])
     context.load_cert_chain(certs / "s7_runtime_node.cert.pem", certs / "s7_runtime_node.key.pem")
     context.verify_mode = ssl.CERT_REQUIRED
     context.load_verify_locations(certs / "s7_root_ca.cert.pem")
@@ -27,7 +28,7 @@ def check(command, certs, host, address, family, expected):
                 with raw:
                     raw.settimeout(5)
                     with context.wrap_socket(raw, server_side=True) as peer:
-                        assert peer.getpeercert()
+                        assert peer.getpeercert() and peer.selected_alpn_protocol() == "h2"
             finally:
                 # This TLS-only listener has no WebSocket service.
                 process.terminate()

@@ -1618,6 +1618,23 @@ those after the second are one domain only because they share a rate.
 
 ------------------------------------------------------------------------
 
+# ADR-034
+
+## WebSockets over HTTP/2 on independent control and data connections
+
+Accepted 2026-12-11. C++, Python and Java network endpoints use RFC 8441
+Extended CONNECT over TCP. Studio and s7ctl use the runtime transport for
+control. Peers negotiate `h2` over TLS or use HTTP/2 prior knowledge on
+configured plaintext listeners. Each application channel owns its TCP
+connection, including when both paths share a listening port. Closing or
+backpressuring one channel therefore preserves the other connection.
+Deployment keeps the existing mTLS and explicit `trusted_plaintext` policies.
+Nodes exchange the existing S7 wire packets and JSON control messages inside
+WebSocket frames. Deploy speaking peers together for this wire change.
+[HTTP/2 WebSocket specification](https://www.rfc-editor.org/rfc/rfc8441.html)
+
+------------------------------------------------------------------------
+
 # Summary
 
 The current S7 architecture is based on the following accepted principles:

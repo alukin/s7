@@ -62,6 +62,7 @@ PACKAGES=(
   pkg-config
   ca-certificates
   python3          # wire/control fixture tests (skipped without it)
+  python3-h2
   python3-cryptography  # s7py nodes in the cross-language tests (skipped without it)
   diffutils        # cmp, used by the fixture tests
 )
@@ -71,6 +72,7 @@ PACKAGES+=(
   libboost-dev
   libboost-json-dev
   libssl-dev
+  libnghttp2-dev
   openssl          # CLI used by tools/generate_test_runtime_certs.sh
   zlib1g-dev
   liblz4-dev

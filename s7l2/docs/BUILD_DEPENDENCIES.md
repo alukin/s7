@@ -19,7 +19,7 @@ first CMake configuration; Windows cross builds have a separate toolchain.
 
 | Dependency group | Installed by default | How to omit it |
 | --- | --- | --- |
-| Core/runtime | Compiler, CMake, make, Git, pkg-config, Python, Boost.JSON/headers, OpenSSL and zlib | Required |
+| Core/runtime | Compiler, CMake, make, Git, pkg-config, Python with h2, Boost.JSON/headers, OpenSSL, nghttp2 and zlib | Required |
 | Sample-frame compression | LZ4 development files and Zstandard headers/static library | Installed with the core dependencies; CMake can disable codecs with `S7_FRAME_LZ4=OFF` and `S7_FRAME_ZSTD=OFF` |
 | Studio | Qt Widgets, QML/Quick, Graphs, Quick 3D, Wayland and SVG support, fonts, double-precision FFTW | `--no-studio` |
 | Native Studio GUI regression suite | Qt Test/Quick Test support, Xvfb, Mesa software OpenGL and xdotool | `--no-gui-tests`, or `--no-studio` |

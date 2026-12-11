@@ -2,7 +2,7 @@
 
 A headless S7 runtime node written in Python. It speaks the S7 control protocol (`../doc/S7_Control_Protocol_MVP.md`) the same way the C++ `s7runtime` does, so Studio can discover it and Studio or `s7ctl` can deploy diagrams to it, and it runs its part of a diagram for a subset of the built-in elements.
 
-It needs only the Python standard library (3.10+). TLS mode also needs the `cryptography` package (`pip install cryptography`), which it uses to read certificate SAN and Extended Key Usage.
+Use Python 3.10+ and install the HTTP/2 transport dependency with `python3 -m pip install -r requirements-network.txt`. Each network channel uses its own TCP connection and an RFC 8441 WebSocket stream. TLS mode also needs the `cryptography` package (`pip install cryptography`), which it uses to read certificate SAN and Extended Key Usage.
 
 ## What it does
 

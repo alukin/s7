@@ -33,8 +33,8 @@
 #include <boost/asio/ssl.hpp>
 #include <boost/beast/core.hpp>
 #include <boost/beast/ssl.hpp>
-#include <boost/beast/websocket.hpp>
-#include <boost/beast/websocket/ssl.hpp>
+#include "http2_socket.hpp"
+#include <boost/beast/ssl.hpp>
 #include <openssl/ssl.h>
 
 #include <s7/transport.hpp>
@@ -464,13 +464,13 @@ void test_two_mtls_consumers()
 // A minimal WebSocket client for hostile input.
 struct RawClient {
     boost::asio::io_context io;
-    boost::beast::websocket::stream<tcp::socket> ws{io};
+    transport::test::Http2Socket<tcp::socket> ws{io};
 
     explicit RawClient(const std::uint16_t port, const char* path = "/data")
     {
         ws.next_layer().connect(tcp::endpoint(boost::asio::ip::make_address("127.0.0.1"), port));
         ws.handshake("127.0.0.1", path);
-        ws.binary(true);
+        ws.binary(std::string_view(path).ends_with("/data"));
     }
 };
 
@@ -507,7 +507,7 @@ void test_inbound_limit()
     expect(server.stats().connections_rejected == 1, "rejection counted");
 }
 
-// A peer that accepts TCP but never answers the WebSocket upgrade must not
+// A peer that accepts TCP but never answers the HTTP/2 Extended CONNECT must not
 // hang configure_client (nor the endpoint's shutdown): the handshake is
 // bounded by TransportLimits::handshake_timeout.
 void test_silent_peer_handshake_times_out()
@@ -808,11 +808,10 @@ void test_separate_listeners()
 
         if (std::string(address) == "127.0.0.1") {
             const int before = control_requests.load();
-            RawClient wrong(data_port, "/control");
-            boost::beast::flat_buffer buffer;
-            boost::system::error_code ec;
-            wrong.ws.read(buffer, ec);
-            expect(static_cast<bool>(ec), "data listener closes control connections");
+            bool refused = false;
+            try { RawClient wrong(data_port, "/control"); }
+            catch (const std::exception&) { refused = true; }
+            expect(refused, "data listener refuses control CONNECT");
             expect(control_requests == before, "plaintext listener never invokes the control handler");
         }
         const auto refused_before = producer_node.stats().connections_rejected;
@@ -860,7 +859,6 @@ void test_node_identity()
 void test_tls_session_resumption()
 {
     namespace ssl = boost::asio::ssl;
-    namespace websocket = boost::beast::websocket;
     transport::BeastRuntimeNetEndpoint node;
     const auto port = node.configure_server(0, tls_for("s7_runtime_node"));
     const auto client_tls = tls_for("s7_runtime_node_b");
@@ -869,13 +867,15 @@ void test_tls_session_resumption()
     context.use_private_key_file(client_tls.key_file, ssl::context::pem);
     context.load_verify_file(client_tls.ca_file);
     context.set_verify_mode(ssl::verify_peer);
+    const unsigned char alpn[] = {2, 'h', '2'};
+    expect(SSL_CTX_set_alpn_protos(context.native_handle(), alpn, sizeof(alpn)) == 0, "h2 ALPN");
     // An OpenSSL client keeps a TLS 1.3 session resumable only with client-side caching (as s_client -sess_out).
     SSL_CTX_set_session_cache_mode(context.native_handle(), SSL_SESS_CACHE_CLIENT);
     boost::asio::io_context io;
 
     // Connects to /data, with a session to resume or none; returns the session and whether it was reused.
     auto connect = [&](SSL_SESSION* resume) -> std::pair<SSL_SESSION*, bool> {
-        websocket::stream<ssl::stream<tcp::socket>> ws(io, context);
+        transport::test::Http2Socket<ssl::stream<tcp::socket>> ws(io, context);
         boost::asio::connect(boost::beast::get_lowest_layer(ws), tcp::resolver(io).resolve("127.0.0.1", std::to_string(port)));
         if (resume) {
             SSL_set_session(ws.next_layer().native_handle(), resume);

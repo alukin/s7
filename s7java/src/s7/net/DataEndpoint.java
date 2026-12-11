@@ -502,9 +502,6 @@ public final class DataEndpoint implements AutoCloseable {
                 socket.setTcpNoDelay(true);
                 socket.connect(new InetSocketAddress(host, url.getPort()), 10_000);
                 socket.setSoTimeout(10_000);
-                if (socket instanceof SSLSocket s) {
-                    s.startHandshake();
-                }
                 WebSocket ws = WebSocket.connect(socket, host, url.getPort(), path, MAX_DATA_MESSAGE_BYTES, Map.of(NODE_HEADER, nodeUuid));
                 socket.setSoTimeout(0);
                 String claimed = ws.headers.getOrDefault(NODE_HEADER.toLowerCase(), "");

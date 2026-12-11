@@ -74,6 +74,7 @@ def certificate_node_uuid(certificate: PeerCertificate) -> str:
 def server_context(cert_file: str, key_file: str, ca_file: str) -> ssl.SSLContext:
     """Client certificates are optional (read-only requests need none) but verified when sent."""
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.set_alpn_protocols(["h2"])
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.load_cert_chain(cert_file, key_file)
     context.load_verify_locations(ca_file)
@@ -83,6 +84,7 @@ def server_context(cert_file: str, key_file: str, ca_file: str) -> ssl.SSLContex
 
 def client_context(ca_file: str, cert_file: str | None = None, key_file: str | None = None) -> ssl.SSLContext:
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.set_alpn_protocols(["h2"])
     context.load_verify_locations(ca_file)
     context.check_hostname = False  # nodes are identified by their SAN URI, not a host name
     if cert_file:

@@ -3,7 +3,7 @@
 A second independent implementation of the S7 data stream protocol
 (`../doc/S7_Network_Wire_Protocol_v1.md`, `../doc/S7_Net_Element_Contract.md`), to check that the
 protocol is implementable from its specification in another language and that nodes in different
-languages exchange streams. Standard library only, Java 21 or later.
+languages exchange streams. Requires JDK 21+, CMake, a C++20 compiler and the nghttp2 development library. JSSE provides TLS and verifies certificates. A JNI library handles HTTP/2 Extended CONNECT and flow control. The build places it next to the Java classes. When deploying the classes elsewhere, ship the matching native library and supply its path in `S7_HTTP2_JNI_LIBRARY`.
 
 ## What it does
 

@@ -1,5 +1,11 @@
 # Separate control and data listeners
 
+Both paths use RFC 8441 WebSockets over HTTP/2 on separate TCP connections.
+TLS endpoints negotiate ALPN `h2`. A `trusted_plaintext` listener starts
+directly with the HTTP/2 preface. Existing `ws://` and `wss://` endpoint
+settings select the corresponding transport.
+
+
 Split transport is a 0.1.0 preview requirement added on 2026-10-23. It lets
 headless nodes keep authenticated control while choosing whether to encrypt
 bulk data. The wire packet format, causal graph, stream ordering, backpressure

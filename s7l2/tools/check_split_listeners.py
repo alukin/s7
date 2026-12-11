@@ -4,8 +4,6 @@
 
 """Independent Python WebSocket peer checking split-listener isolation (s7runtime or s7py node)."""
 
-import base64
-import hashlib
 import json
 import secrets
 import socket
@@ -14,6 +12,11 @@ import struct
 import sys
 from pathlib import Path
 from urllib.parse import urlparse
+
+from h2.config import H2Configuration
+from h2.connection import H2Connection
+from h2.events import DataReceived, RemoteSettingsChanged, ResponseReceived, ConnectionTerminated, StreamEnded, StreamReset
+
 
 
 def exact(connection, count):
@@ -26,6 +29,65 @@ def exact(connection, count):
     return bytes(data)
 
 
+class ProbeStream:
+    """Synchronous RFC 8441 peer, independent of the S7 transport code."""
+    def __init__(self, socket, target, path):
+        self.socket = socket
+        self.h2 = H2Connection(config=H2Configuration(client_side=True, header_encoding="utf-8"))
+        self.h2.initiate_connection()
+        self.flush()
+        self.incoming = bytearray()
+        requested = False
+        while True:
+            for event in self.events():
+                if isinstance(event, RemoteSettingsChanged) and not requested:
+                    assert self.h2.remote_settings.enable_connect_protocol
+                    self.h2.send_headers(1, [(":method", "CONNECT"), (":protocol", "websocket"),
+                        (":authority", target.netloc), (":scheme", "https" if target.scheme == "wss" else "http"),
+                        (":path", path), ("sec-websocket-version", "13")])
+                    requested = True
+                    self.flush()
+                elif isinstance(event, ResponseReceived):
+                    if dict(event.headers).get(":status") != "200":
+                        raise ConnectionRefusedError("CONNECT refused")
+                    return
+
+    def events(self):
+        data = self.socket.recv(16384)
+        if not data:
+            raise EOFError("HTTP/2 connection closed")
+        events = self.h2.receive_data(data)
+        self.flush()
+        return events
+
+    def flush(self):
+        if data := self.h2.data_to_send():
+            self.socket.sendall(data)
+
+    def recv(self, n):
+        while not self.incoming:
+            for event in self.events():
+                if isinstance(event, DataReceived):
+                    self.incoming.extend(event.data)
+                    self.h2.acknowledge_received_data(event.flow_controlled_length, event.stream_id)
+                elif isinstance(event, (ConnectionTerminated, StreamEnded, StreamReset)):
+                    raise EOFError("HTTP/2 stream ended")
+            self.flush()
+        part = bytes(self.incoming[:n])
+        del self.incoming[:n]
+        return part
+
+    def sendall(self, data):
+        self.h2.send_data(1, data)
+        self.flush()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.socket.close()
+
+
 def connect(url, context, path, node_uuid):
     target = urlparse(url)
     connection = socket.create_connection((target.hostname, target.port), timeout=3)
@@ -35,23 +97,8 @@ def connect(url, context, path, node_uuid):
             identities = [value for kind, value in connection.getpeercert().get('subjectAltName', ())
                           if kind == 'URI' and value.startswith('spiffe://s7/node/')]
             assert identities == ['spiffe://s7/node/' + node_uuid], identities
-        key = base64.b64encode(secrets.token_bytes(16)).decode()
-        connection.sendall((f'GET {path} HTTP/1.1\r\nHost: {target.netloc}\r\nUpgrade: websocket\r\n'
-                            f'Connection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: {key}\r\n\r\n').encode())
-        head = bytearray()
-        while not head.endswith(b'\r\n\r\n'):
-            head.extend(exact(connection, 1))
-            assert len(head) < 16384, 'Oversized HTTP response'
-        lines = head.decode().split('\r\n')
-        if lines[0].split()[1] != '101':
-            # An HTTP refusal (e.g. 404 for a path this listener does not serve) is a refusal,
-            # like a closed connection.
-            raise ConnectionRefusedError(lines[0])
-        headers = {name.lower(): value.strip() for name, value in
-                   (line.split(':', 1) for line in lines[1:] if ':' in line)}
-        expected = base64.b64encode(hashlib.sha1((key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest()).decode()
-        assert headers.get('sec-websocket-accept') == expected, 'Invalid upgrade response'
-        return connection
+            assert connection.selected_alpn_protocol() == "h2"
+        return ProbeStream(connection, target, path)
     except BaseException:
         connection.close()
         raise
@@ -100,6 +147,7 @@ def main():
     # Match the runtime/s7py chain-verification policy. The development CA
     # predates Python 3.13's additional VERIFY_X509_STRICT defaults.
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.set_alpn_protocols(["h2"])
     context.load_verify_locations(str(certs / 's7_root_ca.cert.pem'))
     # S7 identity is the verified SAN URI, checked above, rather than a DNS SAN.
     context.check_hostname = False

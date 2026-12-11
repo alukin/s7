@@ -1,18 +1,16 @@
 # SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Minimal RFC 6455 WebSocket over asyncio streams (server and client).
+"""RFC 6455 WebSocket over an HTTP/2 Extended CONNECT stream (server and client).
 
 Enough for the S7 control protocol: text and binary messages, fragmentation,
 ping/pong and the closing handshake. No extensions (no permessage-deflate).
 """
 import asyncio
-import base64
-import hashlib
 import os
 import struct
 
-_GUID = b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+from .http2 import Tunnel
 _MAX_HEADER_BYTES = 16 * 1024
 
 OP_CONTINUATION, OP_TEXT, OP_BINARY, OP_CLOSE, OP_PING, OP_PONG = 0x0, 0x1, 0x2, 0x8, 0x9, 0xA
@@ -26,30 +24,6 @@ def _apply_mask(payload: bytes, mask: bytes) -> bytes:
     size = len(payload)
     key = (mask * (size // 4 + 1))[:size]
     return (int.from_bytes(payload, "little") ^ int.from_bytes(key, "little")).to_bytes(size, "little")
-
-
-def _accept_key(key: str) -> str:
-    return base64.b64encode(hashlib.sha1(key.encode("ascii") + _GUID).digest()).decode("ascii")
-
-
-async def _read_http_head(reader: asyncio.StreamReader) -> list[str]:
-    try:
-        head = await reader.readuntil(b"\r\n\r\n")
-    except asyncio.LimitOverrunError as error:
-        raise WebSocketError("HTTP header too large") from error
-    except asyncio.IncompleteReadError as error:
-        raise WebSocketError("connection closed during the handshake") from error
-    if len(head) > _MAX_HEADER_BYTES:
-        raise WebSocketError("HTTP header too large")
-    return head.decode("latin-1").split("\r\n")[:-2]
-
-
-def _headers(lines: list[str]) -> dict[str, str]:
-    headers = {}
-    for line in lines:
-        name, _, value = line.partition(":")
-        headers[name.strip().lower()] = value.strip()
-    return headers
 
 
 class WebSocket:
@@ -85,8 +59,7 @@ class WebSocket:
             header += mask
             payload = _apply_mask(payload, mask)
         async with self._send_lock:
-            self.writer.write(bytes(header) + payload)
-            await self.writer.drain()
+            await self.reader.send(bytes(header) + payload, end_stream=opcode == OP_CLOSE)
 
     async def send(self, message: str | bytes) -> None:
         if self.closed:
@@ -165,62 +138,27 @@ class WebSocket:
             return None
 
 
-def _header_lines(headers: dict[str, str] | None) -> str:
-    return "".join(f"{name}: {value}\r\n" for name, value in (headers or {}).items())
-
-
 async def accept(reader, writer, *, paths: tuple[str, ...], max_message_bytes: int,
                  response_headers: dict[str, str] | None = None) -> WebSocket | None:
-    """Server side of the opening handshake; None (after an HTTP error) if refused. response_headers
-    are added to the response; the request's headers are on the returned WebSocket."""
-
-    async def refuse(status: str) -> None:
-        writer.write(f"HTTP/1.1 {status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".encode("ascii"))
-        await writer.drain()
+    try:
+        tunnel = Tunnel(reader, writer, False, paths, response_headers)
+        await tunnel.start()
+    except (ConnectionError, OSError):
         writer.close()
-
-    lines = await _read_http_head(reader)
-    method, target, _ = (lines[0].split(" ") + ["", "", ""])[:3]
-    headers = _headers(lines[1:])
-    if method != "GET" or "websocket" not in headers.get("upgrade", "").lower() or "sec-websocket-key" not in headers:
-        await refuse("400 Bad Request")
         return None
-    if headers.get("sec-websocket-version") != "13":
-        await refuse("426 Upgrade Required\r\nSec-WebSocket-Version: 13")
-        return None
-    path = target.split("?", 1)[0]
-    if path not in paths:
-        await refuse("404 Not Found")
-        return None
-    writer.write(
-        (
-            "HTTP/1.1 101 Switching Protocols\r\n"
-            "Upgrade: websocket\r\n"
-            "Connection: Upgrade\r\n"
-            f"Sec-WebSocket-Accept: {_accept_key(headers['sec-websocket-key'])}\r\n"
-            f"{_header_lines(response_headers)}\r\n"
-        ).encode("ascii")
-    )
-    await writer.drain()
-    return WebSocket(reader, writer, is_client=False, max_message_bytes=max_message_bytes, path=path, headers=headers)
+    return WebSocket(tunnel, writer, is_client=False, max_message_bytes=max_message_bytes,
+                     path=tunnel.path, headers=tunnel.headers)
 
 
 async def connect(host: str, port: int, path: str, *, ssl=None, max_message_bytes: int = 4 * 1024 * 1024,
                   headers: dict[str, str] | None = None) -> WebSocket:
-    """Client side: opens a connection and performs the handshake, sending headers with the request."""
     reader, writer = await asyncio.open_connection(host, port, ssl=ssl, limit=_MAX_HEADER_BYTES * 2)
-    key = base64.b64encode(os.urandom(16)).decode("ascii")
-    writer.write(
-        (
-            f"GET {path} HTTP/1.1\r\nHost: {host}:{port}\r\n"
-            "Upgrade: websocket\r\nConnection: Upgrade\r\n"
-            f"Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n{_header_lines(headers)}\r\n"
-        ).encode("ascii")
-    )
-    await writer.drain()
-    lines = await _read_http_head(reader)
-    received = _headers(lines[1:])
-    if " 101 " not in lines[0] + " " or received.get("sec-websocket-accept") != _accept_key(key):
+    authority = f"[{host}]:{port}" if ":" in host else f"{host}:{port}"
+    try:
+        tunnel = Tunnel(reader, writer, True, (path,), headers, authority)
+        await tunnel.start()
+    except (ConnectionError, OSError) as error:
         writer.close()
-        raise WebSocketError(f"handshake refused: {lines[0]}")
-    return WebSocket(reader, writer, is_client=True, max_message_bytes=max_message_bytes, path=path, headers=received)
+        raise WebSocketError(str(error)) from error
+    return WebSocket(tunnel, writer, is_client=True, max_message_bytes=max_message_bytes,
+                     path=path, headers=tunnel.headers)

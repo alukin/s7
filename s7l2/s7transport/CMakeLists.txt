@@ -1,7 +1,19 @@
 # SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
+find_path(S7_NGHTTP2_INCLUDE_DIR nghttp2/nghttp2.h REQUIRED)
+find_library(S7_NGHTTP2_LIBRARY NAMES nghttp2 REQUIRED)
+add_library(s7http2 STATIC src/http2_session.cpp src/http2_tunnel.cpp)
+set_target_properties(s7http2 PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(s7http2 PUBLIC ${S7_NGHTTP2_INCLUDE_DIR})
+target_link_libraries(s7http2 PUBLIC ${S7_NGHTTP2_LIBRARY})
+
+s7_add_test_executable(s7transport_http2_session_smoke tests/http2_session_smoke.cpp)
+target_link_libraries(s7transport_http2_session_smoke PRIVATE s7http2)
+add_test(NAME s7transport_http2_session_smoke COMMAND s7transport_http2_session_smoke)
+
 add_library(s7transport STATIC
+    src/websocket_frames.cpp
     src/transport.cpp
     src/wire_format.cpp
     src/stream_protocol.cpp
@@ -14,7 +26,7 @@ target_include_directories(s7transport PUBLIC
     $<INSTALL_INTERFACE:include>
 )
 
-target_link_libraries(s7transport PUBLIC
+target_link_libraries(s7transport PRIVATE s7http2 PUBLIC
     s7core
     Boost::system
     OpenSSL::SSL
@@ -58,7 +70,7 @@ s7_add_test_executable(s7transport_frame_interop tests/frame_interop.cpp)
 target_link_libraries(s7transport_frame_interop PRIVATE s7transport)
 s7_enable_project_warnings(s7transport_frame_interop)
 s7_add_test_executable(s7transport_frame_socket_smoke tests/frame_socket_smoke.cpp)
-target_link_libraries(s7transport_frame_socket_smoke PRIVATE s7transport)
+target_link_libraries(s7transport_frame_socket_smoke PRIVATE s7transport s7http2)
 target_compile_definitions(s7transport_frame_socket_smoke PRIVATE S7_TEST_CERT_DIR="${PROJECT_SOURCE_DIR}/s7runtime/examples/certs")
 s7_enable_project_warnings(s7transport_frame_socket_smoke)
 add_test(NAME s7transport_frame_socket_smoke COMMAND s7transport_frame_socket_smoke)
@@ -119,7 +131,7 @@ endif()
 
 
 s7_add_test_executable(s7transport_beast_stream_smoke tests/beast_stream_smoke.cpp)
-target_link_libraries(s7transport_beast_stream_smoke PRIVATE s7transport)
+target_link_libraries(s7transport_beast_stream_smoke PRIVATE s7transport s7http2)
 target_compile_definitions(s7transport_beast_stream_smoke PRIVATE
     S7_TEST_CERT_DIR="${PROJECT_SOURCE_DIR}/s7runtime/examples/certs")
 add_test(NAME s7transport_beast_stream_smoke COMMAND s7transport_beast_stream_smoke)

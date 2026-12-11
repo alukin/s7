@@ -8,7 +8,7 @@ hardware research records broader feasibility;
 the release profile selects sound only.
 
 S7 builds 64-bit Windows binaries on Linux (Ubuntu 26.04 or Fedora 45): Clang 22
-cross-compiles for MinGW-w64 (UCRT) against libstdc++ and MSYS2 UCRT64 dependencies.
+cross-compiles for MinGW-w64 (UCRT) against libstdc++ and MSYS2 UCRT64 dependencies, including nghttp2 for the network transport.
 Regression tests run under Wine; the target is Windows 10 or later. Cross-builds
 and Wine tests need no Windows machine; native device/desktop qualification uses
 Windows.

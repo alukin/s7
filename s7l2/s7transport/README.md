@@ -1,5 +1,11 @@
 # s7transport
 
+Network endpoints use RFC 8441 WebSockets over HTTP/2. Install the nghttp2
+development headers and library before configuring CMake. A shared listener
+accepts either path. Each connection carries one control or data stream.
+The HTTP/2 flow-control window limits bytes in flight. S7 consumption ACKs
+still track the frames consumed by graph nodes.
+
 The data plane of S7 runtime nodes: typed, lossless streams between nodes
 ([wire protocol](../../doc/S7_Network_Wire_Protocol_v1.md)) and the WebSocket
 connections that carry them and the control protocol.

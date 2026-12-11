@@ -3,7 +3,11 @@
 **Status:** Approved MVP contract (2026-10-05), implemented by the C++ runtime; conformance fixtures for other implementations in `s7l2/s7transport/tests/fixtures/wire_v1.json` (Section 12).
 **Draft revision:** 0.7
 **Wire version:** 1 (proposed)
-**Transport:** WebSocket binary messages over TCP; TLS is required for trusted deployments.
+**Transport.** WebSocket binary messages use HTTP/2 Extended CONNECT over TCP.
+Each data connection carries one `/data` stream. Control uses a separate TCP connection.
+A TLS connection negotiates `h2` with ALPN. Explicit plaintext endpoints use the
+HTTP/2 connection preface (prior knowledge). Both peers must support RFC 8441.
+[WebSockets over HTTP/2](https://www.rfc-editor.org/rfc/rfc8441.html)
 
 This document defines the data plane used to transfer typed samples between S7 runtime nodes. Control messages, node identity, configuration deployment, and stream setup are defined by [S7_Control_Protocol_MVP.md](S7_Control_Protocol_MVP.md). The protocol is intended to have the same meaning in C++, Rust, Python, and JVM implementations.
 

@@ -19,7 +19,7 @@
 #include <boost/asio/ssl.hpp>
 #include <boost/beast/core.hpp>
 #include <boost/beast/ssl.hpp>
-#include <boost/beast/websocket.hpp>
+#include "../../s7transport/tests/http2_socket.hpp"
 
 #include <s7/control_plane.hpp>
 #include <s7/net.hpp>
@@ -395,7 +395,10 @@ int main()
         boost::asio::ssl::context context{boost::asio::ssl::context::tls_client};
         context.load_verify_file(tls_cfg.ca_file);
         context.set_verify_mode(boost::asio::ssl::verify_peer);
-        boost::beast::websocket::stream<boost::beast::ssl_stream<boost::beast::tcp_stream>> anonymous{io, context};
+        s7::transport::test::Http2Socket<boost::beast::ssl_stream<boost::beast::tcp_stream>> anonymous{io, context};
+        const unsigned char alpn[] = {2, 'h', '2'};
+        if (SSL_set_alpn_protos(anonymous.next_layer().native_handle(), alpn, sizeof(alpn)) != 0)
+            throw std::runtime_error("could not set test client ALPN");
         bool handshake_rejected = false;
         try {
             auto& socket = boost::beast::get_lowest_layer(anonymous);
@@ -409,6 +412,7 @@ int main()
         }
         assert(handshake_rejected == require_client_cert);
         if (!require_client_cert) {
+            anonymous.binary(false);
             const auto send = [&anonymous](const boost::json::object& request) {
                 anonymous.write(boost::asio::buffer(boost::json::serialize(request)));
                 boost::beast::flat_buffer buffer;
@@ -423,7 +427,7 @@ int main()
                 assert(denied.at("type").as_string() == "ERROR");
                 assert(denied.at("code").as_string() == "CERTIFICATE_REQUIRED");
             }
-            anonymous.close(boost::beast::websocket::close_code::normal);
+            boost::beast::get_lowest_layer(anonymous).socket().close();
         }
     }
 

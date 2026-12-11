@@ -676,7 +676,7 @@ void write_node_uuid_file(const std::filesystem::path& path, const std::string& 
     registry_library.elements = descriptor.element_types;
     descriptor.libraries.emplace_back(std::move(registry_library));
 
-    if (endpoint && endpoint->backend_name() == "beast") {
+    if (endpoint && endpoint->backend_name() == "http2") {
         descriptor.hardware_capabilities.push_back("net:websocket");
     }
     return descriptor;
