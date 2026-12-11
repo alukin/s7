@@ -366,7 +366,7 @@ struct FrameStreamState {
         d.validate();
         alias = 0x80000000u | static_cast<std::uint32_t>(crc32(0, d.stream_id.data(), d.stream_id.size()));
         pool = std::make_shared<frames::BufferPool>(d.window_packets,
-            role == StreamRole::Producer ? frames::kMaxMessageBytes : wire::kMaxPayloadBytes, budget);
+            role == StreamRole::Producer ? d.max_message_bytes() : d.max_payload_bytes(), budget);
         if (role == StreamRole::Producer) {
             sink = std::make_unique<frames::FrameSink>(d, sequences, pool, alias);
             initial_sequence = sink->next_sequence();

@@ -49,8 +49,9 @@ destroying the service. SequenceStore sharing requires owner-level serialization
 ## Resources
 
 Use dedicated send/receive `BufferPool`s with at least `window_packets` slots.
-Send slots hold `kMaxMessageBytes`; receive slots hold `kMaxPayloadBytes`. This
-reserves the worst-case outstanding window. Values remain in portable packed
+Receive slots hold the maximum packed payload declared by the descriptor
+(`max_frames_per_packet × frame_bytes()`). Send slots also reserve 4 KiB
+for framing and metadata. The node charges both pools at those sizes. Values remain in portable packed
 storage until copied to caller-owned native storage; CI12 expansion occurs there.
 Descriptors bound channels (64), frames, events (32), metadata and both encoded
 and decoded payloads (256 KiB). Unsupported event schemas are rejected.

@@ -97,6 +97,8 @@ struct Descriptor {
     friend bool operator==(const Descriptor&, const Descriptor&) = default;
     void validate() const;
     [[nodiscard]] std::size_t frame_bytes() const;
+    [[nodiscard]] std::size_t max_payload_bytes() const;
+    [[nodiscard]] std::size_t max_message_bytes() const;
 };
 
 struct Event {

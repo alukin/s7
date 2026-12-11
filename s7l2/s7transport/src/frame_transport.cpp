@@ -120,7 +120,7 @@ void validate_info(const Descriptor& d, const Info& info, std::size_t bytes) {
 }
 void check_pool(const Descriptor& d, const std::shared_ptr<BufferPool>& pool, bool send) {
     require(pool && pool->slot_count() >= d.window_packets &&
-            pool->slot_bytes() >= (send ? kMaxMessageBytes : wire::kMaxPayloadBytes), "insufficient reserved frame pool");
+            pool->slot_bytes() >= (send ? d.max_message_bytes() : d.max_payload_bytes()), "insufficient reserved frame pool");
 }
 } // namespace
 
@@ -233,6 +233,13 @@ std::size_t Descriptor::frame_bytes() const {
     require(signal_type_from_wire_id(static_cast<std::uint16_t>(type)).has_value() && !channels.empty() && channels.size() <= 64,
             "invalid frame type/channel count");
     return wire::payload_bytes(type, 1) * channels.size();
+}
+std::size_t Descriptor::max_payload_bytes() const {
+    return frame_bytes() * max_frames_per_packet;
+}
+std::size_t Descriptor::max_message_bytes() const {
+    // The encoder falls back to raw when compression would expand the payload.
+    return max_payload_bytes() + (kMaxMessageBytes - wire::kMaxPayloadBytes);
 }
 void Descriptor::validate() const {
     require(signal_type_from_wire_id(static_cast<std::uint16_t>(type)).has_value(), "unknown frame sample type");

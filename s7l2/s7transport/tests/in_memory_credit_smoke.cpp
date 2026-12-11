@@ -48,7 +48,7 @@ void test_ack_policy()
     }
 }
 
-void test_stereo_capture_block()
+void test_stereo_capture_block(std::uint32_t window_packets)
 {
     transport::InMemoryRuntimeNetEndpoint endpoint;
     transport::FrameStreamConfig config;
@@ -58,8 +58,8 @@ void test_stereo_capture_block()
     d.channels = {"left", "right"};
     d.frame_rate = {48000, 1};
     d.max_frames_per_packet = 64;
-    d.window_packets = 3;
-    d.window_frames = 192;
+    d.window_packets = window_packets;
+    d.window_frames = d.window_packets * d.max_frames_per_packet;
     config.max_block = std::chrono::milliseconds(50);
     const auto tx = endpoint.open_frame_producer(config);
     const auto rx = endpoint.open_frame_consumer(config);
@@ -127,7 +127,9 @@ void test_stereo_capture_block()
 int main()
 try {
     test_ack_policy();
-    test_stereo_capture_block();
+    test_stereo_capture_block(3);
+    // Wide LAN windows fit the default node budget at the declared packet size.
+    test_stereo_capture_block(256);
     transport::InMemoryRuntimeNetEndpoint endpoint;
     stream::StreamConfig config;
     config.stream_id = wire::parse_stream_id("11111111-2222-4333-8444-555555555555");
