@@ -37,6 +37,7 @@
 #include <openssl/ssl.h>
 
 #include <s7/transport.hpp>
+#include "../src/ack_queue.hpp"
 
 namespace {
 
@@ -319,6 +320,47 @@ void test_small_packets_are_not_delayed()
     std::sort(delays_ms.begin(), delays_ms.end());
     const auto median = delays_ms[delays_ms.size() / 2];
     expect(median < 5.0, "a one-element packet arrives within milliseconds: median " + std::to_string(median) + " ms");
+}
+
+void test_stalled_ack_queue()
+{
+    std::deque<transport::detail::SocketWrite> writes;
+    constexpr std::size_t capacity = 3;
+    std::uint64_t consumed = 1;
+    auto enqueue = [&](std::uint32_t alias) {
+        return transport::detail::queue_consumption_ack(writes, capacity, alias, [&] {
+            return std::optional{wire::ControlMessage{wire::ControlKind::Ack, alias, consumed, {}}};
+        });
+    };
+    for (unsigned i = 1; i <= capacity; ++i) expect(enqueue(i), "first ACK fits");
+    for (; consumed < 1000; ++consumed)
+        expect(!enqueue(1) && !enqueue(4), "stalled writer must bound pending credit");
+    writes.pop_front();
+    expect(!enqueue(2) && enqueue(1), "an outstanding ACK retains its FIFO position");
+    expect(wire::decode_control_message(*writes.back().bytes).next_expected == consumed,
+           "next ACK carries the latest consumption position");
+}
+
+void test_frame_credit_after_reconnect()
+{
+    transport::BeastRuntimeNetEndpoint server, client;
+    const auto url = "ws://127.0.0.1:" + std::to_string(server.configure_server(0));
+    transport::FrameStreamConfig cfg;
+    cfg.descriptor.max_frames_per_packet = cfg.descriptor.window_packets = cfg.descriptor.window_frames = 1;
+    const auto producer = server.open_frame_producer(cfg);
+    const auto consumer = client.open_frame_consumer(cfg);
+    client.configure_client(url);
+    const float value = 1.0f;
+    expect(server.publish_frames(producer, &value, 1).frames == 1, "publish final packet in window");
+    expect(wait_for([&] { return client.stream_statuses().front().buffered_elements == 1; }), "packet admitted");
+    client.configure_client(url, {}, false);
+    expect(wait_for([&] { return !server.stats().data_connections; }), "data route disconnected");
+    float received{};
+    expect(client.receive_frames(consumer, &received, 1).frames == 1 && received == value, "consume disconnected prefix");
+    expect(server.stream_statuses().front().send_log_depth == 1, "producer still needs consumption ACK");
+    client.configure_client(url);
+    expect(wait_for([&] { return server.stream_statuses().front().send_log_depth == 0; }),
+           "RESUME with no replay must restore credit without another packet");
 }
 
 void test_resume_across_dropped_connections()
@@ -1212,6 +1254,8 @@ try {
     test_both_directions();
     test_stream_packet_limit_over_websocket();
     test_small_packets_are_not_delayed();
+    test_stalled_ack_queue();
+    test_frame_credit_after_reconnect();
     test_resume_across_dropped_connections();
     test_recovered_consumer_resumes();
     test_two_mtls_consumers();

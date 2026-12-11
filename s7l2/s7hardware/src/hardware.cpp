@@ -298,11 +298,16 @@ void submit_playback(Stream& stream, std::span<const std::byte> block, Deadline 
         auto pending = block.size() / stride;
         if (stream.state() == State::Prepared && accepted < prefill) pending = std::min<std::uint64_t>(pending, prefill - accepted);
         const auto out = stream.write(block, pending, deadline, stop);
+        const auto late_before = timing.late_returns;
         timing.record(deadline, out.status);
         accepted += out.frames;
         if (out.status != Status::Ok || !out.frames) {
             stats.status = out.status == Status::Ok ? Status::BackendError : out.status;
             stats.native_error = out.native_error;
+            return;
+        }
+        if (timing.late_returns != late_before) {
+            stats.status = Status::Timeout;
             return;
         }
         block = block.subspan(out.frames * stride);

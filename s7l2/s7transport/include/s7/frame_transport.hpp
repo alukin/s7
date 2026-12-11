@@ -172,7 +172,12 @@ public:
     void resume(const stream::ConsumerKey& peer, std::uint64_t next_expected);
     void detach(const stream::ConsumerKey& peer);
     void acknowledge(const stream::ConsumerKey& peer, std::uint64_t consumed_up_to);
-    [[nodiscard]] BufferPool::Lease next_message(const stream::ConsumerKey& peer);
+    struct SendPosition {
+        std::uint64_t first_frame{};
+        std::uint32_t frames{};
+        std::size_t replay_packets{};
+    };
+    [[nodiscard]] BufferPool::Lease next_message(const stream::ConsumerKey& peer, SendPosition* position = nullptr);
     void fault(Status cause, std::optional<std::uint64_t> lost = {});
     // Called by an already authorized owner, never by an unauthenticated packet.
     // Recovery requires the terminal marker to have been consumed by all peers.

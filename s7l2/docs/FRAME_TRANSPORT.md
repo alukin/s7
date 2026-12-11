@@ -27,7 +27,11 @@ typed fault and optional exact lost-frame count; absent means unknown.
 Receipt advances `next_expected`; consumption advances `consumed_up_to`. Send
 the latter as an ACK. RESUME does not turn receipt into consumption. Disconnected
 consumers retain their ACK positions; slow consumers prevent trimming. Replay
-keeps exact sealed bytes. This first API uses one fixed transport alias per
+keeps exact sealed bytes. On a replacement data connection to the same producer,
+the frame consumer reissues its consumption ACK after RESUME, including when
+there are no packets to replay. The socket writer admits one consumption ACK
+per alias at a time within its bounded data-write FIFO. Once the old ACK
+completes, the timer samples the latest consumed position. This first API uses one fixed transport alias per
 service instance, agreed by its connection owners, including all fan-out peers.
 
 Producer loss freezes admission and appends an uncompressed terminal using a

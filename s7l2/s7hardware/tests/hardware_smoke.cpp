@@ -11,7 +11,7 @@ using namespace s7;
 using namespace s7::hardware;
 namespace {
 template<class F> void rejects(F f) { bool threw=false; try { f(); } catch (const std::exception&) { threw=true; } assert(threw); }
-struct Trace { int prepare{},start{},stop{}; std::size_t limit=100,prefill{},accepted_at_start{}; Status last=Status::Ok, drain_status=Status::Ok, start_status=Status::Ok; std::uint64_t frame_limit{}; std::vector<float> accepted, presented; bool mismatch{}, late_drain{}; };
+struct Trace { int prepare{},start{},stop{}; std::size_t limit=100,prefill{},accepted_at_start{}; Status last=Status::Ok, drain_status=Status::Ok, start_status=Status::Ok; std::uint64_t frame_limit{}; std::vector<float> accepted, presented; bool mismatch{}, late_drain{}, late_write{}; };
 Request request(Direction d=Direction::Capture) {
     Request r; r.backend="mock"; r.direction=d; r.channels={"0","1"}; r.block_frames=7; r.queue_frames=32; return r;
 }
@@ -36,7 +36,8 @@ public:
         }
         position+=n; return {n,position==trace->limit?trace->last:Status::Ok,0,{}};
     }
-    Transfer do_write(std::span<const std::byte> b,std::size_t n,Deadline,std::stop_token) override {
+    Transfer do_write(std::span<const std::byte> b,std::size_t n,Deadline deadline,std::stop_token) override {
+        if (trace->late_write) std::this_thread::sleep_until(deadline + std::chrono::milliseconds(2));
         // Exercise arbitrary valid prefixes: owner must submit only the suffix.
         n=std::min<std::size_t>({n,3,trace->limit-position});
         for (std::size_t i=0;i<n*2;++i) { float v; std::memcpy(&v,b.data()+i*sizeof(float),sizeof(v)); trace->accepted.push_back(v); }
@@ -96,6 +97,16 @@ int main() {
     { auto t=std::make_shared<Trace>(); Run run(graph(request(Direction::Playback)),resolve(t));
       const auto result=run.execute(23,std::chrono::milliseconds(10)); assert(result.status==Status::Ok && result.transferred_frames==23);
       assert(t->accepted.size()==46); for (std::size_t i=0;i<46;++i) assert(t->accepted[i]==static_cast<float>(i)); }
+    {
+        auto trace = std::make_shared<Trace>();
+        trace->late_write = true;
+        Run run(graph(request(Direction::Playback)), resolve(trace));
+        RunDeadlines timing;
+        const auto result = run.execute(1, std::chrono::milliseconds(20), timing);
+        if (result.status != Status::Timeout || result.transferred_frames != 1 ||
+            timing.playback.late_returns != 1 || timing.drain.calls != 0)
+            throw std::runtime_error("late final write must preserve accepted prefix and time out");
+    }
     for (const auto status : {Status::Ok, Status::Timeout, Status::Disconnected}) {
         auto trace = std::make_shared<Trace>();
         trace->prefill = 7;

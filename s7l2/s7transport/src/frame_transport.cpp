@@ -441,7 +441,7 @@ Packet Codec::decode(Bytes message, BufferPool& pool, std::uint64_t available_fr
 }
 
 struct FrameSink::Impl {
-    struct Logged { std::uint64_t sequence; std::uint32_t frames; BufferPool::Lease message, input; };
+    struct Logged { std::uint64_t sequence, first_frame; std::uint32_t frames; BufferPool::Lease message, input; };
     struct Peer { std::uint64_t sent{}, acknowledged{}; bool attached{}; };
     Descriptor d; stream::SequenceStore& sequences; std::shared_ptr<BufferPool> pool;
     BufferPool terminal; Codec codec; std::uint32_t alias;
@@ -481,7 +481,7 @@ struct FrameSink::Impl {
         reserve();
         auto sealed = pool->copy(codec.encode(alias, next, metadata, bytes));
         if (!sealed) return {0, Status::Backpressure};
-        log.push_back({next, count, std::move(sealed), std::move(input)}); ++next; frame += count; outstanding += count;
+        log.push_back({next, frame, count, std::move(sealed), std::move(input)}); ++next; frame += count; outstanding += count;
         return {count, Status::Ok};
     }
     void trim() {
@@ -547,13 +547,16 @@ void FrameSink::acknowledge(const stream::ConsumerKey& peer, std::uint64_t next)
     auto& p = *impl_; std::lock_guard lock(p.mutex);
     if (auto it = p.peers.find(peer); it != p.peers.end() && next <= it->second.sent) { it->second.acknowledged = std::max(it->second.acknowledged, next); p.trim(); }
 }
-BufferPool::Lease FrameSink::next_message(const stream::ConsumerKey& peer) {
+BufferPool::Lease FrameSink::next_message(const stream::ConsumerKey& peer, SendPosition* position) {
     auto& p = *impl_; std::lock_guard lock(p.mutex);
     const auto it = p.peers.find(peer);
     if (p.state == SourceState::Closed || it == p.peers.end() || !it->second.attached || p.log.empty() || it->second.sent >= p.next) return {};
     const auto index = it->second.sent - p.log.front().sequence;
     if (index >= p.log.size()) return {};
-    auto message = p.log[index].message; ++it->second.sent; return message;
+    const auto& record = p.log[index];
+    if (position) *position = {record.first_frame, record.frames, p.log.size()};
+    ++it->second.sent;
+    return record.message;
 }
 void FrameSink::fault(Status cause, std::optional<std::uint64_t> lost) {
     const auto event = source_fault(cause, lost);
@@ -562,7 +565,7 @@ void FrameSink::fault(Status cause, std::optional<std::uint64_t> lost) {
     auto info = p.info(0, std::span(&event, 1)); info.fault_only = true;
     p.reserve(); auto marker = p.terminal.copy(p.codec.encode(p.alias, p.next, info, {}));
     require(bool(marker), "reserved terminal slot still retained");
-    p.log.push_back({p.next, 0, std::move(marker), {}}); ++p.next; p.cause = cause; p.state = SourceState::DrainingFault;
+    p.log.push_back({p.next, p.frame, 0, std::move(marker), {}}); ++p.next; p.cause = cause; p.state = SourceState::DrainingFault;
     p.history.add({cause, p.next - 1, p.frame, p.segment, lost});
 }
 void FrameSink::recover(wire::StreamId segment) {

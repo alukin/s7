@@ -855,7 +855,7 @@ RuntimeSchemaDefinition JsonSchemaLoader::load_from_file(const std::string& file
     return parse_schema_definition(parsed);
 }
 
-RuntimeService::RuntimeService(RuntimeSchemaDefinition definition, std::filesystem::path state_dir)
+RuntimeService::RuntimeService(RuntimeSchemaDefinition definition, std::filesystem::path state_dir, transport::TransportLimits limits)
     : definition_(std::move(definition))
     , state_dir_(std::move(state_dir))
     , runtime_instance_uuid_()
@@ -871,7 +871,7 @@ RuntimeService::RuntimeService(RuntimeSchemaDefinition definition, std::filesyst
 
     // Producer sequence reservations live in the node state directory.
     if (definition_.server.enabled || definition_.client.enabled) {
-        network_endpoint_ = std::make_shared<s7::transport::BeastRuntimeNetEndpoint>(transport::TransportLimits{}, state_dir_.string());
+        network_endpoint_ = std::make_shared<s7::transport::BeastRuntimeNetEndpoint>(limits, state_dir_.string());
     } else {
         network_endpoint_ = std::make_shared<s7::transport::InMemoryRuntimeNetEndpoint>();
     }

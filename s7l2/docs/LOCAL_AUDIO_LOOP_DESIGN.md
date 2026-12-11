@@ -849,7 +849,7 @@ the sealed prefix stays available to the peer. The experiment uses 128-frame cap
 and 256 frames of declared return delay. Ordinary diagrams use per-frame
 publishing.
 
-On the host, `--trace` enables a 1,024-event ring protected by the transport
+In this December 10 trial, `--trace` enabled a 1,024-event host ring protected by the transport
 table mutex. The publish interval spans call entry to lock acquisition.
 Packet seal and admission events identify the range of stream frames. A
 receive-wait event spans entry to the condition-variable wait through mutex

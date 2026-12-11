@@ -41,7 +41,7 @@ transport::TlsConfig credentials(const std::string& dir, const std::string& name
 struct AudioFixture {
     std::vector<std::int16_t> input = std::vector<std::int16_t>(513);
     using Clock = std::chrono::steady_clock;
-    bool measure{};
+    bool measure{}, strict_schedule{};
     static constexpr std::size_t write_limit = 17;
     std::size_t read_limit{SIZE_MAX};
     std::size_t block_frames{}, return_latency{};
@@ -75,6 +75,35 @@ std::string pcm_digest(const std::vector<std::int16_t>& samples) {
     std::vector<std::uint8_t> pcm;
     wire::encode_elements(SignalType::I16, samples.data(), samples.size(), pcm);
     return sha256_hex({reinterpret_cast<const char*>(pcm.data()), pcm.size()});
+}
+
+boost::json::array packet_events(const transport::BeastRuntimeNetEndpoint& endpoint, AudioFixture::Clock::time_point origin)
+{
+    const auto ns = [](auto duration) { return std::chrono::duration_cast<std::chrono::nanoseconds>(duration).count(); };
+    boost::json::array events;
+    for (const auto& e : endpoint.frame_trace()) {
+        using Kind = transport::FrameTraceEvent::Kind;
+        const char* kind = "publish_lock";
+        switch (e.kind) {
+        case Kind::Publish: break;
+        case Kind::QueuedForWrite: kind = "write_queued"; break;
+        case Kind::WriteCompleted: kind = "write_completed"; break;
+        case Kind::Sealed: kind = "sealed"; break;
+        case Kind::Admitted: kind = "admitted"; break;
+        case Kind::Wait: kind = "receive_wait"; break;
+        case Kind::MissedReadLock: kind = "missed_read_lock"; break;
+        }
+        boost::json::object event{{"kind", kind}, {"stream", wire::to_string(e.stream_id)}, {"first_frame", e.first_frame}, {"frames", e.frames},
+                                  {"start_ns", ns(e.start - origin)}, {"end_ns", ns(e.end - origin)}};
+        if (e.deadline != AudioFixture::Clock::time_point{} && e.deadline != AudioFixture::Clock::time_point::max())
+            event["deadline_ns"] = ns(e.deadline - origin);
+        if (e.kind == Kind::QueuedForWrite || e.kind == Kind::WriteCompleted) {
+            event["queued_writes_at_enqueue"] = e.queued_writes;
+            event["replay_packets_at_enqueue"] = e.replay_packets;
+        }
+        events.emplace_back(std::move(event));
+    }
+    return events;
 }
 
 class AudioStream final : public hardware::Stream {
@@ -143,6 +172,9 @@ private:
             fixture_.completion_ns.push_back(std::chrono::duration_cast<std::chrono::nanoseconds>(done - fixture_.capture_due).count());
             fixture_.first_commit_ns.push_back(std::chrono::duration_cast<std::chrono::nanoseconds>(fixture_.first_commit - fixture_.read_done).count());
             fixture_.remaining_ns.push_back(std::chrono::duration_cast<std::chrono::nanoseconds>(done - fixture_.first_commit).count());
+            if (fixture_.strict_schedule && fixture_.completion_ns.back() >
+                static_cast<std::int64_t>(fixture_.block_frames) * 1'000'000'000 / 48000)
+                return {frames, hardware::Status::Timeout};
         }
         return {frames};
     }
@@ -315,7 +347,7 @@ int main(int argc, char** argv) try {
             std::this_thread::sleep_for(std::chrono::milliseconds(2));
         }
     } else {
-        peer = std::make_unique<RuntimeService>(definition, state.path);
+        peer = std::make_unique<RuntimeService>(definition, state.path, transport::TransportLimits{.trace_frames = trace_frames});
         require(peer->runtime_instance_uuid() == nodes[1].node_uuid, "unexpected peer certificate identity");
         peer->deploy(part);
         peer->connect_websocket_client();
@@ -332,6 +364,11 @@ int main(int argc, char** argv) try {
             stop = true;
         });
         const auto served = peer->serve(stop, AudioFixture::Clock::now() + peer_timeout, std::cout, std::cerr);
+        if (trace_frames && served.steps != target) {
+            const auto endpoint = std::dynamic_pointer_cast<transport::BeastRuntimeNetEndpoint>(peer->network_endpoint());
+            std::cerr << boost::json::object{{"peer_steps", served.steps},
+                {"events", packet_events(*endpoint, AudioFixture::Clock::now())}} << '\n';
+        }
         require(served.steps == target, "benchmark peer processed the wrong frame count");
         return 0;
     }
@@ -340,6 +377,7 @@ int main(int argc, char** argv) try {
     if (measure) {
         require(latency <= warmup * block, "timing warmup must cover the return delay");
         fixture.measure = true;
+        fixture.strict_schedule = strict;
         fixture.return_latency = latency;
         fixture.capture_returns.reserve(warmup + measured_blocks);
         fixture.source_to_playback_ns.reserve(warmup + measured_blocks);
@@ -457,6 +495,8 @@ int main(int argc, char** argv) try {
             {"captured_frames", fixture.captured}, {"accepted_frames", fixture.accepted.size()},
             {"capture_lateness_ns", ns(fixture.read_done - fixture.capture_due)},
             {"read_to_stop_report_ns", ns(stopped - fixture.read_done)}};
+        if (fixture.accepted.size() == fixture.captured && !fixture.completion_ns.empty())
+            trace["scheduled_to_playback_ns"] = fixture.completion_ns.back();
         if (fixture.first_commit >= fixture.read_done)
             trace["read_to_first_commit_ns"] = ns(fixture.first_commit - fixture.read_done);
         for (const auto& stream : a->stream_statuses()) {
@@ -467,27 +507,7 @@ int main(int argc, char** argv) try {
             trace[stream.role == transport::StreamRole::Producer ? "uplink" : "return"] = std::move(state);
         }
         if (trace_frames) {
-            boost::json::array events;
-            for (const auto& e : a->frame_trace()) {
-                using Kind = transport::FrameTraceEvent::Kind;
-                // A buffered return may have arrived several capture blocks ago.
-                if (e.kind != Kind::Admitted &&
-                    e.end < fixture.read_done - std::chrono::nanoseconds(block * 1'000'000'000LL / 48000)) continue;
-                const char* kind = "publish_lock";
-                switch (e.kind) {
-                case Kind::Publish: break;
-                case Kind::Sealed: kind = "sealed"; break;
-                case Kind::Admitted: kind = "admitted"; break;
-                case Kind::Wait: kind = "receive_wait"; break;
-                case Kind::MissedReadLock: kind = "missed_read_lock"; break;
-                }
-                boost::json::object event{{"kind", kind}, {"first_frame", e.first_frame}, {"frames", e.frames},
-                                          {"start_ns", ns(e.start - fixture.read_done)}, {"end_ns", ns(e.end - fixture.read_done)}};
-                if (e.deadline != AudioFixture::Clock::time_point{} && e.deadline != AudioFixture::Clock::time_point::max())
-                    event["deadline_ns"] = ns(e.deadline - fixture.read_done);
-                events.emplace_back(std::move(event));
-            }
-            trace["events"] = std::move(events);
+            trace["events"] = packet_events(*a, fixture.read_done);
         }
         trace["accepted_pcm16le_sha256"] = pcm_digest(fixture.accepted);
         std::cerr << trace << '\n';
@@ -531,13 +551,21 @@ int main(int argc, char** argv) try {
             config["packets_including_warmup"] = stream.packets;
         }
         const auto digest = pcm_digest(fixture.rendered);
+        std::vector<std::int64_t> capture_lateness;
+        capture_lateness.reserve(fixture.completion_ns.size());
+        for (std::size_t i = 0; i < fixture.completion_ns.size(); ++i)
+            capture_lateness.push_back(fixture.completion_ns[i] - fixture.round_trip_ns[i]);
+        const auto period_ns = std::int64_t(block) * 1'000'000'000 / 48000;
+        const auto missed = std::ranges::count_if(fixture.completion_ns, [period_ns](auto ns) { return ns > period_ns; });
         std::cout << boost::json::object{{"block_frames", block}, {"warmup_blocks", warmup}, {"measured_blocks", measured_blocks},
             {"rendered_pcm16le_sha256", digest}, {"return_latency_samples", latency},
-            {"block_publishing", batch}, {"streams", std::move(measured_streams)},
+            {"block_publishing", batch}, {"scheduled_misses_including_warmup", missed}, {"streams", std::move(measured_streams)},
+            {"capture_lateness", distribution(capture_lateness, warmup, block)},
             {"source_read_to_playback", distribution(fixture.source_to_playback_ns, warmup, block)},
             {"read_to_first_commit", distribution(fixture.first_commit_ns, warmup, block)},
             {"first_commit_to_playback", distribution(fixture.remaining_ns, warmup, block)},
             {"read_to_playback", distribution(fixture.round_trip_ns, warmup, block)}, {"scheduled_to_playback", distribution(fixture.completion_ns, warmup, block)}} << '\n';
+        require(!strict || !missed, "strict scheduled capture-to-playback deadline missed");
         return 0;
     }
     const auto writes_for = [](std::size_t frames) {

@@ -171,7 +171,7 @@ class RuntimeService {
 public:
     // state_dir holds the node's persistent state (node_uuid.txt, peers.json)
     // and is locked for the life of the service; each node needs its own.
-    RuntimeService(RuntimeSchemaDefinition definition, std::filesystem::path state_dir);
+    RuntimeService(RuntimeSchemaDefinition definition, std::filesystem::path state_dir, transport::TransportLimits limits = {});
     ~RuntimeService();
     RuntimeService(const RuntimeService&) = delete;
     RuntimeService& operator=(const RuntimeService&) = delete;

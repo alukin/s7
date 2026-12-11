@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 #include "s7/transport.hpp"
+#include "ack_queue.hpp"
 #include "s7/tls_server_name.hpp"
 
 #include <algorithm>
@@ -225,7 +226,7 @@ using stream::FaultCode;
 // Frame services live under the endpoint table's mutex, like scalar services.
 // The fixed alias is derived from the stream UUID; collisions are rejected.
 struct FrameTraceRing {
-    std::array<FrameTraceEvent, 1024> events{};
+    std::array<FrameTraceEvent, 16384> events{};
     std::size_t next{}, count{};
     // Accessed only under the endpoint table mutex.
     void add(FrameTraceEvent event) {
@@ -335,6 +336,7 @@ struct FrameStreamState {
     std::size_t pending_frames{}, reserved_pending{};
     Clock::time_point pending_since{};
     std::uint32_t alias{};
+    std::optional<stream::ConsumerKey> ack_peer;
     std::uint64_t published{}, received{}, acked{}, initial_sequence{};
     std::shared_ptr<FrameReadProgress> reader;
     void reconcile_reader() {
@@ -1245,7 +1247,7 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
         std::unique_ptr<PlainWs> plain;
         std::unique_ptr<TlsWs> tls;
         boost::beast::flat_buffer read_buffer;
-        std::deque<std::pair<std::shared_ptr<const Bytes>, bool>> writes; // bytes, binary
+        std::deque<detail::SocketWrite> writes;
         bool writing{false};
         bool closed{false};
         std::atomic<bool> cancelled{false};
@@ -1332,7 +1334,7 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
             }
         }
 
-        void send(std::shared_ptr<const Bytes> bytes, const bool binary)
+        void send(std::shared_ptr<const Bytes> bytes, const bool binary, std::optional<FrameTraceEvent> trace = {})
         {
             if (closed) {
                 return;
@@ -1348,7 +1350,7 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                 queued_control_bytes += bytes->size();
                 impl.pending_control_write_bytes += bytes->size();
             }
-            writes.emplace_back(std::move(bytes), binary);
+            writes.push_back({std::move(bytes), binary, 0, std::move(trace)});
             if (!writing) {
                 write_next();
             }
@@ -1361,7 +1363,10 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                 return;
             }
             writing = true;
-            auto [bytes, binary] = writes.front();
+            auto& front = writes.front();
+            if (front.trace) front.trace->start = Clock::now();
+            const auto bytes = front.bytes;
+            const bool binary = front.binary;
             with_ws([self = shared_from_this(), bytes, binary](auto& ws) {
                 ws.binary(binary);
                 ws.async_write(boost::asio::buffer(*bytes), [self, bytes](const boost::system::error_code& ec, std::size_t) {
@@ -1372,6 +1377,12 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                     if (!self->is_data) {
                         self->queued_control_bytes -= bytes->size();
                         self->impl.pending_control_write_bytes -= bytes->size();
+                    }
+                    if (auto& trace = self->writes.front().trace) {
+                        trace->kind = FrameTraceEvent::Kind::WriteCompleted;
+                        trace->end = Clock::now();
+                        std::lock_guard lock(self->impl.table.mutex);
+                        self->impl.table.trace->add(*trace);
                     }
                     ++self->impl.messages_sent;
                     self->writes.pop_front();
@@ -1526,7 +1537,10 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                             table.trace->add({FrameTraceEvent::Kind::Admitted, entry->config.stream_id,
                                               first, admitted_frames, admitted, admitted, {}});
                         }
-                        consumer_sources[entry->handle.value] = connection.weak_from_this();
+                        if (accepted && (frame.ack_peer != connection.consumer_key || consumer_sources[entry->handle.value].expired())) {
+                            frame.ack_peer = connection.consumer_key;
+                            consumer_sources[entry->handle.value] = connection.weak_from_this();
+                        }
                         table.changed.notify_all();
                     } else if (!entry) {
                         ++unknown_stream_packets; // wire protocol section 7: an unknown alias is rejected
@@ -1686,22 +1700,32 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
             return;
         }
         bool progress = true;
-        while (progress && connection.writes.size() < kMaxQueuedWrites) {
+        constexpr auto data_limit = kMaxQueuedWrites - 1; // leave room for consumption credit
+        while (progress && connection.writes.size() < data_limit) {
             progress = false;
             for (const auto& [handle, alias] : connection.producing_alias) {
-                if (connection.writes.size() >= kMaxQueuedWrites) break;
+                if (connection.writes.size() >= data_limit) break;
                 frames::BufferPool::Lease frame_message;
                 std::optional<Bytes> scalar_message;
+                std::optional<FrameTraceEvent> trace;
                 {
                     std::lock_guard lock(table.mutex);
                     auto* entry = table.find(StreamHandle{handle});
                     if (!entry) continue;
-                    if (entry->frame) frame_message = entry->frame->sink->next_message(connection.consumer_key);
-                    else scalar_message = entry->producer->next_message(connection.consumer_key);
+                    if (entry->frame) {
+                        frames::FrameSink::SendPosition position;
+                        frame_message = entry->frame->sink->next_message(connection.consumer_key, table.trace ? &position : nullptr);
+                        if (frame_message && table.trace) {
+                            const auto now = Clock::now();
+                            trace = FrameTraceEvent{FrameTraceEvent::Kind::QueuedForWrite, entry->config.stream_id,
+                                position.first_frame, position.frames, now, now, {}, connection.writes.size() + 1, position.replay_packets};
+                            table.trace->add(*trace);
+                        }
+                    } else scalar_message = entry->producer->next_message(connection.consumer_key);
                 }
                 if (frame_message) {
                     const auto bytes = frame_message.bytes();
-                    connection.send(std::make_shared<const Bytes>(bytes.begin(), bytes.end()), true);
+                    connection.send(std::make_shared<const Bytes>(bytes.begin(), bytes.end()), true, std::move(trace));
                 } else if (scalar_message) {
                     connection.send(std::make_shared<const Bytes>(std::move(*scalar_message)), true);
                 } else continue;
@@ -1728,7 +1752,7 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
     {
         const auto now = Clock::now();
         bool flushed = false;
-        std::vector<std::pair<std::shared_ptr<Connection>, Bytes>> acks;
+        std::vector<ConnectionPtr> idle_writers;
         {
             std::lock_guard lock(table.mutex);
             table.for_each([&](StreamEntry& entry) {
@@ -1739,31 +1763,35 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                         const auto before = f.fault;
                         flushed |= f.flush(now);
                         if (f.fault != before) table.changed.notify_all();
-                    } else if (const auto consumed = f.source->consumed_up_to(); consumed != f.acked) {
-                        if (const auto it = consumer_sources.find(entry.handle.value); it != consumer_sources.end()) {
-                            if (auto connection = it->second.lock()) {
-                                acks.emplace_back(std::move(connection), to_bytes({wire::ControlKind::Ack, f.alias, consumed, {}}));
-                                f.acked = consumed;
-                            }
-                        }
+                        return;
                     }
                 } else if (entry.producer) {
                     flushed |= entry.producer->flush(now);
-                } else if (const auto ack = entry.consumer->ack_due(now)) {
-                    if (const auto it = consumer_sources.find(entry.handle.value); it != consumer_sources.end()) {
-                        if (auto connection = it->second.lock()) {
-                            acks.emplace_back(std::move(connection), to_bytes(*ack));
-                        }
-                    }
+                    return;
                 }
+
+                const auto route = consumer_sources.find(entry.handle.value);
+                if (route == consumer_sources.end()) return;
+                auto connection = route->second.lock();
+                if (!connection || connection->closed) return;
+                const auto alias = entry.frame ? entry.frame->alias : entry.consumer->alias();
+                const auto consumed = entry.frame ? entry.frame->source->consumed_up_to() : 0;
+                if (entry.frame && consumed == entry.frame->acked) return;
+                const bool idle = connection->writes.empty();
+                const bool queued = detail::queue_consumption_ack(connection->writes, kMaxQueuedWrites, alias,
+                    [&]() -> std::optional<wire::ControlMessage> {
+                        if (!entry.frame) return entry.consumer->ack_due(now);
+                        auto& f = *entry.frame;
+                        f.acked = consumed;
+                        return wire::ControlMessage{wire::ControlKind::Ack, alias, f.acked, {}};
+                    });
+                if (queued && idle) idle_writers.push_back(connection);
             });
             if (flushed) {
                 table.changed.notify_all();
             }
         }
-        for (auto& [connection, bytes] : acks) {
-            connection->send(std::make_shared<const Bytes>(std::move(bytes)), true);
-        }
+        for (const auto& connection : idle_writers) connection->write_next();
         if (flushed) {
             for (const auto& connection : connections) {
                 pump_connection(*connection);
@@ -1780,7 +1808,12 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
             table.for_each([&](StreamEntry& entry) {
                 if (entry.role == StreamRole::Consumer && may_produce(connection, entry.config.producer_node)) {
                     const auto resume = entry.frame ? entry.frame->resume() : entry.consumer->resume_message();
-                    if (entry.frame) entry.frame->acked = UINT64_MAX;
+                    if (entry.frame && entry.frame->ack_peer == connection.consumer_key) {
+                        // RESUME may request no replay at all. Route consumption
+                        // credit here before waiting for the next data packet.
+                        consumer_sources[entry.handle.value] = connection.weak_from_this();
+                        entry.frame->acked = UINT64_MAX;
+                    }
                     connection.resumed.insert(resume.stream_alias);
                     resumes.push_back(to_bytes(resume));
                 }

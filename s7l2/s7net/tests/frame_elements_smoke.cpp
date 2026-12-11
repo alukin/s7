@@ -259,6 +259,7 @@ void socket(const char* encoding, bool tls) {
     };
     verify_trace(producer->frame_trace(), transport::FrameTraceEvent::Kind::Publish);
     verify_trace(producer->frame_trace(), transport::FrameTraceEvent::Kind::Sealed);
+    verify_trace(producer->frame_trace(), transport::FrameTraceEvent::Kind::QueuedForWrite);
     verify_trace(consumer->frame_trace(), transport::FrameTraceEvent::Kind::Admitted);
 
     // The packet is decoded on the first read. A deadline on the second

@@ -164,11 +164,12 @@ struct ReceiveResult {
 // Diagnostic events on one endpoint's steady clock. Frame ranges are local,
 // zero-based offsets in the stream. Publish and Wait carry the call interval.
 struct FrameTraceEvent {
-    enum class Kind { Publish, Sealed, Admitted, Wait, MissedReadLock };
+    enum class Kind { Publish, Sealed, Admitted, Wait, MissedReadLock, QueuedForWrite, WriteCompleted };
     Kind kind;
     wire::StreamId stream_id;
     std::uint64_t first_frame, frames;
     std::chrono::steady_clock::time_point start, end, deadline;
+    std::size_t queued_writes{}, replay_packets{}; // at socket enqueue
 };
 
 struct TransportLimits {
@@ -179,7 +180,7 @@ struct TransportLimits {
     // Bounds each connection's TCP connect, TLS and WebSocket handshake, in
     // both directions; a peer that never completes one is dropped.
     std::chrono::milliseconds handshake_timeout{10'000};
-    bool trace_frames{}; // retain the last 1024 events on a Beast endpoint
+    bool trace_frames{}; // retain the last 16384 events on a Beast endpoint
 };
 
 struct TransportStats {

@@ -96,7 +96,9 @@ The `s7hw --run` report includes one row each for stream starts, capture reads,
 playback writes and the final drain. Each returned call increments `calls`, including
 short transfers. `timeouts` counts the provider's timeout status.
 `late_returns` counts calls for which the owner regained control after the
-supplied monotonic deadline, including a successful late return.
+supplied monotonic deadline, including a successful late return. If a playback
+write returns success late, the run counts the accepted frames and stops with a
+timeout, including on the final write.
 `max_lateness_ns` is the largest positive difference, or zero if none was
 observed. Partial writes and reads filling one array block share their
 original deadline. Replay measures host scheduling during the current run.
