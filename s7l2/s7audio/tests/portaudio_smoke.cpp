@@ -222,14 +222,17 @@ int main(int argc, char** argv){
         native_active = false; // The host finishes playing the final callback buffer.
         assert(duplex.drain_playback(Deadline::max(), {}).status == Status::Ok);
     }
-    {
+    for (const auto flags : {paOutputUnderflow, paOutputOverflow, paInputUnderflow, paInputOverflow}) {
         auto pair = duplex.prepare_duplex(request(Direction::Capture), request(Direction::Playback));
         duplex.set_frame_limit(12);
         assert(pair.playback->start(Deadline::max())==Status::Ok);
         assert(pair.capture->start(Deadline::max())==Status::Ok);
         Frame out{};
-        assert(active->callback(samples.data(), &out, 1, nullptr, paOutputUnderflow, active->user) == paAbort);
-        assert(duplex.drain_playback(Deadline::max(), {}).status == Status::Underflow);
+        assert(active->callback(samples.data(), &out, 1, nullptr, flags, active->user) == paAbort);
+        const auto fault = duplex.drain_playback(Deadline::max(), {});
+        const auto expected = flags == paOutputUnderflow ? Status::Underflow :
+                              flags == paInputOverflow ? Status::Overflow : Status::ContinuityLost;
+        assert(fault.status == expected && fault.native_error == static_cast<int>(flags));
     }
     {
         auto pair = duplex.prepare_duplex(request(Direction::Capture), request(Direction::Playback));

@@ -241,12 +241,12 @@ private:
         if (!out || frames > std::numeric_limits<std::size_t>::max() / stride_) return fail(Status::BackendError);
         std::memset(out, 0, frames * stride_);
         if (capture_->cancelled() || playback_->cancelled()) return paAbort;
-        if (flags & paOutputUnderflow) return fail(Status::Underflow);
-        if (flags & paOutputOverflow) return fail(Status::ContinuityLost);
+        if (flags & paOutputUnderflow) return fail(Status::Underflow, flags);
+        if (flags & paOutputOverflow) return fail(Status::ContinuityLost, flags);
         const auto received = std::min<std::uint64_t>(frames, input_left_);
         if (received) {
-            if (flags & paInputOverflow) return fail(Status::Overflow);
-            if (flags & paInputUnderflow) return fail(Status::ContinuityLost);
+            if (flags & paInputOverflow) return fail(Status::Overflow, flags);
+            if (flags & paInputUnderflow) return fail(Status::ContinuityLost, flags);
             capture_->capture(in, received);
             if (auto status = capture_->callback_status(); status != Status::Ok) return fail(status);
             input_left_ -= received;
@@ -263,9 +263,9 @@ private:
         completed_.store(true, std::memory_order_release);
         return paComplete;
     }
-    int fail(Status status) noexcept {
-        capture_->fault(status);
-        playback_->fault(status);
+    int fail(Status status, PaStreamCallbackFlags flags = 0) noexcept {
+        capture_->fault(status, static_cast<int>(flags));
+        playback_->fault(status, static_cast<int>(flags));
         return paAbort;
     }
     Context context_;

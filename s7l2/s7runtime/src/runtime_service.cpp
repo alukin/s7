@@ -1068,7 +1068,9 @@ bool RuntimeService::step_generation(std::uint64_t generation, ServeStats& stats
     std::size_t count = 1;
     try {
         if (graph_.packet_output) {
-            count = std::min<std::size_t>(available, 64);
+            // One admitted input packet bounds this turn. Output packet size and
+            // batch latency are enforced by the sink at its own sample rate.
+            count = available;
             graph_.packet_output->begin_paced_block();
         }
         for (std::size_t i = 0; i < count; ++i) {

@@ -1296,12 +1296,15 @@ void test_receive_paced_resampling(unsigned output_hz)
             d.window_frames = d.window_packets * packet;
             return config;
         };
-        const auto input = stream_config(48000, 5), output = stream_config(output_hz, 3);
+        const bool equal_rate = output_hz == 48000;
+        const auto input = stream_config(48000, equal_rate ? 256 : 5);
+        const auto output = stream_config(output_hz, equal_rate ? 256 : 3);
         auto params = [](const s7::transport::FrameStreamConfig& config) {
             const auto& d = config.descriptor;
             return json::object{{"stream_id", s7::wire::to_string(d.stream_id)}, {"type", "F64"},
                 {"channels", json::array{"mono"}}, {"frame_rate", json::array{d.frame_rate.numerator, 1}},
-                {"max_frames_per_packet", d.max_frames_per_packet}, {"window_packets", d.window_packets}, {"max_wait_ms", 1000}};
+                {"max_frames_per_packet", d.max_frames_per_packet}, {"window_packets", d.window_packets}, {"max_wait_ms", 1000},
+                {"max_batch_latency_ms", 100}};
         };
         s7::NodePart part;
         part.model_time_rate = input_rate;
@@ -1317,7 +1320,7 @@ void test_receive_paced_resampling(unsigned output_hz)
         const auto endpoint = node.network_endpoint();
         const auto sender = endpoint->open_frame_producer(input);
         const auto receiver = endpoint->open_frame_consumer(output);
-        std::array<double, 17> samples{};
+        std::vector<double> samples(equal_rate ? 256 : 17);
         for (std::size_t i = 0; i < samples.size(); ++i) samples[i] = static_cast<double>((7 * i + 1) % 11);
         expect(endpoint->publish_frames(sender, samples.data(), samples.size()).frames == samples.size(), "queue resampler input");
         std::atomic<bool> stop{false};
@@ -1337,6 +1340,7 @@ void test_receive_paced_resampling(unsigned output_hz)
             return st.stream_id == output.descriptor.stream_id && st.role == s7::transport::StreamRole::Producer;
         });
         expect(it != statuses.end() && it->elements == expected, "publish exactly the samples due in the output domain");
+        if (equal_rate) expect(it->packets == 1, "one admitted 256-frame packet must fit one equal-rate output packet");
         std::size_t taken = 0;
         for (std::uint64_t j = 0; j < expected; ++j) {
             const auto need = s7::resampling::samples_through(j, input_rate, output_rate);
@@ -1735,6 +1739,7 @@ try {
     test_receive_pacing();
     test_receive_paced_resampling(16000);
     test_receive_paced_resampling(44100);
+    test_receive_paced_resampling(48000);
     test_receive_paced_resampling(96000);
     test_grid_pacing();
     test_control_answers_while_a_step_waits();

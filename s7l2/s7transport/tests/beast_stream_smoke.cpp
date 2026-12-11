@@ -621,6 +621,8 @@ void test_data_peer_retried()
     transfer(producer_node, producer, {{&consumer_node, consumer}}, 1000);
     consumer_node.set_data_peers({});
     expect(wait_for([&] { return consumer_node.stats().data_connections == 0; }), "a removed data peer is disconnected");
+    expect(wait_for([&] { return producer_node.stats().data_connections == 0; }, milliseconds(2000)),
+           "the remote endpoint should observe CONNECTION_CLOSE before the QUIC idle timeout");
 }
 
 transport::TlsConfig tls_for(const char* name)

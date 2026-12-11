@@ -3,6 +3,7 @@
 
 #include "s7/transport.hpp"
 #include "ack_queue.hpp"
+#include "stream_table_mutex.hpp"
 #include "quic_tls.hpp"
 #include "http3_websocket.hpp"
 #include "websocket_frames.hpp"
@@ -996,8 +997,8 @@ public:
         }
     }
 
-    mutable std::mutex mutex;
-    std::condition_variable changed;
+    mutable detail::StreamTableMutex mutex;
+    detail::StreamTableCondition changed;
 
 private:
     StreamEntry& require(const StreamHandle handle, const StreamRole role)
@@ -1285,6 +1286,10 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                     throw std::runtime_error(authority + " is " + (presented ? "node " + *presented : "not a node certificate")
                         + ", not node " + link->expected_node_uuid + " (certificate identity mismatch)");
                 }
+                // The I/O thread services QUIC explicitly. Let HTTP/3 headers,
+                // payload and consumption credit share a datagram when they fit.
+                if (!SSL_set_event_handling_mode(session.get(), SSL_VALUE_EVENT_HANDLING_MODE_EXPLICIT))
+                    throw std::runtime_error("Could not configure QUIC event handling.");
                 h3 = std::make_unique<detail::Http3WebSocket>(session.get(), outbound, channels);
             }
             h3->advance();
@@ -1302,11 +1307,18 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                 if (complete) std::exchange(complete, {})(nullptr);
             }
             if (!registered) return;
-            // Drain ready packets in batches within the I/O turn. A flow-controlled
-            // stream yields immediately and keeps its front write until accepted.
-            for (size_t i = 0; i < kMaxQueuedWrites && writing && h3->drained(); ++i) {
+            // All QUIC writes run inside network_tick's per-connection error
+            // boundary. Posted producer and control handlers only enqueue work.
+            bool flush = !writes.empty();
+            for (size_t i = 0; i < kMaxQueuedWrites && !writes.empty(); ++i) {
+                if (!writing) {
+                    auto& front = writes.front();
+                    if (front.trace) front.trace->start = Clock::now();
+                    h3->send(detail::ws_frame(outbound, front.binary ? 2 : 1, *front.bytes));
+                    writing = true;
+                }
+                if (!h3->drained()) break;
                 write_completed();
-                if (writing) h3->advance();
             }
             auto data = h3->receive();
             if (!data.empty()) decoder->append(data);
@@ -1316,6 +1328,7 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                 if (message->opcode == 8) { close(); return; }
                 if (message->opcode == 9) {
                     h3->send(detail::ws_frame(outbound, 10, message->payload));
+                    flush = true;
                     continue;
                 }
                 if (message->opcode == 10) continue;
@@ -1324,6 +1337,7 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                 if (is_data) impl.on_data_message(*this, message->payload);
                 else impl.on_control_message(*this, std::string(message->payload.begin(), message->payload.end()));
             }
+            if (flush && !closed && !SSL_handle_events(session.get())) throw std::runtime_error("QUIC connection failed.");
             if (h3->ended()) close();
         }
 
@@ -1344,21 +1358,6 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                 impl.pending_control_write_bytes += bytes->size();
             }
             writes.push_back({std::move(bytes), binary, 0, std::move(trace)});
-            if (!writing) {
-                write_next();
-            }
-        }
-
-        void write_next()
-        {
-            if (writes.empty() || closed) {
-                writing = false;
-                return;
-            }
-            writing = true;
-            auto& front = writes.front();
-            if (front.trace) front.trace->start = Clock::now();
-            h3->send(detail::ws_frame(outbound, front.binary ? 2 : 1, *front.bytes));
         }
 
         void write_completed()
@@ -1376,7 +1375,7 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
             }
             ++impl.messages_sent;
             writes.pop_front();
-            write_next();
+            writing = false;
             if (is_data && writes.size() < kMaxQueuedWrites / 2) impl.pump_connection(*this);
         }
 
@@ -1389,7 +1388,13 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
             cancelled.store(true);
             impl.pending_control_write_bytes -= queued_control_bytes;
             queued_control_bytes = 0;
-            if (session) SSL_shutdown_ex(session.get(), SSL_SHUTDOWN_FLAG_NO_BLOCK | SSL_SHUTDOWN_FLAG_NO_STREAM_FLUSH | SSL_SHUTDOWN_FLAG_RAPID, nullptr, 0);
+            if (session) {
+                SSL_shutdown_ex(session.get(), SSL_SHUTDOWN_FLAG_NO_BLOCK | SSL_SHUTDOWN_FLAG_NO_STREAM_FLUSH |
+                                SSL_SHUTDOWN_FLAG_RAPID, nullptr, 0);
+                // This connection is leaving the tick set. Transmit CONNECTION_CLOSE
+                // now so the peer can resume without waiting for the idle timeout.
+                SSL_handle_events(session.get());
+            }
             if (complete) std::exchange(complete, {})(std::make_exception_ptr(std::runtime_error("QUIC link closed.")));
             if (pending_response) {
                 pending_response->set_exception(std::make_exception_ptr(std::runtime_error("control connection closed")));
@@ -1726,8 +1731,8 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
             if (ec || !self || self->stopping) {
                 return;
             }
-            self->network_tick();
             self->on_tick();
+            self->network_tick();
             self->schedule_tick();
         });
     }
@@ -1737,7 +1742,6 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
     {
         const auto now = Clock::now();
         bool flushed = false;
-        std::vector<ConnectionPtr> idle_writers;
         {
             std::lock_guard lock(table.mutex);
             table.for_each([&](StreamEntry& entry) {
@@ -1762,21 +1766,18 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                 const auto alias = entry.frame ? entry.frame->alias : entry.consumer->alias();
                 const auto consumed = entry.frame ? entry.frame->source->consumed_up_to() : 0;
                 if (entry.frame && consumed == entry.frame->acked) return;
-                const bool idle = connection->writes.empty();
-                const bool queued = detail::queue_consumption_ack(connection->writes, kMaxQueuedWrites, alias,
+                detail::queue_consumption_ack(connection->writes, kMaxQueuedWrites, alias,
                     [&]() -> std::optional<wire::ControlMessage> {
                         if (!entry.frame) return entry.consumer->ack_due(now);
                         auto& f = *entry.frame;
                         f.acked = consumed;
                         return wire::ControlMessage{wire::ControlKind::Ack, alias, f.acked, {}};
                     });
-                if (queued && idle) idle_writers.push_back(connection);
             });
             if (flushed) {
                 table.changed.notify_all();
             }
         }
-        for (const auto& connection : idle_writers) connection->write_next();
         if (flushed) {
             for (const auto& connection : connections) {
                 pump_connection(*connection);
