@@ -1123,3 +1123,48 @@ successfully. Compare the rendered PCM digest including the 12,288-frame
 delay. This qualifies one buffered synthetic run. Interactive latency,
 repeatability under load, physical duplex and recovery remain open.
 [Trials, latency distributions and PCM checks](performance/h0_lan_window_2026-12-11.json)
+
+#### Reconnect credit and completed-playback deadlines (2026-12-11)
+
+The socket transport now sends outstanding consumption credit on a replacement
+route to the same producer even when RESUME requests no replay. At most one
+cumulative ACK per stream occupies the connection's write FIFO at a time.
+The capture benchmark checks scheduled capture through completed playback on
+every block, including warmup. A late final write retains its accepted prefix
+and ends the run with a timeout.
+
+Both endpoints can retain 16,384 frame events with `--trace`. On failure, match
+the stream and frame range across admission, sealing, socket enqueue and local
+write completion. Enqueue records the socket queue and replay-log depths.
+Compare durations on each endpoint's own clock. The receiver can admit a packet
+later than the sender's local write completion for several reasons, including
+TCP buffering and scheduling of the receiver.
+
+On ordinary scheduling, the 128-frame capture / 64-frame packet run stopped
+after 142,848 accepted frames. The failing read returned 3.054 ms after scheduled
+capture, already beyond the 2.667 ms period. Playback completed at 3.276 ms
+with 12,096 return frames still buffered. Under the earlier read-relative check
+this block would have had a fresh period to finish.
+
+With 256-frame capture and packet limits, the ordinary-scheduler run stopped
+after 4,432,640 accepted frames (92.35 s). At the return deadline, the host
+needed frame 4,420,416. The EQ peer completed that packet's local socket write
+51.216 µs after the preceding return packet's write. At the host, 125.423 ms
+elapsed from admission of the preceding packet to the missing packet's deadline.
+The peer's write FIFO held a single entry at enqueue for the missing packet.
+This separates the gap from EQ computation and queuing in the peer's S7 writer.
+The two application traces cannot isolate TCP, radio transit or host I/O-thread
+scheduling within the remaining interval.
+
+A further 128/64 trial with only the capture graph thread at round-robin
+priority 1 stopped after 9,909,760 accepted frames (206.45 s). The host
+completed socket writes for adjacent uplink packets beginning at frames
+9,897,408 and 9,897,472 just 2.693 ms apart. The EQ peer admitted them
+318.365 ms apart. Its application took 0.423 ms from admission of the
+needed packet through completion of the return socket write. The final host
+TCP sample on the data connection showed a 51,516-byte send queue, RTO
+backoff, a one-segment congestion window and 35 segments marked lost by TCP.
+These measurements locate this stall before peer processing. They do not
+establish which link or driver caused the TCP loss indication. Every
+accepted PCM prefix in the three trials matched the independent reference.
+[Matched events, TCP samples and reference digests](performance/h0_ack_deadline_2026-12-11.json)

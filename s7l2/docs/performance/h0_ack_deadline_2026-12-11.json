@@ -1,0 +1,514 @@
+{
+  "revision": "816461f",
+  "host": "al1 (Wi-Fi), synthetic mono 48 kHz capture and playback",
+  "peer": "win.alhome (Fedora, Ethernet)",
+  "mode": "--strict-soak --batch --trace",
+  "trace_times": "Host times relative to failing capture read. Peer times relative to the peer failure report. Compare intervals within each clock. Socket write completion is local to the sending process.",
+  "trials": {
+    "narrow": {
+      "result": "host 1 peer 1",
+      "accepted_frames": 142848,
+      "oracle_sha256": "088a5139abddb9f5b1fc8a8f6b1f9abbd346135b4e9bcd66b2001dc534270875",
+      "host": {
+        "block_frames": 128,
+        "block_index": 1115,
+        "captured_frames": 142848,
+        "accepted_frames": 142848,
+        "capture_lateness_ns": 3054426,
+        "read_to_stop_report_ns": 229774,
+        "scheduled_to_playback_ns": 3276029,
+        "read_to_first_commit_ns": 54755,
+        "return": {
+          "elements": 130560,
+          "buffered_elements": 12096,
+          "send_log_packets": 0,
+          "packets": 2229
+        },
+        "uplink": {
+          "elements": 142848,
+          "buffered_elements": 0,
+          "send_log_packets": 3,
+          "packets": 2232
+        },
+        "accepted_pcm16le_sha256": "088a5139abddb9f5b1fc8a8f6b1f9abbd346135b4e9bcd66b2001dc534270875"
+      },
+      "trace_event_counts": {
+        "host": 11153,
+        "peer": 11160
+      },
+      "frame_of_interest": 130559,
+      "host_matched_events": [
+        {
+          "kind": "sealed",
+          "stream": "a1c4df7a-88be-4969-922a-557170993872",
+          "first_frame": 130496,
+          "frames": 64,
+          "start_ns": -258939853,
+          "end_ns": -258939853
+        },
+        {
+          "kind": "write_queued",
+          "stream": "a1c4df7a-88be-4969-922a-557170993872",
+          "first_frame": 130496,
+          "frames": 64,
+          "start_ns": -258913314,
+          "end_ns": -258913314,
+          "queued_writes_at_enqueue": 2,
+          "replay_packets_at_enqueue": 2
+        },
+        {
+          "kind": "write_completed",
+          "stream": "a1c4df7a-88be-4969-922a-557170993872",
+          "first_frame": 130496,
+          "frames": 64,
+          "start_ns": -258900882,
+          "end_ns": -258889848,
+          "queued_writes_at_enqueue": 2,
+          "replay_packets_at_enqueue": 2
+        },
+        {
+          "kind": "admitted",
+          "stream": "a1c4df7a-88be-4969-922a-557170993873",
+          "first_frame": 130496,
+          "frames": 64,
+          "start_ns": -257114857,
+          "end_ns": -257114857
+        }
+      ],
+      "host_last_traced_first_frame": {
+        "sealed": 142784,
+        "write_queued": 142656,
+        "write_completed": 142656,
+        "admitted": 142592
+      },
+      "peer_matched_events": [
+        {
+          "kind": "admitted",
+          "stream": "a1c4df7a-88be-4969-922a-557170993872",
+          "first_frame": 130496,
+          "frames": 64,
+          "start_ns": -311417487,
+          "end_ns": -311417487
+        },
+        {
+          "kind": "sealed",
+          "stream": "a1c4df7a-88be-4969-922a-557170993873",
+          "first_frame": 130496,
+          "frames": 64,
+          "start_ns": -311266107,
+          "end_ns": -311266107
+        },
+        {
+          "kind": "write_queued",
+          "stream": "a1c4df7a-88be-4969-922a-557170993873",
+          "first_frame": 130496,
+          "frames": 64,
+          "start_ns": -311247022,
+          "end_ns": -311247022,
+          "queued_writes_at_enqueue": 1,
+          "replay_packets_at_enqueue": 194
+        },
+        {
+          "kind": "write_completed",
+          "stream": "a1c4df7a-88be-4969-922a-557170993873",
+          "first_frame": 130496,
+          "frames": 64,
+          "start_ns": -311246139,
+          "end_ns": -311215048,
+          "queued_writes_at_enqueue": 1,
+          "replay_packets_at_enqueue": 194
+        }
+      ],
+      "peer_last_traced_first_frame": {
+        "admitted": 142784,
+        "sealed": 142784,
+        "write_queued": 142784,
+        "write_completed": 142784
+      },
+      "scheduler": "ordinary",
+      "return_delay_frames": 12288,
+      "window_packets": 256,
+      "packet_limit_frames": 64,
+      "graph_source": "s7net/tests/fixtures/buffered_audio_loop.s7diagram",
+      "graph_sha256": "49f1933d905b6f53744f2f7dcf0e561305629936ffaa924f2137f628f0fb9370"
+    },
+    "wide": {
+      "result": "host 1 peer 1",
+      "accepted_frames": 4432640,
+      "oracle_sha256": "f0825f2376be606d2923d7062a3de97dfcbe02e314c3c222a9c1efa706c145c5",
+      "host": {
+        "block_frames": 256,
+        "block_index": 17315,
+        "captured_frames": 4432896,
+        "accepted_frames": 4432640,
+        "capture_lateness_ns": 95222,
+        "read_to_stop_report_ns": 5650569,
+        "read_to_first_commit_ns": 64393,
+        "return": {
+          "elements": 4420416,
+          "buffered_elements": 0,
+          "send_log_packets": 0,
+          "packets": 69069,
+          "deadline_detail": "DEADLINE_MISSED buffered_frames=0 waited_for_data=true"
+        },
+        "uplink": {
+          "elements": 4432896,
+          "buffered_elements": 0,
+          "send_log_packets": 51,
+          "packets": 17317
+        },
+        "accepted_pcm16le_sha256": "f0825f2376be606d2923d7062a3de97dfcbe02e314c3c222a9c1efa706c145c5"
+      },
+      "trace_event_counts": {
+        "host": 16384,
+        "peer": 16384
+      },
+      "frame_of_interest": 4420416,
+      "host_matched_events": [
+        {
+          "kind": "sealed",
+          "stream": "a1c4df7a-88be-4969-922a-557170993872",
+          "first_frame": 4420352,
+          "frames": 256,
+          "start_ns": -256000764,
+          "end_ns": -256000764
+        },
+        {
+          "kind": "write_queued",
+          "stream": "a1c4df7a-88be-4969-922a-557170993872",
+          "first_frame": 4420352,
+          "frames": 256,
+          "start_ns": -255990707,
+          "end_ns": -255990707,
+          "queued_writes_at_enqueue": 1,
+          "replay_packets_at_enqueue": 26
+        },
+        {
+          "kind": "write_completed",
+          "stream": "a1c4df7a-88be-4969-922a-557170993872",
+          "first_frame": 4420352,
+          "frames": 256,
+          "start_ns": -255989799,
+          "end_ns": -255977577,
+          "queued_writes_at_enqueue": 1,
+          "replay_packets_at_enqueue": 26
+        }
+      ],
+      "host_last_traced_first_frame": {
+        "sealed": 4432640,
+        "write_queued": 4432896,
+        "write_completed": 4432896,
+        "admitted": 4420352
+      },
+      "peer_matched_events": [
+        {
+          "kind": "admitted",
+          "stream": "a1c4df7a-88be-4969-922a-557170993872",
+          "first_frame": 4420352,
+          "frames": 256,
+          "start_ns": -318467162,
+          "end_ns": -318467162
+        },
+        {
+          "kind": "sealed",
+          "stream": "a1c4df7a-88be-4969-922a-557170993873",
+          "first_frame": 4420416,
+          "frames": 64,
+          "start_ns": -315390785,
+          "end_ns": -315390785
+        },
+        {
+          "kind": "write_queued",
+          "stream": "a1c4df7a-88be-4969-922a-557170993873",
+          "first_frame": 4420416,
+          "frames": 64,
+          "start_ns": -315380177,
+          "end_ns": -315380177,
+          "queued_writes_at_enqueue": 1,
+          "replay_packets_at_enqueue": 106
+        },
+        {
+          "kind": "write_completed",
+          "stream": "a1c4df7a-88be-4969-922a-557170993873",
+          "first_frame": 4420416,
+          "frames": 64,
+          "start_ns": -315379604,
+          "end_ns": -315362549,
+          "queued_writes_at_enqueue": 1,
+          "replay_packets_at_enqueue": 106
+        }
+      ],
+      "peer_last_traced_first_frame": {
+        "sealed": 4432832,
+        "write_queued": 4432896,
+        "write_completed": 4432896,
+        "admitted": 4432640
+      },
+      "scheduler": "ordinary",
+      "return_delay_frames": 12288,
+      "window_packets": 256,
+      "packet_limit_frames": 256,
+      "graph_source": "s7net/tests/fixtures/lan_audio_loop.s7diagram",
+      "graph_sha256": "2d33b18abd35eca6d1f48e7785fefbf48710162f665ce487a48c10c8c5ae3b7d",
+      "return_gap": {
+        "previous_host_admission": {
+          "kind": "admitted",
+          "stream": "a1c4df7a-88be-4969-922a-557170993873",
+          "first_frame": 4420352,
+          "frames": 64,
+          "start_ns": -120084020,
+          "end_ns": -120084020
+        },
+        "previous_peer_write": {
+          "kind": "write_completed",
+          "stream": "a1c4df7a-88be-4969-922a-557170993873",
+          "first_frame": 4420352,
+          "frames": 64,
+          "start_ns": -315444497,
+          "end_ns": -315413765,
+          "queued_writes_at_enqueue": 1,
+          "replay_packets_at_enqueue": 105
+        },
+        "needed_peer_write": {
+          "kind": "write_completed",
+          "stream": "a1c4df7a-88be-4969-922a-557170993873",
+          "first_frame": 4420416,
+          "frames": 64,
+          "start_ns": -315379604,
+          "end_ns": -315362549,
+          "queued_writes_at_enqueue": 1,
+          "replay_packets_at_enqueue": 106
+        },
+        "host_deadline_ns": 5339479,
+        "peer_write_spacing_ns": 51216,
+        "host_previous_admission_to_deadline_ns": 125423499
+      }
+    },
+    "narrow-rr": {
+      "result": "host 1 peer 1",
+      "accepted_frames": 9909760,
+      "oracle_sha256": "f3eae8b9e9553411e2ef861f3af5dfd0e351ebe23ba75b0242d6340c8019aa24",
+      "host": {
+        "block_frames": 128,
+        "block_index": 77420,
+        "captured_frames": 9909888,
+        "accepted_frames": 9909760,
+        "capture_lateness_ns": 23531,
+        "read_to_stop_report_ns": 3116344,
+        "return": {
+          "elements": 9897472,
+          "buffered_elements": 0,
+          "send_log_packets": 0,
+          "packets": 154650,
+          "deadline_detail": "DEADLINE_MISSED buffered_frames=0 waited_for_data=true"
+        },
+        "uplink": {
+          "elements": 9909888,
+          "buffered_elements": 0,
+          "send_log_packets": 195,
+          "packets": 154843
+        },
+        "accepted_pcm16le_sha256": "f3eae8b9e9553411e2ef861f3af5dfd0e351ebe23ba75b0242d6340c8019aa24"
+      },
+      "trace_event_counts": {
+        "host": 16384,
+        "peer": 16384
+      },
+      "frame_of_interest": 9897472,
+      "host_matched_events": [
+        {
+          "kind": "sealed",
+          "stream": "a1c4df7a-88be-4969-922a-557170993872",
+          "first_frame": 9897472,
+          "frames": 64,
+          "start_ns": -255983863,
+          "end_ns": -255983863
+        },
+        {
+          "kind": "write_queued",
+          "stream": "a1c4df7a-88be-4969-922a-557170993872",
+          "first_frame": 9897472,
+          "frames": 64,
+          "start_ns": -255963260,
+          "end_ns": -255963260,
+          "queued_writes_at_enqueue": 1,
+          "replay_packets_at_enqueue": 17
+        },
+        {
+          "kind": "write_completed",
+          "stream": "a1c4df7a-88be-4969-922a-557170993872",
+          "first_frame": 9897472,
+          "frames": 64,
+          "start_ns": -255960466,
+          "end_ns": -255915559,
+          "queued_writes_at_enqueue": 1,
+          "replay_packets_at_enqueue": 17
+        }
+      ],
+      "host_last_traced_first_frame": {
+        "sealed": 9909824,
+        "write_queued": 9909888,
+        "write_completed": 9909888,
+        "admitted": 9897408
+      },
+      "peer_matched_events": [
+        {
+          "kind": "admitted",
+          "stream": "a1c4df7a-88be-4969-922a-557170993872",
+          "first_frame": 9897472,
+          "frames": 64,
+          "start_ns": -79381988,
+          "end_ns": -79381988
+        },
+        {
+          "kind": "sealed",
+          "stream": "a1c4df7a-88be-4969-922a-557170993873",
+          "first_frame": 9897472,
+          "frames": 64,
+          "start_ns": -79168067,
+          "end_ns": -79168067
+        },
+        {
+          "kind": "write_queued",
+          "stream": "a1c4df7a-88be-4969-922a-557170993873",
+          "first_frame": 9897472,
+          "frames": 64,
+          "start_ns": -79103064,
+          "end_ns": -79103064,
+          "queued_writes_at_enqueue": 1,
+          "replay_packets_at_enqueue": 187
+        },
+        {
+          "kind": "write_completed",
+          "stream": "a1c4df7a-88be-4969-922a-557170993873",
+          "first_frame": 9897472,
+          "frames": 64,
+          "start_ns": -79100695,
+          "end_ns": -78959329,
+          "queued_writes_at_enqueue": 1,
+          "replay_packets_at_enqueue": 187
+        }
+      ],
+      "peer_last_traced_first_frame": {
+        "admitted": 9909824,
+        "sealed": 9909824,
+        "write_queued": 9907392,
+        "write_completed": 9907392
+      },
+      "scheduler": "host stepping thread SCHED_RR/1",
+      "return_delay_frames": 12288,
+      "window_packets": 256,
+      "packet_limit_frames": 64,
+      "graph_source": "s7net/tests/fixtures/buffered_audio_loop.s7diagram",
+      "graph_sha256": "49f1933d905b6f53744f2f7dcf0e561305629936ffaa924f2137f628f0fb9370",
+      "return_gap": {
+        "previous_host_admission": {
+          "kind": "admitted",
+          "stream": "a1c4df7a-88be-4969-922a-557170993873",
+          "first_frame": 9897408,
+          "frames": 64,
+          "start_ns": -250412144,
+          "end_ns": -250412144
+        },
+        "previous_peer_write": {
+          "kind": "write_completed",
+          "stream": "a1c4df7a-88be-4969-922a-557170993873",
+          "first_frame": 9897408,
+          "frames": 64,
+          "start_ns": -397588250,
+          "end_ns": -397571547,
+          "queued_writes_at_enqueue": 1,
+          "replay_packets_at_enqueue": 194
+        },
+        "needed_peer_write": {
+          "kind": "write_completed",
+          "stream": "a1c4df7a-88be-4969-922a-557170993873",
+          "first_frame": 9897472,
+          "frames": 64,
+          "start_ns": -79100695,
+          "end_ns": -78959329,
+          "queued_writes_at_enqueue": 1,
+          "replay_packets_at_enqueue": 187
+        },
+        "host_deadline_ns": 2669042,
+        "peer_write_spacing_ns": 318612218,
+        "host_previous_admission_to_deadline_ns": 253081186
+      },
+      "host_uplink_pair": [
+        {
+          "kind": "write_completed",
+          "stream": "a1c4df7a-88be-4969-922a-557170993872",
+          "first_frame": 9897408,
+          "frames": 64,
+          "start_ns": -258613908,
+          "end_ns": -258608670,
+          "queued_writes_at_enqueue": 2,
+          "replay_packets_at_enqueue": 15
+        },
+        {
+          "kind": "write_completed",
+          "stream": "a1c4df7a-88be-4969-922a-557170993872",
+          "first_frame": 9897472,
+          "frames": 64,
+          "start_ns": -255960466,
+          "end_ns": -255915559,
+          "queued_writes_at_enqueue": 1,
+          "replay_packets_at_enqueue": 17
+        }
+      ],
+      "peer_uplink_pair": [
+        {
+          "kind": "admitted",
+          "stream": "a1c4df7a-88be-4969-922a-557170993872",
+          "first_frame": 9897408,
+          "frames": 64,
+          "start_ns": -397746588,
+          "end_ns": -397746588
+        },
+        {
+          "kind": "admitted",
+          "stream": "a1c4df7a-88be-4969-922a-557170993872",
+          "first_frame": 9897472,
+          "frames": 64,
+          "start_ns": -79381988,
+          "end_ns": -79381988
+        }
+      ],
+      "peer_final_tcp_samples": [
+        {
+          "unix_time": "1796976665.569203279",
+          "socket": "ESTAB 0      60      192.168.0.23:55784 192.168.0.16:42121",
+          "tcp_info": "cubic wscale:10,10 rto:203 rtt:2.777/1.513 ato:40 mss:1448 pmtu:1500 rcvmss:1448 advmss:1448 cwnd:47 ssthresh:39 bytes_sent:42117635 bytes_retrans:33408 bytes_acked:42084168 bytes_received:40884201 segs_out:278954 segs_in:254419 data_segs_out:242623 data_segs_in:181145 send 196056176bps lastsnd:20 lastrcv:19 lastack:19 pacing_rate 235193304bps delivery_rate 153227512bps delivered:242617 app_limited busy:188336ms unacked:1 retrans:0/539 dsack_dups:533 rcv_rtt:11.234 rcv_space:105620 rcv_ssthresh:1088478 minrtt:0.693 snd_wnd:98304 rcv_wnd:1050624"
+        },
+        {
+          "unix_time": "1796976665.778988821",
+          "socket": "ESTAB 0      3750    192.168.0.23:55784 192.168.0.16:42121",
+          "tcp_info": "cubic wscale:10,10 rto:211 rtt:10.34/5.932 ato:40 mss:1448 pmtu:1500 rcvmss:1448 advmss:1448 cwnd:47 ssthresh:39 bytes_sent:42159849 bytes_retrans:33528 bytes_acked:42122572 bytes_received:40927215 segs_out:279205 segs_in:254577 data_segs_out:242843 data_segs_in:181255 send 52654545bps lastsnd:11 lastrcv:11 lastack:11 pacing_rate 63182392bps delivery_rate 153227512bps delivered:242820 app_limited busy:188544ms unacked:18 retrans:0/541 dsack_dups:535 rcv_rtt:4 rcv_space:105620 rcv_ssthresh:1088478 minrtt:0.693 snd_wnd:98304 rcv_wnd:1031168"
+        },
+        {
+          "unix_time": "1796976665.989269183",
+          "socket": "ESTAB 0      3750    192.168.0.23:55784 192.168.0.16:42121",
+          "tcp_info": "cubic wscale:10,10 rto:217 rtt:16.925/9.395 ato:40 mss:1448 pmtu:1500 rcvmss:524 advmss:1448 cwnd:47 ssthresh:39 bytes_sent:42163659 bytes_retrans:33588 bytes_acked:42126322 bytes_received:40931173 segs_out:279226 segs_in:254587 data_segs_out:242862 data_segs_in:181262 send 32168272bps lastsnd:164 lastrcv:202 lastack:204 pacing_rate 38600208bps delivery_rate 153227512bps delivered:242838 app_limited busy:188754ms unacked:18 retrans:0/542 dsack_dups:535 rcv_rtt:7.25 rcv_space:105620 rcv_ssthresh:1088478 minrtt:0.693 snd_wnd:98304 rcv_wnd:1029120"
+        }
+      ],
+      "host_final_tcp_samples": [
+        {
+          "unix_time": "1796976665.655583571",
+          "socket": "ESTAB 0      524     192.168.0.16:42121 192.168.0.23:55784",
+          "tcp_info": "cubic wscale:10,10 rto:207 rtt:6.89/4.015 ato:40 mss:1448 pmtu:1500 rcvmss:1448 advmss:1448 cwnd:77 ssthresh:16 bytes_sent:40905909 bytes_acked:40905385 bytes_received:42104707 segs_out:254492 segs_in:279071 data_segs_out:181195 data_segs_in:242728 send 129458345bps lastsnd:1 pacing_rate 155344376bps delivery_rate 16985336bps delivered:181194 app_limited busy:196795ms unacked:2 rcv_rtt:4.5 rcv_space:27148 rcv_ssthresh:97831 minrtt:0.716 snd_wnd:1038336 rcv_wnd:98304"
+        },
+        {
+          "unix_time": "1796976665.868833907",
+          "socket": "ESTAB 0      16468   192.168.0.16:42121 192.168.0.23:55784",
+          "tcp_info": "cubic wscale:10,10 rto:214 rtt:13.972/6.121 ato:40 mss:1448 pmtu:1500 rcvmss:1448 advmss:1448 cwnd:77 ssthresh:16 bytes_sent:40946013 bytes_acked:40931173 bytes_received:42130071 segs_out:254605 segs_in:279226 data_segs_out:181277 data_segs_in:242862 send 63839679bps lastsnd:8 lastrcv:75 lastack:39 pacing_rate 76607608bps delivery_rate 4252568bps delivered:181263 busy:197005ms unacked:15 rcv_rtt:4.5 rcv_space:27148 rcv_ssthresh:97831 notsent:1628 minrtt:0.716 snd_wnd:1029120 rcv_wnd:98304"
+        },
+        {
+          "unix_time": "1796976666.077369885",
+          "socket": "ESTAB 0      51516   192.168.0.16:42121 192.168.0.23:55784",
+          "tcp_info": "cubic wscale:10,10 rto:428 backoff:1 rtt:13.972/6.121 ato:40 mss:1448 pmtu:1500 rcvmss:1448 advmss:1448 cwnd:1 ssthresh:53 bytes_sent:40974355 bytes_acked:40931173 bytes_received:42130071 segs_out:254626 segs_in:279227 data_segs_out:181297 data_segs_in:242863 send 829087bps lastsnd:77 lastrcv:287 lastack:251 pacing_rate 76607608bps delivery_rate 4252568bps delivered:181263 busy:197217ms unacked:35 lost:35 rcv_rtt:4.5 rcv_space:27148 rcv_ssthresh:97831 notsent:8334 minrtt:0.716 snd_wnd:1029120 rcv_wnd:98304 rehash:1"
+        }
+      ]
+    }
+  },
+  "settings": "All three runs used 48 kHz, a declared return delay of 12,288 frames and 256 packet slots per boundary. For narrow runs override latency_samples and window_packets on the base buffered diagram. Pass --strict-soak 128 64 or --strict-soak 256 256, then --batch --trace and the appropriate --host or --peer arguments."
+}
