@@ -143,14 +143,15 @@ int main()
     {
         auto config = boost::json::parse(R"({"name":"split","dt":1,"elements":[],"connections":[],
             "websocket":{"server":{"enabled":true,"port":9002,"tls":{"enabled":true}},
-                         "data_server":{"enabled":true,"port":9003,"security":"trusted_plaintext"}}})").as_object();
+                         "data_server":{"enabled":true,"port":9003,"security":"mtls"}}})").as_object();
         const auto valid = s7::JsonSchemaLoader::load_from_json(config);
-        assert(valid.data_server.enabled && valid.data_server.security == "trusted_plaintext");
-        for (const auto* failure : {"unknown-mode", "same-port", "no-tls", "optional-cert", "no-control"}) {
+        assert(valid.data_server.enabled && valid.data_server.security == "mtls");
+        for (const auto* failure : {"unknown-mode", "plaintext", "same-port", "no-tls", "optional-cert", "no-control"}) {
             auto bad = config;
             auto& websocket = bad["websocket"].as_object();
             auto& control = websocket["server"].as_object();
             if (std::string_view{failure} == "unknown-mode") websocket["data_server"].as_object()["security"] = "auto";
+            if (std::string_view{failure} == "plaintext") websocket["data_server"].as_object()["security"] = "trusted_plaintext";
             if (std::string_view{failure} == "same-port") websocket["data_server"].as_object()["port"] = 9002;
             if (std::string_view{failure} == "no-tls") control["tls"].as_object()["enabled"] = false;
             if (std::string_view{failure} == "optional-cert") control["tls"].as_object()["require_client_cert"] = false;

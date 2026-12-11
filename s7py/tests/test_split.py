@@ -39,16 +39,16 @@ def config(data=None, require_client_cert=True, port=9002):
 
 class ConfigurationTest(unittest.TestCase):
     def test_data_server(self):
-        c = NodeConfig(config({"enabled": True, "port": 9004, "security": "trusted_plaintext"}))
+        c = NodeConfig(config({"enabled": True, "port": 9004, "security": "mtls"}))
         self.assertEqual((c.data_enabled, c.data_port, c.data_security, c.data_bind_address),
-                         (True, 9004, "trusted_plaintext", "127.0.0.1"))   # an empty bind address is loopback
+                         (True, 9004, "mtls", "127.0.0.1"))   # an empty bind address is loopback
         c = NodeConfig(config({"enabled": True}))
         self.assertEqual(c.data_security, "mtls")   # the default
         self.assertFalse(NodeConfig(config()).data_enabled)
 
     def test_refusals(self):
         cases = {
-            "security must be 'mtls' or 'trusted_plaintext'": config({"enabled": True, "security": "none"}),
+            "security must be 'mtls'": config({"enabled": True, "security": "none"}),
             "requires an enabled mTLS control server with required client certificates":
                 config({"enabled": True}, require_client_cert=False),
             "must use different ports": config({"enabled": True, "port": 9002}),
@@ -57,7 +57,7 @@ class ConfigurationTest(unittest.TestCase):
             with self.subTest(message), self.assertRaisesRegex(ValueError, message):
                 NodeConfig(document)
         # A data listener needs the mTLS control server: without TLS it is refused.
-        with self.assertRaisesRegex(ValueError, "requires an enabled mTLS control server"):
+        with self.assertRaisesRegex(ValueError, "security must be"):
             NodeConfig({"websocket": {"server": {}, "data_server": {"enabled": True, "security": "trusted_plaintext"}}})
 
     def test_listener_url(self):
@@ -78,17 +78,16 @@ class PeerPolicyTest(unittest.TestCase):
 
     def test_trusted_plaintext_needs_the_local_opt_in(self):
         peer = DataPeer("ws://127.0.0.1:9103", OTHER, True)
-        for policy in (None, "mtls"):
-            with self.subTest(policy), self.assertRaisesRegex(ValueError, "has not enabled trusted_plaintext"):
+        for policy in (None, "mtls", "trusted_plaintext"):
+            with self.subTest(policy), self.assertRaisesRegex(ValueError, "require mutual TLS"):
                 endpoint(policy).check_peers([peer])
-        endpoint("trusted_plaintext").check_peers([peer])
 
     def test_no_downgrade_without_the_policy(self):
         # A plaintext URL that the diagram does not declare trusted_plaintext is refused, with or
         # without a local plaintext listener: an encrypted path never falls back to plaintext.
         peer = DataPeer("ws://127.0.0.1:9103", OTHER, False)
         for policy in (None, "mtls", "trusted_plaintext"):
-            with self.subTest(policy), self.assertRaisesRegex(ValueError, "require explicit trusted_plaintext policy"):
+            with self.subTest(policy), self.assertRaisesRegex(ValueError, "require mutual TLS"):
                 endpoint(policy).check_peers([peer])
         endpoint(None).check_peers([DataPeer("wss://127.0.0.1:9103", OTHER, False)])
 
@@ -124,14 +123,11 @@ class StagePolicyTest(unittest.TestCase):
         ControlPlane.check_network_part(plane, d, part or network_part(), [])
 
     def test_declared_policy_must_match_the_listener(self):
-        self.check("trusted_plaintext", diagram("trusted_plaintext", "ws://127.0.0.1:9004"))
-        self.check(None, diagram())   # a shared listener: no declaration needed
-        message = "data_endpoint/data_security must match its separate data listener policy"
-        for d in (diagram(), diagram("mtls", "wss://127.0.0.1:9004")):
-            with self.subTest(d["runtime_nodes"][0].get("data_security")), self.assertRaisesRegex(SchemaError, message):
-                self.check("trusted_plaintext", d)
-        # A graph without streams does not touch the data plane.
-        self.check("trusted_plaintext", diagram(), {"elements": [{"id": "c", "type": "Constant"}], "connections": []})
+        self.check("mtls", diagram("mtls", "wss://127.0.0.1:9004"))
+        self.check(None, diagram())
+        with self.assertRaisesRegex(SchemaError, "must match"):
+            self.check("mtls", diagram())
+        self.check("mtls", diagram(), {"elements": [{"id": "c", "type": "Constant"}], "connections": []})
 
     def test_paired_boundaries_need_a_causal_schedule(self):
         with self.assertRaisesRegex(SchemaError, "requires a validated causal schedule"):

@@ -17,7 +17,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 
-import javax.net.ssl.SSLContext;
+
 
 import s7.stream.SequenceStore;
 import s7.stream.StreamConfig;
@@ -53,7 +53,7 @@ public final class TransportCheck {
         return condition.getAsBoolean();
     }
 
-    static SSLContext tls(String name) throws Exception {
+    static Tls.Credentials tls(String name) throws Exception {
         return Tls.context(certs.resolve(name + ".cert.pem"), certs.resolve(name + ".key.pem"), certs.resolve("s7_root_ca.cert.pem"));
     }
 
@@ -104,72 +104,35 @@ public final class TransportCheck {
         }
     }
 
-    /** Forwards TCP to a port and resets (RST) every connection on drop(), as chaos_proxy.py. */
+    /** Forwards QUIC datagrams on loopback and drops the next datagrams on demand. */
     static final class Proxy implements AutoCloseable {
-        final ServerSocket server;
-        final Set<Socket> open = ConcurrentHashMap.newKeySet();
-
-        Proxy(int target) throws IOException {
-            server = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
-            Thread accept = new Thread(() -> {
-                while (!server.isClosed()) {
+        final java.net.DatagramSocket socket;
+        final java.util.concurrent.atomic.AtomicInteger losses = new java.util.concurrent.atomic.AtomicInteger();
+        Proxy(int port) throws IOException {
+            var address = InetAddress.getLoopbackAddress();
+            var target = new java.net.InetSocketAddress(address, port);
+            socket = new java.net.DatagramSocket(0, address);
+            var thread = new Thread(() -> {
+                java.net.SocketAddress client = null;
+                byte[] bytes = new byte[65536];
+                while (!socket.isClosed()) {
+                    var packet = new java.net.DatagramPacket(bytes, bytes.length);
                     try {
-                        Socket client = server.accept();
-                        Socket upstream = new Socket(InetAddress.getLoopbackAddress(), target);
-                        open.add(client);
-                        open.add(upstream);
-                        pipe(client, upstream);
-                        pipe(upstream, client);
-                    } catch (IOException ex) {
-                        return;
-                    }
+                        socket.receive(packet);
+                        boolean upstream = target.equals(packet.getSocketAddress());
+                        if (!upstream) client = packet.getSocketAddress();
+                        if (losses.getAndUpdate(n -> Math.max(0, n - 1)) > 0) continue;
+                        packet.setSocketAddress(upstream ? client : target);
+                        socket.send(packet);
+                    } catch (IOException e) { return; }
                 }
             });
-            accept.setDaemon(true);
-            accept.start();
+            thread.setDaemon(true);
+            thread.start();
         }
-
-        void pipe(Socket from, Socket to) {
-            Thread t = new Thread(() -> {
-                byte[] buffer = new byte[65536];
-                try (InputStream in = from.getInputStream(); OutputStream out = to.getOutputStream()) {
-                    for (int n; (n = in.read(buffer)) > 0; ) {
-                        out.write(buffer, 0, n);
-                    }
-                } catch (IOException ignored) {
-                    // dropped
-                }
-            });
-            t.setDaemon(true);
-            t.start();
-        }
-
-        int port() {
-            return server.getLocalPort();
-        }
-
-        void drop() throws IOException {
-            for (Socket s : List.copyOf(open)) {
-                try (s) {
-                    try {
-                        s.setSoLinger(true, 0);
-                    } catch (IOException ex) {
-                        // A forwarding thread can close either side before this reset.
-                        if (!s.isClosed()) {
-                            throw ex;
-                        }
-                    }
-                } finally {
-                    open.remove(s);
-                }
-            }
-        }
-
-        @Override
-        public void close() throws IOException {
-            server.close();
-            drop();
-        }
+        int port() { return socket.getLocalPort(); }
+        void drop() { losses.set(2); }
+        @Override public void close() { socket.close(); }
     }
 
     static void deliveryThroughDrops() throws Exception {
@@ -211,7 +174,7 @@ public final class TransportCheck {
             for (int i = 0; inOrder && i < total; i++) {
                 inOrder = received.get(i) == i + 1;
             }
-            expect(drops == 3 && inOrder, "3000 values once and in order through 3 dropped connections");
+            expect(drops == 3 && inOrder, "3000 values once and in order through 3 bursts of datagram loss");
         }
     }
 

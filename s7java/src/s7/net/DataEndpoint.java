@@ -73,7 +73,7 @@ public final class DataEndpoint implements AutoCloseable {
 
     private final StreamTable table;
     private final String nodeUuid;
-    private final SSLContext tls; // null: plain WebSocket
+    private final Tls.Credentials tls; // null: plain WebSocket
     private final Consumer<String> log;
     private final Set<Connection> connections = ConcurrentHashMap.newKeySet();
     private final Map<String, DataPeer> links = new ConcurrentHashMap<>();
@@ -81,10 +81,10 @@ public final class DataEndpoint implements AutoCloseable {
     private final Map<String, Connection> routes = new HashMap<>(); // producer handle + consumer key -> connection (table monitor)
     private final ScheduledExecutorService timers = Executors.newScheduledThreadPool(1, daemon("s7-data-timer"));
     public final ArrayDeque<String> errors = new ArrayDeque<>();
-    private ServerSocket server;
+    private long listener;
     private volatile boolean stopping;
 
-    public DataEndpoint(StreamTable table, String nodeUuid, SSLContext tls, Consumer<String> log) {
+    public DataEndpoint(StreamTable table, String nodeUuid, Tls.Credentials tls, Consumer<String> log) {
         this.table = table;
         this.nodeUuid = nodeUuid;
         this.tls = tls;
@@ -140,58 +140,38 @@ public final class DataEndpoint implements AutoCloseable {
     // ---- server ------------------------------------------------------------------------------
 
     /** Accepts /data connections on the port (0: any); returns the port. */
-    public int listen(String bindAddress, int port) throws IOException {
-        if (tls != null) {
-            SSLServerSocket socket = (SSLServerSocket) tls.getServerSocketFactory().createServerSocket();
-            socket.setNeedClientAuth(true); // every data peer is a node with its certificate
-            server = socket;
-        } else {
-            server = new ServerSocket();
-        }
-        server.bind(new InetSocketAddress(bindAddress, port));
+    public synchronized int listen(String bindAddress, int port) throws IOException {
+        if (tls == null) throw new IOException("Data listeners require mutual TLS");
+        listener = Quic.listen(bindAddress, port, tls.ca(), tls.cert(), tls.key());
         start("s7-data-accept", () -> {
             while (!stopping) {
                 try {
-                    Socket socket = server.accept();
-                    socket.setTcpNoDelay(true);
-                    start("s7-data-inbound", () -> serveInbound(socket));
-                } catch (IOException ex) {
-                    if (!stopping) {
-                        recordError("accept failed: " + ex.getMessage());
+                    long accepted;
+                    synchronized (this) {
+                        if (listener == 0) return;
+                        accepted = Quic.accept(listener);
                     }
+                    if (accepted == 0) Quic.pause();
+                    else start("s7-data-inbound", () -> serveInbound(accepted));
+                } catch (IOException ex) {
+                    if (!stopping) recordError(ex.getMessage());
                 }
             }
         });
-        return server.getLocalPort();
+        return Quic.port(listener);
     }
 
-    private void serveInbound(Socket socket) {
-        try {
-            socket.setSoTimeout(10_000);
-            WebSocket ws = WebSocket.accept(socket, new String[]{"/data"}, MAX_DATA_MESSAGE_BYTES, Map.of(NODE_HEADER, nodeUuid));
-            if (ws == null) {
-                return;
-            }
-            socket.setSoTimeout(0);
-            run(new Connection(ws, false, null), ws.headers.getOrDefault(NODE_HEADER.toLowerCase(), ""));
+    private void serveInbound(long handle) {
+        try (Quic stream = new Quic(handle)) {
+            if (!stopping) run(new Connection(new WebSocket(stream, false, MAX_DATA_MESSAGE_BYTES), false, null));
         } catch (IOException ex) {
-            try {
-                socket.close();
-            } catch (IOException ignored) {
-                // gone
-            }
+            if (!stopping) recordError(ex.getMessage());
         }
     }
 
-    // ---- connections -------------------------------------------------------------------------
-
-    private void run(Connection connection, String claimedNode) {
-        X509Certificate certificate = connection.ws.socket instanceof SSLSocket s ? Tls.peer(s.getSession()) : null;
-        if (connection.ws.socket instanceof SSLSocket) {
-            connection.peerNode = certificate != null ? Tls.nodeUuid(certificate) : "";
-        } else {
-            connection.peerNode = !claimedNode.isEmpty() ? claimedNode : connection.link != null ? connection.link.nodeUuid() : "";
-        }
+    private void run(Connection connection) {
+        X509Certificate certificate = connection.ws.stream.peer;
+        connection.peerNode = Tls.nodeUuid(certificate);
         if (certificate != null) {
             connection.consumerKey = Tls.fingerprint(certificate);
         } else if (!connection.peerNode.isEmpty()) {
@@ -455,7 +435,7 @@ public final class DataEndpoint implements AutoCloseable {
 
     private final Set<DataPeer> reconnecting = ConcurrentHashMap.newKeySet();
 
-    private void scheduleReconnect(DataPeer peer) {
+    private synchronized void scheduleReconnect(DataPeer peer) {
         if (!stopping && reconnecting.add(peer)) {
             timers.schedule(() -> {
                 reconnecting.remove(peer);
@@ -477,62 +457,19 @@ public final class DataEndpoint implements AutoCloseable {
                 }
             }
             path = (path.endsWith("/") ? path.substring(0, path.length() - 1) : path) + "/data";
-            Socket socket = null;
-            try {
-                if (secure && tls == null) {
-                    throw new IOException("data peer " + peer.url() + " needs TLS, but this node has no TLS credentials");
-                }
-                if (!secure && tls != null) {
-                    // A plaintext peer would be identified only by its S7-Node header.
-                    recordError("refused plaintext data peer " + peer.url() + ": this node uses mTLS");
-                    return;
-                }
-                if (secure && !Boolean.getBoolean("s7.tls.resume")) {
-                    // A fresh full handshake on every (re)connect by default. C++ nodes accept resumption
-                    // since they set a session id context (#12), but older ones answer it with internal_error.
-                    javax.net.ssl.SSLSessionContext sessions = tls.getClientSessionContext();
-                    for (java.util.Enumeration<byte[]> ids = sessions.getIds(); ids.hasMoreElements(); ) {
-                        javax.net.ssl.SSLSession cached = sessions.getSession(ids.nextElement());
-                        if (cached != null) {
-                            cached.invalidate();
-                        }
-                    }
-                }
-                socket = secure ? tls.getSocketFactory().createSocket() : new Socket();
-                socket.setTcpNoDelay(true);
-                socket.connect(new InetSocketAddress(host, url.getPort()), 10_000);
-                socket.setSoTimeout(10_000);
-                if (socket instanceof SSLSocket s) {
-                    s.startHandshake();
-                }
-                WebSocket ws = WebSocket.connect(socket, host, url.getPort(), path, MAX_DATA_MESSAGE_BYTES, Map.of(NODE_HEADER, nodeUuid));
-                socket.setSoTimeout(0);
-                String claimed = ws.headers.getOrDefault(NODE_HEADER.toLowerCase(), "");
+            if (!secure || tls == null) {
+                recordError("refused plaintext data peer " + peer.url() + ": this node uses mTLS");
+                return;
+            }
+            try (Quic stream = new Quic(Quic.dial(host, url.getPort(), path, tls.ca(), tls.cert(), tls.key()))) {
                 String expected = peer.nodeUuid();
-                if (socket instanceof SSLSocket s) {
-                    X509Certificate certificate = Tls.peer(s.getSession());
-                    if (!expected.isEmpty() && (certificate == null || !Tls.nodeUuid(certificate).equals(expected))) {
-                        recordError("data peer " + host + ":" + url.getPort() + " is not node " + expected + " (certificate identity mismatch)");
-                        ws.abort();
-                        scheduleReconnect(peer);
-                        return;
-                    }
-                } else if (!expected.isEmpty() && !claimed.isEmpty() && !claimed.equals(expected)) {
-                    recordError("data peer " + host + ":" + url.getPort() + " is node " + claimed + ", not node " + expected + " (identity mismatch)");
-                    ws.abort();
+                if (!expected.isEmpty() && !expected.equals(Tls.nodeUuid(stream.peer))) {
+                    recordError("data peer " + host + ":" + url.getPort() + " is not node " + expected + " (certificate identity mismatch)");
                     scheduleReconnect(peer);
                     return;
                 }
-                run(new Connection(ws, true, peer), claimed);
+                if (!stopping) run(new Connection(new WebSocket(stream, true, MAX_DATA_MESSAGE_BYTES), true, peer));
             } catch (IOException ex) {
-                // Not yet a connection (connect, TLS or upgrade failed): its socket is ours to close.
-                if (socket != null) {
-                    try {
-                        socket.close();
-                    } catch (IOException ignored) {
-                        // nothing left to release
-                    }
-                }
                 log.accept("runtime.transport.connect_failed url=" + peer.url() + " error=" + ex.getMessage());
                 scheduleReconnect(peer);
             }
@@ -541,17 +478,16 @@ public final class DataEndpoint implements AutoCloseable {
 
     @Override
     public void close() {
-        stopping = true;
-        timers.shutdownNow();
+        synchronized (this) {
+            stopping = true;
+            timers.shutdownNow();
+        }
         for (Connection connection : connections) {
             connection.ws.abort();
         }
-        if (server != null) {
-            try {
-                server.close();
-            } catch (IOException ignored) {
-                // closing
-            }
+        synchronized (this) {
+            if (listener != 0) Quic.stop(listener);
+            listener = 0;
         }
     }
 }

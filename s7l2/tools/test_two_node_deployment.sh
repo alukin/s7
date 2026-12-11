@@ -161,11 +161,21 @@ for index, (name, control_port) in enumerate(zip(('a', 'b'), map(int, sys.argv[3
 PY
 fi
 
+if [ "$DATA_SECURITY" = trusted_plaintext ]; then
+  for spec in "$KIND_A:a" "$KIND_B:b"; do
+    kind=${spec%:*}
+    role=${spec#*:}
+    if [ "$kind" = py ]; then cmd=(env "PYTHONPATH=$S7PY" python3 -B -m s7node); else cmd=("${RUN[@]}" "$RUNTIME"); fi
+    if "${cmd[@]}" --schema "$WORK/$role.json" --state-dir "$WORK/state-$role" --serve-seconds 1 >"$WORK/$role.log" 2>&1; then
+      echo "Legacy trusted_plaintext listener was accepted" >&2; exit 1
+    fi
+    grep -q "security must be 'mtls'" "$WORK/$role.log" || { cat "$WORK/$role.log"; exit 1; }
+  done
+  exit 0
+fi
+
 start_node "$KIND_A" a a
 start_node "$KIND_B" b b
-for port in "$PORT_A" "$PORT_B"; do
-  for _ in $(seq 50); do (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null && break; sleep 0.1; done
-done
 
 fail() {
   echo "FAIL: $*"
@@ -209,7 +219,7 @@ node['data_endpoint'] = node['data_endpoint'].replace('ws://', 'wss://') if node
 json.dump(diagram, open(sys.argv[2], 'w'))
 PY
   if run "$CTL" deploy "$WORK/wrong-policy.json" "${TLS[@]}" > "$WORK/wrong-policy.log" 2>&1; then fail "deployed a mismatched data policy"; fi
-  grep -q 'data listener policy\|not enabled trusted_plaintext' "$WORK/wrong-policy.log" || fail "data policy mismatch not reported: $(cat "$WORK/wrong-policy.log")"
+  grep -q 'data listener policy\|security must be 'mtls'' "$WORK/wrong-policy.log" || fail "data policy mismatch not reported: $(cat "$WORK/wrong-policy.log")"
 fi
 
 # 1) Deploy; keep the deployed diagram for the next deployment. With
@@ -300,7 +310,7 @@ grep -q "runtime.execution.stopped=error" "$WORK/a.log" "$WORK/b.log" && fail "a
 kill "${PIDS[0]}"
 wait "${PIDS[0]}" 2>/dev/null || true
 start_node "$KIND_A" a a2
-for _ in $(seq 50); do (exec 3<>"/dev/tcp/127.0.0.1/$PORT_A") 2>/dev/null && break; sleep 0.1; done
+run "$CTL" info "wss://127.0.0.1:$PORT_A" "${TLS[@]}" >/dev/null || fail "restarted QUIC listener unavailable"
 grep -q "deployment.restored deployment_id=.* revision=2" "$WORK/a2.log" || fail "node A did not restore its deployment: $(cat "$WORK/a2.log")"
 run "$CTL" config "wss://127.0.0.1:$PORT_A" "${TLS[@]}" > "$WORK/config-a2.json"
 json_check "$WORK/config-a2.json" "r['revision']==2" || fail "the restarted node A runs revision 2: $(cat "$WORK/config-a2.json")"

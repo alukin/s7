@@ -27,108 +27,19 @@ public final class WebSocket implements AutoCloseable {
     private static final int OP_CONTINUATION = 0x0, OP_TEXT = 0x1, OP_BINARY = 0x2, OP_CLOSE = 0x8, OP_PING = 0x9, OP_PONG = 0xA;
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    public final Socket socket;
+    final Quic stream;
     private final DataInputStream in;
     private final OutputStream out;
     private final boolean client;
     private final int maxMessageBytes;
-    public final String path;
-    /** The peer's handshake headers, lower-case names. */
-    public final Map<String, String> headers;
     private volatile boolean closed;
 
-    private WebSocket(Socket socket, InputStream in, boolean client, int maxMessageBytes, String path, Map<String, String> headers)
-            throws IOException {
-        this.socket = socket;
-        this.in = new DataInputStream(in);
-        this.out = socket.getOutputStream();
+    WebSocket(Quic stream, boolean client, int maxMessageBytes) {
+        this.stream = stream;
+        this.in = new DataInputStream(stream.input());
+        this.out = stream.output();
         this.client = client;
         this.maxMessageBytes = maxMessageBytes;
-        this.path = path;
-        this.headers = headers;
-    }
-
-    private static String acceptKey(String key) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-1").digest((key + GUID).getBytes(StandardCharsets.US_ASCII));
-            return Base64.getEncoder().encodeToString(digest);
-        } catch (Exception ex) {
-            throw new IllegalStateException(ex);
-        }
-    }
-
-    /** The HTTP head up to the blank line: the request or status line, then lower-case headers. */
-    private static String[] readHead(InputStream in, Map<String, String> headers) throws IOException {
-        ByteArrayOutputStream head = new ByteArrayOutputStream();
-        int last4 = 0; // the last four bytes read, oldest in the top byte
-        while (last4 != 0x0D0A0D0A) { // "\r\n\r\n"
-            int b = in.read();
-            if (b < 0) {
-                throw new EOFException("connection closed during the handshake");
-            }
-            head.write(b);
-            if (head.size() > 16 * 1024) {
-                throw new IOException("HTTP header too large");
-            }
-            last4 = last4 << 8 | b;
-        }
-        String[] lines = head.toString(StandardCharsets.ISO_8859_1).split("\r\n");
-        for (int i = 1; i < lines.length; i++) {
-            int colon = lines[i].indexOf(':');
-            if (colon > 0) {
-                headers.put(lines[i].substring(0, colon).strip().toLowerCase(Locale.ROOT), lines[i].substring(colon + 1).strip());
-            }
-        }
-        return lines;
-    }
-
-    private static String headerLines(Map<String, String> headers) {
-        StringBuilder out = new StringBuilder();
-        headers.forEach((name, value) -> out.append(name).append(": ").append(value).append("\r\n"));
-        return out.toString();
-    }
-
-    /** Server side of the opening handshake; null (after an HTTP error) if refused. */
-    public static WebSocket accept(Socket socket, String[] paths, int maxMessageBytes, Map<String, String> responseHeaders) throws IOException {
-        InputStream in = socket.getInputStream();
-        Map<String, String> headers = new LinkedHashMap<>();
-        String[] request = readHead(in, headers)[0].split(" ");
-        OutputStream out = socket.getOutputStream();
-        String path = request.length > 1 ? request[1].split("\\?", 2)[0] : "";
-        boolean upgrade = request[0].equals("GET") && headers.getOrDefault("upgrade", "").toLowerCase(Locale.ROOT).contains("websocket")
-                && headers.containsKey("sec-websocket-key") && "13".equals(headers.get("sec-websocket-version"));
-        if (!upgrade || !java.util.Arrays.asList(paths).contains(path)) {
-            out.write(((upgrade ? "HTTP/1.1 404 Not Found" : "HTTP/1.1 400 Bad Request") + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
-                    .getBytes(StandardCharsets.US_ASCII));
-            out.flush();
-            socket.close();
-            return null;
-        }
-        out.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: "
-                + acceptKey(headers.get("sec-websocket-key")) + "\r\n" + headerLines(responseHeaders) + "\r\n").getBytes(StandardCharsets.US_ASCII));
-        out.flush();
-        return new WebSocket(socket, in, false, maxMessageBytes, path, headers);
-    }
-
-    /** Client side: performs the handshake on a connected socket, sending headers with the request. */
-    public static WebSocket connect(Socket socket, String host, int port, String path, int maxMessageBytes, Map<String, String> requestHeaders)
-            throws IOException {
-        byte[] nonce = new byte[16];
-        RANDOM.nextBytes(nonce);
-        String key = Base64.getEncoder().encodeToString(nonce);
-        OutputStream out = socket.getOutputStream();
-        out.write(("GET " + path + " HTTP/1.1\r\nHost: " + host + ":" + port + "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-                + "Sec-WebSocket-Key: " + key + "\r\nSec-WebSocket-Version: 13\r\n" + headerLines(requestHeaders) + "\r\n")
-                .getBytes(StandardCharsets.US_ASCII));
-        out.flush();
-        InputStream in = socket.getInputStream();
-        Map<String, String> headers = new LinkedHashMap<>();
-        String status = readHead(in, headers)[0];
-        if (!(status + " ").contains(" 101 ") || !acceptKey(key).equals(headers.get("sec-websocket-accept"))) {
-            socket.close();
-            throw new IOException("handshake refused: " + status);
-        }
-        return new WebSocket(socket, in, true, maxMessageBytes, path, headers);
     }
 
     private synchronized void sendFrame(int opcode, byte[] payload) throws IOException {
@@ -253,11 +164,7 @@ public final class WebSocket implements AutoCloseable {
     /** Closes the socket at once. */
     public void abort() {
         closed = true;
-        try {
-            socket.close();
-        } catch (IOException ignored) {
-            // nothing left to release
-        }
+        stream.close();
     }
 
     public boolean isClosed() {

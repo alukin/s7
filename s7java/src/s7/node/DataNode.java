@@ -11,7 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import javax.net.ssl.SSLContext;
+
 
 import s7.json.Json;
 import s7.net.DataEndpoint;
@@ -74,7 +74,7 @@ public final class DataNode {
             System.err.println("error: the certificate must carry exactly one SAN URI spiffe://s7/node/<node_uuid>");
             System.exit(1);
         }
-        SSLContext tls = Tls.context(cert, Path.of(options.get("--key")), Path.of(options.get("--ca")));
+        Tls.Credentials tls = Tls.context(cert, Path.of(options.get("--key")), Path.of(options.get("--ca")));
         Map<String, Object> diagram = (Map<String, Object>) Json.parse(Files.readString(Path.of(options.get("--diagram"))));
         NodePart part = new NodePart(diagram, node);
         // Reservations must survive a restart, so the default is under the home directory, not a temporary one.

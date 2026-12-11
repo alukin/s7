@@ -28,7 +28,8 @@ from .runtime import Executor
 from .stream import CLOCK_UNSYNCHRONIZED, FileSequenceStore
 from .tls import ControlPeer, certificate_node_uuid, client_context, control_peer, load_certificate_file, server_context
 from .transport import NODE_HEADER, DataEndpoint, StreamTable
-from .websocket import WebSocketError, accept
+from .quic import Listener
+from .websocket import WebSocket
 
 MAX_CONTROL_MESSAGE_BYTES = 4 * 1024 * 1024
 
@@ -63,8 +64,8 @@ class NodeConfig:
         self.data_bind_address = data.get("bind_address", "") or "127.0.0.1"
         self.data_advertise_address = data.get("advertise_address", "")
         self.data_security = data.get("security", "mtls")
-        if self.data_security not in ("mtls", "trusted_plaintext"):
-            raise ValueError("websocket.data_server.security must be 'mtls' or 'trusted_plaintext'.")
+        if self.data_security != "mtls":
+            raise ValueError("websocket.data_server.security must be 'mtls'.")
         if self.data_enabled:
             if not self.tls or not self.require_client_cert:
                 raise ValueError("A separate data listener requires an enabled mTLS control server with required "
@@ -189,37 +190,12 @@ class Node:
         )
         self.ssl = server_context(config.cert_file, config.key_file, config.ca_file) if config.tls else None
         if config.data_enabled:
-            # Split listeners: control requires client certificates, as in s7runtime, and the data
-            # listener uses the control server's TLS credentials for mtls, none for trusted_plaintext.
-            self.ssl.verify_mode = ssl.CERT_REQUIRED
-            self.data_ssl = None
-            if config.data_security == "mtls":
-                self.data_ssl = server_context(config.cert_file, config.key_file, config.ca_file)
-                self.data_ssl.verify_mode = ssl.CERT_REQUIRED
+            self.ssl.required = True
 
-    async def _serve_data_connection(self, reader, writer) -> None:
-        """The separate data listener: /data only; JSON control is never served here."""
-        try:
-            ws = await accept(reader, writer, paths=("/data",), max_message_bytes=MAX_CONTROL_MESSAGE_BYTES,
-                              response_headers={NODE_HEADER: self.descriptor.node_uuid})
-        except (WebSocketError, ConnectionError, OSError):
-            writer.close()
-            return
-        if ws is not None:
-            await self.data.serve_inbound(ws, ws.headers.get(NODE_HEADER.lower(), ""))
-
-    async def _serve_connection(self, reader, writer) -> None:
-        paths = ("/control",) if self.config.data_enabled else ("/control", "/data")
-        try:
-            ws = await accept(reader, writer, paths=paths, max_message_bytes=MAX_CONTROL_MESSAGE_BYTES,
-                              response_headers={NODE_HEADER: self.descriptor.node_uuid})
-        except (WebSocketError, ConnectionError, OSError):
-            writer.close()
-            return
-        if ws is None:
-            return
-        if ws.path == "/data":
-            await self.data.serve_inbound(ws, ws.headers.get(NODE_HEADER.lower(), ""))
+    async def _serve_connection(self, stream) -> None:
+        ws = WebSocket(stream, stream, is_client=False, max_message_bytes=MAX_CONTROL_MESSAGE_BYTES, path=stream.path)
+        if ws.path.endswith("/data"):
+            await self.data.serve_inbound(ws, "")
             return
         try:
             peer = control_peer(ws.ssl_object)
@@ -253,18 +229,18 @@ class Node:
             # Seeded by its own dt, else the rate it is stepped at (s7runtime build_schema_from_definition).
             rate = schema_rate(self.config.startup_schema, self.executor.step_rate_hz)
             self.executor.run_startup(self.executor.build(self.config.startup_schema, rate))
-        server = await asyncio.start_server(self._serve_connection, self.config.bind_address, self.config.port,
-                                            ssl=self.ssl, limit=MAX_CONTROL_MESSAGE_BYTES)
         config, d = self.config, self.descriptor
-        if config.port == 0:   # port 0 lets the system choose; discovery reports the bound port
-            d.listen_url = listener_url(config.tls, config.bind_address, config.advertise_address,
-                                        server.sockets[0].getsockname()[1])
+        paths = ("/control",) if config.data_enabled else ("/control", "/data")
+        server = Listener(config.bind_address, config.port, self.ssl, paths, self._serve_connection)
+        d.listen_url = listener_url(True, config.bind_address, config.advertise_address, server.port)
         data_server = None
         if config.data_enabled:
-            data_server = await asyncio.start_server(self._serve_data_connection, config.data_bind_address,
-                                                     config.data_port, ssl=self.data_ssl, limit=MAX_CONTROL_MESSAGE_BYTES)
-            d.data_listen_url = listener_url(config.data_security == "mtls", config.data_bind_address,
-                                             config.data_advertise_address, data_server.sockets[0].getsockname()[1])
+            try:
+                data_server = Listener(config.data_bind_address, config.data_port, self.ssl, ("/data",), self._serve_connection)
+            except Exception:
+                server.close()
+                raise
+            d.data_listen_url = listener_url(True, config.data_bind_address, config.data_advertise_address, data_server.port)
             d.data_security = config.data_security
         log(f"runtime.node_uuid={d.node_uuid}")
         log(f"runtime.node_name={d.node_name}")

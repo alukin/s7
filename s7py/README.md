@@ -160,3 +160,17 @@ Three packages, each depending only on the ones before it: `s7core` (no element 
 ## License
 
 GPL-3.0-or-later; the examples are CC0-1.0. See [`../LICENSING.md`](../LICENSING.md).
+
+### QUIC networking
+
+The node uses the shared S7 HTTP/3 library. Build it in the C++ checkout and
+point the Python process at the resulting shared library when running from source.
+
+```sh
+cmake --build ../s7l2/build --target s7quic
+export S7_QUIC_LIBRARY="$PWD/../s7l2/build/s7transport/libs7quic.so"
+python3 -m unittest discover -s tests
+```
+
+The listener needs a node certificate, its key and a trusted CA. Every network
+data stream requires a verified client certificate. Open the configured UDP port.

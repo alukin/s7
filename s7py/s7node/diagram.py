@@ -96,8 +96,8 @@ def parse_runtime_nodes(diagram: dict) -> list[RuntimeNode]:
                 secure = _parse_ws_url(node.data_endpoint)[0]
             except ValueError as error:
                 raise SchemaError(str(error)) from None
-            if node.data_security not in ("mtls", "trusted_plaintext"):
-                raise SchemaError("runtime node data_security must be 'mtls' or 'trusted_plaintext'.")
+            if node.data_security != "mtls":
+                raise SchemaError("runtime node data_security must be 'mtls'.")
             if secure != (node.data_security == "mtls"):
                 raise SchemaError("runtime node data_endpoint scheme conflicts with data_security.")
         nodes.append(node)

@@ -64,24 +64,9 @@ public final class Tls {
     }
 
     /** A TLS context with this node's certificate and key, trusting only the given CA. */
-    public static SSLContext context(Path cert, Path key, Path ca) throws Exception {
-        char[] password = new char[0];
-        KeyStore identity = KeyStore.getInstance("PKCS12");
-        identity.load(null, null);
-        identity.setKeyEntry("node", privateKey(key), password, certificates(cert).toArray(new Certificate[0]));
-        KeyManagerFactory keys = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
-        keys.init(identity, password);
-        KeyStore trust = KeyStore.getInstance("PKCS12");
-        trust.load(null, null);
-        int index = 0;
-        for (X509Certificate c : certificates(ca)) {
-            trust.setCertificateEntry("ca" + index++, c);
-        }
-        TrustManagerFactory trusted = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
-        trusted.init(trust);
-        SSLContext context = SSLContext.getInstance("TLS");
-        context.init(keys.getKeyManagers(), trusted.getTrustManagers(), null);
-        return context;
+    public record Credentials(String cert, String key, String ca) {}
+    public static Credentials context(Path cert, Path key, Path ca) {
+        return new Credentials(cert.toString(), key.toString(), ca.toString());
     }
 
     /**

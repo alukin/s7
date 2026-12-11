@@ -72,3 +72,17 @@ diagram's `data_endpoint` for this node. Every peer must present a node certific
 
 Set `JAVAC` / `JAVA` when the tools on `PATH` are older than Java 21, for example
 `JAVAC=/usr/lib/jvm/java-25-openjdk-amd64/bin/javac ./build.sh --test`.
+
+### Native QUIC transport
+
+Build the shared HTTP/3 library with a JDK available to CMake for JNI. For a
+Linux source checkout, run the following from `s7java`.
+
+```sh
+cmake -S ../s7l2 -B ../s7l2/build
+cmake --build ../s7l2/build --target s7quic
+export S7_QUIC_LIBRARY="$PWD/../s7l2/build/s7transport/libs7quic.so"
+./build.sh --test
+```
+
+The data listener uses UDP and requires mutual TLS.

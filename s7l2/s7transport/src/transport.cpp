@@ -1363,7 +1363,7 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
             cancelled.store(true);
             impl.pending_control_write_bytes -= queued_control_bytes;
             queued_control_bytes = 0;
-            if (session) SSL_shutdown_ex(session.get(), SSL_SHUTDOWN_FLAG_NO_BLOCK, nullptr, 0);
+            if (session) SSL_shutdown_ex(session.get(), SSL_SHUTDOWN_FLAG_NO_BLOCK | SSL_SHUTDOWN_FLAG_NO_STREAM_FLUSH | SSL_SHUTDOWN_FLAG_RAPID, nullptr, 0);
             if (complete) std::exchange(complete, {})(std::make_exception_ptr(std::runtime_error("QUIC link closed.")));
             if (pending_response) {
                 pending_response->set_exception(std::make_exception_ptr(std::runtime_error("control connection closed")));

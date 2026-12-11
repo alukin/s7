@@ -189,6 +189,9 @@ void Http3WebSocket::flush()
 
 void Http3WebSocket::advance()
 {
+    SSL_CONN_CLOSE_INFO info{};
+    if (SSL_get_conn_close_info(connection_, &info, sizeof(info)) == 1)
+        throw std::runtime_error("QUIC connection closed.");
     while (SSL* next = SSL_accept_stream(connection_, SSL_ACCEPT_STREAM_NO_BLOCK)) {
         const auto id = static_cast<int64_t>(SSL_get_stream_id(next));
         streams_.emplace(id, Stream(next, SSL_free));

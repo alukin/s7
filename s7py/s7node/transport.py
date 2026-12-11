@@ -626,26 +626,18 @@ class DataEndpoint:
     # ---- data peers (consumer side) --------------------------------------------------------
 
     def check_peers(self, peers: list[DataPeer]) -> None:
-        """PREPARE (runtime_service.cpp stage): a trusted_plaintext producer needs this node's own
-        trusted_plaintext data listener (the local opt-in), and with TLS credentials a plaintext
-        endpoint needs that explicit policy. An encrypted endpoint never falls back to plaintext."""
+        """Reject legacy plaintext policies during deployment preparation."""
         for peer in peers:
-            if peer.trusted_plaintext and self.data_security != "trusted_plaintext":
-                raise ValueError("This node has not enabled trusted_plaintext data transport.")
-            if not peer.trusted_plaintext and self.tls_enabled and not _parse_ws_url(peer.url)[0]:
-                raise ValueError("Plaintext data endpoints require explicit trusted_plaintext policy.")
+            if peer.trusted_plaintext or not _parse_ws_url(peer.url)[0]:
+                raise ValueError("Network data endpoints require mutual TLS.")
 
     def set_data_peers(self, peers: list[DataPeer]) -> None:
         """Connects to every producer node of this node's consumer streams; drops links no longer wanted."""
+        self.check_peers(peers)
         wanted = {}
         for peer in peers:
-            secure, _, _, _ = _parse_ws_url(peer.url)
-            if peer.trusted_plaintext and secure:
-                raise ValueError("trusted_plaintext data requires a ws:// endpoint.")
-            if not peer.trusted_plaintext and self.tls_enabled and not secure:
-                raise ValueError("Plaintext data with TLS node credentials requires explicit trusted_plaintext permission.")
-            context = self.client_ssl() if secure and self.client_ssl else None
-            if secure and context is None:
+            context = self.client_ssl() if self.client_ssl else None
+            if context is None:
                 raise ValueError(f"data peer {peer.url} needs TLS, but this node has no TLS credentials")
             wanted[f"data:{peer.url}#{peer.node_uuid}"] = Link(f"data:{peer.url}#{peer.node_uuid}", peer, context)
         for key in [k for k in self.links if k not in wanted]:

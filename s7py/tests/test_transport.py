@@ -18,7 +18,9 @@ sys.path.insert(0, str(ROOT))
 
 from s7node import stream, wire  # noqa: E402
 from s7node.transport import NODE_HEADER, DataEndpoint, DataPeer, StreamTable  # noqa: E402
-from s7node.websocket import accept  # noqa: E402
+from s7node.quic import Listener
+from s7node.tls import Credentials
+from s7node.websocket import WebSocket  # noqa: E402
 
 NODE_A = "11111111-2222-3333-4444-555555555555"
 NODE_B = "33333333-4444-5555-6666-777777777777"
@@ -36,21 +38,23 @@ class Node:
     def __init__(self, uuid):
         self.uuid = uuid
         self.table = StreamTable(stream.MemorySequenceStore())
-        self.endpoint = DataEndpoint(self.table, uuid, log=lambda message: None)
+        certs = ROOT.parent / "s7l2/s7runtime/examples/certs"
+        name = "s7_runtime_node" if uuid == NODE_A else "s7_runtime_node_b"
+        self.tls = Credentials(str(certs / "s7_root_ca.cert.pem"), str(certs / (name + ".cert.pem")),
+                               str(certs / (name + ".key.pem")), required=True)
+        self.endpoint = DataEndpoint(self.table, uuid, client_ssl=lambda: self.tls, tls_enabled=True, log=lambda _: None)
         self.inbound = []
 
     async def start(self):
         self.ticks = self.endpoint.start()
 
-        async def serve(reader, writer):
-            ws = await accept(reader, writer, paths=("/data",), max_message_bytes=1 << 20,
-                              response_headers={NODE_HEADER: self.uuid})
-            if ws is not None:
-                self.inbound.append(ws)
-                await self.endpoint.serve_inbound(ws, ws.headers.get(NODE_HEADER.lower(), ""))
+        async def serve(stream):
+            ws = WebSocket(stream, stream, path="/data", is_client=False, max_message_bytes=1 << 20)
+            self.inbound.append(ws)
+            await self.endpoint.serve_inbound(ws, "")
 
-        self.server = await asyncio.start_server(serve, "127.0.0.1", 0)
-        self.port = self.server.sockets[0].getsockname()[1]
+        self.server = Listener("127.0.0.1", 0, self.tls, ("/data",), serve)
+        self.port = self.server.port
 
     async def stop(self):
         self.ticks.cancel()
@@ -80,7 +84,7 @@ class TransportTest(unittest.IsolatedAsyncioTestCase):
         await self.b.stop()
 
     def connect_b_to_a(self):
-        self.b.endpoint.set_data_peers([DataPeer(f"ws://127.0.0.1:{self.a.port}/control", NODE_A)])
+        self.b.endpoint.set_data_peers([DataPeer(f"wss://127.0.0.1:{self.a.port}/control", NODE_A)])
 
     async def test_delivery_and_reconnect_without_loss(self):
         producer = self.a.table.open(config(consumer_nodes=[NODE_B]), "producer")
@@ -104,7 +108,7 @@ class TransportTest(unittest.IsolatedAsyncioTestCase):
         received += await in_thread(receive, 700)
         # Drop the data connection from the producer side: the consumer reconnects and RESUMEs.
         for ws in self.a.inbound:
-            ws.writer.transport.abort()
+            ws.writer.close()
         received += await in_thread(receive, 1300)
         sender.join()
         self.assertEqual(received, values, "every value once and in order across the dropped connection")
@@ -179,7 +183,7 @@ class TransportTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_identity_mismatch_is_refused(self):
         # The data peer announces another node than the diagram names: no stream connection.
-        self.b.endpoint.set_data_peers([DataPeer(f"ws://127.0.0.1:{self.a.port}/data", "99999999-0000-4000-8000-000000000000")])
+        self.b.endpoint.set_data_peers([DataPeer(f"wss://127.0.0.1:{self.a.port}/data", "99999999-0000-4000-8000-000000000000")])
         for _ in range(50):
             if self.b.endpoint.errors:
                 break

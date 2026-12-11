@@ -364,7 +364,7 @@ endif()
 
 add_custom_target(all_targets ALL DEPENDS ${S7_ALL_TARGETS})
 # Some tests run the production programs directly rather than dedicated binaries.
-add_dependencies(build-tests ${S7_ALL_TARGETS})
+add_dependencies(build-tests s7quic ${S7_ALL_TARGETS})
 
 if (WIN32 AND CMAKE_CROSSCOMPILING)
 	# WINEPATH: the directories of this build's DLLs, then the sysroot's.

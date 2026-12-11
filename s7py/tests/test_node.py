@@ -746,11 +746,11 @@ class DiagramTest(unittest.TestCase):
         self.assertEqual(consumer["elements"][0]["params"]["producer_node"], NODE)
         diagram["runtime_nodes"] = [{"node_uuid": NODE, "endpoint": "wss://127.0.0.1:9101/control"},
                                     {"node_uuid": OTHER, "endpoint": "wss://127.0.0.1:9102/control",
-                                     "data_endpoint": "ws://127.0.0.1:9202/data", "data_security": "trusted_plaintext"}]
+                                     "data_endpoint": "wss://127.0.0.1:9202/data", "data_security": "mtls"}]
         self.assertEqual([(p.url, p.node_uuid) for p in diagrams.producer_endpoints(diagram, OTHER)],
                          [("wss://127.0.0.1:9101/control", NODE)])
         self.assertEqual(diagrams.producer_endpoints(diagram, NODE), [])
-        diagram["runtime_nodes"][1]["data_security"] = "mtls"
+        diagram["runtime_nodes"][1]["data_endpoint"] = "ws://127.0.0.1:9202/data"
         with self.assertRaisesRegex(SchemaError, "conflicts with data_security"):
             diagrams.parse_runtime_nodes(diagram)
 
@@ -764,7 +764,7 @@ class DiagramTest(unittest.TestCase):
 def free_port() -> int:
     import socket
 
-    with socket.socket() as s:
+    with socket.socket(type=socket.SOCK_DGRAM) as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
 
@@ -773,6 +773,10 @@ class NodeProcess:
     """An s7node process on a free port with its own state directory."""
 
     def __init__(self, config: dict, state_dir: Path, *args):
+        server = config.setdefault("websocket", {}).setdefault("server", {})
+        server.setdefault("tls", {"cert_file": str(CERTS / "s7_runtime_node.cert.pem"),
+                                 "key_file": str(CERTS / "s7_runtime_node.key.pem"),
+                                 "ca_file": str(CERTS / "s7_root_ca.cert.pem")})
         self.port = free_port()
         config.setdefault("websocket", {}).setdefault("server", {})["port"] = self.port
         path = state_dir.parent / f"{state_dir.name}.json"
@@ -897,12 +901,13 @@ class AuthorizationTest(unittest.TestCase):
         refused(responses["studio"], "No authorized Studio is configured")
 
 
-class PlainWebSocketTest(unittest.TestCase):
+class AnonymousQuicControlTest(unittest.TestCase):
     def test_read_only_requests_and_refused_mutation(self):
         from s7node.websocket import connect
 
         async def talk(port):
-            ws = await connect("127.0.0.1", port, "/control")
+            from s7node.tls import client_context
+            ws = await connect("127.0.0.1", port, "/control", ssl=client_context(str(CERTS / "s7_root_ca.cert.pem")))
             responses = []
             for request in ({"type": "HELLO", "request_id": "h", "protocol_version": 1},
                             {"type": "LIST_DEPLOYMENTS", "request_id": "l", "protocol_version": 1},
@@ -925,7 +930,7 @@ class PlainWebSocketTest(unittest.TestCase):
         self.assertEqual(hello["status"], "idle")
         self.assertEqual(deployments["execution"], "stepping")
         self.assertEqual(deployments["timing"]["pacing"], "rate")
-        self.assertEqual((prepare["type"], prepare["code"]), ("ERROR", "UNAUTHORIZED"))
+        self.assertEqual((prepare["type"], prepare["code"]), ("ERROR", "CERTIFICATE_REQUIRED"))
         # Every type the node transports (ADR-023): the original catalog, 0x0001-0x0206, and CI12.
         self.assertEqual(sorted(info["data_protocol"]["signal_types"]), sorted(
             ["I8", "U8", "I12", "U12", "I16", "U16", "I32", "U32", "I64", "U64", "I128", "U128", "F16", "F32", "F64",
@@ -985,7 +990,8 @@ class LibraryTest(unittest.TestCase):
         from s7node.websocket import connect
 
         async def info(port):
-            ws = await connect("127.0.0.1", port, "/control")
+            from s7node.tls import client_context
+            ws = await connect("127.0.0.1", port, "/control", ssl=client_context(str(CERTS / "s7_root_ca.cert.pem")))
             await ws.send(json.dumps({"type": "GET_NODE_INFO", "request_id": "i", "protocol_version": 1}))
             response = json.loads(await ws.recv())
             await ws.close()

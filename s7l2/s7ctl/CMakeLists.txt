@@ -107,3 +107,10 @@ if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
     add_test(NAME s7_g2_audio_example_current
         COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/generate_g2_audio_example.py --check)
 endif()
+
+if(NOT CMAKE_CROSSCOMPILING)
+    get_property(s7_integration_tests DIRECTORY PROPERTY TESTS)
+    foreach(test IN LISTS s7_integration_tests)
+        set_property(TEST ${test} APPEND PROPERTY ENVIRONMENT "S7_QUIC_LIBRARY=$<TARGET_FILE:s7quic>")
+    endforeach()
+endif()
