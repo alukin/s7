@@ -18,6 +18,7 @@ import ssl
 import sys
 import time
 
+from s7node.quic import Listener
 from s7node import stream, tls, transport, websocket, wire
 
 NODES = ("aaaaaaaa-0000-4000-8000-000000000001", "bbbbbbbb-0000-4000-8000-000000000002",
@@ -118,13 +119,12 @@ async def run(args):
     credentials = Path(__file__).parent / "credentials"
     cert, key, ca = (str(credentials / name) for name in ("node.cert.pem", "node.key.pem", "ca.cert.pem"))
     context = tls.server_context(cert, key, ca)
-    context.verify_mode = ssl.CERT_REQUIRED
+    context.required = True
     table = transport.StreamTable(stream.MemorySequenceStore())
     table.set_clock_usable(False)  # no cross-host UTC/latency claim
     endpoint = transport.DataEndpoint(table, NODES[index], tls_enabled=True,
         client_ssl=lambda: tls.client_context(ca, cert, key), log=lambda message: None)
     ticks = endpoint.start()
-    active = set()
     disconnected = []
 
     def disconnect():
@@ -135,28 +135,19 @@ async def run(args):
                     endpoint._close(connection)
         endpoint.loop.call_soon_threadsafe(close_data)
 
-    async def serve(reader, writer):
-        active.add(asyncio.current_task())
-        try:
-            ws = await websocket.accept(reader, writer, paths=("/data",),
-                max_message_bytes=transport.MAX_DATA_MESSAGE_BYTES,
-                response_headers={transport.NODE_HEADER: NODES[index]})
-            if ws is not None:
-                await endpoint.serve_inbound(ws, ws.headers.get(transport.NODE_HEADER.lower(), ""))
-        except (OSError, websocket.WebSocketError) as failure:
-            endpoint.record_error(str(failure))
-        finally:
-            writer.close()
-            active.discard(asyncio.current_task())
+    async def serve(stream):
+        ws = websocket.WebSocket(stream, stream, is_client=False,
+                                 max_message_bytes=transport.MAX_DATA_MESSAGE_BYTES, path=stream.path)
+        await endpoint.serve_inbound(ws, "")
 
-    server = await asyncio.start_server(serve, "127.0.0.1", args.listen, ssl=context)
+    server = Listener(args.bind, args.listen, context, ("/data",), serve)
     tx = table.open(config(index, args), transport.PRODUCER)
     rx = table.open(config((index - 1) % 3, args), transport.CONSUMER)
     print(json.dumps({"ready": args.role}), flush=True)
     try:
         if args.wait_start and (await asyncio.to_thread(sys.stdin.readline)).strip() != "start":
             raise RuntimeError("missing start")
-        endpoint.set_data_peers([transport.DataPeer(f"wss://127.0.0.1:{args.next}", NODES[(index - 1) % 3])])
+        endpoint.set_data_peers([transport.DataPeer(f"wss://{args.peer_host}:{args.next}", NODES[(index - 1) % 3])])
         result = await asyncio.to_thread(compute, args, table, tx, rx, disconnect)
         # Keep all data endpoints alive until the controller has every report.
         # Drain only consumed ACKs, never fabricate receipt credits.
@@ -189,17 +180,16 @@ async def run(args):
         for connection in list(endpoint.connections):
             endpoint._close(connection)
         server.close()
-        await server.wait_closed()
+        await asyncio.gather(*server.handlers, return_exceptions=True)
         ticks.cancel()
         await asyncio.gather(ticks, return_exceptions=True)
-        for task in list(active):
-            task.cancel()
-        await asyncio.gather(*active, return_exceptions=True)
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--role", choices=list("ABC"), required=True)
+    p.add_argument("--bind", default="127.0.0.1")
+    p.add_argument("--peer-host", default="127.0.0.1")
     p.add_argument("--listen", type=int, required=True)
     p.add_argument("--next", type=int, required=True)
     p.add_argument("--approach", choices=("fixed", "projected", "ready"), required=True)

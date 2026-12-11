@@ -100,6 +100,7 @@ void* s7q_dial(const char* host, unsigned short port, const char* path, const ch
         s->ssl.reset(SSL_new(ctx.get()));
         if (!s->ssl || !set_tls_server_name(s->ssl.get(), host) ||
             !SSL_set_fd(s->ssl.get(), static_cast<int>(s->udp->socket.native_handle())) ||
+            !SSL_set_feature_request_uint(s->ssl.get(), SSL_VALUE_QUIC_IDLE_TIMEOUT, 5000) ||
             !SSL_set1_initial_peer_addr(s->ssl.get(), reinterpret_cast<const BIO_ADDR*>(address.data())) ||
             !SSL_set_blocking_mode(s->ssl.get(), 0)) throw std::runtime_error("QUIC dial failed.");
         return s.release();

@@ -71,6 +71,7 @@ PACKAGES+=(
   libboost-dev
   libboost-json-dev
   libssl-dev
+  libnghttp3-dev
   openssl          # CLI used by tools/generate_test_runtime_certs.sh
   zlib1g-dev
   liblz4-dev

@@ -799,8 +799,13 @@ def run_failure(args, out):
         # Node B reaches node A's data listener through the proxy; control stays direct.
         diagram["runtime_nodes"][0]["data_endpoint"] = f"wss://{host_a}:{proxy_port}"
 
+    producer_running = True
+
     def poll(stream_id):
-        entry = {"t": time.time(), "a": node_status(args, args.endpoint_a), "b": node_status(args, args.endpoint_b)}
+        # Poll the live consumer even when the producer process was deliberately killed.
+        entry = {"t": time.time(), "b": node_status(args, args.endpoint_b),
+                 "a": node_status(args, args.endpoint_a) if producer_running else {}}
+
         entry["consumer"] = stream_of(entry["b"], stream_id, "consumer")
         entry["producer"] = stream_of(entry["a"], stream_id, "producer")
         polls.append(entry)
@@ -856,6 +861,7 @@ def run_failure(args, out):
         else:   # producer crash
             pid = int((node_dir["a"] / "runtime-a.pid").read_text())
             os.kill(pid, signal.SIGKILL)
+            producer_running = False
             event("fault_injected", fault="SIGKILL node A", pid=pid)
             detected = {}
 
@@ -869,6 +875,7 @@ def run_failure(args, out):
             finish_node(nodes.pop("a"), lambda: (node_dir["a"] / "stop").touch(), "a")
             # The operator's step: restart node A (same state directory) and deploy a new revision.
             nodes["a"] = start_node(node_command(args, "a", ports[0], node_dir["a"], host_a, args.runtime, args.certs), "a")
+            producer_running = True
             event("node_a_restarted")
             old_stream = stream_id
             stream_id, activate = deploy_revision(args, out, lambda d: (through_proxy(d), recording_paths("-r2")(d)))

@@ -8,7 +8,6 @@ import json
 import os
 import platform
 import signal
-import ssl
 import sys
 import time
 import uuid
@@ -27,7 +26,7 @@ from .library import LibraryError, load_libraries
 from .runtime import Executor
 from .stream import CLOCK_UNSYNCHRONIZED, FileSequenceStore
 from .tls import ControlPeer, certificate_node_uuid, client_context, control_peer, load_certificate_file, server_context
-from .transport import NODE_HEADER, DataEndpoint, StreamTable
+from .transport import DataEndpoint, StreamTable
 from .quic import Listener
 from .websocket import WebSocket
 

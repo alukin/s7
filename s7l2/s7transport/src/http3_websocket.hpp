@@ -7,6 +7,7 @@
 #include <s7/transport.hpp>
 #include <deque>
 #include <map>
+#include <set>
 #include <memory>
 #include <span>
 
@@ -49,6 +50,7 @@ private:
     std::string path_;
     std::map<std::string, std::string, std::less<>> headers_;
     std::map<std::int64_t, Stream> streams_;
+    std::set<std::int64_t> read_finished_;
     std::vector<std::uint8_t> incoming_;
     std::deque<std::vector<std::uint8_t>> outgoing_;
     bool submitted_{};

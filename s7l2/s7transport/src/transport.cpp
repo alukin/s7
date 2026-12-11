@@ -1198,7 +1198,6 @@ using Bytes = std::vector<std::uint8_t>;
 constexpr std::size_t kMaxQueuedWrites = 64; // per connection, before the producer waits for write completions
 constexpr auto kTick = std::chrono::milliseconds(1);
 constexpr auto kReconnectDelay = std::chrono::seconds(1);
-constexpr auto kAcceptRetryDelay = std::chrono::milliseconds(100);
 // RESUMEs for streams not (yet) produced here, kept per connection.
 constexpr std::size_t kMaxPendingResumes = 1024;
 } // namespace
@@ -1217,10 +1216,8 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
         std::shared_ptr<Link> link; // outbound: the link it belongs to
         ControlPeer peer;
         stream::ConsumerKey consumer_key{"anonymous"};
-        // The peer's node: from its verified certificate over TLS; over plain
-        // WebSocket as it claims (S7-Node header) or as configured (data peer).
+        // The peer identity comes from its verified certificate.
         std::string peer_node;
-        std::string claimed_node; // S7-Node header received in the handshake
         // Consumer side: aliases of the local consumer streams RESUMEd here;
         // packets for any other alias are refused.
         std::unordered_set<std::uint32_t> resumed;
@@ -1231,7 +1228,24 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
         ListenerChannels channels{ListenerChannels::Both};
         std::string target, authority;
         bool connect_sent{}, registered{};
-        Clock::time_point deadline;
+        Clock::time_point deadline, next_address_at;
+        std::deque<Udp::endpoint> addresses;
+        void dial_address()
+        {
+            auto endpoint = addresses.front();
+            addresses.pop_front();
+            session.reset();
+            socket = std::make_unique<Udp::socket>(impl.io, endpoint.protocol());
+            session.reset(SSL_new(link->tls.get()));
+            auto* ssl = session.get();
+            if (!ssl || !set_tls_server_name(ssl, link->url.host) ||
+                !SSL_set_fd(ssl, static_cast<int>(socket->native_handle())) ||
+                !SSL_set1_initial_peer_addr(ssl, reinterpret_cast<const BIO_ADDR*>(endpoint.data())) ||
+                !SSL_set_feature_request_uint(ssl, SSL_VALUE_QUIC_IDLE_TIMEOUT, 5000) ||
+                !SSL_set_blocking_mode(ssl, 0))
+                throw std::runtime_error("Could not initialize QUIC client.");
+            next_address_at = Clock::now() + std::chrono::milliseconds(500);
+        }
         std::function<void(std::exception_ptr)> complete;
         std::deque<detail::SocketWrite> writes;
         bool writing{false};
@@ -1254,6 +1268,8 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
             ERR_clear_error();
             if (!registered && Clock::now() >= deadline) throw std::runtime_error("QUIC handshake timed out.");
             if (outbound && !impl.current(link)) throw std::runtime_error("QUIC link replaced.");
+            if (!h3 && !addresses.empty() && Clock::now() >= next_address_at)
+                dial_address();
             if (!SSL_handle_events(session.get())) throw std::runtime_error("QUIC connection failed.");
             if (!h3) {
                 int result = outbound ? SSL_connect(session.get()) : SSL_accept(session.get());
@@ -2005,16 +2021,9 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
             try {
                 if (!self->current(link)) throw std::runtime_error("QUIC link replaced.");
                 if (error || results.empty()) throw std::runtime_error("QUIC peer lookup failed: " + error.message());
-                const auto endpoint = results.begin()->endpoint();
-                connection->socket = std::make_unique<Udp::socket>(self->io, endpoint.protocol());
-                connection->session.reset(SSL_new(link->tls.get()));
-                auto* ssl = connection->session.get();
-                const auto* addr = reinterpret_cast<const BIO_ADDR*>(endpoint.data());
-                if (!ssl || !set_tls_server_name(ssl, link->url.host) ||
-                    !SSL_set_fd(ssl, static_cast<int>(connection->socket->native_handle())) ||
-                    !SSL_set1_initial_peer_addr(ssl, addr) || !SSL_set_blocking_mode(ssl, 0))
-                    throw std::runtime_error("Could not initialize QUIC client.");
+                for (const auto& result : results) connection->addresses.push_back(result.endpoint());
                 connection->deadline = Clock::now() + self->limits.handshake_timeout;
+                connection->dial_address();
                 connection->complete = complete;
                 self->handshakes.insert(connection);
             } catch (...) { complete(std::current_exception()); }
@@ -2190,13 +2199,9 @@ void BeastRuntimeNetEndpoint::set_data_peers(const std::vector<DataPeer>& peers,
         auto link = std::make_shared<Impl::Link>();
         link->key = "data:" + peer.url + "#" + peer.node_uuid;
         link->url = parse_ws_url(peer.url);
-        if (peer.trusted_plaintext && link->url.secure) {
-            throw std::invalid_argument("trusted_plaintext data requires a ws:// endpoint.");
-        }
-        if (!peer.trusted_plaintext && tls.enabled && !link->url.secure) {
-            throw std::invalid_argument("Plaintext data with TLS node credentials requires explicit trusted_plaintext permission.");
-        }
-        link->tls = make_client_tls(link->url, peer.trusted_plaintext ? TlsConfig{} : tls);
+        if (peer.trusted_plaintext || !link->url.secure)
+            throw std::invalid_argument("Network data endpoints require mutual TLS.");
+        link->tls = make_client_tls(link->url, tls);
         link->expected_node_uuid = peer.node_uuid;
         wanted.push_back(std::move(link));
     }
@@ -2212,8 +2217,13 @@ void BeastRuntimeNetEndpoint::set_data_peers(const std::vector<DataPeer>& peers,
             impl_->remove_link(key);
         }
         for (const auto& link : wanted) {
-            if (impl_->links.contains(link->key)) {
-                continue; // already connected (or reconnecting)
+            if (const auto existing = impl_->links.find(link->key); existing != impl_->links.end()) {
+                if (std::ranges::any_of(impl_->connections, [&](const auto& connection) {
+                    return connection->link == existing->second && connection->registered && !connection->closed;
+                })) continue;
+                // A new deployment can follow a producer restart. Start a fresh
+                // Initial now so activation is independent of the old probe backoff.
+                impl_->remove_link(link->key);
             }
             impl_->links[link->key] = link;
             impl_->connect_link(link, [impl = impl_, link](const std::exception_ptr& error) {

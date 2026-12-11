@@ -2,7 +2,7 @@
 
 The data plane of S7 runtime nodes: typed, lossless streams between nodes
 ([wire protocol](../../doc/S7_Network_Wire_Protocol_v1.md)) and the WebSocket
-connections that carry them and the control protocol.
+connections that carry them and the control protocol. Network endpoints use RFC 9220 extended CONNECT over HTTP/3 on UDP. Data connections require mutual TLS.
 
 | Header | What it is |
 |---|---|
@@ -13,6 +13,8 @@ connections that carry them and the control protocol.
 
 `NetSink` / `NetSource` (`s7net`) are the graph elements using these
 endpoints; their contract is [S7_Net_Element_Contract.md](../../doc/S7_Net_Element_Contract.md).
+
+The Python and Java nodes access the same HTTP/3 implementation through `s7/quic.h` and JNI. Building the transport requires OpenSSL 3.5 or newer and nghttp3.
 
 ## Tests
 

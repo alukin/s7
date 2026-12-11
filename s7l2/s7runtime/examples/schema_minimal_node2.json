@@ -26,12 +26,13 @@
   ],
   "websocket": {
     "server": {
-      "enabled": true,
+      "enabled": false,
       "port": 9003
     },
     "client": {
-      "enabled": true,
-      "url": "ws://127.0.0.1:9002/runtime"
+      "enabled": false,
+      "url": "wss://127.0.0.1:9002/runtime",
+      "node_uuid": "11111111-2222-3333-4444-555555555555"
     }
   },
   "execution": {

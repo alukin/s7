@@ -131,6 +131,7 @@ target_link_libraries(s7transport PRIVATE ${S7_NGHTTP3_LIBRARY})
 target_sources(s7transport PRIVATE src/quic_tls.cpp src/http3_websocket.cpp src/websocket_frames.cpp)
 s7_add_test_executable(s7transport_quic_tls_smoke tests/quic_tls_smoke.cpp)
 target_link_libraries(s7transport_quic_tls_smoke PRIVATE s7transport)
+target_include_directories(s7transport_quic_tls_smoke PRIVATE ${S7_NGHTTP3_INCLUDE_DIR})
 target_compile_definitions(s7transport_quic_tls_smoke PRIVATE
     S7_TEST_CERT_DIR="${PROJECT_SOURCE_DIR}/s7runtime/examples/certs")
 add_test(NAME s7transport_quic_tls_smoke COMMAND s7transport_quic_tls_smoke)

@@ -94,7 +94,7 @@ try {
     endpoint->set_clock_usable(false);
     const auto listen = std::stoul(options.at("--listen"));
     if (listen == 0 || listen > 65535) throw std::invalid_argument("invalid listener port");
-    static_cast<void>(endpoint->configure_server(static_cast<std::uint16_t>(listen), tls, "127.0.0.1",
+    static_cast<void>(endpoint->configure_server(static_cast<std::uint16_t>(listen), tls, options.contains("--bind") ? options.at("--bind") : "127.0.0.1",
                                                 transport::ListenerChannels::Data));
     RuntimeNetContext::set_endpoint(endpoint);
     NodeRuntime runtime(std::move(graph));
@@ -102,7 +102,7 @@ try {
     std::string line;
     if (wait_start && (!std::getline(std::cin, line) || line != "start")) throw std::runtime_error("missing start");
     const auto expected_peer = options.contains("--wrong-peer") ? kB : kC;
-    endpoint->set_data_peers({{"wss://127.0.0.1:" + options.at("--next"), expected_peer, false}}, tls);
+    endpoint->set_data_peers({{"wss://" + (options.contains("--peer-host") ? options.at("--peer-host") : std::string("127.0.0.1")) + ":" + options.at("--next"), expected_peer, false}}, tls);
     json::array samples;
     std::string error;
     std::size_t max_log = 0, max_buffer = 0;

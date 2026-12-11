@@ -95,7 +95,11 @@ def main():
     p.add_argument("--cpp-node-a", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--smoke", action="store_true", help="two eight-step feedback cases before the full matrix")
+    p.add_argument("--data-addresses", nargs=3, metavar=("A", "B", "C"), help="UDP-reachable IPv4 address of each node")
     args = p.parse_args()
+    if not args.data_addresses:
+        p.error("--data-addresses A B C is required for a cross-host QUIC run")
+    addresses = args.data_addresses or ["127.0.0.1"] * 3
     if args.output.exists():
         p.error("output already exists")
     cpp = args.cpp_node_a.resolve()
@@ -123,8 +127,7 @@ def main():
             for name in python_sources:
                 shutil.copyfile(package / name, stage / "s7node" / name)
         manifest["credentials"] = credentials(stages)
-        ports = random.SystemRandom().sample(range(22000, 55000), 7)
-        a, b, c, forward_b, forward_c, reverse_b, reverse_c = ports
+        a, b, c = random.SystemRandom().sample(range(22000, 55000), 3)
         try:
             for i, host in enumerate(hosts):
                 directory = subprocess.check_output(["ssh", *options[i], host,
@@ -135,12 +138,7 @@ def main():
                 subprocess.run(["scp", *options[i], "-r", str(stages[i+1]/source.name),
                     str(stages[i+1]/"s7node"), str(stages[i+1]/"credentials"), host+":"+directory+"/"], check=True)
                 control = str(Path(local) / f"master-{i}")
-                forwards = (["-L", f"127.0.0.1:{forward_b}:127.0.0.1:{b}",
-                             "-R", f"127.0.0.1:{reverse_b}:127.0.0.1:{a}"] if i == 0 else
-                            ["-L", f"127.0.0.1:{forward_c}:127.0.0.1:{c}",
-                             "-R", f"127.0.0.1:{reverse_c}:127.0.0.1:{forward_b}"])
-                subprocess.run(["ssh", *options[i], "-M", "-S", control, "-f", "-N",
-                    "-o", "ExitOnForwardFailure=yes", *forwards, host], check=True)
+                subprocess.run(["ssh", *options[i], "-M", "-S", control, "-f", "-N", host], check=True)
                 masters.append(control)
             normal = ([('feedback', approach, 1, 1, 0) for approach in ('projected','ready')] if args.smoke else
                       itertools.product(('feedback','independent'), ('fixed','projected','ready'), (1,8), (1,4), (0,5)))
@@ -153,12 +151,13 @@ def main():
                 children, records = [], []
                 run_id = uuid.uuid4().hex
                 try:
-                    for role, listen, previous in zip("ABC", (a,b,c), (forward_c, reverse_b, reverse_c)):
+                    for role, listen, previous in zip("ABC", (a,b,c), (c,a,b)):
                         i = "ABC".index(role)-1
                         use_cpp = role == "A" and approach != "ready"
                         script = stages[0]/source.name if role == "A" else Path(remote_dirs[i])/source.name
                         command = ([str(cpp), "--credentials", str(stages[0]/"credentials")] if use_cpp else
                                    [sys.executable if role == "A" else (args.python_b if role == "B" else args.python_c), "-B", str(script)])
+                        command += ["--bind", addresses[i+1], "--peer-host", addresses[i]]
                         command += ["--role", role, "--listen", str(listen), "--next", str(previous),
                             "--topology", topology, "--approach", approach, "--window", str(window),
                             "--packet-frames", str(packet), "--slow-ms", str(slow if role == "C" else 0),
@@ -233,7 +232,7 @@ def main():
                                stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
             report = {"engine":"three_host_s7_websocket_mtls_matrix","error":error,
                 "controller":socket.gethostname(),"hosts":{"B":hosts[0],"C":hosts[1]},"manifest":manifest,
-                "route":"consumer connections A->C, B->A, C->controller relay->B; loopback SSH forwards; end-to-end mTLS",
+                "route":"direct UDP connections A->C, B->A, C->B with QUIC and mutual TLS",
                 "smoke":args.smoke,"runs":results}
             args.output.parent.mkdir(parents=True,exist_ok=True)
             with args.output.open('x') as output:

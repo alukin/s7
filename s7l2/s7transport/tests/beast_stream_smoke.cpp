@@ -15,25 +15,14 @@
 #include <iostream>
 #include <memory>
 #include <mutex>
+#include <source_location>
 #include <optional>
 #include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
 
-#if !defined(_WIN32)
-#include <arpa/inet.h>
-#include <ifaddrs.h>
-#include <net/if.h>
-#include <netinet/in.h>
-#endif
-
 #include <boost/asio.hpp>
-#include <boost/asio/ssl.hpp>
-#include <boost/beast/core.hpp>
-#include <boost/beast/ssl.hpp>
-#include <boost/beast/websocket.hpp>
-#include <boost/beast/websocket/ssl.hpp>
 #include <openssl/ssl.h>
 
 #include <s7/transport.hpp>
@@ -86,7 +75,8 @@ stream::StreamConfig config(const char* id)
 // every value arrives exactly once and in order.
 void transfer(transport::IRuntimeNetEndpoint& producer_endpoint, const transport::StreamHandle producer,
               const std::vector<std::pair<transport::IRuntimeNetEndpoint*, transport::StreamHandle>>& consumers,
-              const std::size_t count, const std::function<void(std::size_t)>& on_progress = {})
+              const std::size_t count, const std::function<void(std::size_t)>& on_progress = {},
+              std::source_location caller = std::source_location::current())
 {
     constexpr std::size_t kChunk = 100;
     std::vector<std::thread> readers;
@@ -130,9 +120,9 @@ void transfer(transport::IRuntimeNetEndpoint& producer_endpoint, const transport
     for (auto& reader : readers) {
         reader.join();
     }
-    expect(publish_failure.empty(), publish_failure);
+    expect(publish_failure.empty(), std::string(caller.function_name()) + ": " + publish_failure);
     for (const auto& failure : failures) {
-        expect(failure.empty(), failure);
+        expect(failure.empty(), std::string(caller.function_name()) + ": " + failure);
     }
 }
 
@@ -368,17 +358,35 @@ void test_two_mtls_consumers()
 }
 
 // A minimal WebSocket client for hostile input.
+// Completes QUIC's address validation and TLS handshake, leaving HTTP/3 CONNECT pending.
+struct TlsClient {
+    boost::asio::io_context io;
+    udp::socket socket{io, udp::v4()};
+    std::unique_ptr<SSL, decltype(&SSL_free)> session;
+    TlsClient(SSL_CTX* ctx, uint16_t port, SSL_SESSION* ticket = nullptr)
+        : session(SSL_new(ctx), SSL_free) {
+        const udp::endpoint peer(boost::asio::ip::address_v4::loopback(), port);
+        auto* ssl = session.get();
+        expect(ssl && SSL_set_fd(ssl, static_cast<int>(socket.native_handle())) &&
+               SSL_set1_initial_peer_addr(ssl, reinterpret_cast<const BIO_ADDR*>(peer.data())) &&
+               SSL_set_blocking_mode(ssl, 0), "QUIC TLS setup");
+        if (ticket) expect(SSL_set_session(ssl, ticket) == 1, "set resume ticket");
+        expect(wait_for([&] { return SSL_connect(ssl) == 1; }), "QUIC TLS handshake");
+    }
+    ~TlsClient() {
+        SSL_shutdown_ex(session.get(), SSL_SHUTDOWN_FLAG_RAPID | SSL_SHUTDOWN_FLAG_NO_STREAM_FLUSH, nullptr, 0);
+    }
+};
+
 struct RawClient {
     std::unique_ptr<void, decltype(&s7q_close)> stream{nullptr, s7q_close};
     bool binary;
-    explicit RawClient(uint16_t port, std::string path = "/data", bool handshake = true) : binary(path == "/data") {
+    explicit RawClient(uint16_t port, std::string path = "/data") : binary(path == "/data") {
         auto tls = tls_for("s7_studio");
         stream.reset(s7q_dial("127.0.0.1", port, path.c_str(), tls.ca_file.c_str(), tls.cert_file.c_str(), tls.key_file.c_str()));
         if (!stream) throw std::runtime_error(s7q_error());
-        if (handshake) {
-            expect(wait_for([&] { auto status = s7q_step(stream.get()); if (status < 0 || status == 2) throw std::runtime_error("QUIC refused");
+        expect(wait_for([&] { auto status = s7q_step(stream.get()); if (status < 0 || status == 2) throw std::runtime_error("QUIC refused");
                 return status == 1; }), "QUIC handshake timed out");
-        } else s7q_step(stream.get());
     }
     void write(boost::asio::const_buffer buf) {
         const auto bytes = transport::detail::ws_frame(true, binary ? 2 : 1,
@@ -397,8 +405,6 @@ void test_malformed_message_closes_connection()
     RawClient raw(server.configure_server(0, tls_for("s7_runtime_node")));
     const std::vector<std::uint8_t> garbage{0x01, 0x00, 0x05};
     raw.write(boost::asio::buffer(garbage));
-    boost::beast::flat_buffer buffer;
-    boost::system::error_code ec;
     expect(raw.closed(), "the server closes a connection that sends a malformed message");
     expect(wait_for([&] { return server.stats().malformed_messages == 1; }), "malformed message counted");
     const auto errors = server.take_transport_errors();
@@ -450,11 +456,11 @@ void test_silent_peer_handshake_times_out()
 void test_pending_handshakes_count_against_limit()
 {
     transport::BeastRuntimeNetEndpoint server(
-        transport::TransportLimits{.max_inbound_connections = 2, .handshake_timeout = std::chrono::seconds(30)});
+        transport::TransportLimits{.max_inbound_connections = 2, .handshake_timeout = std::chrono::seconds(2)});
     const auto port = server.configure_server(0, tls_for("s7_runtime_node"));
-    auto first = std::make_unique<RawClient>(port, "/data", false);
-    auto second = std::make_unique<RawClient>(port, "/data", false);
-    std::this_thread::sleep_for(milliseconds(20));
+    auto ctx = transport::detail::quic_client_context(tls_for("s7_runtime_node_b"));
+    auto first = std::make_unique<TlsClient>(ctx.get(), port);
+    auto second = std::make_unique<TlsClient>(ctx.get(), port);
     bool refused = false;
     try { RawClient third(port); } catch (const std::runtime_error&) { refused = true; }
     expect(refused && server.stats().connections_rejected >= 1, "pending handshakes consume inbound slots");
@@ -467,7 +473,7 @@ void test_pending_handshakes_count_against_limit()
         } catch (const std::runtime_error&) {
             return false;
         }
-    }), "closed pending handshakes free their slots");
+    }), "abandoned handshakes release their slots within the configured timeout");
 }
 
 // A redeployed graph closes its stream and the new graph opens it again: the
@@ -558,9 +564,9 @@ void test_mutual_streams_over_two_connections()
     transport::BeastRuntimeNetEndpoint a;
     transport::BeastRuntimeNetEndpoint b;
     const auto port_a = a.configure_server(0, tls_for("s7_runtime_node"));
-    const auto port_b = b.configure_server(0, tls_for("s7_runtime_node"));
+    const auto port_b = b.configure_server(0, tls_for("s7_runtime_node_b"));
     b.configure_client("wss://127.0.0.1:" + std::to_string(port_a), tls_for("s7_runtime_node_b"));
-    a.set_data_peers({{"wss://127.0.0.1:" + std::to_string(port_b), {}}}, tls_for("s7_runtime_node_b"));
+    a.set_data_peers({{"wss://127.0.0.1:" + std::to_string(port_b), {}}}, tls_for("s7_runtime_node"));
     expect(wait_for([&] { return a.stats().data_connections == 2 && b.stats().data_connections == 2; }),
            "two data connections between the nodes");
 
@@ -661,7 +667,7 @@ void test_separate_listeners()
         expect(rejected, "explicit plaintext policy refuses a TLS endpoint");
 
         consumer_node.set_data_peers({{data_url, producer_id}}, tls_for("s7_runtime_node_b"));
-        expect(wait_for([&] { return consumer_node.stats().data_connections == 1; }), "plain data connects alongside TLS control");
+        expect(wait_for([&] { return consumer_node.stats().data_connections == 1; }), "mutually authenticated data connects alongside control");
         auto c = config("8d3e4f5a-6b7c-4890-a123-456789abcdef");
         c.producer_node = producer_id;
         c.consumer_nodes = {consumer_id};
@@ -732,22 +738,12 @@ void test_tls_session_resumption()
     auto ctx = transport::detail::quic_client_context(tls);
     SSL_CTX_set_session_cache_mode(ctx.get(), SSL_SESS_CACHE_CLIENT);
     auto connect = [&](SSL_SESSION* prior) {
-        using Udp = boost::asio::ip::udp;
-        boost::asio::io_context io;
-        Udp::socket socket(io, Udp::v4());
-        Udp::endpoint peer(boost::asio::ip::address_v4::loopback(), port);
-        std::unique_ptr<SSL, decltype(&SSL_free)> session(SSL_new(ctx.get()), SSL_free);
-        auto* ssl = session.get();
-        expect(ssl && SSL_set_fd(ssl, static_cast<int>(socket.native_handle())) &&
-            SSL_set1_initial_peer_addr(ssl, reinterpret_cast<const BIO_ADDR*>(peer.data())) &&
-            SSL_set_blocking_mode(ssl, 0), "QUIC TLS setup");
-        if (prior) expect(SSL_set_session(ssl, prior) == 1, "set resume ticket");
-        expect(wait_for([&] { return SSL_connect(ssl) == 1; }), "QUIC TLS handshake");
+        TlsClient client(ctx.get(), port, prior);
+        auto* ssl = client.session.get();
         expect((SSL_session_reused(ssl) == 1) == bool(prior), "TLS session reuse");
         expect(wait_for([&] { SSL_handle_events(ssl); auto* ticket = SSL_get_session(ssl);
             return ticket && SSL_SESSION_is_resumable(ticket); }), "server issued a verified session ticket");
         auto* ticket = SSL_get1_session(ssl);
-        SSL_shutdown_ex(ssl, SSL_SHUTDOWN_FLAG_RAPID | SSL_SHUTDOWN_FLAG_NO_STREAM_FLUSH, nullptr, 0);
         return std::unique_ptr<SSL_SESSION, decltype(&SSL_SESSION_free)>(ticket, SSL_SESSION_free);
     };
     auto first = connect(nullptr);
@@ -755,7 +751,7 @@ void test_tls_session_resumption()
 }
 
 // A plain WebSocket server listens on loopback unless an address is given.
-void test_plain_server_binds_loopback()
+void test_plain_server_refused()
 {
     transport::BeastRuntimeNetEndpoint endpoint;
     for (const auto* bind : {"127.0.0.1", "0.0.0.0"}) {
@@ -766,9 +762,8 @@ void test_plain_server_binds_loopback()
 }
 
 
-// Over plain WebSocket, consumers on different nodes are told apart by the
-// node they announce: each gets the whole stream.
-void test_plain_consumers_on_two_nodes()
+// Consumers present distinct certified identities. Both receive the whole stream.
+void test_consumers_identified_by_certificate()
 {
     constexpr const char* kProducer = "11111111-2222-3333-4444-555555555555";
     constexpr const char* kFirst = "33333333-4444-5555-6666-777777777777";
@@ -800,7 +795,7 @@ void test_stream_bound_to_its_nodes()
     constexpr const char* kProducer = "11111111-2222-3333-4444-555555555555";
     constexpr const char* kRogue = "33333333-4444-5555-6666-777777777777";
     constexpr const char* kConsumer = "33333333-4444-5555-6666-777777777777";
-    constexpr const char* kOutsider = "eeeeeeee-5555-4555-8555-000000000005";
+    constexpr const char* kOutsider = "22222222-3333-4444-5555-666666666666";
     auto c = config("7c2e3f4a-5b6c-4d7e-8f90-a1b2c3d4e5f6");
     c.producer_node = kProducer;
     c.consumer_nodes = {kConsumer};
@@ -842,8 +837,6 @@ void test_stream_bound_to_its_nodes()
     s7::wire::encode_elements(s7::SignalType::F64, &pushed, 1, packet.payload);
     const auto bytes = s7::wire::encode_data_packet(packet);
     push.write(boost::asio::buffer(bytes));
-    boost::beast::flat_buffer buffer;
-    boost::system::error_code ec;
     expect(push.closed(), "pushed data stream is closed");
     expect(wait_for([&] {
                for (const auto& status : consumer_node.stream_statuses()) {
@@ -880,8 +873,8 @@ void test_stream_bound_to_its_nodes()
     expect(reported, "the refused RESUME is reported");
 }
 
-// A plain WebSocket peer announcing another node than configured is refused.
-void test_plain_identity_mismatch()
+// A peer presenting a different certified identity is refused.
+void test_certificate_identity_mismatch()
 {
     transport::BeastRuntimeNetEndpoint node;
     node.set_node_uuid("11111111-2222-3333-4444-555555555555");
@@ -993,7 +986,6 @@ void test_control_backlog_limits()
     RawClient queued(port, "/control"); queued.write(boost::asio::buffer(std::string("queued")));
     expect(wait_for([&] { return server.stats().messages_received == 2; }), "second peer queued");
     RawClient excess(port, "/control"); excess.write(boost::asio::buffer(std::string("excess")));
-    boost::beast::flat_buffer buffer; boost::system::error_code ec;
     expect(excess.closed(), "global pending request limit closes overload");
     queued.stream.reset();
     first.write(boost::asio::buffer(std::string("pipeline")));
@@ -1118,10 +1110,10 @@ try {
     test_node_identity();
     test_tls_session_resumption();
     test_separate_listeners();
-    test_plain_server_binds_loopback();
-    test_plain_consumers_on_two_nodes();
+    test_plain_server_refused();
+    test_consumers_identified_by_certificate();
     test_stream_bound_to_its_nodes();
-    test_plain_identity_mismatch();
+    test_certificate_identity_mismatch();
     test_latency_over_websocket();
     return 0;
 } catch (const std::exception& ex) {

@@ -156,6 +156,7 @@ void Http3WebSocket::send(std::vector<uint8_t> frames)
     if (frames.empty()) return;
     outgoing_.push_back(std::move(frames));
     check(nghttp3_conn_resume_stream(h3_.get(), id_));
+    flush();
 }
 
 auto Http3WebSocket::receive() -> std::vector<uint8_t> { return std::exchange(incoming_, {}); }
@@ -203,7 +204,7 @@ void Http3WebSocket::advance()
     for (const auto& [id, stream] : streams_) {
         if (SSL_get_stream_type(stream.get()) & SSL_STREAM_TYPE_WRITE)
             check(nghttp3_conn_unblock_stream(h3_.get(), id));
-        if (!(SSL_get_stream_type(stream.get()) & SSL_STREAM_TYPE_READ)) continue;
+        if (!(SSL_get_stream_type(stream.get()) & SSL_STREAM_TYPE_READ) || read_finished_.contains(id)) continue;
         size_t n{};
         const auto result = SSL_read_ex(stream.get(), buf.data(), buf.size(), &n);
         if (result != 1 && pending(stream.get(), result)) continue;
@@ -211,6 +212,7 @@ void Http3WebSocket::advance()
         if (result != 1 && !fin) throw std::runtime_error("QUIC stream read failed.");
         const auto ts = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
         check(nghttp3_conn_read_stream2(h3_.get(), id, buf.data(), n, fin, static_cast<nghttp3_tstamp>(ts)));
+        if (fin) read_finished_.insert(id);
     }
     flush();
 }

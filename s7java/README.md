@@ -3,7 +3,7 @@
 A second independent implementation of the S7 data stream protocol
 (`../doc/S7_Network_Wire_Protocol_v1.md`, `../doc/S7_Net_Element_Contract.md`), to check that the
 protocol is implementable from its specification in another language and that nodes in different
-languages exchange streams. Standard library only, Java 21 or later.
+languages exchange streams. Java 21 or later runs the graph and stream protocol. Network connections use the native `s7quic` library through JNI.
 
 ## What it does
 
@@ -19,11 +19,7 @@ languages exchange streams. Standard library only, Java 21 or later.
   while it runs and refuses to start if another Java node process holds it. That is a POSIX record
   lock, which on Linux does not exclude the `flock` that C++ and s7py nodes take on the same file.
 - `s7.net`: the stream table with the blocking graph-side API, and the `/data` connections of
-  `transport.cpp` over mTLS (`javax.net.ssl`): a consumer node connects to each producer node,
-  announces itself in the `S7-Node` handshake header and RESUMEs its streams after every
-  (re)connect; a stream is accepted only from its producer node (identified by the
-  `spiffe://s7/node/<uuid>` SAN of its certificate) and served only to its consumer nodes. Sockets
-  use `TCP_NODELAY`.
+  `transport.cpp` over mutually authenticated QUIC. Consumers resume their streams after connecting and verify the producer UUID against the certificate's `spiffe://s7/node/<uuid>` SAN.
 - `s7.node`: `DataNode` runs its part of a deployed diagram, which it derives as `s7net` does
   (`NodePart`: its elements, including the explicit `NetSink` / `NetSource` pairs placed in the
   diagram, bound to their pair's nodes; a connection between nodes is refused), on the UTC grid of the diagram's `dt`. `Graph` steps with the S7 causal semantics for

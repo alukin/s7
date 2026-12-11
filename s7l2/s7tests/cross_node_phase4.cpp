@@ -321,7 +321,7 @@ int main(int argc,char** argv) try {
         tls={true,dir+"/node.cert.pem",dir+"/node.key.pem",dir+"/ca.cert.pem",true};
         backend=std::make_shared<transport::BeastRuntimeNetEndpoint>();
         backend->set_node_uuid(nodes[index]); backend->set_clock_usable(false);
-        static_cast<void>(backend->configure_server(static_cast<std::uint16_t>(std::stoul(opts.at("--listen"))),tls,"127.0.0.1",transport::ListenerChannels::Data));
+        static_cast<void>(backend->configure_server(static_cast<std::uint16_t>(std::stoul(opts.at("--listen"))),tls, opts.contains("--bind") ? opts.at("--bind") : "127.0.0.1",transport::ListenerChannels::Data));
         endpoint=std::make_shared<PreparedEndpoint>(backend,tx,rx); RuntimeNetContext::set_endpoint(endpoint);
     }
     const auto setup=Clock::now();
@@ -367,7 +367,7 @@ int main(int argc,char** argv) try {
     if (network) {
         std::cout<<j::serialize(j::object{{"ready",role}})<<std::endl;
         if (opts.contains("--wait-start") && (!std::getline(std::cin,line)||line!="start")) throw std::runtime_error("missing start");
-        backend->set_data_peers({{"wss://127.0.0.1:"+opts.at("--next"),nodes[(index+2)%3],false}},tls);
+        backend->set_data_peers({{"wss://" + (opts.contains("--peer-host") ? opts.at("--peer-host") : std::string("127.0.0.1")) + ":"+opts.at("--next"),nodes[(index+2)%3],false}},tls);
     }
     std::vector<std::uint64_t> times; times.reserve(steps);
     j::array samples; std::string error;

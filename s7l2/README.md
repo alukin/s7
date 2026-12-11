@@ -45,7 +45,7 @@ Documentation map: `docs/INDEX.md`; the language-neutral documentation (model, a
 | `s7hardware/` | Public hardware I/O SDK, explicit device-paced run owner, external providers and `s7hw` runner |
 | `s7audio/` | Independent PortAudio and native PipeWire sound sources/sinks |
 | `s7sdr/` | Common SDR sources/sinks and optional public SoapySDR provider |
-| `s7transport/` | Transport abstraction: in-memory backend and Boost.Beast WebSocket/TLS backend, wire format v1 and lossless stream protocol |
+| `s7transport/` | Transport abstraction: in-memory backend and OpenSSL QUIC and nghttp3 WebSocket backend, wire format v1 and lossless stream protocol |
 | `s7net/` | `NetSink` / `NetSource` elements bound to the runtime transport endpoint |
 | `s7observe/` | Read-only output sampling (`ObservationService`) |
 | `s7runtime/` | Headless runtime executable: JSON schema loader, plugin loader, node identity, control-plane MVP |

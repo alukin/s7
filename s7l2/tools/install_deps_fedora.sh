@@ -72,6 +72,7 @@ PACKAGES=(
 PACKAGES+=(
   boost-devel
   openssl-devel
+  libnghttp3-devel
   openssl          # CLI used by tools/generate_test_runtime_certs.sh
   zlib-ng-compat-devel
   lz4-devel

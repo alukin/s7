@@ -184,6 +184,8 @@ def compute(args, table, tx, rx, disconnect):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--role", choices=list("ABC"), required=True)
+    p.add_argument("--bind", default="127.0.0.1")
+    p.add_argument("--peer-host", default="127.0.0.1")
     p.add_argument("--listen", type=int, required=True)
     p.add_argument("--next", type=int, required=True)
     p.add_argument("--approach", choices=("fixed", "canonical", "egress", "scan", "queue"), required=True)

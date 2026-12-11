@@ -46,6 +46,7 @@ for program in s7runtime/s7runtime s7runtime/s7analysis_lab s7ctl/s7ctl s7studio
     [ -f "$BUILD/$program.exe" ] && cp "$BUILD/$program.exe" "$OUT/"
 done
 cp "$BUILD/s7core/libs7core.dll" "$OUT/"
+cp "$BUILD/s7transport/libs7quic.dll" "$OUT/"
 for module in s7hardware s7audio; do
     cp "$BUILD/$module/lib$module.dll" "$OUT/"
 done
