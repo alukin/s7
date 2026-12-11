@@ -212,8 +212,8 @@ auto parse_runtime_nodes(const json::object& diagram) -> std::vector<RuntimeNode
                 entry.data_endpoint = string_field(node, "data_endpoint", "runtime node");
                 entry.data_security = string_field(node, "data_security", "runtime node");
                 const auto url = transport::parse_ws_url(entry.data_endpoint);
-                if (entry.data_security != "mtls" && entry.data_security != "trusted_plaintext") {
-                    throw std::invalid_argument("runtime node data_security must be 'mtls' or 'trusted_plaintext'.");
+                if (entry.data_security != "mtls") {
+                    throw std::invalid_argument("runtime node data_security must be 'mtls'.");
                 }
                 if (url.secure != (entry.data_security == "mtls")) {
                     throw std::invalid_argument("runtime node data_endpoint scheme conflicts with data_security.");

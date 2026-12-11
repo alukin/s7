@@ -344,7 +344,8 @@ public:
     // connection attempt fails. Set connect_data=false for control-only
     // clients and when data uses a separate endpoint. An expected node UUID
     // is checked on every TLS handshake, including automatic reconnections.
-    void configure_client(const std::string& url, const TlsConfig& tls = {}, bool connect_data = true, std::string expected_node_uuid = {});
+    void configure_client(const std::string& url, const TlsConfig& tls = {}, bool connect_data = true, std::string expected_node_uuid = {},
+                          std::function<bool()> interrupted = {});
     // Keeps a /data connection to each of these peers (in addition to the
     // client connection), connecting new ones and closing those no longer
     // listed. A peer that cannot be reached is retried every second; this

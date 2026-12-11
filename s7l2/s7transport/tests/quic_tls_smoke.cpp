@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 #include "../src/quic_tls.hpp"
+#include "../src/http3_websocket.hpp"
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/ip/udp.hpp>
 #include <openssl/err.h>
@@ -84,6 +85,32 @@ void handshake(std::string client_name, bool allowed)
         unsigned size{};
         SSL_get0_alpn_selected(accepted.get(), &protocol, &size);
         check(std::string_view(reinterpret_cast<const char*>(protocol), size) == "h3", "wrong ALPN");
+        detail::Http3WebSocket sender(client.get(), true, ListenerChannels::Data);
+        detail::Http3WebSocket receiver(accepted.get(), false, ListenerChannels::Data);
+        auto until = [&](auto predicate) {
+            const auto end = std::chrono::steady_clock::now() + 2s;
+            while (!predicate()) {
+                check(std::chrono::steady_clock::now() < end, "HTTP/3 exchange timed out");
+                SSL_handle_events(client.get());
+                SSL_handle_events(accepted.get());
+                sender.advance();
+                receiver.advance();
+                std::this_thread::sleep_for(1ms);
+            }
+        };
+        until([&] { return sender.can_connect(); });
+        sender.connect("localhost", "/data");
+        until([&] { return sender.open() && receiver.open(); });
+        check(receiver.path() == "/data", "wrong extended CONNECT target");
+        const std::vector<uint8_t> masked{0x82, 0x81, 1, 2, 3, 4, 0x43};
+        sender.send(masked);
+        std::vector<uint8_t> got;
+        until([&] { got = receiver.receive(); return !got.empty(); });
+        check(got == masked, "changed WebSocket frame");
+        const std::vector<uint8_t> reply{0x82, 1, 0x42};
+        receiver.send(reply);
+        until([&] { got = sender.receive(); return !got.empty(); });
+        check(got == reply, "changed WebSocket reply");
     }
 }
 }

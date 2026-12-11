@@ -96,8 +96,8 @@ std::string expect_string(const boost::json::object& object, const std::string_v
 void validate_data_server(const RuntimeSchemaDefinition& definition)
 {
     const auto& data = definition.data_server;
-    if (data.security != "mtls" && data.security != "trusted_plaintext") {
-        throw std::invalid_argument("websocket.data_server.security must be 'mtls' or 'trusted_plaintext'.");
+    if (data.security != "mtls") {
+        throw std::invalid_argument("websocket.data_server.security must be 'mtls'.");
     }
     if (!data.enabled) return;
     if (!definition.server.enabled || !definition.server.tls.enabled || !definition.server.tls.require_client_cert) {
@@ -676,7 +676,7 @@ void write_node_uuid_file(const std::filesystem::path& path, const std::string& 
     registry_library.elements = descriptor.element_types;
     descriptor.libraries.emplace_back(std::move(registry_library));
 
-    if (endpoint && endpoint->backend_name() == "beast") {
+    if (endpoint && endpoint->backend_name() == "quic") {
         descriptor.hardware_capabilities.push_back("net:websocket");
     }
     return descriptor;
@@ -715,12 +715,11 @@ public:
             throw std::invalid_argument("Deployed node data_endpoint/data_security must match its separate data listener policy.");
         }
         for (const auto& peer : part.data_peers) {
-            if (peer.trusted_plaintext && (!data.enabled || data.security != "trusted_plaintext")) {
-                throw std::invalid_argument("This node has not enabled trusted_plaintext data transport.");
+            if (peer.trusted_plaintext) {
+                throw std::invalid_argument("trusted_plaintext data transport is unsupported.");
             }
-            if (!peer.trusted_plaintext && (service_.definition_.server.tls.enabled || service_.definition_.client.tls.enabled) &&
-                !transport::parse_ws_url(peer.url).secure) {
-                throw std::invalid_argument("Plaintext data endpoints require explicit trusted_plaintext policy.");
+            if (!transport::parse_ws_url(peer.url).secure) {
+                throw std::invalid_argument("Network data endpoints require mutual TLS.");
             }
         }
         // A node in an explicit boundary pair runs the pair's static schedule (ADR-027).

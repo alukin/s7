@@ -3,6 +3,10 @@
 
 #include "s7/transport.hpp"
 #include "ack_queue.hpp"
+#include "quic_tls.hpp"
+#include "http3_websocket.hpp"
+#include "websocket_frames.hpp"
+#include <openssl/err.h>
 #include "s7/tls_server_name.hpp"
 
 #include <algorithm>
@@ -25,18 +29,10 @@
 #include <boost/asio/connect.hpp>
 #include <boost/asio/executor_work_guard.hpp>
 #include <boost/asio/io_context.hpp>
-#include <boost/asio/ip/tcp.hpp>
+#include <boost/asio/ip/udp.hpp>
 #include <boost/asio/post.hpp>
-#include <boost/asio/ssl/context.hpp>
 #include <boost/asio/steady_timer.hpp>
 #include <boost/asio/thread_pool.hpp>
-#include <boost/beast/core/flat_buffer.hpp>
-#include <boost/beast/core/tcp_stream.hpp>
-#include <boost/beast/http/read.hpp>
-#include <boost/beast/http/string_body.hpp>
-#include <boost/beast/ssl.hpp>
-#include <boost/beast/websocket.hpp>
-#include <boost/beast/websocket/ssl.hpp>
 
 #include <zlib.h>
 #include <openssl/evp.h>
@@ -1195,12 +1191,8 @@ auto InMemoryRuntimeNetEndpoint::recover_stream(const wire::StreamId& stream_id)
 
 namespace {
 
-using Tcp = boost::asio::ip::tcp;
-namespace websocket = boost::beast::websocket;
-namespace http = boost::beast::http;
-namespace ssl = boost::asio::ssl;
-using PlainWs = websocket::stream<boost::beast::tcp_stream>;
-using TlsWs = websocket::stream<boost::beast::ssl_stream<boost::beast::tcp_stream>>;
+using Udp = boost::asio::ip::udp;
+using QuicSession = std::unique_ptr<SSL, decltype(&SSL_free)>;
 using Bytes = std::vector<std::uint8_t>;
 
 constexpr std::size_t kMaxQueuedWrites = 64; // per connection, before the producer waits for write completions
@@ -1209,18 +1201,6 @@ constexpr auto kReconnectDelay = std::chrono::seconds(1);
 constexpr auto kAcceptRetryDelay = std::chrono::milliseconds(100);
 // RESUMEs for streams not (yet) produced here, kept per connection.
 constexpr std::size_t kMaxPendingResumes = 1024;
-constexpr const char* kNodeHeader = "S7-Node"; // the sender's node UUID, in both handshake directions
-
-// Data and control messages are small and already batched by the stream protocol
-// (max_elements_per_packet, max_batch_latency). Nagle's algorithm would hold each small
-// segment until the previous one is acknowledged, which the peer delays (up to ~40 ms on
-// Linux), so it is turned off on every connection. A failure only loses that optimization.
-void set_no_delay(Tcp::socket& socket)
-{
-    boost::system::error_code ignored;
-    socket.set_option(boost::asio::ip::tcp::no_delay(true), ignored);
-}
-
 } // namespace
 
 struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntimeNetEndpoint::Impl> {
@@ -1244,9 +1224,15 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
         // Consumer side: aliases of the local consumer streams RESUMEd here;
         // packets for any other alias are refused.
         std::unordered_set<std::uint32_t> resumed;
-        std::unique_ptr<PlainWs> plain;
-        std::unique_ptr<TlsWs> tls;
-        boost::beast::flat_buffer read_buffer;
+        std::unique_ptr<Udp::socket> socket;
+        QuicSession session{nullptr, SSL_free};
+        std::unique_ptr<detail::Http3WebSocket> h3;
+        std::optional<detail::FrameDecoder> decoder;
+        ListenerChannels channels{ListenerChannels::Both};
+        std::string target, authority;
+        bool connect_sent{}, registered{};
+        Clock::time_point deadline;
+        std::function<void(std::exception_ptr)> complete;
         std::deque<detail::SocketWrite> writes;
         bool writing{false};
         bool closed{false};
@@ -1263,75 +1249,56 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
 
         explicit Connection(Impl& owner) : impl(owner) {}
 
-        template <typename F>
-        void with_ws(F&& f)
+        void advance()
         {
-            if (tls) {
-                f(*tls);
-            } else {
-                f(*plain);
+            ERR_clear_error();
+            if (!registered && Clock::now() >= deadline) throw std::runtime_error("QUIC handshake timed out.");
+            if (outbound && !impl.current(link)) throw std::runtime_error("QUIC link replaced.");
+            if (!SSL_handle_events(session.get())) throw std::runtime_error("QUIC connection failed.");
+            if (!h3) {
+                int result = outbound ? SSL_connect(session.get()) : SSL_accept(session.get());
+                if (result != 1) {
+                    const auto error = SSL_get_error(session.get(), result);
+                    if (error == SSL_ERROR_WANT_READ || error == SSL_ERROR_WANT_WRITE) return;
+                    throw std::runtime_error("QUIC TLS handshake failed.");
+                }
+                peer = ControlPeer{true, verified_peer_certificate(session.get())};
+                if (outbound && !link->expected_node_uuid.empty() &&
+                    check_node_identity(peer.certificate, link->expected_node_uuid) != NodeIdentity::Verified)
+                    throw std::runtime_error("QUIC peer certificate identity mismatch.");
+                h3 = std::make_unique<detail::Http3WebSocket>(session.get(), outbound, channels);
             }
-        }
-
-        // Beast applies no WebSocket handshake timeout by default, and the
-        // TCP timer is disabled for the WebSocket layer; bound the handshake
-        // here. start() later installs the running-connection timeouts.
-        void bound_handshake()
-        {
-            websocket::stream_base::timeout timeout{};
-            timeout.handshake_timeout = impl.limits.handshake_timeout;
-            timeout.idle_timeout = websocket::stream_base::none();
-            timeout.keep_alive_pings = false;
-            with_ws([&timeout](auto& ws) { ws.set_option(timeout); });
-        }
-
-        // Announces this node in the handshake (request or response).
-        void decorate()
-        {
-            if (impl.node_uuid.empty()) {
-                return;
+            h3->advance();
+            if (outbound && h3->can_connect() && !connect_sent) {
+                h3->connect(authority, target);
+                connect_sent = true;
             }
-            with_ws([uuid = impl.node_uuid](auto& ws) {
-                ws.set_option(websocket::stream_base::decorator([uuid](auto& message) { message.set(kNodeHeader, uuid); }));
-            });
-        }
-
-        void start()
-        {
-            with_ws([this](auto& ws) {
-                ws.set_option(websocket::stream_base::timeout::suggested(boost::beast::role_type::server));
-                ws.read_message_max(is_data ? wire::kMaxPayloadBytes + 4096 : kMaxControlMessageBytes);
-            });
-            read();
-        }
-
-        void read()
-        {
-            with_ws([self = shared_from_this()](auto& ws) {
-                ws.async_read(self->read_buffer, [self](const boost::system::error_code& ec, std::size_t) {
-                    self->on_read(ec);
-                });
-            });
-        }
-
-        void on_read(const boost::system::error_code& ec)
-        {
-            if (ec) {
-                close();
-                return;
+            if (!registered && h3->open()) {
+                registered = true;
+                is_data = h3->path().ends_with("/data");
+                decoder.emplace(outbound, is_data ? wire::kMaxPayloadBytes + 4096 : kMaxControlMessageBytes);
+                impl.register_connection(shared_from_this());
+                if (complete) std::exchange(complete, {})(nullptr);
             }
-            const auto data = read_buffer.cdata();
-            const std::span<const std::uint8_t> message(static_cast<const std::uint8_t*>(data.data()), data.size());
-            ++impl.messages_received;
-            if (is_data) {
-                impl.on_data_message(*this, message);
-            } else {
-                impl.on_control_message(*this, std::string(reinterpret_cast<const char*>(message.data()), message.size()));
+            if (!registered) return;
+            if (writing && h3->drained()) write_completed();
+            auto data = h3->receive();
+            if (!data.empty()) decoder->append(data);
+            while (!closed) {
+                auto message = decoder->next();
+                if (!message) break;
+                if (message->opcode == 8) { close(); return; }
+                if (message->opcode == 9) {
+                    h3->send(detail::ws_frame(outbound, 10, message->payload));
+                    continue;
+                }
+                if (message->opcode == 10) continue;
+                if (message->opcode != (is_data ? 2 : 1)) throw std::runtime_error("Unexpected WebSocket message type.");
+                ++impl.messages_received;
+                if (is_data) impl.on_data_message(*this, message->payload);
+                else impl.on_control_message(*this, std::string(message->payload.begin(), message->payload.end()));
             }
-            read_buffer.consume(read_buffer.size());
-            if (!closed) {
-                read();
-            }
+            if (h3->ended()) close();
         }
 
         void send(std::shared_ptr<const Bytes> bytes, const bool binary, std::optional<FrameTraceEvent> trace = {})
@@ -1365,33 +1332,26 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
             writing = true;
             auto& front = writes.front();
             if (front.trace) front.trace->start = Clock::now();
-            const auto bytes = front.bytes;
-            const bool binary = front.binary;
-            with_ws([self = shared_from_this(), bytes, binary](auto& ws) {
-                ws.binary(binary);
-                ws.async_write(boost::asio::buffer(*bytes), [self, bytes](const boost::system::error_code& ec, std::size_t) {
-                    if (ec || self->closed) {
-                        self->close();
-                        return;
-                    }
-                    if (!self->is_data) {
-                        self->queued_control_bytes -= bytes->size();
-                        self->impl.pending_control_write_bytes -= bytes->size();
-                    }
-                    if (auto& trace = self->writes.front().trace) {
-                        trace->kind = FrameTraceEvent::Kind::WriteCompleted;
-                        trace->end = Clock::now();
-                        std::lock_guard lock(self->impl.table.mutex);
-                        self->impl.table.trace->add(*trace);
-                    }
-                    ++self->impl.messages_sent;
-                    self->writes.pop_front();
-                    self->write_next();
-                    if (self->is_data && self->writes.size() < kMaxQueuedWrites / 2) {
-                        self->impl.pump_connection(*self);
-                    }
-                });
-            });
+            h3->send(detail::ws_frame(outbound, front.binary ? 2 : 1, *front.bytes));
+        }
+
+        void write_completed()
+        {
+            auto& front = writes.front();
+            if (!is_data) {
+                queued_control_bytes -= front.bytes->size();
+                impl.pending_control_write_bytes -= front.bytes->size();
+            }
+            if (auto& trace = front.trace) {
+                trace->kind = FrameTraceEvent::Kind::WriteCompleted;
+                trace->end = Clock::now();
+                std::lock_guard lock(impl.table.mutex);
+                impl.table.trace->add(*trace);
+            }
+            ++impl.messages_sent;
+            writes.pop_front();
+            write_next();
+            if (is_data && writes.size() < kMaxQueuedWrites / 2) impl.pump_connection(*this);
         }
 
         void close()
@@ -1403,12 +1363,8 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
             cancelled.store(true);
             impl.pending_control_write_bytes -= queued_control_bytes;
             queued_control_bytes = 0;
-            boost::system::error_code ignored;
-            if (tls) {
-                boost::beast::get_lowest_layer(*tls).socket().close(ignored);
-            } else if (plain) {
-                boost::beast::get_lowest_layer(*plain).socket().close(ignored);
-            }
+            if (session) SSL_shutdown_ex(session.get(), SSL_SHUTDOWN_FLAG_NO_BLOCK, nullptr, 0);
+            if (complete) std::exchange(complete, {})(std::make_exception_ptr(std::runtime_error("QUIC link closed.")));
             if (pending_response) {
                 pending_response->set_exception(std::make_exception_ptr(std::runtime_error("control connection closed")));
                 pending_response.reset();
@@ -1457,9 +1413,11 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
             self->stopping = true;
             boost::system::error_code ignored;
             for (const auto& listener : self->listeners) {
-                if (listener) listener->acceptor.close(ignored);
+                if (listener) listener->socket.cancel(ignored);
             }
             self->tick_timer.cancel();
+            for (const auto& c : std::vector<ConnectionPtr>(self->handshakes.begin(), self->handshakes.end())) c->close();
+            self->handshakes.clear();
             for (const auto& connection : std::vector<ConnectionPtr>(self->connections.begin(), self->connections.end())) {
                 connection->close();
             }
@@ -1742,6 +1700,7 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
             if (ec || !self || self->stopping) {
                 return;
             }
+            self->network_tick();
             self->on_tick();
             self->schedule_tick();
         });
@@ -1839,6 +1798,7 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                 }
             }
         }
+        handshakes.erase(connection);
         connections.erase(connection);
         // A dropped connection of the current client configuration reconnects;
         // connections replaced by configure_client() do not.
@@ -1896,132 +1856,56 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
     // ---- server -------------------------------------------------------------
 
     struct Listener {
-        Tcp::acceptor acceptor;
-        std::shared_ptr<ssl::context> tls;
+        Udp::socket socket;
+        QuicSession session{nullptr, SSL_free};
         ListenerChannels channels;
-
-        Listener(boost::asio::io_context& io, std::shared_ptr<ssl::context> context, ListenerChannels allowed)
-            : acceptor(io), tls(std::move(context)), channels(allowed) {}
+        Listener(boost::asio::io_context& io, ListenerChannels allowed) : socket(io), channels(allowed) {}
     };
 
-    void accept(const std::shared_ptr<Listener>& listener)
+    void network_tick()
     {
-        listener->acceptor.async_accept([self = shared_from_this(), listener](const boost::system::error_code& ec, Tcp::socket socket) {
-            if (self->stopping || ec == boost::asio::error::operation_aborted) {
-                return;
+        for (auto& listener : listeners) {
+            if (!listener) continue;
+            SSL_handle_events(listener->session.get());
+            while (SSL* accepted = SSL_accept_connection(listener->session.get(), SSL_ACCEPT_CONNECTION_NO_BLOCK)) {
+                auto connection = std::make_shared<Connection>(*this);
+                connection->session.reset(accepted);
+                if (handshakes.size() + connections.size() >= limits.max_inbound_connections) {
+                    ++connections_rejected;
+                    continue;
+                }
+                connection->channels = listener->channels;
+                connection->deadline = Clock::now() + limits.handshake_timeout;
+                handshakes.insert(connection);
             }
-            if (ec) {
-                // Typically EMFILE/ENFILE: accepting again at once would spin
-                // this thread, which also carries all data and ACK traffic.
-                self->record_error("accept failed: " + ec.message());
-                auto retry = std::make_shared<boost::asio::steady_timer>(self->io, kAcceptRetryDelay);
-                retry->async_wait([self, listener, retry](const boost::system::error_code& wait_ec) {
-                    if (!wait_ec && !self->stopping) {
-                        self->accept(listener);
-                    }
-                });
-                return;
-            }
-            // Handshakes in progress count too: they hold a socket and a
-            // parser before the peer has authenticated anything.
-            std::size_t inbound = self->inbound_handshakes;
-            for (const auto& connection : self->connections) {
-                inbound += connection->outbound ? 0 : 1;
-            }
-            if (inbound >= self->limits.max_inbound_connections) {
-                ++self->connections_rejected;
-                boost::system::error_code ignored;
-                socket.close(ignored);
-            } else {
-                set_no_delay(socket);
-                self->handshake_inbound(std::move(socket), listener);
-            }
-            self->accept(listener);
-        });
-    }
-
-    void handshake_inbound(Tcp::socket socket, const std::shared_ptr<Listener>& listener)
-    {
-        auto connection = std::make_shared<Connection>(*this);
-        auto request = std::make_shared<http::request<http::string_body>>();
-        auto buffer = std::make_shared<boost::beast::flat_buffer>();
-        // Counts this handshake until its last handler is gone, whichever
-        // stage it ends in (every stage's handler holds a copy of finish).
-        ++inbound_handshakes;
-        auto pending = std::shared_ptr<void>(nullptr, [self = shared_from_this()](void*) { --self->inbound_handshakes; });
-        auto finish = [self = shared_from_this(), connection, request, listener, pending](const boost::system::error_code& ec) {
-            if (ec || self->stopping) {
-                return;
-            }
-            const auto target = std::string(request->target());
-            const bool data = target.ends_with("/data");
-            const bool control = target.ends_with("/control");
-            if ((!data && !control) || (data && listener->channels == ListenerChannels::Control) ||
-                (control && listener->channels == ListenerChannels::Data)) {
-                ++self->connections_rejected;
-                // This connection is not registered. Close the socket now;
-                // an asynchronous close here could outlive its owner or wait
-                // indefinitely for a peer to finish the close handshake.
+        }
+        std::vector<ConnectionPtr> active(connections.begin(), connections.end());
+        active.insert(active.end(), handshakes.begin(), handshakes.end());
+        for (auto& connection : active) {
+            if (connection->closed) continue;
+            try {
+                if (connection->link && connection->link->interrupted && connection->link->interrupted())
+                    throw std::runtime_error("QUIC request interrupted.");
+                connection->advance();
+            } catch (const std::exception& error) {
+                record_error(error.what());
+                if (connection->complete) std::exchange(connection->complete, {})(std::current_exception());
                 connection->close();
-                return;
             }
-            connection->is_data = target.ends_with("/data");
-            connection->claimed_node = std::string((*request)[kNodeHeader]);
-            self->register_connection(connection);
-        };
-        if (listener->tls) {
-            connection->tls = std::make_unique<TlsWs>(boost::beast::tcp_stream(std::move(socket)), *listener->tls);
-            boost::beast::get_lowest_layer(*connection->tls).expires_after(limits.handshake_timeout);
-            connection->tls->next_layer().async_handshake(
-                ssl::stream_base::server, [self = shared_from_this(), connection, request, buffer, finish](const boost::system::error_code& ec) {
-                    if (ec) {
-                        return;
-                    }
-                    connection->peer = ControlPeer{true, verified_peer_certificate(connection->tls->next_layer().native_handle())};
-                    http::async_read(connection->tls->next_layer(), *buffer, *request,
-                                     [connection, request, buffer, finish](const boost::system::error_code& read_ec, std::size_t) {
-                                         if (read_ec) {
-                                             return;
-                                         }
-                                         boost::beast::get_lowest_layer(*connection->tls).expires_never();
-                                         connection->bound_handshake();
-                                         connection->decorate();
-                                         connection->tls->async_accept(*request, finish);
-                                     });
-                });
-        } else {
-            connection->plain = std::make_unique<PlainWs>(boost::beast::tcp_stream(std::move(socket)));
-            boost::beast::get_lowest_layer(*connection->plain).expires_after(limits.handshake_timeout);
-            http::async_read(connection->plain->next_layer(), *buffer, *request,
-                             [connection, request, buffer, finish](const boost::system::error_code& ec, std::size_t) {
-                                 if (ec) {
-                                     return;
-                                 }
-                                 boost::beast::get_lowest_layer(*connection->plain).expires_never();
-                                 connection->bound_handshake();
-                                 connection->decorate();
-                                 connection->plain->async_accept(*request, finish);
-                             });
         }
     }
 
     void register_connection(const ConnectionPtr& connection)
     {
-        if (connection->tls) {
-            const auto& certificate = connection->peer.certificate;
-            connection->peer_node = certificate ? node_uuid_of(*certificate).value_or("") : "";
-        } else {
-            connection->peer_node = !connection->claimed_node.empty() ? connection->claimed_node
-                                    : connection->link                ? connection->link->expected_node_uuid
-                                                                      : std::string{};
-        }
+        handshakes.erase(connection);
+        const auto& certificate = connection->peer.certificate;
+        connection->peer_node = certificate ? node_uuid_of(*certificate).value_or("") : "";
         if (connection->peer.certificate) {
             connection->consumer_key = connection->peer.certificate->fingerprint_sha256;
         } else if (!connection->peer_node.empty()) {
             connection->consumer_key = "node:" + connection->peer_node;
         }
         connections.insert(connection);
-        connection->start();
         if (connection->is_data) {
             on_data_connection(*connection);
         }
@@ -2036,7 +1920,8 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
     struct Link {
         std::string key; // kClientLink or "data:" + url
         ParsedWebSocketUrl url;
-        std::shared_ptr<ssl::context> tls;
+        std::function<bool()> interrupted;
+        std::shared_ptr<SSL_CTX> tls;
         bool control{false};
         bool data{true};
         bool reconnect_scheduled{false};
@@ -2101,95 +1986,33 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
         connection->outbound = true;
         connection->is_data = is_data;
         connection->link = link;
-        const auto target = ws_target_for_path(url, is_data ? "/data" : "/control");
-        const auto host = (url.host.find(':') != std::string::npos ? "[" + url.host + "]" : url.host) + ":" + url.port;
-        auto fail = [complete](const boost::system::error_code& ec, const char* stage) {
-            complete(std::make_exception_ptr(std::runtime_error(std::string("connect failed (") + stage + "): " + ec.message())));
-        };
-        auto response = std::make_shared<websocket::response_type>();
-        auto resolver = std::make_shared<Tcp::resolver>(io);
-        resolver->async_resolve(url.host, url.port, [self = shared_from_this(), resolver, connection, link, target, host, complete, fail,
-                                                     response](const boost::system::error_code& ec, Tcp::resolver::results_type results) {
-            if (ec) {
-                return fail(ec, "resolve");
-            }
-            auto on_ws = [self, connection, link, complete, fail, response](const boost::system::error_code& ws_ec) {
-                if (ws_ec) {
-                    return fail(ws_ec, "websocket handshake");
-                }
-                if (!self->current(link)) {
-                    connection->close();
-                    return complete(nullptr);
-                }
-                connection->claimed_node = std::string((*response)[kNodeHeader]);
-                if (!connection->tls && !link->expected_node_uuid.empty() && !connection->claimed_node.empty() &&
-                    connection->claimed_node != link->expected_node_uuid) {
-                    const auto error = "data peer " + link->url.host + ":" + link->url.port + " is node " + connection->claimed_node +
-                                       ", not node " + link->expected_node_uuid + " (identity mismatch)";
-                    self->record_error(error);
-                    connection->close();
-                    return complete(std::make_exception_ptr(std::runtime_error(error)));
-                }
-                if (connection->tls) {
-                    connection->peer = ControlPeer{true, verified_peer_certificate(connection->tls->next_layer().native_handle())};
-                    if (!link->expected_node_uuid.empty() &&
-                        check_node_identity(connection->peer.certificate, link->expected_node_uuid) != NodeIdentity::Verified) {
-                        const auto presented = connection->peer.certificate
-                            ? node_uuid_of(*connection->peer.certificate) : std::nullopt;
-                        const auto error = std::string(connection->is_data ? "data peer " : "control peer ") +
-                            link->url.host + ":" + link->url.port + " is " +
-                            (presented ? "node " + *presented : "not a node certificate") + ", not node " +
-                            link->expected_node_uuid + " (certificate identity mismatch)";
-                        self->record_error(error);
-                        connection->close();
-                        return complete(std::make_exception_ptr(std::runtime_error(error)));
-                    }
-                }
-                self->register_connection(connection);
-                complete(nullptr);
-            };
-            if (link->tls) {
-                connection->tls = std::make_unique<TlsWs>(boost::beast::tcp_stream(self->io), *link->tls);
-                if (!set_tls_server_name(connection->tls->next_layer().native_handle(), link->url.host))
-                    return complete(std::make_exception_ptr(std::runtime_error("Could not configure TLS server name.")));
-                auto& tcp = boost::beast::get_lowest_layer(*connection->tls);
-                tcp.expires_after(self->limits.handshake_timeout);
-                tcp.async_connect(results, [connection, target, host, on_ws, fail, response](const boost::system::error_code& c_ec, const auto&) {
-                    if (c_ec) {
-                        return fail(c_ec, "tcp connect");
-                    }
-                    set_no_delay(boost::beast::get_lowest_layer(*connection->tls).socket());
-                    connection->tls->next_layer().async_handshake(ssl::stream_base::client, [connection, target, host, on_ws, fail, response](const boost::system::error_code& h_ec) {
-                        if (h_ec) {
-                            return fail(h_ec, "tls handshake");
-                        }
-                        boost::beast::get_lowest_layer(*connection->tls).expires_never();
-                        connection->bound_handshake();
-                        connection->decorate();
-                        connection->tls->async_handshake(*response, host, target, on_ws);
-                    });
-                });
-            } else {
-                connection->plain = std::make_unique<PlainWs>(boost::beast::tcp_stream(self->io));
-                auto& tcp = boost::beast::get_lowest_layer(*connection->plain);
-                tcp.expires_after(self->limits.handshake_timeout);
-                tcp.async_connect(results, [connection, target, host, on_ws, fail, response](const boost::system::error_code& c_ec, const auto&) {
-                    if (c_ec) {
-                        return fail(c_ec, "tcp connect");
-                    }
-                    set_no_delay(boost::beast::get_lowest_layer(*connection->plain).socket());
-                    boost::beast::get_lowest_layer(*connection->plain).expires_never();
-                    connection->bound_handshake();
-                    connection->decorate();
-                    connection->plain->async_handshake(*response, host, target, on_ws);
-                });
-            }
+        connection->target = ws_target_for_path(url, is_data ? "/data" : "/control");
+        connection->authority = (url.host.find(':') == std::string::npos ? url.host : "[" + url.host + "]") + ":" + url.port;
+        auto resolver = std::make_shared<Udp::resolver>(io);
+        resolver->async_resolve(url.host, url.port, [self = shared_from_this(), resolver, connection, link, complete]
+                                (const boost::system::error_code& error, Udp::resolver::results_type results) {
+            try {
+                if (!self->current(link)) throw std::runtime_error("QUIC link replaced.");
+                if (error || results.empty()) throw std::runtime_error("QUIC peer lookup failed: " + error.message());
+                const auto endpoint = results.begin()->endpoint();
+                connection->socket = std::make_unique<Udp::socket>(self->io, endpoint.protocol());
+                connection->session.reset(SSL_new(link->tls.get()));
+                auto* ssl = connection->session.get();
+                const auto* addr = reinterpret_cast<const BIO_ADDR*>(endpoint.data());
+                if (!ssl || !set_tls_server_name(ssl, link->url.host) ||
+                    !SSL_set_fd(ssl, static_cast<int>(connection->socket->native_handle())) ||
+                    !SSL_set1_initial_peer_addr(ssl, addr) || !SSL_set_blocking_mode(ssl, 0))
+                    throw std::runtime_error("Could not initialize QUIC client.");
+                connection->deadline = Clock::now() + self->limits.handshake_timeout;
+                connection->complete = complete;
+                self->handshakes.insert(connection);
+            } catch (...) { complete(std::current_exception()); }
         });
     }
 
     void schedule_reconnect(const LinkPtr& link)
     {
-        if (link->reconnect_scheduled || !current(link)) {
+        if (link->reconnect_scheduled || !current(link) || (link->interrupted && link->interrupted())) {
             return;
         }
         link->reconnect_scheduled = true;
@@ -2239,7 +2062,7 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
     // I/O thread only:
     std::string node_uuid; // this node, announced in handshakes
     bool stopping{false};
-    std::size_t inbound_handshakes{0}; // io thread only
+    std::unordered_set<ConnectionPtr> handshakes;
     std::array<std::shared_ptr<Listener>, 2> listeners;
     std::unordered_map<std::string, LinkPtr> links;
     std::unordered_set<ConnectionPtr> connections;
@@ -2272,7 +2095,7 @@ BeastRuntimeNetEndpoint::~BeastRuntimeNetEndpoint()
 
 auto BeastRuntimeNetEndpoint::backend_name() const -> std::string
 {
-    return "beast";
+    return "quic";
 }
 
 void BeastRuntimeNetEndpoint::set_node_uuid(const std::string& node_uuid)
@@ -2284,49 +2107,26 @@ auto BeastRuntimeNetEndpoint::configure_server(const std::uint16_t port, const T
                                                const ListenerChannels channels)
     -> std::uint16_t
 {
-    std::shared_ptr<ssl::context> context;
-    if (tls.enabled) {
-        if (tls.cert_file.empty() || tls.key_file.empty() || tls.ca_file.empty()) {
-            throw std::invalid_argument("TLS server requires cert_file, key_file, and ca_file.");
-        }
-        context = std::make_shared<ssl::context>(ssl::context::tls_server);
-        context->set_options(ssl::context::default_workarounds | ssl::context::no_sslv2 | ssl::context::single_dh_use);
-        context->use_certificate_chain_file(tls.cert_file);
-        context->use_private_key_file(tls.key_file, ssl::context::pem);
-        context->load_verify_file(tls.ca_file);
-        context->set_verify_mode(tls.require_client_cert ? (ssl::verify_peer | ssl::verify_fail_if_no_peer_cert) : ssl::verify_peer);
-        // With peer verification OpenSSL resumes a session only within a session id context;
-        // without one it refuses every resumed handshake with a fatal internal_error alert
-        // (JSSE clients resume on every reconnect). One context per kind of listener: a
-        // session keeps the verified client certificate, so it resumes only on a listener
-        // with the same policy.
-        const std::string_view session_context = channels == ListenerChannels::Data      ? "s7transport/data"
-                                                 : channels == ListenerChannels::Control ? "s7transport/control"
-                                                                                         : "s7transport/shared";
-        SSL_CTX_set_session_id_context(context->native_handle(), reinterpret_cast<const unsigned char*>(session_context.data()),
-                                       static_cast<unsigned int>(session_context.size()));
-    }
+    auto context = detail::quic_server_context(tls, channels);
     return impl_->run_on_io([&]() -> std::uint16_t {
         auto& slot = impl_->listeners[channels == ListenerChannels::Data ? 1 : 0];
         if (slot) {
-            const auto listening = slot->acceptor.local_endpoint().port();
-            if ((port == 0 || listening == port) && slot->channels == channels) {
-                return listening;
-            }
-            throw std::logic_error("BeastRuntimeNetEndpoint server is already listening on another port.");
+            const auto listening = slot->socket.local_endpoint().port();
+            if ((port == 0 || listening == port) && slot->channels == channels) return listening;
+            throw std::logic_error("QUIC server is already listening.");
         }
-        auto listener = std::make_shared<Impl::Listener>(impl_->io, context, channels);
-        auto& acceptor = listener->acceptor;
-        const auto address = boost::asio::ip::make_address(
-            !bind_address.empty() ? bind_address : (context ? std::string("0.0.0.0") : std::string("127.0.0.1")));
-        const Tcp::endpoint endpoint(address, port);
-        acceptor.open(endpoint.protocol());
-        acceptor.set_option(Tcp::acceptor::reuse_address(true));
-        acceptor.bind(endpoint);
-        acceptor.listen();
+        auto listener = std::make_shared<Impl::Listener>(impl_->io, channels);
+        const auto address = boost::asio::ip::make_address(bind_address.empty() ? "0.0.0.0" : bind_address);
+        const Udp::endpoint endpoint(address, port);
+        listener->socket.open(endpoint.protocol());
+        listener->socket.bind(endpoint);
+        listener->session.reset(SSL_new_listener(context.get(), 0));
+        auto* ssl = listener->session.get();
+        if (!ssl || !SSL_set_fd(ssl, static_cast<int>(listener->socket.native_handle())) ||
+            !SSL_set_blocking_mode(ssl, 0) || !SSL_listen(ssl))
+            throw std::runtime_error("Could not start QUIC listener.");
         slot = listener;
-        impl_->accept(listener);
-        return acceptor.local_endpoint().port();
+        return listener->socket.local_endpoint().port();
     });
 }
 
@@ -2338,31 +2138,20 @@ auto BeastRuntimeNetEndpoint::configure_data_server(const std::uint16_t port, co
 
 namespace {
 
-auto make_client_tls(const ParsedWebSocketUrl& url, const TlsConfig& tls) -> std::shared_ptr<ssl::context>
+auto make_client_tls(const ParsedWebSocketUrl& url, const TlsConfig& tls) -> std::shared_ptr<SSL_CTX>
 {
-    if (!url.secure && !tls.enabled) {
-        return nullptr;
-    }
-    if (tls.cert_file.empty() || tls.key_file.empty() || tls.ca_file.empty()) {
-        throw std::invalid_argument("TLS client requires cert_file, key_file, and ca_file.");
-    }
-    // Trust only the configured S7 CA, never the system store: a peer
-    // without an expected node UUID (s7ctl info/config/...) would otherwise
-    // accept any publicly trusted certificate.
-    auto context = std::make_shared<ssl::context>(ssl::context::tls_client);
-    context->use_certificate_chain_file(tls.cert_file);
-    context->use_private_key_file(tls.key_file, ssl::context::pem);
-    context->load_verify_file(tls.ca_file);
-    context->set_verify_mode(ssl::verify_peer);
-    return context;
+    if (!url.secure) throw std::invalid_argument("QUIC requires a wss:// endpoint.");
+    return detail::quic_client_context(tls);
 }
 
 } // namespace
 
-void BeastRuntimeNetEndpoint::configure_client(const std::string& url, const TlsConfig& tls, const bool connect_data, std::string expected_node_uuid)
+void BeastRuntimeNetEndpoint::configure_client(const std::string& url, const TlsConfig& tls, const bool connect_data, std::string expected_node_uuid,
+                                              std::function<bool()> interrupted)
 {
     auto link = std::make_shared<Impl::Link>();
     link->key = Impl::kClientLink;
+    link->interrupted = std::move(interrupted);
     link->expected_node_uuid = std::move(expected_node_uuid);
     link->url = parse_ws_url(url);
     link->tls = make_client_tls(link->url, tls);
