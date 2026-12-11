@@ -1,0 +1,97 @@
+{
+  "revision": "933d058c9b5cc3f7b29d519daa8c625a16425973",
+  "fixture": "s7net/tests/fixtures/buffered_audio_loop.s7diagram",
+  "fixture_sha256": "34e71a78369ce37f83a95e05a1822140446b7f509936f9015bcdf5724991bf84",
+  "host": "al1, wlp1s0",
+  "peer": "win.alhome, native Fedora 45, outbound route via enp3s0",
+  "host_arguments": "--strict-soak 128 64 --batch --trace --host <host LAN address> <port> <cert_dir>",
+  "peer_arguments": "--strict-soak 128 64 --batch --trace --peer <host LAN address> <port> <cert_dir>",
+  "scheduler": "ordinary",
+  "sample_rate_hz": 48000,
+  "trials": [
+    {
+      "block_frames": 128,
+      "block_index": 100,
+      "captured_frames": 12928,
+      "accepted_frames": 12800,
+      "capture_lateness_ns": 158037,
+      "read_to_stop_report_ns": 2970163,
+      "read_to_first_commit_ns": 63415,
+      "return": {
+        "elements": 12608,
+        "buffered_elements": 0,
+        "send_log_packets": 0,
+        "packets": 197,
+        "deadline_detail": "DEADLINE_MISSED buffered_frames=0 waited_for_data=true"
+      },
+      "uplink": {
+        "elements": 12928,
+        "buffered_elements": 0,
+        "send_log_packets": 6,
+        "packets": 203
+      },
+      "events": [
+        {
+          "kind": "receive_wait",
+          "first_frame": 12608,
+          "frames": 0,
+          "start_ns": 174740,
+          "end_ns": 2740878,
+          "deadline_ns": 2671346
+        },
+        {
+          "kind": "missed_read_lock",
+          "first_frame": 12608,
+          "frames": 1,
+          "start_ns": 167616,
+          "end_ns": 169083,
+          "deadline_ns": 2671346
+        }
+      ],
+      "accepted_pcm16le_sha256": "c624063e2da41b39d1545073d5ac013e958089f7586551dbabbe717e497c9654",
+      "reference_prefix_sha256": "c624063e2da41b39d1545073d5ac013e958089f7586551dbabbe717e497c9654"
+    },
+    {
+      "block_frames": 128,
+      "block_index": 4,
+      "captured_frames": 640,
+      "accepted_frames": 512,
+      "capture_lateness_ns": 98290,
+      "read_to_stop_report_ns": 2846476,
+      "read_to_first_commit_ns": 534557,
+      "return": {
+        "elements": 320,
+        "buffered_elements": 0,
+        "send_log_packets": 0,
+        "packets": 5,
+        "deadline_detail": "DEADLINE_MISSED buffered_frames=0 waited_for_data=true"
+      },
+      "uplink": {
+        "elements": 640,
+        "buffered_elements": 0,
+        "send_log_packets": 6,
+        "packets": 11
+      },
+      "events": [
+        {
+          "kind": "receive_wait",
+          "first_frame": 320,
+          "frames": 0,
+          "start_ns": 640784,
+          "end_ns": 2746675,
+          "deadline_ns": 2671835
+        },
+        {
+          "kind": "missed_read_lock",
+          "first_frame": 320,
+          "frames": 1,
+          "start_ns": 633311,
+          "end_ns": 635127,
+          "deadline_ns": 2671835
+        }
+      ],
+      "accepted_pcm16le_sha256": "867c2dfca21945a6a496107f418b3878e9b97f603e5cccdb0e035f06deca8e38",
+      "reference_prefix_sha256": "867c2dfca21945a6a496107f418b3878e9b97f603e5cccdb0e035f06deca8e38"
+    }
+  ]
+}

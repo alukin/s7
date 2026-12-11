@@ -285,7 +285,7 @@ counted):
   - **Reopen when:**
     - the fake-device loop test reports any `DEADLINE_MISSED` at the chosen
       block size; or
-    - the opt-in host → Fedora-45 VM loop at the chosen block size has
+    - the opt-in host → physical LAN peer loop at the chosen block size has
       more than 1 deadline miss in 10 minutes, or its block round trip p99
       (`STREAM_STATUS` latency of the two streams) exceeds the block
       period.
@@ -405,7 +405,7 @@ counted):
     leaves 256 samples a wide margin on one host.
   - **Recorded for 0.3.0 (H0):** once the fake-device loop exists, measure
     the round-trip distribution at 64, 128 and 256 samples, on one host and
-    host ↔ Fedora-45 VM, under a G2-style load. Choose defaults where p99.9
+    host ↔ physical LAN peer, under a G2-style load. Choose defaults where p99.9
     stays below half the block deadline. The jitter buffer adapts to the
     measured arrival jitter.
   - **Rejected for 0.2.0:**
@@ -1043,3 +1043,20 @@ ten minutes passed with the same 28,816,384-frame digest. Read-to-playback
 p99.9 was 0.355 ms and the maximum was 1.206 ms. Source-to-playback p99.9
 was 6.125 ms, including the declared return delay. These are synthetic
 loopback trials; repeatability under load and physical duplex latency remain open.
+
+### Physical LAN peer on win.alhome (2026-12-11)
+
+The capture/playback fixture ran on `al1` over Wi-Fi. The EQ ran natively
+on `win.alhome` (Fedora 45), whose route back to the host used Ethernet.
+Both used ordinary scheduling, 48 kHz, 128-frame capture blocks and
+64-frame packets. Each strict ten-minute trial stopped during warmup.
+The first accepted 12,800 playback frames (267 ms), the second 512
+(10.7 ms). Both accepted prefixes matched the independent PCM reference.
+
+At each miss the host acquired the return read mutex in under 2 µs,
+then waited for the next return frame until its deadline with zero frames
+buffered. The host trace cannot distinguish uplink delay, EQ peer
+scheduling and return transit. The next measurement needs timestamps
+at peer packet receipt and return send to separate those intervals.
+Physical duplex latency remains unmeasured because the fixture synthesizes
+capture and playback. [Trial data](performance/h0_physical_lan_2026-12-11.json)
