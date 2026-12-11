@@ -16,7 +16,7 @@ speakers (or headphones) at 48 kHz. **Node B** runs the bundled
 `AudioEqualizer` and has no devices. The audio goes A → B → A.
 
 - **First phase:** both nodes on one host, as two processes.
-- **Second phase:** node B on the second host, the Fedora-45 VM.
+- **Second phase:** node B on the physical LAN peer, `win.alhome`.
 - **Success criteria:**
   - the output is the equalized input, delayed by a declared, fixed number of
     samples;
@@ -1088,3 +1088,38 @@ raised to 64 packets on both streams, playback reached 281,728 frames
 matched the independent EQ reference with the corresponding startup
 delay. A larger fixed buffer alone has yet to qualify this path.
 [Packet timings and headroom trials](performance/h0_physical_lan_2026-12-11.json)
+
+#### Strict ten-minute physical LAN profile
+
+Frame replay and receive pools now reserve each slot against the stream's
+declared packet size. Previously, opening a 192-packet send and receive
+window for 64-frame mono I16 audio exceeded the 64 MiB node budget. Each
+receive slot reserved 256 KiB for at most 128 bytes of samples. The new
+accounting keeps the same budget and admits the wider windows.
+
+The [LAN fixture](../s7net/tests/fixtures/lan_audio_loop.s7diagram) uses
+256-frame capture blocks at 48 kHz, up to 256 frames per packet, 256
+packets of credit per stream and an explicit return delay of 12,288 frames
+(256 ms). The EQ advances one causal graph step per input sample. The
+peer's 64-step service slices produced four return packets per capture
+block in the measured run. The shorter loopback fixture retains its own
+delay and block size.
+
+On `al1` and `win.alhome` the strict synthetic run completed ten minutes
+on ordinary scheduling, with host Wi-Fi power saving enabled. All
+28,832,768 rendered mono frames, including warmup and the declared startup
+silence, matched the independent reference. Scheduled capture to playback
+peaked at 2.410 ms within a 5.333 ms period. Source capture to playback
+was 257.055 ms at p99.9. At 128-frame capture and 64-frame packets,
+128 ms and 256 ms of return delay still produced strict misses. Both
+the capture size and packet limit changed in the passing trial, so it
+does not isolate either change.
+
+To repeat, use the LAN fixture on both hosts with
+`--strict-soak 256 256 --batch --trace`, followed on the capture host
+by `--host <host-LAN-IP> <port> <host-cert-dir>` and on the EQ peer by
+`--peer <host-LAN-IP> <port> <peer-cert-dir>`. Both processes must exit
+successfully. Compare the rendered PCM digest including the 12,288-frame
+delay. This qualifies one buffered synthetic run. Interactive latency,
+repeatability under load, physical duplex and recovery remain open.
+[Trials, latency distributions and PCM checks](performance/h0_lan_window_2026-12-11.json)

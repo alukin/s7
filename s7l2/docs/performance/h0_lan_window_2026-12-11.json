@@ -1,0 +1,250 @@
+{
+  "base_fixture": "s7net/tests/fixtures/buffered_audio_loop.s7diagram",
+  "base_fixture_sha256": "34e71a78369ce37f83a95e05a1822140446b7f509936f9015bcdf5724991bf84",
+  "host": "al1, wlp1s0",
+  "peer": "win.alhome, Fedora 45, enp3s0",
+  "sample_rate_hz": 48000,
+  "reference_sha256_at_256_frame_delay": "3862637da7af0eaa4c95e7840e7808620de3de4b9f1c978091d6a7ea57bef813",
+  "trials": [
+    {
+      "arguments": "--strict-soak 128 64 --batch --trace",
+      "host_wifi_power_save": "on",
+      "return_delay_frames": 6144,
+      "window_packets": 192,
+      "scheduler": "ordinary",
+      "host_exit": 1,
+      "peer_exit": 1,
+      "accepted_frames": 2648448,
+      "reference_prefix_sha256": "336926c01bc3b435b94c3853c0d09880d7fd40c2cc83966c3a99e7f29cc4f542",
+      "report": {
+        "block_frames": 128,
+        "block_index": 20691,
+        "captured_frames": 2648576,
+        "accepted_frames": 2648448,
+        "capture_lateness_ns": 77130,
+        "read_to_stop_report_ns": 2948865,
+        "read_to_first_commit_ns": 62996,
+        "return": {
+          "elements": 2642368,
+          "buffered_elements": 0,
+          "send_log_packets": 0,
+          "packets": 41288,
+          "deadline_detail": "DEADLINE_MISSED buffered_frames=0 waited_for_data=true"
+        },
+        "uplink": {
+          "elements": 2648576,
+          "buffered_elements": 0,
+          "send_log_packets": 98,
+          "packets": 41385
+        },
+        "accepted_pcm16le_sha256": "336926c01bc3b435b94c3853c0d09880d7fd40c2cc83966c3a99e7f29cc4f542"
+      }
+    },
+    {
+      "arguments": "--strict-soak 128 64 --batch --trace",
+      "host_wifi_power_save": "on",
+      "return_delay_frames": 12288,
+      "window_packets": 256,
+      "scheduler": "ordinary",
+      "host_exit": 1,
+      "peer_exit": 1,
+      "accepted_frames": 5901952,
+      "reference_prefix_sha256": "d1d2e64c6f72dbe73bdcd86c3fbada72ed5f9d4869c0347691938bbddc0c0f26",
+      "report": {
+        "block_frames": 128,
+        "block_index": 46109,
+        "captured_frames": 5902080,
+        "accepted_frames": 5901952,
+        "capture_lateness_ns": 99546,
+        "read_to_stop_report_ns": 2898441,
+        "read_to_first_commit_ns": 65371,
+        "return": {
+          "elements": 5889728,
+          "buffered_elements": 0,
+          "send_log_packets": 0,
+          "packets": 92027,
+          "deadline_detail": "DEADLINE_MISSED buffered_frames=0 waited_for_data=true"
+        },
+        "uplink": {
+          "elements": 5902080,
+          "buffered_elements": 0,
+          "send_log_packets": 197,
+          "packets": 92221
+        },
+        "accepted_pcm16le_sha256": "d1d2e64c6f72dbe73bdcd86c3fbada72ed5f9d4869c0347691938bbddc0c0f26"
+      }
+    },
+    {
+      "arguments": "--strict-soak 128 64 --batch --trace",
+      "host_wifi_power_save": "off",
+      "return_delay_frames": 2048,
+      "window_packets": 96,
+      "scheduler": "ordinary",
+      "host_exit": 1,
+      "peer_exit": 1,
+      "accepted_frames": 408320,
+      "reference_prefix_sha256": "7461748f36a394d55a889ee828cbf18a6e6a6e5f8c2a2f82f05839257fcf9b39",
+      "report": {
+        "block_frames": 128,
+        "block_index": 3190,
+        "captured_frames": 408448,
+        "accepted_frames": 408320,
+        "capture_lateness_ns": 99663,
+        "read_to_stop_report_ns": 2916459,
+        "return": {
+          "elements": 406272,
+          "buffered_elements": 0,
+          "send_log_packets": 0,
+          "packets": 6348,
+          "deadline_detail": "DEADLINE_MISSED buffered_frames=0 waited_for_data=true"
+        },
+        "uplink": {
+          "elements": 408448,
+          "buffered_elements": 0,
+          "send_log_packets": 36,
+          "packets": 6383
+        },
+        "accepted_pcm16le_sha256": "7461748f36a394d55a889ee828cbf18a6e6a6e5f8c2a2f82f05839257fcf9b39"
+      }
+    },
+    {
+      "arguments": "--strict-soak 256 256 --batch --trace",
+      "host_wifi_power_save": "on",
+      "return_delay_frames": 12288,
+      "window_packets": 256,
+      "scheduler": "ordinary",
+      "host_exit": 0,
+      "peer_exit": 0,
+      "accepted_frames": 28832768,
+      "reference_prefix_sha256": "384df10dca66d303f8aef815dddb384960b051af5e1d518dde080bf9168abd42",
+      "report": {
+        "block_frames": 256,
+        "warmup_blocks": 128,
+        "measured_blocks": 112500,
+        "rendered_pcm16le_sha256": "384df10dca66d303f8aef815dddb384960b051af5e1d518dde080bf9168abd42",
+        "return_latency_samples": 12288,
+        "block_publishing": true,
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 256,
+            "max_batch_latency_ms": 1,
+            "window_packets": 256,
+            "packets_including_warmup": 450512
+          },
+          "uplink": {
+            "max_frames_per_packet": 256,
+            "max_batch_latency_ms": 1,
+            "window_packets": 256,
+            "packets_including_warmup": 112628
+          }
+        },
+        "source_read_to_playback": {
+          "p50_ns": 256493644,
+          "p99_ns": 256798917,
+          "p999_ns": 257055440,
+          "max_ns": 258306977,
+          "over_period": 112500
+        },
+        "read_to_first_commit": {
+          "p50_ns": 67535,
+          "p99_ns": 102176,
+          "p999_ns": 187311,
+          "max_ns": 822997,
+          "over_period": 0
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 423162,
+          "p99_ns": 518494,
+          "p999_ns": 782071,
+          "max_ns": 1687829,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 493422,
+          "p99_ns": 600417,
+          "p999_ns": 858407,
+          "max_ns": 2002669,
+          "over_period": 0
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 585144,
+          "p99_ns": 889425,
+          "p999_ns": 1143637,
+          "max_ns": 2410019,
+          "over_period": 0
+        }
+      }
+    },
+    {
+      "arguments": "--strict 256 256 --batch --trace",
+      "host_wifi_power_save": "on",
+      "return_delay_frames": 12288,
+      "window_packets": 256,
+      "scheduler": "ordinary",
+      "host_exit": 0,
+      "peer_exit": 0,
+      "accepted_frames": 1081344,
+      "reference_prefix_sha256": "f289bb19e990f1b828d52453d1bc403d03f4b91e83ce19caddf4ceb0fd65c971",
+      "report": {
+        "block_frames": 256,
+        "warmup_blocks": 128,
+        "measured_blocks": 4096,
+        "rendered_pcm16le_sha256": "f289bb19e990f1b828d52453d1bc403d03f4b91e83ce19caddf4ceb0fd65c971",
+        "return_latency_samples": 12288,
+        "block_publishing": true,
+        "streams": {
+          "return": {
+            "max_frames_per_packet": 256,
+            "max_batch_latency_ms": 1,
+            "window_packets": 256,
+            "packets_including_warmup": 16896
+          },
+          "uplink": {
+            "max_frames_per_packet": 256,
+            "max_batch_latency_ms": 1,
+            "window_packets": 256,
+            "packets_including_warmup": 4224
+          }
+        },
+        "source_read_to_playback": {
+          "p50_ns": 256496578,
+          "p99_ns": 256821474,
+          "p999_ns": 257043287,
+          "max_ns": 257217399,
+          "over_period": 4096
+        },
+        "read_to_first_commit": {
+          "p50_ns": 66837,
+          "p99_ns": 96519,
+          "p999_ns": 136817,
+          "max_ns": 224466,
+          "over_period": 0
+        },
+        "first_commit_to_playback": {
+          "p50_ns": 424978,
+          "p99_ns": 486787,
+          "p999_ns": 558024,
+          "max_ns": 879778,
+          "over_period": 0
+        },
+        "read_to_playback": {
+          "p50_ns": 495726,
+          "p99_ns": 565636,
+          "p999_ns": 627305,
+          "max_ns": 1104244,
+          "over_period": 0
+        },
+        "scheduled_to_playback": {
+          "p50_ns": 589108,
+          "p99_ns": 900468,
+          "p999_ns": 1135087,
+          "max_ns": 1292006,
+          "over_period": 0
+        }
+      }
+    }
+  ],
+  "transport_revision": "e0d18fe",
+  "lan_fixture": "s7net/tests/fixtures/lan_audio_loop.s7diagram",
+  "lan_fixture_sha256": "2d33b18abd35eca6d1f48e7785fefbf48710162f665ce487a48c10c8c5ae3b7d"
+}

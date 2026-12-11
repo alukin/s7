@@ -28,6 +28,9 @@ for diagram, latency in ((Path(sys.argv[-1]), 0), (buffered, 256)):
     for options in ([], ["--stall-return"], ["--stall-uplink"], ["--batch"], ["--stall-return", "--batch"], ["--stall-uplink", "--batch"]):
         verify(diagram, latency, options)
 
+# The physical LAN profile also preserves every sample across its longer startup delay.
+verify(buffered.with_name("lan_audio_loop.s7diagram"), 12288, ["--batch"])
+
 # Neither direction divides the 64-frame capture block. Filter history must
 # survive packet boundaries and short tails in both packet-size orderings.
 with TemporaryDirectory() as directory:

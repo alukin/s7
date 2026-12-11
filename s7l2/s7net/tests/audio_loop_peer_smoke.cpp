@@ -42,6 +42,7 @@ struct AudioFixture {
     std::vector<std::int16_t> input = std::vector<std::int16_t>(513);
     using Clock = std::chrono::steady_clock;
     bool measure{};
+    static constexpr std::size_t write_limit = 17;
     std::size_t read_limit{SIZE_MAX};
     std::size_t block_frames{}, return_latency{};
     std::vector<Clock::time_point> capture_returns;
@@ -123,7 +124,7 @@ private:
     hardware::Transfer do_write(std::span<const std::byte> buffer, std::size_t frames, hardware::Deadline,
                                 std::stop_token) override {
         require(fixture_.active, "playback write outside active session");
-        if (!fixture_.measure) frames = std::min<std::size_t>(frames, 17);
+        if (!fixture_.measure) frames = std::min(frames, AudioFixture::write_limit);
         auto offset = fixture_.accepted.size();
         fixture_.accepted.resize(offset + frames);
         std::memcpy(fixture_.accepted.data() + offset, buffer.data(), frames * sizeof(std::int16_t));
@@ -157,6 +158,7 @@ public:
     std::unique_ptr<hardware::Stream> prepare(const hardware::Request&) override { throw std::logic_error("unexpected simplex open"); }
     hardware::DuplexStreams prepare_duplex(const hardware::Request& in, const hardware::Request& out) override {
         ++fixture_.opened;
+        fixture_.block_frames = in.block_frames;
         return {std::make_unique<AudioStream>(in, fixture_), std::make_unique<AudioStream>(out, fixture_)};
     }
     hardware::DrainResult drain_playback(hardware::Deadline, std::stop_token) override {
@@ -338,7 +340,6 @@ int main(int argc, char** argv) try {
     if (measure) {
         require(latency <= warmup * block, "timing warmup must cover the return delay");
         fixture.measure = true;
-        fixture.block_frames = block;
         fixture.return_latency = latency;
         fixture.capture_returns.reserve(warmup + measured_blocks);
         fixture.source_to_playback_ns.reserve(warmup + measured_blocks);
@@ -439,7 +440,7 @@ int main(int argc, char** argv) try {
         }
         require(owner.runtime().output_of<SignalType::I16>("capture") == fixture.input[step - 1],
                 "capture observation did not match the committed return step");
-        if ((step - 1) % 64 == 0) {
+        if ((step - 1) % fixture.block_frames == 0) {
             const auto statuses = a->stream_statuses();
             const auto sender = std::ranges::find_if(statuses, [](const auto& stream) {
                 return stream.role == transport::StreamRole::Producer && stream.fault == stream::FaultCode::None;
@@ -539,8 +540,14 @@ int main(int argc, char** argv) try {
             {"read_to_playback", distribution(fixture.round_trip_ns, warmup, block)}, {"scheduled_to_playback", distribution(fixture.completion_ns, warmup, block)}} << '\n';
         return 0;
     }
+    const auto writes_for = [](std::size_t frames) {
+        return (frames + AudioFixture::write_limit - 1) / AudioFixture::write_limit;
+    };
+    const auto full = fixture.input.size() / fixture.block_frames;
+    const auto tail = fixture.input.size() % fixture.block_frames;
     require(fixture.opened == 1 && fixture.stopped == 2 && fixture.drains == 1 &&
-            timing.capture.calls == fixture.input.size() / 64 + 1 && timing.playback.calls == (fixture.input.size() / 64) * 4 + 1 && timing.drain.calls == 1,
+            timing.capture.calls == full + (tail != 0) &&
+            timing.playback.calls == full * writes_for(fixture.block_frames) + writes_for(tail) && timing.drain.calls == 1,
             "duplex ownership, partial writes or final drain differed");
     for (auto sample : fixture.rendered) std::cout << sample << '\n';
     return 0;
