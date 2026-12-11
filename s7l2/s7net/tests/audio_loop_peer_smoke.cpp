@@ -13,6 +13,7 @@
 #include <charconv>
 #include <cmath>
 #include <numbers>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <functional>
@@ -45,6 +46,11 @@ struct AudioFixture {
     static constexpr std::size_t write_limit = 17;
     std::size_t read_limit{SIZE_MAX};
     std::size_t block_frames{}, return_latency{};
+    struct CaptureWait {
+        Clock::time_point due, entered, returned;
+    };
+    const char* capture_trace_path{};
+    std::vector<CaptureWait> capture_waits;
     std::vector<Clock::time_point> capture_returns;
     std::vector<std::int64_t> source_to_playback_ns;
     std::uint64_t emergency_at_stop{};
@@ -140,7 +146,15 @@ private:
         if (fixture_.measure) {
             if (!fixture_.captured) fixture_.origin = AudioFixture::Clock::now();
             fixture_.capture_due = fixture_.origin + std::chrono::nanoseconds(fixture_.captured * 1'000'000'000ULL / 48000);
-            std::this_thread::sleep_until(fixture_.capture_due);
+            if (fixture_.capture_trace_path) {
+                auto& wait = fixture_.capture_waits.emplace_back();
+                wait.due = fixture_.capture_due;
+                wait.entered = AudioFixture::Clock::now();
+                std::this_thread::sleep_until(wait.due);
+                wait.returned = AudioFixture::Clock::now();
+            } else {
+                std::this_thread::sleep_until(fixture_.capture_due);
+            }
         }
         std::memcpy(buffer.data(), fixture_.input.data() + fixture_.captured, frames * sizeof(std::int16_t));
         fixture_.captured += frames;
@@ -227,13 +241,14 @@ int main(int argc, char** argv) try {
         else break;
         --argc;
     }
-    const bool soak = (argc == 4 || argc == 5) && std::string_view(argv[2]) == "--strict-soak";
-    const bool strict = soak || ((argc == 4 || argc == 5) && std::string_view(argv[2]) == "--strict");
-    const bool measure = strict || ((argc == 4 || argc == 5) && std::string_view(argv[2]) == "--measure");
+    const std::string_view timing_mode = (argc == 4 || argc == 5) ? argv[2] : "";
+    const bool soak = timing_mode == "--measure-soak" || timing_mode == "--strict-soak";
+    const bool strict = timing_mode == "--strict" || timing_mode == "--strict-soak";
+    const bool measure = strict || soak || timing_mode == "--measure";
     require(!(remote_host || remote_peer) || measure, "split host/peer requires a timing run");
     const bool stall_uplink = argc == 3 && std::string_view(argv[2]) == "--stall-uplink";
     const bool stall = stall_uplink || (argc == 3 && std::string_view(argv[2]) == "--stall-return");
-    require(argc == 2 || measure || stall, "expected diagram [--measure|--strict|--strict-soak 64|128|256 [packet_frames] [--batch] [--trace] [--host|--peer address port cert_dir] | --stall-return | --stall-uplink]");
+    require(argc == 2 || measure || stall, "expected diagram [--measure|--measure-soak|--strict|--strict-soak 64|128|256 [packet_frames] [--batch] [--trace] [--host|--peer address port cert_dir] | --stall-return | --stall-uplink]");
     const std::string_view size = measure ? argv[3] : "64";
     require(size == "64" || size == "128" || size == "256", "unsupported block size");
     const int block = std::stoi(std::string(size));
@@ -379,6 +394,8 @@ int main(int argc, char** argv) try {
         fixture.measure = true;
         fixture.strict_schedule = strict;
         fixture.return_latency = latency;
+        fixture.capture_trace_path = std::getenv("S7_TEST_CAPTURE_TRACE");
+        if (fixture.capture_trace_path) fixture.capture_waits.reserve(warmup + measured_blocks);
         fixture.capture_returns.reserve(warmup + measured_blocks);
         fixture.source_to_playback_ns.reserve(warmup + measured_blocks);
         fixture.input.resize((warmup + measured_blocks) * block);
@@ -512,14 +529,34 @@ int main(int argc, char** argv) try {
         trace["accepted_pcm16le_sha256"] = pcm_digest(fixture.accepted);
         std::cerr << trace << '\n';
     };
+    // Write the optional trace only after capture stops, including on strict failures.
+    const auto write_capture_trace = [&] {
+        if (!fixture.capture_trace_path) return;
+        std::ofstream out(fixture.capture_trace_path);
+        out << "block,enter_minus_due_ns,return_minus_due_ns,read_minus_due_ns,playback_minus_due_ns\n";
+        for (std::size_t i = 0; i < fixture.capture_returns.size(); ++i) {
+            const auto& wait = fixture.capture_waits.at(i);
+            const auto offset = [&](auto t) {
+                return std::chrono::duration_cast<std::chrono::nanoseconds>(t - wait.due).count();
+            };
+            out << i << ',' << offset(wait.entered) << ',' << offset(wait.returned) << ','
+                << offset(fixture.capture_returns[i]) << ',';
+            if (i < fixture.completion_ns.size()) out << fixture.completion_ns[i];
+            out << '\n';
+        }
+        out.close();
+        require(out.good(), "could not write capture wait trace");
+    };
     hardware::RunStats result;
     try {
         result = owner.execute(fixture.input.size(), std::chrono::seconds(1), timing, {}, observe);
     } catch (...) {
         report_strict_stop();
+        write_capture_trace();
         throw;
     }
     if (result.status != hardware::Status::Ok) report_strict_stop();
+    write_capture_trace();
     if (result.status != hardware::Status::Ok || result.graph_frames != fixture.input.size() ||
         result.transferred_frames != result.graph_frames || result.playback_frames != result.graph_frames)
         throw std::runtime_error(std::string("duplex run ended with ") + hardware::to_string(result.status) +

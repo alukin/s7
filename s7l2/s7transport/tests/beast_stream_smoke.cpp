@@ -18,6 +18,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <source_location>
 #include <thread>
 #include <vector>
 
@@ -83,7 +84,8 @@ stream::StreamConfig config(const char* id)
 // every value arrives exactly once and in order.
 void transfer(transport::IRuntimeNetEndpoint& producer_endpoint, const transport::StreamHandle producer,
               const std::vector<std::pair<transport::IRuntimeNetEndpoint*, transport::StreamHandle>>& consumers,
-              const std::size_t count, const std::function<void(std::size_t)>& on_progress = {})
+              const std::size_t count, const std::function<void(std::size_t)>& on_progress = {},
+              std::source_location caller = std::source_location::current())
 {
     constexpr std::size_t kChunk = 100;
     std::vector<std::thread> readers;
@@ -127,9 +129,9 @@ void transfer(transport::IRuntimeNetEndpoint& producer_endpoint, const transport
     for (auto& reader : readers) {
         reader.join();
     }
-    expect(publish_failure.empty(), publish_failure);
+    expect(publish_failure.empty(), std::string(caller.function_name()) + ": " + publish_failure);
     for (const auto& failure : failures) {
-        expect(failure.empty(), failure);
+        expect(failure.empty(), std::string(caller.function_name()) + ": " + failure);
     }
 }
 
@@ -699,6 +701,8 @@ void test_data_peer_retried()
     transfer(producer_node, producer, {{&consumer_node, consumer}}, 1000);
     consumer_node.set_data_peers({});
     expect(wait_for([&] { return consumer_node.stats().data_connections == 0; }), "a removed data peer is disconnected");
+    expect(wait_for([&] { return producer_node.stats().data_connections == 0; }, milliseconds(2000)),
+           "the producer observes the consumer disconnect");
 }
 
 // The address of a non-loopback IPv4 interface of this host, if any.

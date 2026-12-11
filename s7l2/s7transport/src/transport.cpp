@@ -3,6 +3,7 @@
 
 #include "s7/transport.hpp"
 #include "ack_queue.hpp"
+#include "stream_table_mutex.hpp"
 #include "s7/tls_server_name.hpp"
 
 #include <algorithm>
@@ -1000,8 +1001,8 @@ public:
         }
     }
 
-    mutable std::mutex mutex;
-    std::condition_variable changed;
+    mutable detail::StreamTableMutex mutex;
+    detail::StreamTableCondition changed;
 
 private:
     StreamEntry& require(const StreamHandle handle, const StreamRole role)
@@ -2412,11 +2413,13 @@ void BeastRuntimeNetEndpoint::set_data_peers(const std::vector<DataPeer>& peers,
             impl_->remove_link(key);
         }
         for (const auto& link : wanted) {
-            if (impl_->links.contains(link->key)) {
-                continue; // already connected (or reconnecting)
+            const auto existing = impl_->links.find(link->key);
+            if (existing != impl_->links.end() && !existing->second->reconnect_scheduled) {
+                continue; // connected or already dialing
             }
-            impl_->links[link->key] = link;
-            impl_->connect_link(link, [impl = impl_, link](const std::exception_ptr& error) {
+            // A redeployment may follow a peer restart. Retry immediately and
+            // let the pending reconnect timer expire against the replaced link.
+            impl_->add_link(link, [impl = impl_, link](const std::exception_ptr& error) {
                 if (error) {
                     impl->schedule_reconnect(link);
                 }

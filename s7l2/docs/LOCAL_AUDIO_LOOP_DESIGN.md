@@ -1168,3 +1168,19 @@ These measurements locate this stall before peer processing. They do not
 establish which link or driver caused the TCP loss indication. Every
 accepted PCM prefix in the three trials matched the independent reference.
 [Matched events, TCP samples and reference digests](performance/h0_ack_deadline_2026-12-11.json)
+
+### Packet pacing and device diagnostics backported to TCP
+
+The receive-paced graph now runs the available prefix of one admitted packet
+per turn. A 256-frame input can produce one equal-rate 256-frame output.
+Decimators and resamplers retain their own output packet and time limits.
+On Linux the shared stream-table mutex requests priority inheritance so the
+device thread can lend its priority to a transport thread holding the lock.
+
+PortAudio duplex faults now preserve the callback flags in `native_error`.
+This distinguishes input underflow from discarded output when either produces
+a continuity fault. The synthetic capture fixture accepts
+`S7_TEST_CAPTURE_TRACE` to record wake and playback offsets per block.
+Physical results from the experimental HTTP/3 branch motivated these changes.
+The TCP backport still needs its own hardware qualification.
+[Experimental BOMGE measurements](https://github.com/alukin/s7/blob/e483fa9/s7l2/docs/performance/h0_bomge_quic_fixes_2026-12-11.json)
