@@ -145,6 +145,7 @@ void Http3WebSocket::headers_complete(int64_t id)
         if (!SSL_get0_peer_certificate(connection_)) status = "403";
     } else if (!path_.ends_with("/control") || channels_ == ListenerChannels::Data) status = "404";
     open_ = status == "200";
+    refused_ = !open_;
     const auto response = field(":status", status);
     check(nghttp3_conn_submit_response(h3_.get(), id, &response, 1, open_ ? &reader_ : nullptr));
 }
@@ -190,8 +191,10 @@ void Http3WebSocket::flush()
 void Http3WebSocket::advance()
 {
     SSL_CONN_CLOSE_INFO info{};
-    if (SSL_get_conn_close_info(connection_, &info, sizeof(info)) == 1)
-        throw std::runtime_error("QUIC connection closed.");
+    if (SSL_get_conn_close_info(connection_, &info, sizeof(info)) == 1) {
+        ended_ = true;
+        return;
+    }
     while (SSL* next = SSL_accept_stream(connection_, SSL_ACCEPT_STREAM_NO_BLOCK)) {
         const auto id = static_cast<int64_t>(SSL_get_stream_id(next));
         streams_.emplace(id, Stream(next, SSL_free));

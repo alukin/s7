@@ -281,10 +281,13 @@ int main()
     server.set_control_request_handler([control](const s7::transport::ControlPeer& peer, const std::string& request_json) {
         return control->handle_request_json(peer, request_json);
     });
-    const auto port = server.configure_server(0);
+    const std::string certs = S7_TEST_CERT_DIR "/";
+    s7::transport::TlsConfig identity{.enabled=true, .cert_file=certs+"s7_runtime_node.cert.pem",
+        .key_file=certs+"s7_runtime_node.key.pem", .ca_file=certs+"s7_root_ca.cert.pem"};
+    const auto port = server.configure_server(0, identity);
 
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
-    client.configure_client("ws://127.0.0.1:" + std::to_string(port));
+    client.configure_client("wss://127.0.0.1:" + std::to_string(port), identity, false);
 
     {
         const auto response_text = client.request_control_json(R"json({"type":"HELLO","request_id":"hello-1","protocol_version":1})json");
@@ -392,18 +395,13 @@ int main()
 
         // The live conformance script also connects without a certificate.
         // Optional certificates admit that peer, without authorizing mutations.
-        boost::asio::io_context io;
-        boost::asio::ssl::context context{boost::asio::ssl::context::tls_client};
-        context.load_verify_file(tls_cfg.ca_file);
-        context.set_verify_mode(boost::asio::ssl::verify_peer);
-        boost::beast::websocket::stream<boost::beast::ssl_stream<boost::beast::tcp_stream>> anonymous{io, context};
+        s7::transport::BeastRuntimeNetEndpoint anonymous;
+        auto roots = tls_cfg;
+        roots.cert_file.clear();
+        roots.key_file.clear();
         bool handshake_rejected = false;
         try {
-            auto& socket = boost::beast::get_lowest_layer(anonymous);
-            socket.expires_after(std::chrono::seconds(5));
-            socket.connect({boost::asio::ip::make_address("127.0.0.1"), tls_port});
-            anonymous.next_layer().handshake(boost::asio::ssl::stream_base::client);
-            anonymous.handshake("127.0.0.1", "/control");
+            anonymous.configure_client("wss://127.0.0.1:" + std::to_string(tls_port), roots, false);
         } catch (const std::exception&) {
             if (!require_client_cert) throw;
             handshake_rejected = true;
@@ -411,10 +409,7 @@ int main()
         assert(handshake_rejected == require_client_cert);
         if (!require_client_cert) {
             const auto send = [&anonymous](const boost::json::object& request) {
-                anonymous.write(boost::asio::buffer(boost::json::serialize(request)));
-                boost::beast::flat_buffer buffer;
-                anonymous.read(buffer);
-                return boost::json::parse(boost::beast::buffers_to_string(buffer.data())).as_object();
+                return boost::json::parse(anonymous.request_control_json(boost::json::serialize(request))).as_object();
             };
             const auto hello = send({{"type", "HELLO"}, {"request_id", "anonymous-hello"}, {"protocol_version", 1}});
             assert(hello.at("type").as_string() == "HELLO_OK");
@@ -424,7 +419,6 @@ int main()
                 assert(denied.at("type").as_string() == "ERROR");
                 assert(denied.at("code").as_string() == "CERTIFICATE_REQUIRED");
             }
-            anonymous.close(boost::beast::websocket::close_code::normal);
         }
     }
 

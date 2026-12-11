@@ -452,7 +452,7 @@ void test_plaintext_data_requires_policy()
             service.initialize_graph();
             const auto response = json::parse(service.handle_control_request_json(verified_peer("s7_studio.cert.pem"), json::serialize(request))).as_object();
             expect(response.at("prepare_status").as_string() == "NOT_READY" &&
-                   json::serialize(response).find("Plaintext data endpoints require explicit") != std::string::npos,
+                   json::serialize(response).find("Network data endpoints require mutual TLS") != std::string::npos,
                    "plaintext peer refused during prepare with either TLS credential source: " + json::serialize(response));
         }
         std::filesystem::remove_all(state_dir);
@@ -639,7 +639,7 @@ void test_deploy_client()
                                s7::ControlPlaneOptions{.authorization = studio_authorization(), .deployment_host = host_a, .clock_sync = assumed_clock}};
     s7::ControlPlane node_b{s7::ControlNodeDescriptor{.node_uuid = kOther},
                                s7::ControlPlaneOptions{.authorization = studio_authorization(), .deployment_host = host_b, .clock_sync = assumed_clock}};
-    std::map<std::string, s7::ControlPlane*> by_endpoint{{"wss://a", &node_a}, {"wss://b", &node_b}};
+    std::map<std::string, s7::ControlPlane*> by_endpoint{{"wss://a:9002", &node_a}, {"wss://b:9003", &node_b}};
     auto request = [&](const s7::deployment::RuntimeNode& node, const json::object& message) {
         return Client(*by_endpoint.at(node.endpoint), verified_peer("s7_studio.cert.pem")).send(message);
     };
@@ -647,8 +647,8 @@ void test_deploy_client()
     auto diagram = json::parse(R"json({
         "document_kind": "s7.diagram",
         "runtime_nodes": [
-            { "node_uuid": "11111111-2222-3333-4444-555555555555", "endpoint": "wss://a" },
-            { "node_uuid": "33333333-4444-5555-6666-777777777777", "endpoint": "wss://b" }
+            { "node_uuid": "11111111-2222-3333-4444-555555555555", "endpoint": "wss://a:9002" },
+            { "node_uuid": "33333333-4444-5555-6666-777777777777", "endpoint": "wss://b:9003" }
         ],
         "schema": {
             "name": "pair",
@@ -693,7 +693,7 @@ void test_deploy_client()
     const auto deployed = s7::deployment::deploy_diagram(diagram, types, request);
     expect(deployed.committed && deployed.revision == 1, "deployed to both nodes");
     expect(host_a->active && host_b->active, "both nodes run their part");
-    expect(host_b->peers == std::vector<s7::transport::DataPeer>{{"wss://a", kNodeUuid}}, "the consumer connects to the producer");
+    expect(host_b->peers == std::vector<s7::transport::DataPeer>{{"wss://a:9002", kNodeUuid}}, "the consumer connects to the producer");
     const auto& b_elements = host_b->active->at("elements").as_array();
     expect(b_elements.size() == 2 && b_elements[1].as_object().at("type").as_string() == "NetSource", "B consumes a stream");
     expect(host_a->model_time_step_ns == 1'000'000 && host_b->model_time_step_ns == 1'000'000, "the nodes step in the diagram's model time");
@@ -763,7 +763,7 @@ void test_deploy_client()
     auto refuse_with = [&](const std::function<void(json::object&)>& alter, const json::object& to_deploy, const std::string& expected) {
         auto altered = [&](const s7::deployment::RuntimeNode& node, const json::object& message) {
             auto response = request(node, message);
-            if (node.endpoint == "wss://b" && response.at("type").as_string() == "NODE_INFO") {
+            if (node.endpoint == "wss://b:9003" && response.at("type").as_string() == "NODE_INFO") {
                 alter(response);
             }
             return response;
@@ -803,7 +803,7 @@ void test_deploy_client()
     auto refuse_ci12 = [&](const std::function<void(json::object&)>& alter, const std::string& what) {
         auto altered = [&](const s7::deployment::RuntimeNode& node, const json::object& message) {
             auto response = request(node, message);
-            if (node.endpoint == "wss://b" && response.at("type").as_string() == "NODE_INFO") {
+            if (node.endpoint == "wss://b:9003" && response.at("type").as_string() == "NODE_INFO") {
                 alter(response);
             }
             return response;
@@ -831,7 +831,7 @@ void test_deploy_client()
         // The same node without signal_types still takes original-catalog streams.
         auto altered = [&](const s7::deployment::RuntimeNode& node, const json::object& message) {
             auto response = request(node, message);
-            if (node.endpoint == "wss://b" && response.at("type").as_string() == "NODE_INFO") {
+            if (node.endpoint == "wss://b:9003" && response.at("type").as_string() == "NODE_INFO") {
                 response["data_protocol"].as_object().erase("signal_types");
             }
             return response;
@@ -844,7 +844,7 @@ void test_deploy_client()
     expect(params_of(with_ci12.diagram, "source_send").at("type") == "CI12", "the stream carries CI12");
 
     // An endpoint answering as another node is refused before anything is prepared.
-    by_endpoint["wss://b"] = &node_a;
+    by_endpoint["wss://b:9003"] = &node_a;
     const auto wrong = s7::deployment::deploy_diagram(again.diagram, types, request);
     expect(!wrong.committed && !wrong.errors.empty() && wrong.errors.front().find("not 33333333") != std::string::npos,
            "node identity checked: " + (wrong.errors.empty() ? std::string() : wrong.errors.front()));
@@ -857,7 +857,7 @@ void test_deployment_survives_restart()
     const auto storage = make_temp_state_dir("restore");
     auto diagram = json::parse(R"json({
         "document_kind": "s7.diagram",
-        "runtime_nodes": [ { "node_uuid": "11111111-2222-3333-4444-555555555555", "endpoint": "wss://a" } ],
+        "runtime_nodes": [ { "node_uuid": "11111111-2222-3333-4444-555555555555", "endpoint": "wss://a:9002" } ],
         "schema": { "name": "single", "elements": [
             { "id": "c", "type": "Constant", "params": { "value": 5.0 }, "node": "11111111-2222-3333-4444-555555555555" } ] },
         "dt": 0.01
@@ -1009,7 +1009,7 @@ void test_chunked_transfer()
            "limits advertised: " + json::serialize(info.at("control_limits")));
 
     // The deployment client sends a large configuration in chunks.
-    const auto diagram = constants_diagram(40, "wss://a");
+    const auto diagram = constants_diagram(40, "wss://a:9002");
     std::map<std::string, int> sent;
     const auto deployed = s7::deployment::deploy_diagram(diagram, s7::deployment::infer_output_types(diagram),
                                                          [&](const s7::deployment::RuntimeNode&, const json::object& message) {
@@ -1086,7 +1086,7 @@ void test_oversized_configuration_read_back()
     s7::ControlPlane node{s7::ControlNodeDescriptor{.node_uuid = kNodeUuid},
                           s7::ControlPlaneOptions{.authorization = studio_authorization(), .deployment_host = host, .clock_sync = assumed_clock}};
     Client studio(node, verified_peer("s7_studio.cert.pem"));
-    const auto diagram = constants_diagram(30000, "wss://a");
+    const auto diagram = constants_diagram(30000, "wss://a:9002");
     expect(json::serialize(diagram).size() > 2 * 1024 * 1024, "the diagram is large");
     const auto deployed = s7::deployment::deploy_diagram(diagram, s7::deployment::infer_output_types(diagram),
                                                          [&](const s7::deployment::RuntimeNode&, const json::object& message) {
@@ -1187,8 +1187,8 @@ void test_receive_pacing()
             {"stream_id",stream}, {"max_frames_per_packet",1}, {"window_packets",8}, {"max_wait_ms",250}};
         const json::object diagram{
             {"dt",1.0}, {"document_kind","s7.diagram"},
-            {"runtime_nodes",json::array{json::object{{"node_uuid",kNodeUuid},{"endpoint","wss://a"}},
-                json::object{{"node_uuid",id},{"endpoint","wss://b"},{"receive_from","rx"}}}},
+            {"runtime_nodes",json::array{json::object{{"node_uuid",kNodeUuid},{"endpoint","wss://a:9002"}},
+                json::object{{"node_uuid",id},{"endpoint","wss://b:9003"},{"receive_from","rx"}}}},
             {"schema",json::object{{"name","receive"}, {"elements",json::array{
                 json::object{{"id","c"},{"type","Constant"},{"node",kNodeUuid},{"params",json::object{{"type","I16"},{"value",1}}}},
                 json::object{{"id","tx"},{"type","NetFrameSink"},{"node",kNodeUuid},{"params",params}},

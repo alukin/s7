@@ -27,6 +27,7 @@ public:
     void connect(std::string_view authority, std::string_view path);
     [[nodiscard]] auto drained() const -> bool { return outgoing_.empty(); }
     [[nodiscard]] auto open() const -> bool { return open_; }
+    [[nodiscard]] bool refused() const { return refused_; }
     [[nodiscard]] auto ended() const -> bool { return ended_; }
     [[nodiscard]] auto path() const -> const std::string& { return path_; }
     void send(std::vector<std::uint8_t> frames);
@@ -43,6 +44,7 @@ private:
     bool extended_connect_{};
     bool open_{};
     bool ended_{};
+    bool refused_{};
     std::int64_t id_{-1};
     std::string path_;
     std::map<std::string, std::string, std::less<>> headers_;

@@ -1021,3 +1021,7 @@ if (WIN32 AND CMAKE_CROSSCOMPILING)
 		endif()
 	endforeach()
 endif()
+
+if(TEST s7studio_tls_server_name AND NOT CMAKE_CROSSCOMPILING)
+    set_property(TEST s7studio_tls_server_name APPEND PROPERTY ENVIRONMENT "S7_QUIC_LIBRARY=$<TARGET_FILE:s7quic>")
+endif()

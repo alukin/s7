@@ -26,54 +26,44 @@ from run_cross_node_s7_spikes import credentials, digest
 
 class ByteProxy:
     """Counts the complete encrypted mTLS flows, including their handshakes."""
-    def __init__(self, target):
-        self.target = target
+    def __init__(self, target, bind="127.0.0.1"):
+        self.target = ("127.0.0.1", target)
         self.bytes = [0, 0]
-        self.sockets = []
         self.closed = threading.Event()
-        self.server = socket.socket()
-        self.server.bind(('127.0.0.1', 0))
-        self.server.listen(8)
+        self.server = socket.socket(type=socket.SOCK_DGRAM)
+        self.server.bind((bind, 0))
         self.server.settimeout(.2)
         self.port = self.server.getsockname()[1]
-        self.thread = threading.Thread(target=self.accept, daemon=True)
+        self.thread = threading.Thread(target=self.forward, daemon=True)
         self.thread.start()
 
-    def accept(self):
-        while not self.closed.is_set():
-            try:
-                client, _ = self.server.accept()
-            except (TimeoutError, OSError):
-                continue
-            upstream = socket.create_connection(('127.0.0.1', self.target), timeout=10)
-            client.settimeout(None)
-            upstream.settimeout(None)
-            self.sockets.extend((client, upstream))
-            for src, dst, direction in ((client, upstream, 1), (upstream, client, 0)):
-                threading.Thread(target=self.copy, args=(src, dst, direction), daemon=True).start()
-
-    def copy(self, src, dst, direction):
+    def forward(self):
+        # A sender can have independent control and data QUIC connections.
+        import select
+        peers = {}
         try:
             while not self.closed.is_set():
-                data = src.recv(262144)
-                if not data:
-                    break
-                self.bytes[direction] += len(data)
-                dst.sendall(data)
-        except OSError:
-            pass
+                sockets = [self.server, *peers.values()]
+                readable, _, _ = select.select(sockets, [], [], .1)
+                for sock in readable:
+                    data, address = sock.recvfrom(65536)
+                    if sock is self.server:
+                        if address not in peers:
+                            peers[address] = socket.socket(type=socket.SOCK_DGRAM)
+                        peers[address].sendto(data, self.target)
+                        self.bytes[1] += len(data)
+                    else:
+                        peer = next(addr for addr, upstream in peers.items() if sock is upstream)
+                        self.server.sendto(data, peer)
+                        self.bytes[0] += len(data)
         finally:
-            try:
-                dst.shutdown(socket.SHUT_WR)
-            except OSError:
-                pass
+            for sock in peers.values():
+                sock.close()
 
     def close(self):
         self.closed.set()
-        self.server.close()
-        for stream in self.sockets:
-            stream.close()
         self.thread.join(timeout=2)
+        self.server.close()
 
 
 def main():
@@ -83,6 +73,7 @@ def main():
     parser.add_argument('--host', help='SSH receiver; omit for a two-process local test')
     parser.add_argument('--key-alias', default='win')
     parser.add_argument('--source', choices=('synthetic', 'camera'), default='synthetic')
+    parser.add_argument("--sender-address", help="Sender UDP address reachable from the remote receiver")
     parser.add_argument('--camera-target', default='v4l2_input.pci-0000_04_00.4-usb-0_3_1.0')
     parser.add_argument('--mode', choices=('scalar', 'staged', 'bulk'), default='scalar')
     parser.add_argument('--encoding', choices=('raw', 'lz4', 'zstd'), default='raw')
@@ -208,14 +199,11 @@ def main():
             ready = line(a)
             if not ready.get('ready'):
                 raise RuntimeError('producer did not start')
-            proxy = ByteProxy(ready['port'])
-            receiver_port = proxy.port
-            if args.host:
-                receiver_port = 28000 + int(uuid.uuid4().hex[:4], 16) % 20000
-                master = str(root/'ssh-master')
-                subprocess.run(['ssh', *ssh_options, '-M', '-S', master, '-f', '-N', '-o', 'ExitOnForwardFailure=yes',
-                                '-R', f'127.0.0.1:{receiver_port}:127.0.0.1:{proxy.port}', args.host], check=True)
-            receiver['peer'] = f'wss://127.0.0.1:{receiver_port}'
+            if args.host and not args.sender_address:
+                raise ValueError("--host requires --sender-address for the QUIC data connection")
+            bind = args.sender_address if args.host else "127.0.0.1"
+            proxy = ByteProxy(ready['port'], bind)
+            receiver['peer'] = f'wss://{bind}:{proxy.port}'
             (stages[1]/'config.json').write_text(json.dumps(receiver))
             if args.host:
                 subprocess.run(['scp', *ssh_options, '-q', str(stages[1]/'config.json'), args.host+':'+remote+'/config.json'], check=True)

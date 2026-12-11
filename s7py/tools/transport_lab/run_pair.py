@@ -11,7 +11,7 @@ Three nodes over mTLS on localhost: a producer A and a consumer B, each C++ (s7r
     B: out (Gain 1); previous = Delay(out); bad = (out - previous != 1); errors = Accumulator(bad)
     C: echo (Gain 1) of errors
 
-A -> B is a stream whose data connection goes through chaos_proxy.py, which resets it every
+A -> B is a stream whose data connection goes through chaos_proxy.py, which drops a burst of datagrams every
 --drop seconds; B -> C is a second stream without drops. A value lost on A -> B makes one step's
 difference 2, a duplicate 0, so errors counts every loss, duplicate or reordering on the
 consumer. After --seconds the drops stop, the stream catches up for 3 s, and the script reads
@@ -35,7 +35,6 @@ import json
 import os
 import random
 import signal
-import socket
 import ssl
 import subprocess
 import sys
@@ -182,16 +181,6 @@ def end(statuses: list[dict], role: str) -> dict | None:
     return found[0] if found else None
 
 
-def wait_port(port: int, seconds: float = 10):
-    deadline = time.time() + seconds
-    while time.time() < deadline:
-        with socket.socket() as s:
-            if s.connect_ex(("127.0.0.1", port)) == 0:
-                return
-        time.sleep(0.1)
-    raise RuntimeError(f"port {port} did not open")
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("producer", choices=("cpp", "py", "java"))
@@ -231,8 +220,9 @@ def main():
             proxy = subprocess.Popen([PYTHON, str(HERE / "chaos_proxy.py"), str(ports["proxy"]), str(ports["a"]),
                                       str(args.drop), str(work / "proxy.log")])
             processes.append(proxy)
-        for name in [n for n in ("a", "b", "c") if kinds[n] != "java"] + (["proxy"] if args.drop else []):
-            wait_port(ports[name])
+        for name in ("a", "b", "c"):
+            if kinds[name] != "java":
+                lab.ctl("info", f"wss://127.0.0.1:{ports[name]}", *STUDIO_TLS)
         started = time.time()
         controlled = [f"wss://127.0.0.1:{ports[n]}" for n in ("a", "b", "c") if kinds[n] != "java"]
         if "java" in kinds.values():
@@ -288,7 +278,7 @@ def main():
     watch_b, watch_c = lab.last_watch("b"), lab.last_watch("c")
     report = {
         "producer_impl": args.producer, "consumer_impl": args.consumer, "dt": args.dt, "seconds": round(elapsed, 1),
-        "drop_period_s": args.drop, "connections_dropped": drops, "java_tls_resume": args.java_tls_resume,
+        "drop_period_s": args.drop, "paths_subject_to_loss": drops, "java_tls_resume": args.java_tls_resume,
         "producer": producer, "consumer": consumer, "work": str(work),
         "errors_stream": {"producer_fault": consumer_out and consumer_out["fault"],
                           "consumer_fault": observer_in and observer_in["fault"],

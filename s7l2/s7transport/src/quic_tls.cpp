@@ -46,6 +46,11 @@ auto quic_server_context(const TlsConfig& config, ListenerChannels channels) -> 
     auto ctx = context(OSSL_QUIC_server_method(), config, true);
     const bool required = channels == ListenerChannels::Data || config.require_client_cert;
     SSL_CTX_set_verify(ctx.get(), SSL_VERIFY_PEER | (required ? SSL_VERIFY_FAIL_IF_NO_PEER_CERT : 0), nullptr);
+    const std::string_view scope = channels == ListenerChannels::Data ? "s7/data" :
+                                   channels == ListenerChannels::Control ? "s7/control" : "s7/shared";
+    if (!SSL_CTX_set_session_id_context(ctx.get(), reinterpret_cast<const uint8_t*>(scope.data()),
+                                        static_cast<unsigned>(scope.size())))
+        throw std::runtime_error("Could not scope QUIC TLS tickets.");
     SSL_CTX_set_alpn_select_cb(ctx.get(), select_http3, nullptr);
     return ctx;
 }

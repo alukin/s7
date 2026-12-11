@@ -3,104 +3,96 @@
 // Frame services over actual WebSocket / mutual-TLS sockets. RuntimeService's
 // deployment and capability path is deliberately not part of this fixture.
 #include <s7/frame_transport.hpp>
-#include <boost/asio.hpp>
-#include <boost/asio/ssl.hpp>
-#include <boost/beast.hpp>
-#include <boost/beast/ssl.hpp>
-#include <boost/beast/websocket/ssl.hpp>
-#include <cstring>
-#include <future>
+#include <s7/quic.h>
+#include "../src/websocket_frames.hpp"
+#include <chrono>
 #include <iostream>
+#include <thread>
 
 namespace f = s7::frames;
 namespace w = s7::wire;
-namespace asio = boost::asio;
-namespace beast = boost::beast;
-namespace ws = beast::websocket;
-using tcp = asio::ip::tcp;
+namespace detail = s7::transport::detail;
 namespace {
 void check(bool value, const char* error) { if (!value) throw std::runtime_error(error); }
-template<class Socket> void exchange(Socket& socket, f::FrameSink& sink) {
-    socket.binary(true); socket.read_message_max(f::kMaxMessageBytes);
-    for (int block = 0; block < 12; ++block) {
-        std::vector<float> input(256);
-        for (std::size_t i = 0; i < input.size(); ++i) input[i] = float(block * 256 + i) / 4096;
-        check(sink.publish_copy(input.data(), 128).frames == 128, "socket publish failed");
-        auto message = sink.next_message("peer"); check(bool(message), "no socket message");
-        socket.write(asio::buffer(message.bytes().data(), message.bytes().size()));
-        beast::flat_buffer buffer; socket.read(buffer);
-        const auto data = buffer.cdata();
-        const auto ack = w::decode_control_message(std::span(static_cast<const std::uint8_t*>(data.data()), data.size()));
-        check(ack.kind == w::ControlKind::Ack && ack.next_expected == std::uint64_t(block + 1), "invalid socket ACK");
-        sink.acknowledge("peer", ack.next_expected);
-        check(sink.log_depth() == 0, "socket consumption did not release log");
-    }
-    sink.fault(f::Status::SourceOverflow, 7);
-    auto marker = sink.next_message("peer"); socket.write(asio::buffer(marker.bytes().data(), marker.bytes().size()));
-    beast::flat_buffer buffer; socket.read(buffer); const auto data = buffer.cdata();
-    const auto ack = w::decode_control_message(std::span(static_cast<const std::uint8_t*>(data.data()), data.size()));
-    sink.acknowledge("peer", ack.next_expected);
-    check(sink.state() == f::SourceState::Faulted, "socket terminal not consumed");
-}
-template<class Socket> void ingest(Socket& socket, f::FrameSource& source) {
-    socket.binary(true); socket.read_message_max(f::kMaxMessageBytes);
-    for (int block = 0; block < 13; ++block) {
-        beast::flat_buffer buffer; socket.read(buffer); const auto data = buffer.cdata();
-        check(source.on_message(std::span(static_cast<const std::uint8_t*>(data.data()), data.size())), "socket frame rejected");
-        check(source.consumed_up_to() == std::uint64_t(block), "socket receipt advanced ACK");
-        std::vector<float> output(256);
-        if (block < 12) {
-            auto first = source.receive_copy(output.data(), 47);
-            auto rest = source.receive_copy(output.data() + 94, 81);
-            check(first.frames == 47 && rest.frames == 81 && rest.status == f::Status::Ok, "socket partial read failed");
-            for (std::size_t i = 0; i < output.size(); ++i) check(output[i] == float(block * 256 + i) / 4096, "socket sample mismatch");
-        } else check(source.consume(0).status == f::Status::SourceOverflow, "socket loss marker missing");
-        const auto ack = w::encode_control_message({w::ControlKind::Ack, 1, source.consumed_up_to(), {}});
-        socket.write(asio::buffer(ack));
+
+template<typename Predicate> void until(Predicate ready) {
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(4);
+    while (!ready()) {
+        check(std::chrono::steady_clock::now() < deadline, "QUIC exchange timed out");
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
 }
-void run(bool tls, f::Encoding encoding) {
+
+void run(f::Encoding encoding) {
     f::Descriptor d; d.channels = {"L", "R"}; d.max_frames_per_packet = 128;
     d.window_packets = 2; d.window_frames = 256; d.encoding = encoding;
     auto send = std::make_shared<f::BufferPool>(2, f::kMaxMessageBytes);
     auto receive = std::make_shared<f::BufferPool>(2, w::kMaxPayloadBytes);
     s7::stream::MemorySequenceStore sequences;
     f::FrameSink sink(d, sequences, send); f::FrameSource source(d, receive); sink.resume("peer", 0);
-    asio::io_context io; tcp::acceptor acceptor(io, {asio::ip::address_v4::loopback(), 0});
-    asio::ssl::context context(asio::ssl::context::tls);
-    if (tls) {
-        const std::string root = S7_TEST_CERT_DIR;
-        context.use_certificate_chain_file(root + "/s7_runtime_node.cert.pem");
-        context.use_private_key_file(root + "/s7_runtime_node.key.pem", asio::ssl::context::pem);
-        context.load_verify_file(root + "/s7_root_ca.cert.pem");
-        context.set_verify_mode(asio::ssl::verify_peer | asio::ssl::verify_fail_if_no_peer_cert);
-    }
-    auto server = std::async(std::launch::async, [&] {
-        if (tls) {
-            ws::stream<beast::ssl_stream<tcp::socket>> socket(io, context);
-            acceptor.accept(beast::get_lowest_layer(socket)); socket.next_layer().handshake(asio::ssl::stream_base::server);
-            socket.accept(); ingest(socket, source);
-            boost::system::error_code ec; beast::get_lowest_layer(socket).shutdown(tcp::socket::shutdown_both, ec);
-        } else {
-            ws::stream<tcp::socket> socket(io); acceptor.accept(socket.next_layer()); socket.accept(); ingest(socket, source);
-            boost::system::error_code ec; socket.next_layer().shutdown(tcp::socket::shutdown_both, ec);
-        }
+    const std::string dir = S7_TEST_CERT_DIR;
+    const auto ca = dir + "/s7_root_ca.cert.pem";
+    const auto cert = dir + "/s7_runtime_node.cert.pem";
+    const auto key = dir + "/s7_runtime_node.key.pem";
+    std::unique_ptr<void, decltype(&s7q_stop)> listener(
+        s7q_listen("127.0.0.1", 0, ca.c_str(), cert.c_str(), key.c_str(), 0, 1, 1), s7q_stop);
+    check(bool(listener), "cannot listen");
+    using Stream = std::unique_ptr<void, decltype(&s7q_close)>;
+    Stream client(s7q_dial("127.0.0.1", s7q_port(listener.get()), "/data", ca.c_str(), cert.c_str(), key.c_str()), s7q_close);
+    Stream server(nullptr, s7q_close);
+    check(bool(client), "cannot dial");
+    until([&] {
+        const auto client_state = s7q_step(client.get());
+        if (!server) server.reset(s7q_accept(listener.get()));
+        const auto server_state = server ? s7q_step(server.get()) : 0;
+        check(client_state >= 0 && server_state >= 0, "QUIC handshake failed");
+        return client_state == 1 && server_state == 1;
     });
-    if (tls) {
-        ws::stream<beast::ssl_stream<tcp::socket>> socket(io, context);
-        beast::get_lowest_layer(socket).connect(acceptor.local_endpoint());
-        socket.next_layer().handshake(asio::ssl::stream_base::client); socket.handshake("localhost", "/frames"); exchange(socket, sink);
-    } else {
-        ws::stream<tcp::socket> socket(io); socket.next_layer().connect(acceptor.local_endpoint());
-        socket.handshake("localhost", "/frames"); exchange(socket, sink);
+
+    auto transfer = [&](bool from_client, std::span<const uint8_t> payload) {
+        auto sender = from_client ? client.get() : server.get();
+        auto receiver = from_client ? server.get() : client.get();
+        auto frame = detail::ws_frame(from_client, 2, payload);
+        check(s7q_write(sender, frame.data(), frame.size()) == 1, "QUIC write failed");
+        detail::FrameDecoder decoder(!from_client, f::kMaxMessageBytes);
+        std::optional<detail::WsMessage> message;
+        until([&] {
+            check(s7q_step(sender) == 1 && s7q_step(receiver) == 1, "QUIC link closed");
+            const uint8_t* bytes{};
+            auto count = s7q_read(receiver, &bytes);
+            if (count) decoder.append({bytes, count});
+            message = decoder.next();
+            return message.has_value();
+        });
+        check(message->opcode == 2, "expected binary frame");
+        return std::move(message->payload);
+    };
+    for (unsigned block = 0; block < 13; ++block) {
+        std::vector<float> input(256);
+        if (block < 12) {
+            for (unsigned i = 0; i < input.size(); ++i) input[i] = float(block * 256 + i) / 4096;
+            check(sink.publish_copy(input.data(), 128).frames == 128, "publish failed");
+        } else sink.fault(f::Status::SourceOverflow, 7);
+        auto message = sink.next_message("peer");
+        check(bool(message) && source.on_message(transfer(true, message.bytes())), "frame rejected");
+        check(source.consumed_up_to() == block, "receipt advanced ACK");
+        if (block < 12) {
+            std::vector<float> output(256);
+            check(source.receive_copy(output.data(), 47).frames == 47, "partial read failed");
+            check(source.receive_copy(output.data() + 94, 81).frames == 81 && output == input, "sample mismatch");
+        } else check(source.consume(0).status == f::Status::SourceOverflow, "loss marker missing");
+        auto ack = w::decode_control_message(transfer(false, w::encode_control_message({w::ControlKind::Ack, 1, source.consumed_up_to(), {}})));
+        check(ack.kind == w::ControlKind::Ack && ack.next_expected == block + 1, "invalid ACK");
+        sink.acknowledge("peer", ack.next_expected);
+        check(sink.log_depth() == 0, "consumption did not release log");
     }
-    server.get();
+    check(sink.state() == f::SourceState::Faulted, "terminal not consumed");
 }
 }
 int main() {
     try {
         for (auto encoding : {f::Encoding::Raw, f::Encoding::Lz4, f::Encoding::Zstd}) if (f::encoding_available(encoding)) {
-            run(false, encoding); run(true, encoding);
+            run(encoding);
         }
         std::cout << "frame WebSocket/TLS transfer, consumption ACK and fault checks passed\n";
     } catch (const std::exception& error) { std::cerr << error.what() << '\n'; return 1; }

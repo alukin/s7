@@ -1264,11 +1264,16 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                 }
                 peer = ControlPeer{true, verified_peer_certificate(session.get())};
                 if (outbound && !link->expected_node_uuid.empty() &&
-                    check_node_identity(peer.certificate, link->expected_node_uuid) != NodeIdentity::Verified)
-                    throw std::runtime_error("QUIC peer certificate identity mismatch.");
+                    check_node_identity(peer.certificate, link->expected_node_uuid) != NodeIdentity::Verified) {
+                    const auto presented = peer.certificate ? node_uuid_of(*peer.certificate) : std::nullopt;
+                    throw std::runtime_error(authority + " is " + (presented ? "node " + *presented : "not a node certificate")
+                        + ", not node " + link->expected_node_uuid + " (certificate identity mismatch)");
+                }
                 h3 = std::make_unique<detail::Http3WebSocket>(session.get(), outbound, channels);
             }
             h3->advance();
+            if (h3->refused()) { ++impl.connections_rejected; close(); return; }
+            if (h3->ended()) { close(); return; }
             if (outbound && h3->can_connect() && !connect_sent) {
                 h3->connect(authority, target);
                 connect_sent = true;
@@ -1281,7 +1286,12 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                 if (complete) std::exchange(complete, {})(nullptr);
             }
             if (!registered) return;
-            if (writing && h3->drained()) write_completed();
+            // Drain ready packets in batches within the I/O turn. A flow-controlled
+            // stream yields immediately and keeps its front write until accepted.
+            for (size_t i = 0; i < kMaxQueuedWrites && writing && h3->drained(); ++i) {
+                write_completed();
+                if (writing) h3->advance();
+            }
             auto data = h3->receive();
             if (!data.empty()) decoder->append(data);
             while (!closed) {
@@ -1872,6 +1882,7 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                 connection->session.reset(accepted);
                 if (handshakes.size() + connections.size() >= limits.max_inbound_connections) {
                     ++connections_rejected;
+                    SSL_shutdown_ex(accepted, SSL_SHUTDOWN_FLAG_RAPID | SSL_SHUTDOWN_FLAG_NO_STREAM_FLUSH, nullptr, 0);
                     continue;
                 }
                 connection->channels = listener->channels;

@@ -1,32 +1,16 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""A TCP proxy that injects network faults on command (stream fault tests).
+"""Forward QUIC UDP datagrams and inject data-path loss. TLS stays end to end.
 
-It forwards bytes unchanged, so TLS stays end to end between the nodes. Put
-it on a data path (the consumer connects to the proxy, the proxy to the
-producer's data listener) and send commands, one per line, on stdin:
-
-  reset            reset (RST) every open connection; new ones are accepted
-  refuse SECONDS   reset every open connection and reset every new one for
-                   SECONDS: the peer is unreachable, as after a cable pull
-                   followed by a reconnect attempt
-  stall SECONDS    stop forwarding in both directions for SECONDS while the
-                   connections stay open (a silent, half-open path); TCP
-                   backpressure holds the data, nothing is lost
-  quit             stop
-
-Every event is written as one JSON line on stdout with the UTC time
-(`t`, seconds since the epoch), starting with {"event": "ready"} once it
-listens. It touches nothing but its own sockets.
-
-  python3 tools/fault_proxy.py --listen 127.0.0.1:9300 --target 127.0.0.1:9203
+Commands on stdin: reset drops the next datagram, refuse SECONDS and stall
+SECONDS blackhole datagrams for that interval, and quit terminates the relay.
+Events and byte counts are written to stdout as JSON lines.
 """
 import argparse
 import asyncio
 import json
 import socket
-import struct
 import sys
 import time
 
@@ -38,72 +22,69 @@ def endpoint(text):
     return host, int(port)
 
 
-class Proxy:
+class Proxy(asyncio.DatagramProtocol):
+    """One upstream socket per client address keeps simultaneous QUIC paths distinct."""
     def __init__(self, target):
         self.target = target
-        self.pairs = set()
+        self.pairs = {}
         self.flowing = asyncio.Event()
         self.flowing.set()
         self.refuse_until = 0.0
+        self.drop_next = False
         self.stats = {"accepted": 0, "refused": 0, "resets": 0, "bytes": 0}
 
     def emit(self, event, **fields):
         print(json.dumps({"t": time.time(), "event": event, **fields}), flush=True)
 
-    async def pipe(self, reader, writer):
-        try:
-            while True:
-                await self.flowing.wait()
-                data = await reader.read(65536)
-                if not data:
-                    break
-                await self.flowing.wait()
-                self.stats["bytes"] += len(data)
-                writer.write(data)
-                await writer.drain()
-        except (ConnectionError, OSError):
-            pass
-        finally:
-            writer.close()
+    def connection_made(self, transport):
+        self.transport = transport
 
-    @staticmethod
-    def abort(writer):
-        transport = writer.transport
-        if transport is None or transport.is_closing():
-            return
-        sock = transport.get_extra_info("socket")
-        if sock is not None:
-            # Linger 0: the close is an RST and the data in flight is lost.
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
-        transport.abort()
-
-    async def handle(self, client_reader, client_writer):
-        if time.monotonic() < self.refuse_until:
+    def allowed(self):
+        if self.drop_next or not self.flowing.is_set() or time.monotonic() < self.refuse_until:
+            self.drop_next = False
             self.stats["refused"] += 1
-            self.abort(client_writer)
+            return False
+        return True
+
+    def datagram_received(self, data, addr):
+        if not self.allowed():
             return
+        pair = self.pairs.get(addr)
+        if pair is None:
+            upstream = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            upstream.setblocking(False)
+            upstream.connect(self.target)
+            task = asyncio.create_task(self.reply(upstream, addr))
+            pair = self.pairs[addr] = (upstream, task)
+            self.stats["accepted"] += 1
+            self.emit("connection", open=len(self.pairs))
         try:
-            server_reader, server_writer = await asyncio.open_connection(*self.target)
-        except OSError as error:
-            self.emit("target_unreachable", error=str(error))
-            self.abort(client_writer)
-            return
-        self.stats["accepted"] += 1
-        self.emit("connection", open=len(self.pairs) + 1)
-        pair = (client_writer, server_writer)
-        self.pairs.add(pair)
-        try:
-            await asyncio.gather(self.pipe(client_reader, server_writer), self.pipe(server_reader, client_writer))
-        finally:
-            self.pairs.discard(pair)
+            pair[0].send(data)
+            self.stats["bytes"] += len(data)
+        except (ConnectionRefusedError, BlockingIOError):
+            pass
+
+    async def reply(self, upstream, addr):
+        loop = asyncio.get_running_loop()
+        while True:
+            try:
+                data = await loop.sock_recv(upstream, 65536)
+            except ConnectionRefusedError:
+                continue
+            if self.allowed():
+                self.transport.sendto(data, addr)
+                self.stats["bytes"] += len(data)
 
     def reset_all(self):
-        count = len(self.pairs)
-        for pair in list(self.pairs):
-            for writer in pair:
-                self.abort(writer)
-        self.stats["resets"] += count
-        return count
+        self.drop_next = True
+        self.stats["resets"] += len(self.pairs)
+        return len(self.pairs)
+
+    def close(self):
+        for sock, task in self.pairs.values():
+            task.cancel()
+            sock.close()
+        self.transport.close()
 
     async def command(self, line):
         words = line.split()
@@ -137,16 +118,17 @@ class Proxy:
 
 async def main(args):
     proxy = Proxy(args.target)
-    server = await asyncio.start_server(proxy.handle, *args.listen, reuse_address=True)
+    await asyncio.get_running_loop().create_datagram_endpoint(lambda: proxy, local_addr=args.listen)
     proxy.emit("ready", listen=f"{args.listen[0]}:{args.listen[1]}", target=f"{args.target[0]}:{args.target[1]}")
     loop = asyncio.get_running_loop()
     reader = asyncio.StreamReader()
     await loop.connect_read_pipe(lambda: asyncio.StreamReaderProtocol(reader), sys.stdin)
-    async with server:
+    try:
         while line := await reader.readline():
             if not await proxy.command(line.decode(errors="replace")):
                 break
-        proxy.reset_all()
+    finally:
+        proxy.close()
     proxy.emit("stopped", **proxy.stats)
     return 0
 

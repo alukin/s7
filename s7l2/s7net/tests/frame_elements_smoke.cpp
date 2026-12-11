@@ -192,6 +192,11 @@ void publish_deadlines() {
           "faulted packet publication reported new admissions");
 }
 
+transport::TlsConfig credentials() {
+    const std::string root = S7_TEST_CERT_DIR;
+    return {.enabled = true, .cert_file = root + "/s7_runtime_node.cert.pem",
+            .key_file = root + "/s7_runtime_node.key.pem", .ca_file = root + "/s7_root_ca.cert.pem"};
+}
 void endpoint_limits_and_close() {
     transport::InMemoryRuntimeNetEndpoint local;
     transport::FrameStreamConfig config;
@@ -209,9 +214,9 @@ void endpoint_limits_and_close() {
     bool denied=false;try{static_cast<void>(limited.open_frame_producer(config));}catch(const std::exception&){denied=true;}
     check(denied,"node frame budget was ignored");
     transport::BeastRuntimeNetEndpoint producer,consumer;
-    const auto port=producer.configure_server(0);
+    const auto port=producer.configure_server(0, credentials());
     consumer.set_node_uuid("11111111-1111-4111-8111-111111111111");
-    consumer.configure_client("ws://127.0.0.1:"+std::to_string(port));
+    consumer.configure_client("wss://127.0.0.1:"+std::to_string(port), credentials());
     config.consumer_nodes={"22222222-2222-4222-8222-222222222222"};
     const auto sink=producer.open_frame_producer(config);
     config.consumer_nodes.clear();config.max_wait=std::chrono::milliseconds(500);
@@ -220,17 +225,13 @@ void endpoint_limits_and_close() {
     float output=0;check(consumer.receive_frames(refused,&output,1).status==frames::Status::SinkUnderflow,"unauthorized frame consumer received data");
     check(producer.stream_statuses().front().unauthorized>0,"frame consumer refusal was not reported");
 }
-void socket(const char* encoding, bool tls) {
+void socket(const char* encoding) {
     transport::TransportLimits limits{.trace_frames = true};
     auto producer=std::make_shared<transport::BeastRuntimeNetEndpoint>(limits);
     auto consumer=std::make_shared<transport::BeastRuntimeNetEndpoint>(limits);
-    transport::TlsConfig security;
-    if(tls) {
-        security.enabled=true;const std::string root=S7_TEST_CERT_DIR;
-        security.cert_file=root+"/s7_runtime_node.cert.pem";security.key_file=root+"/s7_runtime_node.key.pem";security.ca_file=root+"/s7_root_ca.cert.pem";
-    }
+    const auto security = credentials();
     const auto port=producer->configure_server(0,security);
-    consumer->configure_client(std::string(tls?"wss://127.0.0.1:":"ws://127.0.0.1:")+std::to_string(port),security);
+    consumer->configure_client("wss://127.0.0.1:"+std::to_string(port),security);
     Schema tx{"tx"};tx.set_rate(Rate::from_hz(48000));
     add(tx,"l","Constant",{{"type","I16"},{"value",-321}});add(tx,"r","Constant",{{"type","I16"},{"value",456}});
     add(tx,"left_sum","Accumulator",{{"type","I16"},{"initial_value",0}});
@@ -317,7 +318,7 @@ int main()try {
         "catalog does not show default channel counts");
     for(const auto& [name,encoding]: {std::pair{"raw",frames::Encoding::Raw},{"lz4",frames::Encoding::Lz4},{"zstd",frames::Encoding::Zstd}}) {
         if(!frames::encoding_available(encoding))continue;
-        local(name); socket(name,false); socket(name,true);
+        local(name); socket(name);
     }
     interrupted_publish_batch(); buffered_return(); failure(); publish_deadlines(); expired_receive_keeps_queued_sample(); endpoint_limits_and_close();
     for(auto update : {json::object{{"channels",json::array{"x","x"}}}, json::object{{"channels",json::array{}}},

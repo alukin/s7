@@ -1618,6 +1618,14 @@ those after the second are one domain only because they share a rate.
 
 ------------------------------------------------------------------------
 
+# ADR-034
+
+## QUIC for inter-node transport
+
+S7 carries control JSON and binary data over RFC 9220 WebSockets on HTTP/3. Each link uses reliable ordered delivery. The receiver acknowledges consumption by the graph through the existing S7 ACK and RESUME protocol. QUIC packet acknowledgements concern delivery to the transport.
+
+The network data profile is mutual TLS on shared and dedicated UDP listeners. Existing `trusted_plaintext` configurations require a node certificate, a trust root, a `wss://` endpoint and the `mtls` data policy. Control authorization continues to use the verified certificate role and fingerprint. This decision supersedes the plaintext transport option of ADR-020.
+
 # Summary
 
 The current S7 architecture is based on the following accepted principles:

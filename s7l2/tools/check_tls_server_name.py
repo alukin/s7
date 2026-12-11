@@ -1,37 +1,46 @@
 # SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Observe the SNI received from the actual control client on loopback."""
+import asyncio
+import ctypes
 from pathlib import Path
 import socket
-import ssl
 import subprocess
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "s7py"))
+from s7node.quic import Listener
+from s7node.tls import server_context
+
+
+async def observe(command, certs, host, address):
+    context = server_context(str(certs / "s7_runtime_node.cert.pem"), str(certs / "s7_runtime_node.key.pem"),
+                             str(certs / "s7_root_ca.cert.pem"))
+    context.required = True
+    result = asyncio.get_running_loop().create_future()
+
+    async def connected(stream):
+        sni = stream.lib.s7q_server_name
+        sni.argtypes, sni.restype = [ctypes.c_void_p], ctypes.c_char_p
+        name = sni(stream.handle)
+        result.set_result(name.decode() if name else None)
+
+    listener = Listener(address, 0, context, ("/control",), connected)
+    try:
+        process = subprocess.Popen(command(f"wss://{host}:{listener.port}"),
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            return await asyncio.wait_for(result, 5)
+        finally:
+            process.terminate()
+            process.wait(timeout=3)
+    finally:
+        listener.close()
+
 
 def check(command, certs, host, address, family, expected):
-    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    context.load_cert_chain(certs / "s7_runtime_node.cert.pem", certs / "s7_runtime_node.key.pem")
-    context.verify_mode = ssl.CERT_REQUIRED
-    context.load_verify_locations(certs / "s7_root_ca.cert.pem")
-    names = []
-    context.set_servername_callback(lambda stream, name, ctx: names.append(name))
-    with socket.socket(family, socket.SOCK_STREAM) as listener:
-        listener.settimeout(5)
-        listener.bind((address, 0))
-        listener.listen()
-        url = f"wss://{host}:{listener.getsockname()[1]}"
-        args = command(url)
-        with subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as process:
-            try:
-                raw, _ = listener.accept()
-                with raw:
-                    raw.settimeout(5)
-                    with context.wrap_socket(raw, server_side=True) as peer:
-                        assert peer.getpeercert()
-            finally:
-                # This TLS-only listener has no WebSocket service.
-                process.terminate()
-    assert names == [expected], (host, names, expected)
+    name = asyncio.run(observe(command, certs, host, address))
+    assert name == expected, (host, name, expected)
 
 
 if __name__ == "__main__":
@@ -47,7 +56,7 @@ if __name__ == "__main__":
     check(command, certs, "127.0.0.1", "127.0.0.1", socket.AF_INET, None)
     if socket.has_ipv6:
         try:
-            with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as probe:
+            with socket.socket(socket.AF_INET6, socket.SOCK_DGRAM) as probe:
                 probe.bind(("::1", 0))
         except OSError:
             pass

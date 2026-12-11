@@ -26,12 +26,12 @@
   ],
   "websocket": {
     "server": {
-      "enabled": true,
+      "enabled": false,
       "port": 9002
     },
     "client": {
       "enabled": false,
-      "url": "ws://127.0.0.1:9003/runtime"
+      "url": "wss://127.0.0.1:9003/runtime"
     }
   },
   "execution": {

@@ -219,7 +219,7 @@ node['data_endpoint'] = node['data_endpoint'].replace('ws://', 'wss://') if node
 json.dump(diagram, open(sys.argv[2], 'w'))
 PY
   if run "$CTL" deploy "$WORK/wrong-policy.json" "${TLS[@]}" > "$WORK/wrong-policy.log" 2>&1; then fail "deployed a mismatched data policy"; fi
-  grep -q 'data listener policy\|security must be 'mtls'' "$WORK/wrong-policy.log" || fail "data policy mismatch not reported: $(cat "$WORK/wrong-policy.log")"
+  grep -qE "data listener policy|security must be 'mtls'" "$WORK/wrong-policy.log" || fail "data policy mismatch not reported: $(cat "$WORK/wrong-policy.log")"
 fi
 
 # 1) Deploy; keep the deployed diagram for the next deployment. With

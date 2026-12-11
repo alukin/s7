@@ -58,7 +58,7 @@ s7_add_test_executable(s7transport_frame_interop tests/frame_interop.cpp)
 target_link_libraries(s7transport_frame_interop PRIVATE s7transport)
 s7_enable_project_warnings(s7transport_frame_interop)
 s7_add_test_executable(s7transport_frame_socket_smoke tests/frame_socket_smoke.cpp)
-target_link_libraries(s7transport_frame_socket_smoke PRIVATE s7transport)
+target_link_libraries(s7transport_frame_socket_smoke PRIVATE s7transport s7quic)
 target_compile_definitions(s7transport_frame_socket_smoke PRIVATE S7_TEST_CERT_DIR="${PROJECT_SOURCE_DIR}/s7runtime/examples/certs")
 s7_enable_project_warnings(s7transport_frame_socket_smoke)
 add_test(NAME s7transport_frame_socket_smoke COMMAND s7transport_frame_socket_smoke)
@@ -119,7 +119,7 @@ endif()
 
 
 s7_add_test_executable(s7transport_beast_stream_smoke tests/beast_stream_smoke.cpp)
-target_link_libraries(s7transport_beast_stream_smoke PRIVATE s7transport)
+target_link_libraries(s7transport_beast_stream_smoke PRIVATE s7transport s7quic)
 target_compile_definitions(s7transport_beast_stream_smoke PRIVATE
     S7_TEST_CERT_DIR="${PROJECT_SOURCE_DIR}/s7runtime/examples/certs")
 add_test(NAME s7transport_beast_stream_smoke COMMAND s7transport_beast_stream_smoke)

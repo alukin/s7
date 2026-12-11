@@ -4,6 +4,7 @@
 // handle. Returned pointers are valid until the next operation on that handle.
 #include "http3_websocket.hpp"
 #include "quic_tls.hpp"
+#include <s7/quic.h>
 #include "s7/tls_server_name.hpp"
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/ip/udp.hpp>
@@ -132,8 +133,13 @@ int s7q_step(void* handle)
             s.ws->connect(s.authority, s.path);
             s.requested = true;
         }
+        if (s.ws->ended() && !s.ws->open()) throw std::runtime_error("QUIC connection closed before CONNECT admission.");
         return s.ws->ended() ? 2 : s.ws->open() ? 1 : 0;
     }, -1);
+}
+const char* s7q_server_name(void* handle)
+{
+    return SSL_get_servername(static_cast<Stream*>(handle)->ssl.get(), TLSEXT_NAMETYPE_host_name);
 }
 const char* s7q_path(void* handle) { return static_cast<Stream*>(handle)->ws->path().c_str(); }
 size_t s7q_peer(void* handle, const uint8_t** out)

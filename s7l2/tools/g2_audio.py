@@ -171,25 +171,12 @@ def free_port_pair():
         base = random.randrange(25000, 29996, 4)
         try:
             for port in range(base, base + 4):
-                with socket.socket() as s:
+                with socket.socket(type=socket.SOCK_DGRAM) as s:
                     s.bind(("127.0.0.1", port))
             return base, base + 1
         except OSError:
             continue
     raise RuntimeError("no free local ports")
-
-
-def wait_port(host, port, process=None, timeout=15.0):
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if process is not None and process.poll() is not None:
-            raise RuntimeError(f"node on port {port} exited with {process.returncode}")
-        try:
-            with socket.create_connection((host, port), timeout=0.3):
-                return
-        except OSError:
-            time.sleep(0.1)
-    raise RuntimeError(f"nothing listens on {host}:{port}")
 
 
 def local_equivalent(schema):

@@ -3,8 +3,7 @@
 
 // The Headless Nodes panel's trust display: a node is trusted only when the
 // certificate it presents carries the node_uuid it claims; another node's
-// report that it is trusted is a claim, and a plain WebSocket node is
-// unverified.
+// report that it is trusted is only a claim.
 #include <QApplication>
 #include <QEventLoop>
 #include <QLineEdit>
@@ -15,8 +14,9 @@
 
 #include <boost/json.hpp>
 #include <boost/asio/io_context.hpp>
-#include <boost/asio/ip/tcp.hpp>
+#include <boost/asio/ip/udp.hpp>
 
+#include <array>
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
@@ -37,7 +37,7 @@ namespace transport = s7::transport;
 constexpr const char* kNodeA = "11111111-2222-3333-4444-555555555555"; // the identity in s7_runtime_node's certificate
 constexpr const char* kNodeB = "33333333-4444-5555-6666-777777777777";
 constexpr const char* kAbsent = "cccccccc-0000-4000-8000-00000000000c";
-constexpr const char* kPlain = "dddddddd-0000-4000-8000-00000000000d";
+
 
 std::string cert(const char* name)
 {
@@ -49,18 +49,15 @@ struct FakeNode {
     transport::BeastRuntimeNetEndpoint endpoint;
     std::string url;
 
-    FakeNode(const std::string& claimed_uuid, const std::string& name, const bool tls, json::array peers = {})
+    FakeNode(const std::string& claimed_uuid, const std::string& name, json::array peers = {})
     {
-        transport::TlsConfig server_tls;
-        if (tls) {
-            server_tls = {.enabled = true,
+        const transport::TlsConfig server_tls {.enabled = true,
                           .cert_file = cert("s7_runtime_node.cert.pem"),
                           .key_file = cert("s7_runtime_node.key.pem"),
                           .ca_file = cert("s7_root_ca.cert.pem"),
                           .require_client_cert = true};
-        }
         const auto port = endpoint.configure_server(0, server_tls);
-        url = std::string(tls ? "wss" : "ws") + "://127.0.0.1:" + std::to_string(port);
+        url = "wss://127.0.0.1:" + std::to_string(port);
         endpoint.set_control_request_handler([claimed_uuid, name, peers, url = url](const transport::ControlPeer&, const std::string& text) {
             const auto request = json::parse(text).as_object();
             const auto type = std::string(request.at("type").as_string());
@@ -72,8 +69,8 @@ struct FakeNode {
             } else if (type == "GET_NODE_INFO") {
                 response["type"] = "NODE_INFO";
                 response["node"] = json::object{{"node_uuid", claimed_uuid}, {"node_name", name}};
-                response["network"] = json::object{{"listen_url", url}, {"data_listen_url", "ws://127.0.0.1:9200"},
-                                                    {"data_security", "trusted_plaintext"}, {"separate_data_listener", true}};
+                response["network"] = json::object{{"listen_url", url}, {"data_listen_url", "wss://127.0.0.1:9200"},
+                                                    {"data_security", "mtls"}, {"separate_data_listener", true}};
             } else {
                 response["type"] = "PEERS";
                 response["peers"] = peers;
@@ -109,18 +106,17 @@ int main(int argc, char** argv)
     QApplication app(argc, argv);
 
     // A: presents node A's certificate and claims A; it reports an absent node as trusted.
-    FakeNode honest(kNodeA, "a", true,
+    FakeNode honest(kNodeA, "a",
                     json::array{json::object{{"endpoint", "wss://127.0.0.1:1"}, {"node_uuid", kAbsent}, {"node_name", "absent"},
                                              {"trust_state", "verified"}, {"reachability", "online"}}});
     // B: presents node A's certificate but claims to be node B.
-    FakeNode impostor(kNodeB, "b", true);
-    // D: plain WebSocket, no certificate.
-    FakeNode plain(kPlain, "d", false);
+    FakeNode impostor(kNodeB, "b");
+
 
     s7studio::ui::HeadlessNodesPanel panel;
     panel.setClientCertificate(QString::fromStdString(cert("s7_root_ca.cert.pem")), QString::fromStdString(cert("s7_studio.cert.pem")),
                                QString::fromStdString(cert("s7_studio.key.pem")));
-    for (const auto* node : {&honest, &impostor, &plain}) {
+    for (const auto* node : {&honest, &impostor}) {
         panel.addSeed(QString::fromStdString(node->url));
     }
     QEventLoop loop;
@@ -141,7 +137,7 @@ int main(int argc, char** argv)
         if (node.verified != (node.trustState == QStringLiteral("verified")))
             return fail("the known-node verification flag disagrees with the direct trust check");
         if (node.trustState == QStringLiteral("verified")) {
-            if (node.dataEndpoint != QStringLiteral("ws://127.0.0.1:9200") || node.dataSecurity != QStringLiteral("trusted_plaintext")) {
+            if (node.dataEndpoint != QStringLiteral("wss://127.0.0.1:9200") || node.dataSecurity != QStringLiteral("mtls")) {
                 return fail("verified node's separate data endpoint was not retained");
             }
         } else if (!node.dataEndpoint.isEmpty() || !node.dataSecurity.isEmpty()) {
@@ -155,7 +151,6 @@ int main(int argc, char** argv)
         {kNodeA, "verified"},          // its certificate carries the node_uuid it claims
         {kNodeB, "identity_mismatch"}, // its certificate is node A's
         {kAbsent, "unverified"},       // only reported as trusted by A
-        {kPlain, "unverified"},        // no certificate
     };
     for (const auto& [uuid, state] : expected) {
         if (trust[uuid] != state) {
@@ -175,9 +170,10 @@ int main(int argc, char** argv)
     // Refresh takes an address typed but not yet added (#32).
     {
         s7studio::ui::HeadlessNodesPanel typed;
+        typed.setClientCertificate(QString::fromStdString(cert("s7_root_ca.cert.pem")), QString::fromStdString(cert("s7_studio.cert.pem")), QString::fromStdString(cert("s7_studio.key.pem")));
         auto* input = typed.findChild<QLineEdit*>(QStringLiteral("seedInput"));
         auto* seeds = typed.findChild<QListWidget*>(QStringLiteral("seedList"));
-        input->setText(QStringLiteral("  ") + QString::fromStdString(plain.url) + QStringLiteral(" "));
+        input->setText(QStringLiteral("  ") + QString::fromStdString(honest.url) + QStringLiteral(" "));
         QEventLoop typedLoop;
         QObject::connect(&typed, &s7studio::ui::HeadlessNodesPanel::refreshed, &typedLoop, &QEventLoop::quit);
         QTimer::singleShot(30000, &typedLoop, [&] {
@@ -185,15 +181,15 @@ int main(int argc, char** argv)
             typedLoop.quit();
         });
         typed.findChild<QPushButton*>(QStringLiteral("refreshButton"))->click();
-        if (seeds->count() != 1 || seeds->item(0)->text() != QString::fromStdString(plain.url) || !input->text().isEmpty())
+        if (seeds->count() != 1 || seeds->item(0)->text() != QString::fromStdString(honest.url) || !input->text().isEmpty())
             return fail("refresh did not add the typed seed");
         typedLoop.exec();
         if (timed_out) return fail("the typed-seed refresh did not finish");
         bool found = false;
-        for (const auto& node : typed.knownNodes()) found = found || node.nodeUuid.toStdString() == kPlain;
+        for (const auto& node : typed.knownNodes()) found = found || node.nodeUuid.toStdString() == kNodeA;
         if (!found) return fail("the typed seed was not discovered");
         // Pressing Refresh again does not list the same address twice.
-        input->setText(QString::fromStdString(plain.url));
+        input->setText(QString::fromStdString(honest.url));
         typed.findChild<QPushButton*>(QStringLiteral("refreshButton"))->click();
         typedLoop.exec();
         if (timed_out || seeds->count() != 1) return fail("refresh listed a typed seed twice");
@@ -202,24 +198,25 @@ int main(int argc, char** argv)
     // result can touch widgets that are being destroyed.
     {
         auto closing = std::make_unique<s7studio::ui::HeadlessNodesPanel>();
-        closing->addSeed(QString::fromStdString(plain.url));
+        closing->addSeed(QString::fromStdString(honest.url));
         closing->refreshNow();
         closing.reset();
     }
     // A silent peer must not keep the panel's worker alive until the network
     // timeout when the panel is closed during its WebSocket handshake.
     {
-        using Tcp = boost::asio::ip::tcp;
+        using Udp = boost::asio::ip::udp;
         boost::asio::io_context io;
-        Tcp::acceptor listener(io, {boost::asio::ip::address_v4::loopback(), 0});
-        auto socket = std::make_shared<Tcp::socket>(io);
+        Udp::socket listener(io, {boost::asio::ip::address_v4::loopback(), 0});
+        std::array<char, 16384> datagram{};
         std::promise<bool> accepted;
         auto acceptedFuture = accepted.get_future();
-        listener.async_accept(*socket, [&](const boost::system::error_code& error) { accepted.set_value(!error); });
+        listener.async_receive(boost::asio::buffer(datagram), [&](const boost::system::error_code& error, std::size_t size) { accepted.set_value(!error && size > 0); });
         std::thread acceptThread([&] { io.run(); });
 
         auto closing = std::make_unique<s7studio::ui::HeadlessNodesPanel>();
-        closing->addSeed(QStringLiteral("ws://127.0.0.1:%1").arg(listener.local_endpoint().port()));
+        closing->setClientCertificate(QString::fromStdString(cert("s7_root_ca.cert.pem")), {}, {});
+        closing->addSeed(QStringLiteral("wss://127.0.0.1:%1").arg(listener.local_endpoint().port()));
         closing->refreshNow();
         const bool connected = acceptedFuture.wait_for(std::chrono::seconds(2)) == std::future_status::ready && acceptedFuture.get();
         if (!connected) listener.cancel();
@@ -232,7 +229,8 @@ int main(int argc, char** argv)
         // The same silent listener also bounds a request when the panel stays open.
         std::atomic_bool cancelled = false;
         s7studio::ui::DiscoveryConfig config;
-        config.seeds.push_back(QStringLiteral("ws://127.0.0.1:%1").arg(listener.local_endpoint().port()));
+        config.caFile = QString::fromStdString(cert("s7_root_ca.cert.pem"));
+        config.seeds.push_back(QStringLiteral("wss://127.0.0.1:%1").arg(listener.local_endpoint().port()));
         const auto beforeTimeout = std::chrono::steady_clock::now();
         const auto found = s7studio::ui::NodeDiscovery::discover(config, cancelled);
         const auto elapsed = std::chrono::steady_clock::now() - beforeTimeout;

@@ -3,7 +3,7 @@
 **Status:** Approved MVP contract (2026-10-05), implemented by the C++ runtime; conformance fixtures for other implementations in `s7l2/s7transport/tests/fixtures/wire_v1.json` (Section 12).
 **Draft revision:** 0.7
 **Wire version:** 1 (proposed)
-**Transport:** WebSocket binary messages over TCP; TLS is required for trusted deployments.
+**Transport:** WebSocket binary messages over HTTP/3 extended CONNECT on QUIC (RFC 9220). Network data requires mutual TLS.
 
 This document defines the data plane used to transfer typed samples between S7 runtime nodes. Control messages, node identity, configuration deployment, and stream setup are defined by [S7_Control_Protocol_MVP.md](S7_Control_Protocol_MVP.md). The protocol is intended to have the same meaning in C++, Rust, Python, and JVM implementations.
 
@@ -193,7 +193,7 @@ Complex integer types exist so that raw SDR I/Q samples travel at their native w
 
 Before accepting a packet, a receiver MUST check:
 
-1. the peer is the configured producer for `stream_id` (certificate-authenticated in `mtls`, claimed within the explicitly trusted network in `trusted_plaintext`);
+1. the peer is the configured producer for `stream_id` (authenticated by its verified certificate);
 2. the stream exists and is active in the receiver's committed configuration;
 3. packet structure, lengths, and type match the negotiated stream descriptor;
 4. sequence behavior follows Section 4;
@@ -203,11 +203,11 @@ A malformed or unauthorized packet MUST NOT be delivered to graph elements. The 
 
 ## 10. Security and Integrity
 
-The default encrypted data profile is `mtls`: data uses `wss://` with verified peer certificates, and the receiver MUST bind the stream producer to that authenticated node identity.
+The network data profile is `mtls`: data uses `wss://` with verified peer certificates, and the receiver MUST bind the stream producer to that authenticated node identity.
 
-An operator MAY explicitly select `trusted_plaintext` for loopback or a trusted LAN. Data then uses plain `ws://` with the peer UUID claimed in the `S7-Node` handshake header. This profile provides no cryptographic confidentiality, integrity or proof of data-peer identity; it trusts the network. Authenticating control over mTLS does not authenticate a separate plaintext socket. Type, producer/consumer routing, sequence, timestamps, ACK/RESUME, backpressure and restart-fault rules remain unchanged, without adding per-packet cryptography.
+Implementations MUST reject `trusted_plaintext` and `ws://` data endpoints. A shared listener MUST verify a client certificate before admitting a `/data` stream. A dedicated data listener MUST require a verified client certificate during the handshake.
 
-In split-listener mode the control listener MUST require mTLS and accept only `/control`; the data listener MUST accept only `/data`. Control mutations retain the certificate role and pinned-fingerprint authorization of the control protocol. The committed diagram declares `runtime_nodes[].data_endpoint` and `data_security` together, with `wss://` for `mtls` and `ws://` for `trusted_plaintext`. A split node MUST reject a mismatched local policy, and a consumer MUST explicitly permit trusted plaintext locally before connecting to a producer in that mode. An encrypted connection failure MUST NOT cause automatic plaintext fallback.
+In split-listener mode the control listener requires mTLS and accepts only `/control`. The data listener accepts only `/data`. The committed diagram declares `runtime_nodes[].data_endpoint` and `data_security` together with a `wss://` URL and the value `mtls`. Control mutations require the configured control-node key purpose and pinned certificate fingerprint.
 
 Shared listeners remain supported. A control-only client MUST NOT need a `/data` connection. See [ADR-020](S7_Architectural_Decisions.md#adr-020) and the [implementation/configuration guide](../s7l2/docs/SPLIT_TRANSPORT.md).
 
@@ -252,7 +252,7 @@ The stream type (`type`) is the exact wire type (Section 8) and equals the produ
 - *Backpressure:* when the send log is full, publishing blocks (the producer's graph stops stepping) for at most `send_log.max_block_ms`; if the log is still full, the stream faults with `SEND_LOG_OVERFLOW`. A source that cannot pause (for example SDR hardware) then overflows at the device, and the node reports that as a source fault.
 - *Acknowledgement:* the consumer sends a cumulative `ACK {stream_id, next_expected}` after delivering packets to its graph, at least every 64 packets or 50 ms while data arrives. The producer frees the acknowledged packets.
 - *Resume:* after every (re)connect, and after `RECOVER_STREAM` of one of its streams (item 3), the consumer sends `RESUME {stream_id, next_expected}` for each stream it consumes from that peer; the producer replays from its log and continues. If `next_expected` is older than the oldest logged packet, the packets that consumer needs are gone: the producer counts a lost resume (`lost_resumes`) and continues that consumer from its oldest logged packet, so the consumer sees the gap and faults with `SEQUENCE_GAP`. The loss is that consumer's alone; other consumers of the stream are unaffected. If `next_expected` is newer than the next sequence the producer will assign (the producer's sequence state was lost), the producer stream faults with `STREAM_STATE_LOST`. A consumer that starts (or restarts) without stream state resumes from 0: if the producer still holds the whole stream from sequence 0 it replays all of it, which is lossless for a freshly started consumer graph; otherwise that consumer faults on the gap. `RESUME_NO_STATE` is equivalent to `RESUME` with `next_expected` 0.
-- *Consumer identity:* the producer keeps one position per consumer identity: the authenticated peer certificate over mTLS; over plain WebSocket the node UUID the consumer announces in the WebSocket handshake (HTTP header `S7-Node`, sent in both directions), or one anonymous identity if it announces none. A disconnected consumer keeps its position, so packets it has not acknowledged stay in the send log until it resumes. The send log is trimmed to the lowest acknowledgement of all consumers.
+- *Consumer identity:* the producer keeps one position per verified consumer certificate. A disconnected consumer keeps its position, so packets it has not acknowledged stay in the send log until it resumes. The send log is trimmed to the lowest acknowledgement of all consumers.
 - *Consumer starvation:* a consumer graph step that needs a value waits for data up to the stream's `max_wait_ms`, then the stream faults with `UNDERRUN`; values are never repeated or invented.
 - *Producer restart:* sequence-range reservation (Section 4) makes the restart visible as a gap, which faults the stream.
 - *Wire form:* acknowledgements travel on the same `/data` connection, consumer to producer, as 32-byte little-endian messages. They are distinguished from data packets by `version = 0x80 | 1`: `version` (1), `kind` (1: `ACK`, 2: `RESUME`, 3: `RESUME_NO_STATE`), `reserved` (2, zero), `stream_alias` (4), `next_expected` (8), `stream_id` (16; zero in `ACK`). `RESUME` binds the alias to the `stream_id` for that connection.
@@ -267,7 +267,7 @@ The stream type (`type`) is the exact wire type (Section 8) and equals the produ
 
 **5. Routing (decided 2026-10-05).** A stream follows the explicit network connection in the schema: the producer node sends it only on its connection to each configured consumer node, identified by its peer node under the selected security profile, and a consumer accepts it only from the configured producer. Nodes do not relay streams in the MVP. Relaying through intermediate nodes may be needed later for unstable networks; to keep that possible, `stream_id`, sequence numbers and acknowledgements are end-to-end between producer and consumer, and packets carry no hop-specific fields.
 
-*Implemented 2026-10-06.* A connection's peer node is the node identity of its verified certificate over mTLS. Over plain WebSocket it is the node the peer announces in the handshake (`S7-Node` header) or, for a data peer the node connects to, the node configured for that endpoint; a data peer announcing another node is refused (`identity mismatch`). Plain WebSocket identities are claims: `trusted_plaintext` explicitly relies on network trust rather than proving those identities. They keep consumers apart and streams on their configured connections. A consumer sends `RESUME` for a stream only on connections to its producer node and refuses packets for that stream on any other connection (counted as `unauthorized`, recorded as `UNAUTHORIZED_PRODUCER`, connection closed). A producer serves a stream only to its consumer nodes and ignores other `RESUME`s (`unauthorized`, `UNAUTHORIZED_CONSUMER`). Refusals do not fault the stream: a peer that has no part in a stream cannot stop it.
+A connection identifies its peer through the node URI in its verified certificate. A consumer sends `RESUME` for a stream only on connections to its producer node and refuses packets for that stream on any other connection (counted as `unauthorized`, recorded as `UNAUTHORIZED_PRODUCER`, connection closed). A producer serves a stream only to its consumer nodes and ignores other `RESUME`s (`unauthorized`, `UNAUTHORIZED_CONSUMER`). Refusals do not fault the stream: a peer that has no part in a stream cannot stop it.
 
 ## 13. Relationship to Implementation
 

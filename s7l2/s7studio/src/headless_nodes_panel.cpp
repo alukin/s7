@@ -55,7 +55,7 @@ void HeadlessNodesPanel::setupUi()
     auto* seedInputRow = new QHBoxLayout();
     seedInput_ = new QLineEdit(seedGroup);
     seedInput_->setObjectName(QStringLiteral("seedInput"));
-    seedInput_->setPlaceholderText(QStringLiteral("ws://127.0.0.1:9002"));
+    seedInput_->setPlaceholderText(QStringLiteral("wss://127.0.0.1:9002"));
     addSeedButton_ = new QPushButton(QStringLiteral("Add"), seedGroup);
     removeSeedButton_ = new QPushButton(QStringLiteral("Remove"), seedGroup);
     seedInputRow->addWidget(seedInput_, 1);
@@ -72,7 +72,7 @@ void HeadlessNodesPanel::setupUi()
     caFileEdit_ = new QLineEdit(seedGroup);
     certFileEdit_ = new QLineEdit(seedGroup);
     keyFileEdit_ = new QLineEdit(seedGroup);
-    caFileEdit_->setPlaceholderText(QStringLiteral("TLS CA file for wss:// peers (optional for ws://)"));
+    caFileEdit_->setPlaceholderText(QStringLiteral("Trusted CA file for QUIC peers"));
     certFileEdit_->setPlaceholderText(QStringLiteral("TLS client cert file"));
     keyFileEdit_->setPlaceholderText(QStringLiteral("TLS client key file"));
     tlsForm->addRow(QStringLiteral("CA file"), caFileEdit_);
@@ -376,7 +376,7 @@ auto HeadlessNodesPanel::normalizeEndpoint(const QString& raw) -> QString
     if (value.startsWith(QStringLiteral("ws://")) || value.startsWith(QStringLiteral("wss://"))) {
         return value;
     }
-    return QStringLiteral("ws://") + value;
+    return QStringLiteral("wss://") + value;
 }
 
 auto HeadlessNodesPanel::knownNodes() const -> QVector<KnownNode>

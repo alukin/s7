@@ -49,9 +49,9 @@ json::object make_diagram()
     return json::parse(R"json({
         "document_kind": "s7.diagram",
         "runtime_nodes": [
-            { "node_uuid": "aaaaaaaa-0000-4000-8000-000000000001", "name": "a", "endpoint": "ws://127.0.0.1:9101" },
-            { "node_uuid": "bbbbbbbb-0000-4000-8000-000000000002", "name": "b", "endpoint": "ws://127.0.0.1:9102" },
-            { "node_uuid": "cccccccc-0000-4000-8000-000000000003", "name": "c", "endpoint": "ws://127.0.0.1:9103" }
+            { "node_uuid": "aaaaaaaa-0000-4000-8000-000000000001", "name": "a", "endpoint": "wss://127.0.0.1:9101" },
+            { "node_uuid": "bbbbbbbb-0000-4000-8000-000000000002", "name": "b", "endpoint": "wss://127.0.0.1:9102" },
+            { "node_uuid": "cccccccc-0000-4000-8000-000000000003", "name": "c", "endpoint": "wss://127.0.0.1:9103" }
         ],
         "schema": {
             "name": "split",
@@ -216,7 +216,7 @@ void test_node_parts()
     element_params(large, "x_c")["max_elements_per_packet"] = 4800;
     expect(deployment::check_network_boundaries(large).empty(), "agreeing packet sizes pass");
 
-    expect(deployment::producer_endpoints(diagram, kB) == std::vector<s7::transport::DataPeer>{{"ws://127.0.0.1:9101", kA}},
+    expect(deployment::producer_endpoints(diagram, kB) == std::vector<s7::transport::DataPeer>{{"wss://127.0.0.1:9101", kA}},
            "B connects to A and expects A's identity");
     expect(deployment::producer_endpoints(diagram, kA).empty(), "A consumes nothing");
 
@@ -224,10 +224,7 @@ void test_node_parts()
     auto& producer_node = split["runtime_nodes"].as_array()[0].as_object();
     producer_node["endpoint"] = "wss://127.0.0.1:9101";
     producer_node["data_endpoint"] = "ws://127.0.0.1:9201";
-    producer_node["data_security"] = "trusted_plaintext";
-    expect(deployment::producer_endpoints(split, kB) == std::vector<s7::transport::DataPeer>{{"ws://127.0.0.1:9201", kA, true}},
-           "data routing selects the separate plaintext endpoint and explicit policy");
-    for (const auto* bad : {"mtls", "unknown"}) {
+    for (const auto* bad : {"mtls", "unknown", "trusted_plaintext"}) {
         producer_node["data_security"] = bad;
         bool rejected = false;
         try { static_cast<void>(deployment::producer_endpoints(split, kB)); }
@@ -263,9 +260,9 @@ void test_insert_boundaries()
     auto wired = json::parse(R"json({
         "document_kind": "s7.diagram", "dt": 0.001,
         "runtime_nodes": [
-            { "node_uuid": "aaaaaaaa-0000-4000-8000-000000000001", "name": "a", "endpoint": "ws://127.0.0.1:9101" },
-            { "node_uuid": "bbbbbbbb-0000-4000-8000-000000000002", "name": "b", "endpoint": "ws://127.0.0.1:9102" },
-            { "node_uuid": "cccccccc-0000-4000-8000-000000000003", "name": "c", "endpoint": "ws://127.0.0.1:9103" }
+            { "node_uuid": "aaaaaaaa-0000-4000-8000-000000000001", "name": "a", "endpoint": "wss://127.0.0.1:9101" },
+            { "node_uuid": "bbbbbbbb-0000-4000-8000-000000000002", "name": "b", "endpoint": "wss://127.0.0.1:9102" },
+            { "node_uuid": "cccccccc-0000-4000-8000-000000000003", "name": "c", "endpoint": "wss://127.0.0.1:9103" }
         ],
         "schema": { "name": "wired", "elements": [
             { "id": "x", "type": "Constant", "params": { "type": "I16", "value": 7 }, "node": "aaaaaaaa-0000-4000-8000-000000000001" },
@@ -434,8 +431,8 @@ void test_nested_boundaries()
     auto diagram = json::parse(R"json({
         "document_kind": "s7.diagram",
         "runtime_nodes": [
-            { "node_uuid": "aaaaaaaa-0000-4000-8000-000000000001", "name": "a", "endpoint": "ws://127.0.0.1:9101" },
-            { "node_uuid": "bbbbbbbb-0000-4000-8000-000000000002", "name": "b", "endpoint": "ws://127.0.0.1:9102" }
+            { "node_uuid": "aaaaaaaa-0000-4000-8000-000000000001", "name": "a", "endpoint": "wss://127.0.0.1:9101" },
+            { "node_uuid": "bbbbbbbb-0000-4000-8000-000000000002", "name": "b", "endpoint": "wss://127.0.0.1:9102" }
         ],
         "schema": {
             "name": "nested_split", "dt": 1.0,
@@ -507,9 +504,9 @@ void test_explicit_boundaries()
         "document_kind": "s7.diagram",
         "dt": 0.01,
         "runtime_nodes": [
-            { "node_uuid": "aaaaaaaa-0000-4000-8000-000000000001", "name": "a", "endpoint": "ws://127.0.0.1:9101" },
-            { "node_uuid": "bbbbbbbb-0000-4000-8000-000000000002", "name": "b", "endpoint": "ws://127.0.0.1:9102" },
-            { "node_uuid": "cccccccc-0000-4000-8000-000000000003", "name": "c", "endpoint": "ws://127.0.0.1:9103" }
+            { "node_uuid": "aaaaaaaa-0000-4000-8000-000000000001", "name": "a", "endpoint": "wss://127.0.0.1:9101" },
+            { "node_uuid": "bbbbbbbb-0000-4000-8000-000000000002", "name": "b", "endpoint": "wss://127.0.0.1:9102" },
+            { "node_uuid": "cccccccc-0000-4000-8000-000000000003", "name": "c", "endpoint": "wss://127.0.0.1:9103" }
         ],
         "schema": { "name": "explicit", "elements": [
             { "id": "x", "type": "Constant", "params": { "value": 1 }, "node": "aaaaaaaa-0000-4000-8000-000000000001" },
@@ -535,7 +532,7 @@ void test_explicit_boundaries()
 
     // Each consumer node connects to the sink's node; the bindings are completed where unset.
     const auto peers = deployment::producer_endpoints(diagram, kB);
-    expect(peers.size() == 1 && peers[0].node_uuid == kA && peers[0].url == "ws://127.0.0.1:9101", "B connects to A");
+    expect(peers.size() == 1 && peers[0].node_uuid == kA && peers[0].url == "wss://127.0.0.1:9101", "B connects to A");
     expect(deployment::producer_endpoints(diagram, kA).empty(), "A produces only");
     const auto find = [](const json::object& part, const char* id) -> const json::object& {
         for (const auto& element : part.at("elements").as_array())

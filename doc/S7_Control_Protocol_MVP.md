@@ -25,11 +25,11 @@ Each runtime node MAY execute only its assigned graph fragment. The configuratio
 
 ## 2. Transport and Authentication
 
-Control messages use a WebSocket connection at the `/control` path. The connection MAY use `ws://` for local development and testing. A trusted network deployment MUST use `wss://` with mutual TLS (mTLS).
+Control messages use a `wss://` endpoint at the `/control` path. Clients negotiate TLS 1.3 and ALPN `h3` over UDP. After receiving `SETTINGS_ENABLE_CONNECT_PROTOCOL=1`, the client sends an extended CONNECT with `:protocol=websocket`, `:scheme=https`, the endpoint authority and path, and `sec-websocket-version: 13`. A successful 2xx response opens a reliable bidirectional stream for RFC 6455 frames. [RFC 9220](https://www.rfc-editor.org/rfc/rfc9220.html)
 
-Control and data MAY use independent listeners. A split control listener requires mTLS client certificates and accepts only `/control`; data uses its separately configured `mtls` or explicitly trusted `trusted_plaintext` profile (the wire protocol, Section 10). Control authorization is unchanged. Clients implementing only control connect only to `/control`.
+Control and data may use independent listeners. A split control listener requires mTLS and accepts only `/control`. A shared listener may accept read-only control clients without client certificates. Every data stream requires mutual TLS.
 
-A split node advertises `NODE_INFO.network.data_listen_url`, `data_security` (`mtls` or `trusted_plaintext`) and `separate_data_listener: true`, alongside the existing control `listen_url`. The committed diagram's `runtime_nodes` entries carry `data_endpoint` and `data_security` together. Endpoint discovery does not grant control authority or prove the identity of a plaintext data peer. See [the split transport guide](../s7l2/docs/SPLIT_TRANSPORT.md).
+A split node advertises `NODE_INFO.network.data_listen_url`, `data_security: "mtls"` and `separate_data_listener: true`, alongside the control `listen_url`. The committed diagram carries `data_endpoint` and `data_security` together.
 
 For trusted membership, the receiver MUST:
 

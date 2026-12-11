@@ -34,7 +34,7 @@ import tempfile
 import time
 
 from g2_audio import (NODE_A, NODE_B, STREAM_ID, cpu_seconds, equalizer_reference, free_port_pair, memory_kib, node_config,
-                      read_recording, studio_fingerprint, wait_port)
+                      read_recording, studio_fingerprint)
 
 TONES = ((0.30, 220.0), (0.20, 1000.0), (0.15, 0.3))  # (amplitude, frequency as Hz or fraction of rate)
 
@@ -154,7 +154,7 @@ class Run:
                                        cwd=self.work, stdout=log, stderr=subprocess.STDOUT)
             self.processes.append(process)
         for port, process in zip(self.ports, self.processes):
-            wait_port("127.0.0.1", port, process)
+            self.ctl("info", f"wss://127.0.0.1:{port}")
 
     def stop(self):
         # Consumer first: stopping the producer first would underrun node B.
@@ -272,7 +272,7 @@ def main():
     p.add_argument("--rates", type=int, nargs="+", default=[32000, 44100, 48000, 96000])
     p.add_argument("--seconds", type=float, default=20.0, help="measurement window per rate")
     p.add_argument("--warmup", type=float, default=3.0, help="seconds after activation before measuring")
-    p.add_argument("--data-security", choices=("shared", "mtls", "trusted_plaintext"), default="shared",
+    p.add_argument("--data-security", choices=("shared", "mtls"), default="shared",
                    help="shared: data on the mTLS control listener; otherwise a separate data listener")
     # Buffered by default: latency does not matter for G2, gaps would.
     p.add_argument("--batch-ms", type=int, default=100, help="stream max_batch_latency_ms (default 100)")

@@ -62,7 +62,7 @@ import time
 import uuid
 
 from g2_audio import (NODE_A, NODE_B, cpu_seconds, local_equivalent, equalizer_reference, equalizer_response, free_port_pair, host_profile,
-                      memory_kib, node_config, read_recording, sha256_file, studio_fingerprint, tls_args, wait_port,
+                      memory_kib, node_config, read_recording, sha256_file, studio_fingerprint, tls_args,
                       write_wav_float)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -735,7 +735,12 @@ class FaultProxy:
                                          "--listen", f"{host}:{listen_port}", "--target", f"{host}:{target_port}"],
                                         stdin=subprocess.PIPE, stdout=open(log_path, "w"), text=True)
         self.log_path = log_path
-        wait_port(host, listen_port, self.process)
+        deadline = time.monotonic() + 10
+        while not Path(log_path).stat().st_size:
+            if self.process.poll() is not None or time.monotonic() >= deadline:
+                self.process.kill()
+                raise RuntimeError("UDP fault proxy did not report readiness")
+            time.sleep(.01)
 
     def send(self, command):
         self.process.stdin.write(command + "\n")
@@ -1074,7 +1079,7 @@ def main():
 
     def deploying(q):
         q.add_argument("--seconds", type=float, default=PROGRAMME_SECONDS + 1, help="seconds to run after activation")
-        q.add_argument("--data-security", choices=("shared", "mtls", "trusted_plaintext"), default="shared")
+        q.add_argument("--data-security", choices=("shared", "mtls"), default="shared")
         q.add_argument("--packet", type=int, default=4800, help="stream max_elements_per_packet")
         q.add_argument("--batch-ms", type=int, default=100, help="stream max_batch_latency_ms")
         q.add_argument("--max-wait-ms", type=int, default=5000, help="stream max_wait_ms")
@@ -1120,7 +1125,7 @@ def main():
     q.add_argument("--bind", default="127.0.0.1")
     q.add_argument("--dir", type=Path, required=True)
     q.add_argument("--seconds", type=float, default=600)
-    q.add_argument("--data-security", choices=("shared", "mtls", "trusted_plaintext"), default="shared")
+    q.add_argument("--data-security", choices=("shared", "mtls"), default="shared")
 
     q = sub.add_parser("deploy", help="deploy to running nodes and record metrics")
     common(q, runtime=False, ctl=True); deploying(q)
