@@ -139,8 +139,17 @@ the requested rate with a full-cycle buffer; otherwise the run stops with
 ContinuityLost or InvalidConfiguration. `native_error` names the check:
 1 skipped cycle, 2 driver xrun recovery, 3/6 no capture/playback buffer,
 4 discontinuous capture buffer, 5 partial capture buffer, 7 playback size,
-8 no clock position, 9 graph rate, 10 another driver. Native PipeWire duplex
-takes no options. Single-direction PipeWire streams apply the same cycle
+8 no clock position, 9 graph rate, 10 another driver, 11 server xrun.
+For code 11 the session subscribes to the server profiler, as `pw-top` does,
+and watches the xrun counters of the device's two nodes and its own two
+stream nodes. A rise in a cycle that ends after the first capture cycle stops
+the run, and a successful drain waits until the profiler has reported the
+cycle after the final frames. A rise before capture only moves the baseline.
+The detection arrives within a few milliseconds of the cycle, after its audio
+has played. Without a server profiler the run proceeds and the backend
+detail `pipewire.server_xrun_monitor` says `unavailable`. A follower ALSA
+node's resync, which rewinds or pads its buffer without counting an xrun, is
+not detected. Native PipeWire duplex takes no options. Single-direction PipeWire streams apply the same cycle
 check: a missed capture cycle is ContinuityLost (code 1) and a missed
 playback cycle is an underrun under the `underrun` policy. See the
 [duplex ownership contract](LOCAL_AUDIO_LOOP_DESIGN.md#10-au02-single-node-duplex-contract).

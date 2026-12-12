@@ -189,6 +189,15 @@ diagnostic runs at 64–256-frame quanta, `pw-top` reported errors on the
 BOMGE server nodes and S7 stopped each such run with ContinuityLost
 (code 1, a skipped graph cycle) instead of passing a gap through.
 
+A later check on 2026-12-12 added server xrun detection through the
+PipeWire profiler. In 11 runs of 20 s (64:256, 32:64 and 64:128) the profiler
+bound every time. One run stopped with ContinuityLost code 11 in its first
+cycle; the other 10 ended with `status=ok`. Seven of those held one constant
+delay: 8.40 ms at 32:64, 9.02–10.67 ms at 64:128 (different between runs)
+and 12.35–12.40 ms at 64:256. Three stepped by +57 to +70 frames with no
+xrun counted anywhere: PipeWire's follower resync, an
+[open problem](OPEN_PROBLEMS.md#audio-device-path-continuity).
+
 The 10 ms target is met only by PortAudio on `hw:2,0` at 64:128, and that
 route can step silently. Neither route is qualified yet: the native route
 needs repeated runs with server-side error monitoring, and lower PipeWire

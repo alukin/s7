@@ -16,6 +16,9 @@
 #include "callback_stream.hpp"
 
 #include <pipewire/pipewire.h>
+#include <spa/param/profiler.h>
+#include <spa/pod/iter.h>
+#include <spa/pod/parser.h>
 #include <spa/buffer/meta.h>
 #include <spa/node/io.h>
 #include <spa/param/audio/format-utils.h>
@@ -23,7 +26,9 @@
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
 
+#include <algorithm>
 #include <atomic>
+#include <limits>
 #include <cerrno>
 #include <chrono>
 #include <optional>
@@ -49,6 +54,7 @@ constexpr int playback_size = 7;         // Playback request differs from the cy
 constexpr int no_position = 8;           // No clock position io area.
 constexpr int graph_rate = 9;            // Graph rate differs from the stream rate.
 constexpr int driver_changed = 10;       // The streams follow a different driver.
+constexpr int server_xrun = 11;          // The server profiler counted an xrun of a watched node.
 } // namespace fault
 
 spa_audio_format pipewire_format(SignalType type) noexcept {
@@ -76,7 +82,8 @@ public:
     ~Session() override { close(); }
 
     DuplexStreams prepare(const Request& input, const Request& output) {
-        const auto targets = select_duplex_targets(pipewire_registry_snapshot(), input.device);
+        const auto registry = pipewire_registry_snapshot();
+        const auto targets = select_duplex_targets(registry, input.device);
         const auto clocks = pipewire_clock_names({targets.capture_id, targets.playback_id});
         require_shared_clock(clocks.at(0), clocks.at(1));
         auto in = audio_descriptor(input);
@@ -92,6 +99,10 @@ public:
         in.backend_details["pipewire.playback_node"] = targets.playback_node;
         in.backend_details["pipewire.clock_name"] = clocks[0];
         in.backend_details["clock"] = "one PipeWire driver, checked every cycle";
+        profiler_ = std::ranges::any_of(registry, [](const RegistryObject& o) { return o.profiler; });
+        in.backend_details["pipewire.server_xrun_monitor"] =
+            profiler_ ? "profiler: an xrun of the device or stream nodes stops the run (native_error 11)"
+                      : "unavailable: the server has no profiler (libpipewire-module-profiler)";
         out.backend_details = in.backend_details;
         auto capture = std::make_unique<Endpoint>(std::move(in), shared_from_this());
         auto playback = std::make_unique<Endpoint>(std::move(out), shared_from_this());
@@ -108,7 +119,12 @@ public:
     DrainResult drain(Deadline deadline, std::stop_token stop) override {
         if (!loop_) return {Status::Disconnected};
         return playback_->wait_for_drain(deadline, stop, [&]() -> std::optional<DrainResult> {
-            if (drained_.load(std::memory_order_acquire)) return DrainResult{};
+            // With the profiler, also wait until it has reported the cycle
+            // after the final frames: a cycle's xrun can appear in the next
+            // sample, so no xrun within the run goes unseen.
+            if (drained_.load(std::memory_order_acquire) &&
+                (!profiler_ || monitor_end_.load(std::memory_order_acquire) > final_end_.load(std::memory_order_acquire)))
+                return DrainResult{};
             return std::nullopt;
         });
     }
@@ -128,6 +144,8 @@ public:
     void close() noexcept {
         if (!loop_) return;
         if (loop_started_) pw_thread_loop_lock(loop_);
+        monitor_.reset();
+        tracker_.reset();
         for (auto* side : {&capture_side_, &playback_side_})
             if (side->stream) {
                 pw_stream_destroy(side->stream);
@@ -180,6 +198,9 @@ private:
         core_ = pw_context_connect(context_, nullptr, 0);
         if (!core_) throw std::runtime_error("PipeWire server unavailable");
         const auto group = "s7-duplex-" + id;
+        if (profiler_)
+            monitor_ = subscribe_profiler(context_, core_, [this](const spa_pod* pod) { on_profile(pod); },
+                                          [this] { pw_thread_loop_signal(loop_, false); });
         connect(capture_side_, input, group, targets.capture_node);
         connect(playback_side_, output, group, targets.playback_node);
         // Bounded preparation; no samples flow while both streams are inactive.
@@ -188,12 +209,17 @@ private:
         const auto settling = [&](const Side& s) {
             return s.state == PW_STREAM_STATE_UNCONNECTED || s.state == PW_STREAM_STATE_CONNECTING;
         };
-        while (settling(capture_side_) || settling(playback_side_))
+        while (settling(capture_side_) || settling(playback_side_) || (monitor_ && !monitor_->bound()))
             if (pw_thread_loop_timed_wait_full(loop_, &deadline) < 0) break;
         const bool ready = capture_side_.state == PW_STREAM_STATE_PAUSED &&
                            playback_side_.state == PW_STREAM_STATE_PAUSED &&
                            capture_->callback_status() == Status::Ok && playback_->callback_status() == Status::Ok;
         if (!ready) throw std::runtime_error("PipeWire duplex preparation failed or timed out (server/target unavailable)");
+        if (monitor_ && !monitor_->bound()) throw std::runtime_error("PipeWire profiler did not bind in time");
+        if (monitor_)
+            tracker_ = std::make_unique<XrunTracker>(std::vector<std::uint32_t>{
+                targets.capture_id, targets.playback_id, pw_stream_get_node_id(capture_side_.stream),
+                pw_stream_get_node_id(playback_side_.stream)});
     }
     void connect(Side& side, const Request& r, const std::string& group, const std::string& target) {
         const auto rate = std::to_string(r.rate.numerator);
@@ -265,6 +291,19 @@ private:
         }();
         return e;
     }
+    // Loop thread: profiler samples, in driver-cycle order.
+    void on_profile(const spa_pod* pod) noexcept {
+        if (!tracker_) return;
+        try {
+            for (const auto& sample : parse_profile(pod)) {
+                const auto start = published_start_.load(std::memory_order_acquire);
+                if (tracker_->observe(sample, start, start != not_started)) fail(Status::ContinuityLost, fault::server_xrun);
+            }
+            monitor_end_.store(tracker_->observed_end(), std::memory_order_release);
+        } catch (...) {
+            fail(Status::BackendError);
+        }
+    }
     void fail(Status status, int native_error = 0) noexcept {
         capture_->fault(status, native_error);
         playback_->fault(status, native_error);
@@ -329,6 +368,7 @@ private:
             if (!capture_started_) {
                 capture_started_ = true;
                 capture_start_ = side.last_position;
+                published_start_.store(capture_start_, std::memory_order_release);
             }
             const auto frames = std::min<std::uint64_t>(chunk.size / stride, input_left_);
             if (silence) capture_->capture_silence(frames);
@@ -381,6 +421,7 @@ private:
             fail(Status::BackendError, result);
         else if (final_buffer && playback_->callback_status() == Status::Ok && !playback_->cancelled()) {
             flush_requested_ = true;
+            final_end_.store(side.last_position + side.last_duration, std::memory_order_release);
             if (const auto error = pw_stream_flush(side.stream, true); error < 0) fail(Status::BackendError, error);
         }
     }
@@ -395,6 +436,12 @@ private:
     std::size_t startup_{};
     bool armed_{};
     std::atomic<bool> drained_{};
+    // Server xrun monitor: subscription and tracker live on the loop thread.
+    static constexpr std::uint64_t not_started = std::numeric_limits<std::uint64_t>::max();
+    bool profiler_{};
+    std::unique_ptr<ProfilerSubscription> monitor_;
+    std::unique_ptr<XrunTracker> tracker_;
+    std::atomic<std::uint64_t> published_start_{not_started}, final_end_{not_started}, monitor_end_{};
     // Data thread only after activation (set before it).
     std::uint64_t input_left_{}, capture_start_{};
     std::optional<std::uint32_t> clock_id_;
@@ -409,6 +456,64 @@ void Endpoint::do_stop() noexcept { session_->close(); }
 
 } // namespace
 
+std::vector<ProfileSample> parse_profile(const spa_pod* pod) {
+    std::vector<ProfileSample> samples;
+    if (!pod || !spa_pod_is_struct(pod)) return samples;
+    const spa_pod* object{};
+    SPA_POD_STRUCT_FOREACH(reinterpret_cast<const spa_pod_struct*>(pod), object) {
+        if (!spa_pod_is_object_type(object, SPA_TYPE_OBJECT_Profiler)) continue;
+        ProfileSample sample;
+        bool clock = false;
+        const spa_pod_prop* prop{};
+        SPA_POD_OBJECT_FOREACH(reinterpret_cast<const spa_pod_object*>(object), prop) {
+            if (prop->key == SPA_PROFILER_clock) {
+                std::int32_t flags{}, id{};
+                const char* name{};
+                std::int64_t nsec{}, position{}, duration{};
+                spa_fraction rate{};
+                clock = spa_pod_parse_struct(&prop->value, SPA_POD_Int(&flags), SPA_POD_Int(&id), SPA_POD_String(&name),
+                                             SPA_POD_Long(&nsec), SPA_POD_Fraction(&rate), SPA_POD_Long(&position),
+                                             SPA_POD_Long(&duration)) >= 0 &&
+                        position >= 0 && duration >= 0;
+                sample.clock_id = static_cast<std::uint32_t>(id);
+                sample.position = static_cast<std::uint64_t>(position);
+                sample.duration = static_cast<std::uint64_t>(duration);
+            } else if (prop->key == SPA_PROFILER_driverBlock || prop->key == SPA_PROFILER_followerBlock) {
+                std::int32_t id{}, status{}, xruns{-1};
+                const char* name{};
+                std::int64_t prev{}, signal{}, awake{}, finish{};
+                spa_fraction latency{};
+                if (spa_pod_parse_struct(&prop->value, SPA_POD_Int(&id), SPA_POD_String(&name), SPA_POD_Long(&prev),
+                                         SPA_POD_Long(&signal), SPA_POD_Long(&awake), SPA_POD_Long(&finish),
+                                         SPA_POD_Int(&status), SPA_POD_Fraction(&latency), SPA_POD_OPT_Int(&xruns)) >= 0 &&
+                    xruns >= 0)
+                    sample.xruns.emplace_back(static_cast<std::uint32_t>(id), static_cast<std::uint32_t>(xruns));
+            }
+        }
+        if (clock) samples.push_back(std::move(sample));
+    }
+    return samples;
+}
+
+bool XrunTracker::observe(const ProfileSample& sample, std::uint64_t capture_start, bool capture_started) {
+    bool watched = false, xrun = false;
+    for (const auto& [node, count] : sample.xruns) {
+        if (std::ranges::find(nodes_, node) == nodes_.end()) continue;
+        watched = true;
+        const auto base = std::ranges::find(base_, node, &std::pair<std::uint32_t, std::uint32_t>::first);
+        if (base == base_.end()) {
+            base_.emplace_back(node, count);
+        } else if (count != base->second) {
+            // The rise belongs to this or an earlier cycle. Conservatively,
+            // a cycle ending after capture started belongs to the run.
+            if (capture_started && sample.position + sample.duration > capture_start) xrun = true;
+            else base->second = count;
+        }
+    }
+    if (watched) observed_end_ = std::max(observed_end_, sample.position + sample.duration);
+    return xrun;
+}
+
 DuplexTargets select_duplex_targets(const std::vector<RegistryObject>& objects, std::string_view selector) {
     const auto matches = [&](const RegistryObject& o) {
         return o.name == selector || o.serial == selector || std::to_string(o.id) == selector;
@@ -418,7 +523,7 @@ DuplexTargets select_duplex_targets(const std::vector<RegistryObject>& objects, 
     std::optional<std::string> device_id;
     for (const bool device : {true, false}) {
         for (const auto& o : objects)
-            if (o.device == device && matches(o)) {
+            if (!o.profiler && o.device == device && matches(o)) {
                 const auto id = device ? std::to_string(o.id) : o.device_id;
                 if (device_id || id.empty())
                     throw std::invalid_argument("PipeWire duplex selector is ambiguous or names no device: " +

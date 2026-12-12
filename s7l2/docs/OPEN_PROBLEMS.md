@@ -26,9 +26,15 @@ found delay steps that no backend reported:
   S7 detects these steps (for example from callback timestamps) or
   documents PortAudio duplex on Linux as unqualified, as Ardour does by not
   building PortAudio there.
-- Native PipeWire duplex checks every graph cycle, but an xrun inside the
-  server's playback ALSA node does not move the client's clock position.
-  Subscribe to the server profiler, as `pw-top` does, to fault such runs.
+- Native PipeWire duplex checks every graph cycle and, through the server
+  profiler, the xrun counters of the device and stream nodes (code 11). A
+  follower ALSA node's resync is neither: when its buffer fill drifts past
+  `max_resync` it rewinds or pads playback, or skips capture, and only logs
+  it ([`alsa-pcm.c`](https://gitlab.freedesktop.org/pipewire/pipewire/-/blob/master/spa/plugins/alsa/alsa-pcm.c)).
+  On the BOMGE in Pro Audio mode this produced +57 to +70 frame steps in 3 of
+  11 runs on 2026-12-12. Linked PCMs skip the resync. Find whether the
+  profiler's follower clock delay exposes it, or whether linking or headroom
+  prevents it.
 - The PipeWire device path through the BOMGE in Pro Audio mode is 797 frames
   against 349 through `hw:2,0`. Measure node period and headroom settings.
 

@@ -8,6 +8,9 @@
 #include <spa/buffer/meta.h>
 #include <spa/node/io.h>
 #include <spa/param/audio/format-utils.h>
+#include <spa/param/profiler.h>
+#include <spa/pod/builder.h>
+#include <functional>
 #include <algorithm>
 #include <cassert>
 #include <cerrno>
@@ -56,6 +59,45 @@ struct FakeStream {
 };
 int loops = 0, streams = 0, connections = 0;
 bool stall_playback = false; // The playback stream never reaches PAUSED.
+// The fake server profiler: the session's callback, and whether it binds.
+std::function<void(const spa_pod*)> profile_callback;
+int subscriptions = 0;
+// A profiler event with one driver cycle at position; blocks are (node id,
+// xrun count), the first the driver; a negative count omits the field.
+std::vector<std::uint8_t> profile_event(std::uint64_t position, std::vector<std::pair<std::uint32_t, int>> blocks) {
+    std::vector<std::uint8_t> bytes(4096);
+    spa_pod_builder b;
+    spa_pod_builder_init(&b, bytes.data(), static_cast<std::uint32_t>(bytes.size()));
+    spa_pod_frame f[2];
+    spa_fraction rate{1, 48000};
+    spa_pod_builder_push_struct(&b, &f[0]);
+    spa_pod_builder_push_object(&b, &f[1], SPA_TYPE_OBJECT_Profiler, 0);
+    spa_pod_builder_prop(&b, SPA_PROFILER_clock, 0);
+    spa_pod_builder_add_struct(&b, SPA_POD_Int(0), SPA_POD_Int(7), SPA_POD_String("api.alsa.2"), SPA_POD_Long(0),
+                               SPA_POD_Fraction(&rate), SPA_POD_Long(static_cast<std::int64_t>(position)),
+                               SPA_POD_Long(Duration), SPA_POD_Long(0), SPA_POD_Double(1.0), SPA_POD_Long(0),
+                               SPA_POD_Int(0), SPA_POD_Int(0), SPA_POD_Long(0));
+    for (std::size_t i = 0; i < blocks.size(); ++i) {
+        const auto [id, xruns] = blocks[i];
+        spa_pod_builder_prop(&b, i ? SPA_PROFILER_followerBlock : SPA_PROFILER_driverBlock, 0);
+        if (xruns >= 0)
+            spa_pod_builder_add_struct(&b, SPA_POD_Int(static_cast<std::int32_t>(id)), SPA_POD_String("n"), SPA_POD_Long(0),
+                                       SPA_POD_Long(0), SPA_POD_Long(0), SPA_POD_Long(0), SPA_POD_Int(0),
+                                       SPA_POD_Fraction(&rate), SPA_POD_Int(xruns));
+        else
+            spa_pod_builder_add_struct(&b, SPA_POD_Int(static_cast<std::int32_t>(id)), SPA_POD_String("n"), SPA_POD_Long(0),
+                                       SPA_POD_Long(0), SPA_POD_Long(0), SPA_POD_Long(0), SPA_POD_Int(0),
+                                       SPA_POD_Fraction(&rate));
+    }
+    spa_pod_builder_pop(&b, &f[1]);
+    spa_pod_builder_pop(&b, &f[0]);
+    assert(b.state.offset <= bytes.size());
+    return bytes;
+}
+void profile(std::uint64_t position, std::vector<std::pair<std::uint32_t, int>> blocks) {
+    const auto event = profile_event(position, std::move(blocks));
+    profile_callback(reinterpret_cast<const spa_pod*>(event.data()));
+}
 FakeStream *capture_stream{}, *playback_stream{};
 std::map<std::string, std::string> pending_properties;
 std::vector<detail::RegistryObject> registry;
@@ -134,6 +176,19 @@ Transfer read_fault(const Pair& p) {
 namespace s7::audio {
 void initialize_pipewire() {}
 namespace detail {
+std::unique_ptr<ProfilerSubscription> subscribe_profiler(pw_context*, pw_core*, std::function<void(const spa_pod*)> on_profile,
+                                                         std::function<void()> on_bound) {
+    struct Bound final : ProfilerSubscription {
+        ~Bound() override { --subscriptions; profile_callback = nullptr; }
+        bool bound() const noexcept override { return true; }
+    };
+    ++subscriptions;
+    profile_callback = std::move(on_profile);
+    on_bound();
+    return std::make_unique<Bound>();
+}
+} // namespace detail
+namespace detail {
 std::vector<RegistryObject> pipewire_registry_snapshot() { return registry; }
 std::vector<std::string> pipewire_clock_names(const std::vector<std::uint32_t>& nodes) {
     assert(nodes.size() == 2 && nodes[0] == 11 && nodes[1] == 12);
@@ -203,6 +258,7 @@ void pw_stream_destroy(pw_stream* p) {
     --streams;
 }
 int pw_stream_set_active(pw_stream* p, bool active) { reinterpret_cast<FakeStream*>(p)->active = active; return 0; }
+uint32_t pw_stream_get_node_id(pw_stream* p) { return reinterpret_cast<FakeStream*>(p)->capture ? 31 : 32; }
 pw_buffer* pw_stream_dequeue_buffer(pw_stream* p) { return &reinterpret_cast<FakeStream*>(p)->buffer; }
 int pw_stream_queue_buffer(pw_stream*, pw_buffer*) { return 0; }
 int pw_stream_flush(pw_stream* p, bool drain) { assert(drain); reinterpret_cast<FakeStream*>(p)->flushed = true; return 0; }
@@ -355,5 +411,71 @@ int main() {
         assert(p.session->drain(Deadline::max(), {}).status == Status::Underflow);
     }
     assert(loops == 0 && streams == 0 && connections == 0);
-    std::cout << "native PipeWire duplex passed selection, clock, alignment, continuity, fault and cleanup tests\n";
+
+    // Profiler events: one sample per Profiler object with a clock; counters
+    // of blocks without the optional xrun field are not reported.
+    {
+        const auto event = profile_event(500, {{11, 3}, {12, 1}, {40, -1}});
+        const auto samples = detail::parse_profile(reinterpret_cast<const spa_pod*>(event.data()));
+        assert(samples.size() == 1 && samples[0].clock_id == 7 && samples[0].position == 500 && samples[0].duration == Duration);
+        using X = std::vector<std::pair<std::uint32_t, std::uint32_t>>;
+        assert((samples[0].xruns == X{{11, 3}, {12, 1}}));
+        assert(detail::parse_profile(nullptr).empty());
+    }
+    {
+        // Baseline from the first sample, rebase before capture, fault after.
+        detail::XrunTracker tracker({11, 12});
+        const auto sample = [](std::uint64_t position, std::vector<std::pair<std::uint32_t, std::uint32_t>> xruns) {
+            return detail::ProfileSample{7, position, Duration, std::move(xruns)};
+        };
+        assert(!tracker.observe(sample(90, {{11, 5}, {12, 2}, {40, 9}}), 0, false));
+        assert(!tracker.observe(sample(92, {{11, 6}}), 0, false));      // Before capture: new baseline.
+        assert(!tracker.observe(sample(98, {{11, 7}}), 100, true));    // Cycle ends before capture start.
+        assert(!tracker.observe(sample(100, {{11, 7}, {40, 10}}), 100, true)); // Unwatched node.
+        assert(tracker.observed_end() == 102);
+        assert(tracker.observe(sample(104, {{12, 3}}), 100, true));
+    }
+    registry.push_back({99, false, {}, {}, {}, {}, true});
+    {
+        // A server-side xrun of the playback device node stops the run.
+        auto p = prepare(64);
+        assert(subscriptions == 1);
+        assert(p.streams.capture->descriptor().backend_details.at("pipewire.server_xrun_monitor").starts_with("profiler"));
+        profile(98, {{11, 4}, {12, 9}, {31, 0}, {32, 0}});
+        capture_cycle(100, 1);
+        playback_cycle(100);
+        profile(100, {{11, 4}, {12, 9}, {31, 0}, {32, 0}});
+        assert(read_fault(p).status == Status::Ok);
+        profile(102, {{11, 4}, {12, 10}, {31, 0}, {32, 0}});
+        const auto fault = read_fault(p);
+        assert(fault.status == Status::ContinuityLost && fault.native_error == 11);
+    }
+    assert(subscriptions == 0 && loops == 0 && streams == 0 && connections == 0);
+    {
+        // Drain waits until the profiler reported the cycle after the final
+        // frames; an xrun there would otherwise go unseen.
+        auto p = prepare(2);
+        capture_cycle(100, 1);
+        playback_cycle(100);
+        relay(p, 2);
+        for (std::uint64_t pos = 102; pos <= 106; pos += Duration) {
+            capture_cycle(pos, 3);
+            playback_cycle(pos);
+        }
+        assert(playback_stream->flushed); // Final frames at 104-105; flush in that cycle.
+        playback_stream->events->drained(playback_stream->user);
+        profile(104, {{11, 4}, {12, 9}});
+        assert(p.session->drain(std::chrono::steady_clock::now(), {}).status == Status::Timeout);
+        profile(106, {{11, 4}, {12, 9}});
+        assert(p.session->drain(Deadline::max(), {}).status == Status::Ok);
+    }
+    registry.pop_back();
+    {
+        // Without a server profiler the run is still possible and says so.
+        auto p = prepare(2);
+        assert(subscriptions == 0);
+        assert(p.streams.capture->descriptor().backend_details.at("pipewire.server_xrun_monitor").starts_with("unavailable"));
+    }
+    assert(subscriptions == 0 && loops == 0 && streams == 0 && connections == 0);
+    std::cout << "native PipeWire duplex passed selection, clock, alignment, continuity, fault, profiler and cleanup tests\n";
 }
