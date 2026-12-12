@@ -48,8 +48,33 @@ found delay steps that no backend reported:
 - Later the same day all 16 runs at 32:64 and 64:256 returned the reference
   marker distorted on the direct loop (correlation 0.04–0.44, delay
   wandering by up to 250 frames within a run). S7 reported `status=ok` for
-  12 of them and code 11 for 4. The same profiles had worked that morning.
-  Undetected corruption of this size is the most serious open item here.
+  12 of them and code 11 for 4. The same profiles had worked that morning,
+  and five alternating runs a few minutes later were clean again.
+- Both symptoms are below S7, most likely in the kernel's USB audio
+  playback. The corrupted recordings hold 60–66 frames of real analog
+  silence (ADC noise, not zeros) every 384 frames, with the content around
+  each gap delayed or skipped; each step is one such gap. A review of the
+  duplex session and its rings found no S7 defect that could produce
+  either. `snd_usb_audio` runs this card in low-latency playback mode
+  (`/sys/module/snd_usb_audio/parameters/lowlatency` is `Y`), because
+  PipeWire 1.6.2 never sets the free-wheeling stop threshold that turns it
+  off (`alsa-pcm.c`, `#if 0` block in its sw_params setup). In that mode a
+  transfer finding no data is held back
+  ([`sound/usb/pcm.c`](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/sound/usb/pcm.c)),
+  the device plays silence, and nothing reports an xrun. PipeWire runs the
+  card in IRQ mode with headroom 0 and a 3 × 64-frame ring, so the margin
+  is one cycle. This diagnosis is inferred from the recordings and sources;
+  the decisive test, reloading `snd_usb_audio` with `lowlatency=0`, needs
+  PipeWire stopped and has not been run.
+- S7 cannot detect these gaps without a loopback cable. Two attempts
+  failed on 2026-12-12: the profiler's playback-node delay (above), and the
+  difference between the playback and capture `hw_ptr` in
+  `/proc/asound/card2/pcm0{p,c}/sub0/status`, which missed a step and
+  moved by 24–66 frames in runs without one.
+- The failures were seen only at 32- and 64-frame graph cycles; 256:1024
+  runs were clean. Until the cause is confirmed, a USB interface at
+  64-frame cycles on PipeWire is a known device-path limitation, not an S7
+  qualification.
 - The PipeWire device path through the BOMGE in Pro Audio mode is 797 frames
   against 349 through `hw:2,0`. Measure node period and headroom settings.
 
