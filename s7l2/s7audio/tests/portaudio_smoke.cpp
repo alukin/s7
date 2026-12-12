@@ -270,6 +270,38 @@ int main(int argc, char** argv){
         assert(duplex.drain_playback(Deadline::max(), {}).status == Status::BackendError);
         host.type = paInDevelopment;
     }
+    for (const auto timed_host : {paALSA, paWASAPI}) {
+        // A lasting input timestamp shift that PortAudio did not flag (a
+        // dropped input period) faults on ALSA, where the check is measured.
+        // Other hosts' timestamps are not qualified for it: no fault there.
+        host.type = timed_host;
+        auto pair = duplex.prepare_duplex(request(Direction::Capture), request(Direction::Playback));
+        duplex.set_frame_limit(4 * 200);
+        assert(pair.playback->start(Deadline::max())==Status::Ok);
+        assert(pair.capture->start(Deadline::max())==Status::Ok);
+        std::array<Frame, 4> in{}, out{};
+        int result = paContinue;
+        std::size_t n = 0;
+        for (; n < 200; ++n) {
+            const double jitter = n % 2 ? 40.0 : -40.0; // A coarse device pointer.
+            const double shift = n >= 100 ? 64.0 : 0.0;
+            PaStreamCallbackTimeInfo time{1.0 + (static_cast<double>(n) * 4 + jitter + shift) / 48000, 0, 0};
+            in.fill(samples[n % samples.size()]);
+            result = active->callback(in.data(), out.data(), 4, &time, 0, active->user);
+            if (result != paContinue) break;
+            auto bytes = std::as_writable_bytes(std::span(in));
+            assert(pair.capture->read(bytes, 4, Deadline::max()).frames == 4);
+            assert(pair.playback->write(bytes, 4, Deadline::max()).frames == 4);
+        }
+        if (timed_host == paALSA) {
+            assert(result == paAbort && n >= 100 && n < 164);
+            const auto fault = duplex.drain_playback(Deadline::max(), {});
+            assert(fault.status == Status::ContinuityLost && fault.native_error == 256);
+        } else {
+            assert(n == 200 && duplex.drain_playback(std::chrono::steady_clock::now(), {}).status == Status::Timeout);
+        }
+        host.type = paInDevelopment;
+    }
     for (const auto flags : {paOutputUnderflow, paOutputOverflow, paInputUnderflow, paInputOverflow}) {
         auto pair = duplex.prepare_duplex(request(Direction::Capture), request(Direction::Playback));
         duplex.set_frame_limit(12);

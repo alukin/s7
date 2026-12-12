@@ -127,6 +127,19 @@ PortAudio 19.7 discards queued output when a stream completes, the duplex
 stream keeps playing silence until the host clock passes the final frames. The runner counts
 graph output separately and faults on underrun.
 
+PortAudio capture on ALSA, alone or in duplex, also checks the input
+timestamps: each callback's `inputBufferAdcTime` against the line its frame
+count predicts, as a median over 32 callbacks. A lasting shift of more than
+32 frames between neighbouring windows, such as an input period that
+PortAudio dropped without a flag, stops the run with ContinuityLost,
+`native_error` 256, within two windows (85 ms at 64-frame callbacks). The median
+absorbs the coarse pointer of USB devices; a zero or non-finite timestamp
+turns the check off. It cannot see output-side gaps: on USB the output
+timestamps wander by tens of frames from callback to callback. Other host
+APIs keep PortAudio's status flags only. Their timestamps are not qualified
+for this check, and S7 accepts the latency a host gives: on Windows, low
+latency needs an ASIO driver, and WASAPI or MME latency is not a fault.
+
 Native PipeWire duplex takes a PipeWire device, by `device.name`,
 `object.serial` or id, or one of its nodes, in both elements. It refuses
 the run unless the device has exactly one capture and one playback node and

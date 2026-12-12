@@ -20,13 +20,22 @@ at the first unavailable frame. [L2 design](LOCAL_AUDIO_LOOP_DESIGN.md#9-decisio
 **Open.** The [AU02 analog loopback](HARDWARE_IO_LIVE_TESTS.md#au02-analog-loopback-on-the-bomge-interface)
 found delay steps that no backend reported:
 
-- PortAudio duplex on `hw:2,0` stepped by +132 to +141 frames, also in a
-  PortAudio-only program without S7. PortAudio 19.7's ALSA full-duplex code
-  can drop an input period when playback is not ready, and its
-  `paNeverDropInput` flag requires unspecified callback sizes; that this
-  code causes the steps is inferred from the source, not measured.
+- PortAudio duplex steps silently on two routes. Saved PortAudio-only
+  recordings (no S7) of 2026-12-12 separate them:
+  - Through PipeWire's ALSA plugin, each step (+128, +64, +78 frames) is a
+    lasting shift of the input timestamps: an input-side drop, as PortAudio
+    19.7's ALSA full-duplex code makes when playback is not ready
+    (`paNeverDropInput` needs unspecified callback sizes). S7 now detects
+    these on ALSA (`native_error` 256); the check found all three and
+    raised nothing in clean recordings or in six live S7 runs on `hw:2,0`.
+  - Directly on `hw:2,0`, the input timestamps never shift; the +132 to
+    +141 frame steps are on the output side. PortAudio also leaves the
+    kernel's USB low-latency playback mode on (its stop threshold is the
+    buffer size), so these are probably the USB gaps described below. They
+    remain undetected: two of the six live runs stepped.
   PortAudio stays a supported backend (the fallback without PipeWire and
-  the Windows and macOS route), so S7 should detect or prevent these steps.
+  the Windows and macOS route). Its timestamp check on other hosts awaits
+  measurements there.
 - Native PipeWire duplex checks every graph cycle and, through the server
   profiler, the xrun counters of the device and stream nodes (code 11).
   Some runs still step by +55 to +75 frames with no xrun counted. The cause

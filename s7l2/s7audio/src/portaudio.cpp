@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 // SPDX-License-Identifier: LGPL-3.0-or-later
 #include "callback_stream.hpp"
+#include "timestamp_continuity.hpp"
 #include <s7/hardware_live_run.hpp>
 #include <portaudio.h>
 #include <boost/uuid/random_generator.hpp>
@@ -12,6 +13,10 @@
 namespace s7::audio {
 using namespace hardware;
 namespace {
+using detail::TimestampContinuity;
+// native_error of a ContinuityLost found from input timestamps: PortAudio
+// set no flag (its flags are bits up to 0x10, so this value is distinct).
+constexpr int timestamp_shift = 256;
 // PortAudio's API requires process-wide initialize/terminate pairing. This
 // guard serializes only that API bookkeeping, never owns devices or graph state.
 class Context {
@@ -121,6 +126,7 @@ public:
         : CallbackStream(describe(r,index)), context_(std::move(context)) {
         const bool capture=r.direction==Direction::Capture;
         if (const auto* host = Pa_GetHostApiInfo(Pa_GetDeviceInfo(index)->hostApi)) host_ = host->type;
+        if (capture && host_ == paALSA) input_clock_.emplace(r.rate.to_hz());
         auto p = parameters(r, index);
         stream_ = open_stream(capture ? &p : nullptr, capture ? nullptr : &p, r, &callback, this);
     }
@@ -139,6 +145,8 @@ private:
         const bool capture=s.descriptor().actual.direction==Direction::Capture;
         if (capture && (flags&paInputOverflow)) s.fault(Status::Overflow);
         if (capture && (flags&paInputUnderflow)) s.fault(Status::ContinuityLost);
+        if (capture && s.input_clock_ && s.input_clock_->observe(time ? time->inputBufferAdcTime : 0.0, frames))
+            s.fault(Status::ContinuityLost, timestamp_shift);
         // JACK reports graph-wide xruns, including ones before this stream's
         // first callback. Only subsequent periods can have lost our audio.
         if (!capture && (flags&paOutputUnderflow) && !(s.host_ == paJACK && s.first_callback_))
@@ -166,6 +174,7 @@ private:
         return s.cancelled()?paAbort:paContinue;
     }
     PaHostApiTypeId host_{};
+    std::optional<TimestampContinuity> input_clock_; // Capture on ALSA only; callback only.
     bool first_callback_{true};
     std::optional<PaTime> tail_end_;
     std::atomic<bool> completed_{};
@@ -200,6 +209,7 @@ public:
         stride_ = output.frame_bytes();
         rate_hz_ = output.rate.to_hz();
         if (const auto* host = Pa_GetHostApiInfo(Pa_GetDeviceInfo(index)->hostApi)) host_ = host->type;
+        if (host_ == paALSA) input_clock_.emplace(rate_hz_);
         const auto pi = parameters(input, index);
         const auto po = parameters(output, index);
         stream_ = open_stream(&pi, &po, input, &callback, this);
@@ -246,6 +256,8 @@ private:
         if (capture_->cancelled() || playback_->cancelled()) return paAbort;
         if (flags & paOutputUnderflow) return fail(Status::Underflow, flags);
         if (flags & paOutputOverflow) return fail(Status::ContinuityLost, flags);
+        if (input_clock_ && input_clock_->observe(time ? time->inputBufferAdcTime : 0.0, frames))
+            return fail(Status::ContinuityLost, timestamp_shift);
         const auto received = std::min<std::uint64_t>(frames, input_left_);
         if (received) {
             if (flags & paInputOverflow) return fail(Status::Overflow, flags);
@@ -287,6 +299,7 @@ private:
     double rate_hz_{};
     PaHostApiTypeId host_{};
     std::optional<PaTime> tail_end_; // Callback only.
+    std::optional<TimestampContinuity> input_clock_; // ALSA only; callback only.
     std::uint64_t input_left_{}, output_left_{};
     std::atomic<bool> completed_{};
     bool armed_{};
