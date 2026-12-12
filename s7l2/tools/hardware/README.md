@@ -91,3 +91,53 @@ PortAudio/ALSA/PipeWire path, not other host APIs or an analog cable loopback.
 Radio-specific fixtures and measurements stay with the separately maintained
 provider. RF experiments require explicit device, band, gain and path selection;
 no RF transmission is part of normal tests or this audio script.
+
+## Analog loopback latency of the AU02 identity diagram
+
+`measure_analog_loopback.py` runs the saved
+[AU02 identity diagram](../../education/mit-audio/AU02/identity.s7diagram)
+through the shipped `s7hw --run` path on one physical duplex interface. Connect
+output 0 to input 0 and output 1 to input 1 with cables, and keep the
+interface away from loudspeakers and headphones. The opt-in
+`s7audio_loopback_marker` provider module wraps the PortAudio or native
+PipeWire duplex session (`--backend`).
+Output 0 carries a −32 dBFS reference chirp once per second and output 1
+carries graph output 0. Both capture channels share the interface clock, so
+the marker offset between them is the analog input → S7 → analog output
+latency at sample resolution. The script also requires every graph output
+sample to equal the captured input sample, zero emergency output, and a delay
+that changes by no more than one sample within a run. A step in the delay
+shows lost or repeated audio that the backend did not report. Only the Python
+standard library is needed.
+
+```sh
+cmake --build build-release --target s7hw s7audio_plugin s7audio_loopback_marker
+python3 tools/hardware/measure_analog_loopback.py build-release/s7hw \
+  build-release/s7audio/libs7audio_loopback_marker.so /tmp/s7-au02-latency \
+  --device 'name:ALSA: BOMGE USB Audio Device: - (hw:2,0)' \
+  --profile 64:128:128 --profile 64:192:128 --seconds 30 --trials 5 --stress 16
+```
+
+A profile is `block_frames:queue_frames[:latency_frames]`. The duplex
+session starts with `queue_frames` of silence. `latency_frames` is
+PortAudio's suggested device latency; native PipeWire takes no options.
+`--stress N` repeats each trial with N busy worker processes (`--stress-nice`
+sets their niceness), and `--rtkit-priority P` asks RealtimeKit to make the
+`s7hw` threads real-time. Use `--dry-run` to print the commands and
+`--analyse-only <work>` to re-check recorded runs without devices. Each run
+folder keeps the raw capture and output PCM, block service times, the `s7hw`
+log and `analysis.json`.
+
+For native PipeWire, `--device` names the PipeWire device (its `device.name`
+from `pw-dump`) or one of its nodes:
+
+```sh
+python3 tools/hardware/measure_analog_loopback.py build-release/s7hw \
+  build-release/s7audio/libs7audio_loopback_marker.so /tmp/s7-au02-pipewire \
+  --backend pipewire --device alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00 \
+  --profile 64:256 --profile 256:1024 --seconds 20 --trials 3
+```
+
+Its capture and playback nodes must share a PipeWire clock. Most cards do
+only in the Pro Audio profile; the script never changes the profile. A
+PortAudio selector comes from `s7hw --devices portaudio` on the current host.

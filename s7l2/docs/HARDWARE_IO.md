@@ -122,9 +122,27 @@ the graph, and a successful finite run drains the accepted output through
 the backend. PortAudio opens one stream for both directions. Select a device
 with both input and output at the requested rate. Its callback emits exactly
 the playback `queue_frames` of startup silence before frame zero and fills
-the unused part of the final device buffer with silence. The runner counts
-graph output separately and faults on underrun. Native PipeWire duplex
-integration is pending. See the
+the unused part of the final device buffer with silence. On ALSA, where
+PortAudio 19.7 discards queued output when a stream completes, the duplex
+stream keeps playing silence until the host clock passes the final frames. The runner counts
+graph output separately and faults on underrun.
+
+Native PipeWire duplex takes a PipeWire device, by `device.name`,
+`object.serial` or id, or one of its nodes, in both elements. It refuses
+the run unless the device has exactly one capture and one playback node and
+both carry the same `clock.name`; otherwise PipeWire would resample one
+direction. Most cards share one clock only in the Pro Audio profile. The two
+streams join one node group, so one driver schedules both in each graph
+cycle. Output starts with `queue_frames` of silence counted from the first
+capture cycle. Every cycle must follow the previous one on the same driver at
+the requested rate with a full-cycle buffer; otherwise the run stops with
+ContinuityLost or InvalidConfiguration. `native_error` names the check:
+1 skipped cycle, 2 driver xrun recovery, 3/6 no capture/playback buffer,
+4 discontinuous capture buffer, 5 partial capture buffer, 7 playback size,
+8 no clock position, 9 graph rate, 10 another driver. Native PipeWire duplex
+takes no options. Single-direction PipeWire streams apply the same cycle
+check: a missed capture cycle is ContinuityLost (code 1) and a missed
+playback cycle is an underrun under the `underrun` policy. See the
 [duplex ownership contract](LOCAL_AUDIO_LOOP_DESIGN.md#10-au02-single-node-duplex-contract).
 
 A playback-only run uses a single rate domain. Playback stages scalar graph

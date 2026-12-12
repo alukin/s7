@@ -222,6 +222,54 @@ int main(int argc, char** argv){
         native_active = false; // The host finishes playing the final callback buffer.
         assert(duplex.drain_playback(Deadline::max(), {}).status == Status::Ok);
     }
+    {
+        // ALSA drops queued PCM on paComplete: the duplex session keeps the
+        // stream running until the host clock passes the final frames.
+        host.type = paALSA;
+        auto pair = duplex.prepare_duplex(request(Direction::Capture), request(Direction::Playback));
+        duplex.set_frame_limit(4);
+        assert(pair.playback->start(Deadline::max())==Status::Ok);
+        assert(pair.capture->start(Deadline::max())==Status::Ok);
+        std::array<Frame, 4> in{}, out{};
+        PaStreamCallbackTimeInfo time{0, 10, 10.02};
+        std::copy_n(samples.data(), 4, in.data());
+        assert(active->callback(in.data(), out.data(), 4, &time, 0, active->user) == paContinue);
+        auto bytes = std::as_writable_bytes(std::span(in));
+        assert(pair.capture->read(bytes, 4, Deadline::max()).frames == 4);
+        assert(pair.playback->write(bytes, 4, Deadline::max()).frames == 4);
+        assert(active->callback(nullptr, out.data(), 4, &time, 0, active->user) == paContinue); // Startup silence.
+        // The final frames are written; DAC time 10.02 + 4/48000 is still ahead.
+        assert(active->callback(nullptr, out.data(), 4, &time, 0, active->user) == paContinue);
+        assert(std::equal(out.begin(), out.end(), samples.begin()));
+        time.currentTime = 10.02;
+        assert(active->callback(nullptr, out.data(), 4, &time, 0, active->user) == paContinue);
+        assert(std::ranges::all_of(out, [](const Frame& f) { return f == Frame{}; }));
+        assert(duplex.drain_playback(std::chrono::steady_clock::now(), {}).status == Status::Timeout);
+        time.currentTime = 10.03;
+        assert(active->callback(nullptr, out.data(), 4, &time, 0, active->user) == paComplete);
+        native_active = false;
+        assert(duplex.drain_playback(Deadline::max(), {}).status == Status::Ok);
+        host.type = paInDevelopment;
+    }
+    {
+        // Missing host timing at completion is a backend fault, not a guess.
+        host.type = paALSA;
+        auto pair = duplex.prepare_duplex(request(Direction::Capture), request(Direction::Playback));
+        duplex.set_frame_limit(1);
+        assert(pair.playback->start(Deadline::max())==Status::Ok);
+        assert(pair.capture->start(Deadline::max())==Status::Ok);
+        std::array<Frame, 4> out{};
+        auto first = samples[0];
+        assert(active->callback(&first, out.data(), 1, nullptr, 0, active->user) == paContinue);
+        auto bytes = std::as_writable_bytes(std::span(&first, 1));
+        assert(pair.capture->read(bytes, 1, Deadline::max()).frames == 1);
+        assert(pair.playback->write(bytes, 1, Deadline::max()).frames == 1);
+        for (int i = 0; i < 7; ++i) // The remaining startup silence.
+            assert(active->callback(nullptr, out.data(), 1, nullptr, 0, active->user) == paContinue);
+        assert(active->callback(nullptr, out.data(), 1, nullptr, 0, active->user) == paAbort);
+        assert(duplex.drain_playback(Deadline::max(), {}).status == Status::BackendError);
+        host.type = paInDevelopment;
+    }
     for (const auto flags : {paOutputUnderflow, paOutputOverflow, paInputUnderflow, paInputOverflow}) {
         auto pair = duplex.prepare_duplex(request(Direction::Capture), request(Direction::Playback));
         duplex.set_frame_limit(12);

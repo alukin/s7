@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <s7/audio.hpp>
+#include "../src/pipewire_duplex.hpp"
 #include <pipewire/pipewire.h>
 #include <spa/param/audio/format-utils.h>
 #include <spa/buffer/meta.h>
+#include <spa/node/io.h>
 #include <cassert>
 #include <cerrno>
 #include <iostream>
@@ -59,6 +61,13 @@ void pw_stream_destroy(pw_stream* p){if(current==&get(p))current=nullptr;delete 
 int pw_stream_set_active(pw_stream* p,bool active){auto& s=get(p);s.active=active;return 0;}
 pw_buffer* pw_stream_dequeue_buffer(pw_stream* p){return &get(p).buffer;}
 int pw_stream_queue_buffer(pw_stream*,pw_buffer*){++queued;return 0;}
+}
+// Duplex sessions have their own mock test (pipewire_duplex_smoke.cpp).
+namespace s7::audio::detail {
+hardware::DuplexStreams prepare_pipewire_duplex(const hardware::Request&, const hardware::Request&,
+                                                std::weak_ptr<PipeWireDuplex>&) {
+    throw std::logic_error("duplex is not under test here");
+}
 }
 int main(){
     using namespace s7;using namespace s7::hardware;
@@ -152,6 +161,45 @@ int main(){
         auto stream=provider->prepare(request(Direction::Capture));assert(stream->start(Deadline::max())==Status::Ok);Buffer b(32);
         current->events->state_changed(current->user,PW_STREAM_STATE_STREAMING,PW_STREAM_STATE_UNCONNECTED,"fake disconnect");
         assert(stream->read(b.bytes(),4,Deadline::max()).status==Status::Disconnected);
+    }
+    {
+        // A cycle the client missed lost capture samples: explicit fault.
+        auto stream=provider->prepare(request(Direction::Capture));assert(stream->start(Deadline::max())==Status::Ok);Buffer b(32);
+        spa_io_position position{};position.clock.duration=2;position.clock.position=100;
+        current->events->io_changed(current->user,SPA_IO_Position,&position,sizeof(position));
+        current->header.flags=0;current->chunk={};current->chunk.size=16;current->chunk.stride=8;
+        current->events->process(current->user);
+        position.clock.position=102;current->events->process(current->user);
+        assert(stream->read(b.bytes(),4,Deadline::max()).status==Status::Ok);
+        position.clock.position=106;current->events->process(current->user);
+        // Bounded: a regression must fail here, not wait for samples forever.
+        const auto lost=stream->read(b.bytes(),4,std::chrono::steady_clock::now()+std::chrono::milliseconds(200));
+        assert(lost.status==Status::ContinuityLost && lost.native_error==1);
+    }
+    {
+        // Strict playback: a missed cycle is an underflow. Without a requested
+        // size the buffer holds exactly one cycle, not its whole capacity.
+        auto stream=provider->prepare(request(Direction::Playback));float values[16]{};
+        for(int i=0;i<2;++i){assert(stream->write(std::as_bytes(std::span(values)),4,Deadline::max()).frames==4);}
+        assert(stream->start(Deadline::max())==Status::Ok);
+        spa_io_position position{};position.clock.duration=2;position.clock.position=0;
+        current->events->io_changed(current->user,SPA_IO_Position,&position,sizeof(position));
+        current->buffer.requested=0;current->data.maxsize=sizeof(current->samples);current->data.data=current->samples;
+        current->events->process(current->user);
+        assert(current->chunk.size==16 && stream->emergency_output_frames()==0);
+        position.clock.position=4;current->events->process(current->user);
+        assert(stream->write(std::as_bytes(std::span(values)),1,std::chrono::steady_clock::now()+std::chrono::milliseconds(200)).status==Status::Underflow);
+    }
+    {
+        // Rebuffer playback tolerates a missed cycle like any underrun.
+        auto r=request(Direction::Playback);r.options={{"underrun","rebuffer"}};
+        auto stream=provider->prepare(r);float values[16]{};
+        for(int i=0;i<2;++i){assert(stream->write(std::as_bytes(std::span(values)),4,Deadline::max()).frames==4);}
+        assert(stream->start(Deadline::max())==Status::Ok);
+        spa_io_position position{};position.clock.duration=2;
+        current->events->io_changed(current->user,SPA_IO_Position,&position,sizeof(position));
+        current->events->process(current->user);position.clock.position=4;current->events->process(current->user);
+        assert(stream->write(std::as_bytes(std::span(values)),1,Deadline::max()).status==Status::Ok);
     }
     assert(loops==0 && streams==0);wrong_format=true;rejects([&]{provider->prepare(request(Direction::Capture));});
     auto capture=request(Direction::Capture);

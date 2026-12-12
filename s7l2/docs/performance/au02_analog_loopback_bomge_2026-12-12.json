@@ -1,0 +1,657 @@
+{
+ "date": "2026-12-12",
+ "host": "Ryzen 9 7940HS, Linux 7.0.0-48, PipeWire 1.6.2, PortAudio 19.7.0",
+ "interface": "BOMGE USB Audio (C-Media 0d8c:0247), out0->in0 and out1->in1 cables",
+ "method": "tools/hardware/measure_analog_loopback.py; 48 kHz I16 stereo; -32 dBFS chirp marker each second on out0; out1 = graph output; delay = marker offset between capture channels",
+ "profile_format": "block_frames:queue_frames[:portaudio latency_frames]",
+ "sets": {
+  "portaudio_direct_hw_normal": {
+   "description": "PortAudio duplex on ALSA hw:2,0 (s7hw, AU02 identity), normal load",
+   "passed": 13,
+   "runs_total": 15,
+   "runs": [
+    {
+     "run": "b64-q128-l128-normal-1",
+     "profile": "64:128:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "unreported delay step +132 frames at marker 5"
+    },
+    {
+     "run": "b64-q128-l128-normal-2",
+     "profile": "64:128:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 477,
+     "interface_path_frames": 349,
+     "failure": null
+    },
+    {
+     "run": "b64-q128-l128-normal-3",
+     "profile": "64:128:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 478,
+     "interface_path_frames": 350,
+     "failure": null
+    },
+    {
+     "run": "b64-q128-l128-normal-4",
+     "profile": "64:128:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 477,
+     "interface_path_frames": 349,
+     "failure": null
+    },
+    {
+     "run": "b64-q128-l128-normal-5",
+     "profile": "64:128:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 477,
+     "interface_path_frames": 349,
+     "failure": null
+    },
+    {
+     "run": "b64-q192-l128-normal-1",
+     "profile": "64:192:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 542,
+     "interface_path_frames": 350,
+     "failure": null
+    },
+    {
+     "run": "b64-q192-l128-normal-2",
+     "profile": "64:192:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 541,
+     "interface_path_frames": 349,
+     "failure": null
+    },
+    {
+     "run": "b64-q192-l128-normal-3",
+     "profile": "64:192:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 541,
+     "interface_path_frames": 349,
+     "failure": null
+    },
+    {
+     "run": "b64-q192-l128-normal-4",
+     "profile": "64:192:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 541,
+     "interface_path_frames": 349,
+     "failure": null
+    },
+    {
+     "run": "b64-q192-l128-normal-5",
+     "profile": "64:192:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 541,
+     "interface_path_frames": 349,
+     "failure": null
+    },
+    {
+     "run": "b64-q256-l128-normal-1",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 605,
+     "interface_path_frames": 349,
+     "failure": null
+    },
+    {
+     "run": "b64-q256-l128-normal-2",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 604,
+     "interface_path_frames": 348,
+     "failure": null
+    },
+    {
+     "run": "b64-q256-l128-normal-3",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "unreported delay step +134 frames at marker 8"
+    },
+    {
+     "run": "b64-q256-l128-normal-4",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 604,
+     "interface_path_frames": 348,
+     "failure": null
+    },
+    {
+     "run": "b64-q256-l128-normal-5",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 605,
+     "interface_path_frames": 349,
+     "failure": null
+    }
+   ]
+  },
+  "portaudio_direct_hw_stress16": {
+   "description": "PortAudio duplex on ALSA hw:2,0, 16 busy workers at normal priority",
+   "passed": 0,
+   "runs_total": 15,
+   "runs": [
+    {
+     "run": "b64-q128-l128-stress-1",
+     "profile": "64:128:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status source overflow; 256 graph frames"
+    },
+    {
+     "run": "b64-q128-l128-stress-2",
+     "profile": "64:128:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status source overflow; 2688 graph frames"
+    },
+    {
+     "run": "b64-q128-l128-stress-3",
+     "profile": "64:128:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status source overflow; 1472 graph frames"
+    },
+    {
+     "run": "b64-q128-l128-stress-4",
+     "profile": "64:128:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status source overflow; 512 graph frames"
+    },
+    {
+     "run": "b64-q128-l128-stress-5",
+     "profile": "64:128:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status sink underflow; 128 graph frames"
+    },
+    {
+     "run": "b64-q192-l128-stress-1",
+     "profile": "64:192:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status sink underflow; 27264 graph frames"
+    },
+    {
+     "run": "b64-q192-l128-stress-2",
+     "profile": "64:192:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status sink underflow; 10304 graph frames"
+    },
+    {
+     "run": "b64-q192-l128-stress-3",
+     "profile": "64:192:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status source overflow; 8000 graph frames"
+    },
+    {
+     "run": "b64-q192-l128-stress-4",
+     "profile": "64:192:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status sink underflow; 1920 graph frames"
+    },
+    {
+     "run": "b64-q192-l128-stress-5",
+     "profile": "64:192:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status source overflow; 5952 graph frames"
+    },
+    {
+     "run": "b64-q256-l128-stress-1",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status sink underflow; 20096 graph frames"
+    },
+    {
+     "run": "b64-q256-l128-stress-2",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status sink underflow; 3136 graph frames"
+    },
+    {
+     "run": "b64-q256-l128-stress-3",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status source overflow; 73024 graph frames"
+    },
+    {
+     "run": "b64-q256-l128-stress-4",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status source overflow; 50752 graph frames"
+    },
+    {
+     "run": "b64-q256-l128-stress-5",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status source overflow; 71360 graph frames"
+    }
+   ]
+  },
+  "portaudio_direct_hw_stress4": {
+   "description": "PortAudio duplex on ALSA hw:2,0, 4 busy workers",
+   "passed": 5,
+   "runs_total": 6,
+   "runs": [
+    {
+     "run": "b64-q256-l128-normal-1",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 606,
+     "interface_path_frames": 350,
+     "failure": null
+    },
+    {
+     "run": "b64-q256-l128-normal-2",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "unreported delay step +140 frames at marker 16"
+    },
+    {
+     "run": "b64-q256-l128-normal-3",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 605,
+     "interface_path_frames": 349,
+     "failure": null
+    },
+    {
+     "run": "b64-q256-l128-stress-1",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 605,
+     "interface_path_frames": 349,
+     "failure": null
+    },
+    {
+     "run": "b64-q256-l128-stress-2",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 606,
+     "interface_path_frames": 350,
+     "failure": null
+    },
+    {
+     "run": "b64-q256-l128-stress-3",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 605,
+     "interface_path_frames": 349,
+     "failure": null
+    }
+   ]
+  },
+  "portaudio_direct_hw_stress16_nice19": {
+   "description": "PortAudio duplex on ALSA hw:2,0, 16 workers at nice 19",
+   "passed": 5,
+   "runs_total": 12,
+   "runs": [
+    {
+     "run": "b64-q192-l128-normal-1",
+     "profile": "64:192:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "unreported delay step +141 frames at marker 25"
+    },
+    {
+     "run": "b64-q192-l128-stress-1",
+     "profile": "64:192:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status sink underflow; 42816 graph frames"
+    },
+    {
+     "run": "b64-q192-l128-normal-2",
+     "profile": "64:192:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 541,
+     "interface_path_frames": 349,
+     "failure": null
+    },
+    {
+     "run": "b64-q192-l128-stress-2",
+     "profile": "64:192:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status sink underflow; 532608 graph frames"
+    },
+    {
+     "run": "b64-q192-l128-normal-3",
+     "profile": "64:192:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 541,
+     "interface_path_frames": 349,
+     "failure": null
+    },
+    {
+     "run": "b64-q192-l128-stress-3",
+     "profile": "64:192:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status sink underflow; 114816 graph frames"
+    },
+    {
+     "run": "b64-q256-l128-normal-1",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 606,
+     "interface_path_frames": 350,
+     "failure": null
+    },
+    {
+     "run": "b64-q256-l128-stress-1",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status sink underflow; 157248 graph frames"
+    },
+    {
+     "run": "b64-q256-l128-normal-2",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 605,
+     "interface_path_frames": 349,
+     "failure": null
+    },
+    {
+     "run": "b64-q256-l128-stress-2",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status sink underflow; 106880 graph frames"
+    },
+    {
+     "run": "b64-q256-l128-normal-3",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": true,
+     "in_to_out_frames": 605,
+     "interface_path_frames": 349,
+     "failure": null
+    },
+    {
+     "run": "b64-q256-l128-stress-3",
+     "profile": "64:256:128",
+     "seconds": 30.0,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "s7hw status sink underflow; 325824 graph frames"
+    }
+   ]
+  },
+  "portaudio_only_baseline_hw": {
+   "description": "PortAudio-only passthrough (no S7) on hw:2,0, 64-frame callbacks",
+   "passed": 5,
+   "runs_total": 7,
+   "runs": [
+    {
+     "run": "1",
+     "profile": "64:0:128",
+     "seconds": null,
+     "passed": true,
+     "in_to_out_frames": 478,
+     "interface_path_frames": 478,
+     "failure": null
+    },
+    {
+     "run": "2",
+     "profile": "64:0:128",
+     "seconds": null,
+     "passed": true,
+     "in_to_out_frames": 349,
+     "interface_path_frames": 349,
+     "failure": null
+    },
+    {
+     "run": "3",
+     "profile": "64:0:128",
+     "seconds": null,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "unreported delay step +141 frames at marker 12"
+    },
+    {
+     "run": "4",
+     "profile": "64:0:128",
+     "seconds": null,
+     "passed": true,
+     "in_to_out_frames": 349,
+     "interface_path_frames": 349,
+     "failure": null
+    },
+    {
+     "run": "5",
+     "profile": "64:0:128",
+     "seconds": null,
+     "passed": true,
+     "in_to_out_frames": 349,
+     "interface_path_frames": 349,
+     "failure": null
+    },
+    {
+     "run": "6",
+     "profile": "64:0:128",
+     "seconds": null,
+     "passed": true,
+     "in_to_out_frames": 349,
+     "interface_path_frames": 349,
+     "failure": null
+    },
+    {
+     "run": "long",
+     "profile": "64:0:128",
+     "seconds": null,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "unreported delay step +140 frames at marker 16"
+    }
+   ]
+  },
+  "portaudio_only_baseline_pipewire_plugin": {
+   "description": "PortAudio-only passthrough (no S7) via ALSA pcm_pipewire",
+   "passed": 2,
+   "runs_total": 5,
+   "runs": [
+    {
+     "run": "1",
+     "profile": "64:0:128",
+     "seconds": null,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "unreported delay step +128 frames at marker 3"
+    },
+    {
+     "run": "2",
+     "profile": "64:0:128",
+     "seconds": null,
+     "passed": true,
+     "in_to_out_frames": 783,
+     "interface_path_frames": 783,
+     "failure": null
+    },
+    {
+     "run": "3",
+     "profile": "64:0:128",
+     "seconds": null,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "unreported delay step -10 frames at marker 29"
+    },
+    {
+     "run": "4",
+     "profile": "64:0:128",
+     "seconds": null,
+     "passed": true,
+     "in_to_out_frames": 837,
+     "interface_path_frames": 837,
+     "failure": null
+    },
+    {
+     "run": "5",
+     "profile": "64:0:128",
+     "seconds": null,
+     "passed": false,
+     "in_to_out_frames": null,
+     "interface_path_frames": null,
+     "failure": "unreported delay step -10 frames at marker 28"
+    }
+   ]
+  },
+  "native_pipewire_pro_audio_reviewed": {
+   "description": "Native PipeWire duplex (reviewed code), BOMGE Pro Audio profile, one clock api.alsa.2",
+   "passed": 6,
+   "runs_total": 6,
+   "runs": [
+    {
+     "run": "pipewire-b256-q1024-normal-1",
+     "profile": "256:1024",
+     "seconds": 20.0,
+     "passed": true,
+     "in_to_out_frames": 1821,
+     "interface_path_frames": 797,
+     "failure": null
+    },
+    {
+     "run": "pipewire-b256-q1024-normal-2",
+     "profile": "256:1024",
+     "seconds": 20.0,
+     "passed": true,
+     "in_to_out_frames": 1821,
+     "interface_path_frames": 797,
+     "failure": null
+    },
+    {
+     "run": "pipewire-b256-q1024-normal-3",
+     "profile": "256:1024",
+     "seconds": 20.0,
+     "passed": true,
+     "in_to_out_frames": 1821,
+     "interface_path_frames": 797,
+     "failure": null
+    },
+    {
+     "run": "pipewire-b64-q256-normal-1",
+     "profile": "64:256",
+     "seconds": 20.0,
+     "passed": true,
+     "in_to_out_frames": 1053,
+     "interface_path_frames": 797,
+     "failure": null
+    },
+    {
+     "run": "pipewire-b64-q256-normal-2",
+     "profile": "64:256",
+     "seconds": 20.0,
+     "passed": true,
+     "in_to_out_frames": 1053,
+     "interface_path_frames": 797,
+     "failure": null
+    },
+    {
+     "run": "pipewire-b64-q256-normal-3",
+     "profile": "64:256",
+     "seconds": 20.0,
+     "passed": true,
+     "in_to_out_frames": 1053,
+     "interface_path_frames": 797,
+     "failure": null
+    }
+   ]
+  }
+ },
+ "notes": [
+  "portaudio_only_baseline_hw run 4 overlapped a short unrelated CPU load and is not evidence of either outcome.",
+  "Native PipeWire runs from before the code review (diagnostic only) are not included; they showed explicit ContinuityLost faults (code 1) whenever pw-top reported errors on the BOMGE server nodes.",
+  "The native duplex refuses the card's default analog-stereo profile (clock names api.alsa.c-2 and api.alsa.p-2)."
+ ]
+}

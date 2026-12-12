@@ -144,6 +144,57 @@ output 4 ms into the application output stream. The driver values describe
 its own buffering. Analog input-to-output latency requires a wired
 identity run and an independent measurement reference.
 
+## AU02 analog loopback on the BOMGE interface
+
+On 2026-12-12 the saved AU02 identity diagram ran through `s7hw --run` with
+the BOMGE USB interface (C-Media 0d8c:0247) wired output 0 → input 0 and
+output 1 → input 1. Output 0 carried a −32 dBFS reference chirp every second
+and output 1 carried the graph output, so the marker offset between the two
+capture channels is the analog in → S7 → analog out latency. Every run also
+compared each graph output sample with its captured input and required one
+constant delay. [Method and tool](../../tools/hardware/README.md#analog-loopback-latency-of-the-au02-identity-diagram),
+[per-run results](performance/au02_analog_loopback_bomge_2026-12-12.json).
+
+| Route (48 kHz, 30 s runs unless noted) | Profile block:queue | Passed | In → out latency |
+| --- | --- | --- | --- |
+| PortAudio duplex, ALSA `hw:2,0`, latency 128 | 64:128 | 4/5 | 477–478 frames (9.94–9.96 ms) |
+| same | 64:192 | 5/5 | 541–542 frames (11.27–11.29 ms) |
+| same | 64:256 | 4/5 | 604–605 frames (12.58–12.60 ms) |
+| Native PipeWire duplex, Pro Audio profile, 20 s | 256:1024 | 3/3 | 1821 frames (37.94 ms) |
+| same | 64:256 | 3/3 | 1053 frames (21.94 ms) |
+
+S7 adds exactly `queue_frames`; the rest is the device path: 348–350 frames
+(7.27 ms) through `hw:2,0` and 797 frames (16.6 ms) through the PipeWire
+graph. Service time from a capture read to its playback write had a p99.9 of
+0.1–0.2 ms and a maximum of 0.76 ms, against a 1.33 ms period. Every failed PortAudio run under normal load was
+an **unreported** step of +132 to +141 frames: S7 saw no fault, flag or
+emergency frame. A PortAudio-only passthrough without S7 showed the same
+steps (2 of 7 runs on `hw:2,0`; 3 of 5 through ALSA's PipeWire plugin), so
+they arise below S7. PortAudio 19.7's ALSA full-duplex path drops an input
+period without a flag when playback is not ready, which matches these steps.
+Smaller PortAudio settings failed explicitly with an underflow.
+
+Load: with 4 busy workers 3/3 runs passed; with 16 workers 0/15 passed at
+normal priority and 0/6 at nice 19, each with an explicit overflow or
+underflow fault. The 16-worker results come from an unprivileged desktop
+session, where the PortAudio callback thread has no real-time priority.
+
+Native PipeWire duplex requires both directions on one clock. In the card's
+default analog-stereo profile PipeWire names the clocks `api.alsa.c-2` and
+`api.alsa.p-2` and adaptively resamples one side; the in → out delay then
+wandered by about ±200 frames within 10 s, so S7 refuses that
+configuration. In the Pro Audio profile (clock `api.alsa.2`) the delay was
+constant whenever the PipeWire server ran without errors. In earlier
+diagnostic runs at 64–256-frame quanta, `pw-top` reported errors on the
+BOMGE server nodes and S7 stopped each such run with ContinuityLost
+(code 1, a skipped graph cycle) instead of passing a gap through.
+
+The 10 ms target is met only by PortAudio on `hw:2,0` at 64:128, and that
+route can step silently. Neither route is qualified yet: the native route
+needs repeated runs with server-side error monitoring, and lower PipeWire
+device latency needs node period and headroom settings. See
+[open problems](OPEN_PROBLEMS.md#audio-device-path-continuity).
+
 ## MP3-Audio guitar equalizer screening
 
 On 2026-12-03 the five-band AudioEqualizer ran locally with the MP3-Audio

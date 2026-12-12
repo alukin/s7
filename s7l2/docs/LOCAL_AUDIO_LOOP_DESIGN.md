@@ -453,9 +453,12 @@ require the optional duplex capability. The previous slower-rate AudioSink
 path retains independent device clocks.
 
 The [AU02 fixture and checks](../education/mit-audio/VERIFICATION_MATRIX.md#au02-offline-evidence)
-exercise this contract without opening a device. PortAudio also implements
-the contract. The [ALC256 device checks](HARDWARE_IO_LIVE_TESTS.md#au02-portaudio-duplex-device-checks)
-cover finite capture and silent playback. Physical loopback timing remains open.
+exercise this contract without opening a device. PortAudio and native
+PipeWire also implement the contract; fake-API tests cover both. The
+[ALC256 device checks](HARDWARE_IO_LIVE_TESTS.md#au02-portaudio-duplex-device-checks)
+cover finite capture and silent playback, and the
+[BOMGE analog loopback](HARDWARE_IO_LIVE_TESTS.md#au02-analog-loopback-on-the-bomge-interface)
+measures both backends.
 
 ### Capture blocks spanning network packets
 

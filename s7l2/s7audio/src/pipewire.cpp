@@ -1,9 +1,11 @@
 // SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 // SPDX-License-Identifier: LGPL-3.0-or-later
 #include "callback_stream.hpp"
+#include "pipewire_duplex.hpp"
 #include <pipewire/pipewire.h>
 #include <spa/param/audio/format-utils.h>
 #include <spa/buffer/meta.h>
+#include <spa/node/io.h>
 #include <mutex>
 
 namespace s7::audio {
@@ -109,14 +111,35 @@ private:
                     raw.rate!=s.descriptor().actual.rate.numerator || raw.channels!=s.descriptor().actual.channels.size())
                     s.fault(Status::InvalidConfiguration);
             };
+            v.io_changed=[](void* p,std::uint32_t id,void* area,std::uint32_t size) {
+                if (id==SPA_IO_Position) static_cast<PwStreamOwner*>(p)->position_.store(
+                    area && size>=sizeof(spa_io_position) ? static_cast<spa_io_position*>(area) : nullptr,
+                    std::memory_order_release);
+            };
             v.drained=[](void* p) { static_cast<PwStreamOwner*>(p)->drained_.store(true); };
             v.process=[](void* p) { static_cast<PwStreamOwner*>(p)->process(); };
             return v;
         }();
         return e;
     }
+    // A graph cycle this stream missed (late client, driver xrun) lost its
+    // capture samples or left a playback gap. Returns the cycle's duration,
+    // or 0 when the stream has no clock position io area.
+    std::uint64_t follow_clock() noexcept {
+        const auto* position=position_.load(std::memory_order_acquire);
+        if (!position) return 0;
+        const auto& clock=position->clock;
+        if ((clock.flags&SPA_IO_CLOCK_FLAG_XRUN_RECOVER) || (cycle_seen_ && clock.position!=next_position_)) {
+            if (descriptor().actual.direction==Direction::Capture) fault(Status::ContinuityLost,1);
+            else playback_underflow();
+        }
+        cycle_seen_=true;
+        next_position_=clock.position+clock.duration;
+        return clock.duration;
+    }
     void process() noexcept {
         if (flush_requested_) return;
+        const auto cycle=follow_clock();
         auto* buffer=pw_stream_dequeue_buffer(stream_);
         if (!buffer) { fault(Status::ContinuityLost); return; }
         const bool capture=descriptor().actual.direction==Direction::Capture;
@@ -133,8 +156,8 @@ private:
             // cannot describe a gap in samples already delivered by this run.
             if ((header && ((header->flags&SPA_META_HEADER_FLAG_CORRUPTED) ||
                             (capture_started_ && (header->flags&SPA_META_HEADER_FLAG_DISCONT)))) ||
-                (chunk.flags&SPA_CHUNK_FLAG_CORRUPTED)) fault(Status::ContinuityLost);
-            const bool silence=(chunk.flags&SPA_CHUNK_FLAG_EMPTY) || (header && (header->flags&SPA_META_HEADER_FLAG_GAP));
+                (static_cast<std::uint32_t>(chunk.flags)&SPA_CHUNK_FLAG_CORRUPTED)) fault(Status::ContinuityLost);
+            const bool silence=(static_cast<std::uint32_t>(chunk.flags)&SPA_CHUNK_FLAG_EMPTY) || (header && (header->flags&SPA_META_HEADER_FLAG_GAP));
             // Reject wrapping/strided chunks rather than trusting byte offsets.
             if (chunk.offset>data.maxsize || chunk.size>data.maxsize-chunk.offset || chunk.size%stride ||
                 (chunk.stride && chunk.stride!=static_cast<std::int32_t>(stride))) fault(Status::BackendError);
@@ -148,8 +171,10 @@ private:
             }
         } else {
             if (!data.data) { fault(Status::BackendError);pw_stream_queue_buffer(stream_,buffer);return; }
+            // One graph cycle; never fill the whole (larger) buffer ahead.
             std::size_t frames=data.maxsize/stride;
-            if (buffer->requested) frames=std::min<std::uint64_t>(frames,buffer->requested);
+            if (const auto wanted=buffer->requested ? buffer->requested : cycle)
+                frames=static_cast<std::size_t>(std::min<std::uint64_t>(frames,wanted));
             final_buffer = playback(data.data,frames);
             chunk.offset=0; chunk.stride=static_cast<std::int32_t>(stride); chunk.size=static_cast<std::uint32_t>(frames*stride);
             chunk.flags=0; buffer->size=frames;
@@ -166,9 +191,12 @@ private:
     pw_stream* stream_{};
     pw_stream_state state_{PW_STREAM_STATE_UNCONNECTED}; // Protected by thread-loop lock.
     bool loop_started_{};
-    bool capture_started_{}; // RT process owner only.
+    bool capture_started_{}; // RT process owner only, like the clock fields.
+    bool cycle_seen_{};
+    std::uint64_t next_position_{};
+    std::atomic<spa_io_position*> position_{};
 };
-class PipeWire final : public Provider {
+class PipeWire final : public Provider, public DuplexProvider {
 public:
     std::string_view id() const noexcept override { return "pipewire"; }
     std::vector<DeviceInfo> devices() override {
@@ -180,6 +208,21 @@ public:
         if (r.backend!=id()) throw std::invalid_argument("PipeWire backend mismatch");
         return std::make_unique<PwStreamOwner>(r);
     }
+    DuplexStreams prepare_duplex(const Request& capture, const Request& playback) override {
+        if (capture.backend!=id() || playback.backend!=id()) throw std::invalid_argument("PipeWire backend mismatch");
+        return detail::prepare_pipewire_duplex(capture, playback, session_);
+    }
+    void set_frame_limit(std::uint64_t frames) override {
+        auto session = session_.lock();
+        if (!session) throw std::logic_error("no duplex session");
+        session->limit(frames);
+    }
+    DrainResult drain_playback(Deadline deadline, std::stop_token stop) override {
+        auto session = session_.lock();
+        return session ? session->drain(deadline, stop) : DrainResult{Status::Disconnected};
+    }
+private:
+    std::weak_ptr<detail::PipeWireDuplex> session_;
 };
 }
 std::unique_ptr<Provider> pipewire_provider() { return std::make_unique<PipeWire>(); }

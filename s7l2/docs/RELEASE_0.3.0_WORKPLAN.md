@@ -112,8 +112,10 @@ before effects or a network round trip complicate diagnosis.
 The [single-session contract](LOCAL_AUDIO_LOOP_DESIGN.md#10-au02-single-node-duplex-contract)
 and [offline AU02 regression](../education/mit-audio/VERIFICATION_MATRIX.md#au02-offline-evidence)
 are implemented. PortAudio passed [live duplex device checks](HARDWARE_IO_LIVE_TESTS.md#au02-portaudio-duplex-device-checks).
-The next AU02 qualification step is an independently instrumented analog
-identity loopback under normal and stressed host loads.
+The first [analog loopback runs](HARDWARE_IO_LIVE_TESTS.md#au02-analog-loopback-on-the-bomge-interface)
+measured 9.94 ms through PortAudio on `hw:2,0` and 21.9 ms through native
+PipeWire duplex, which now exists. Qualification waits on the
+[device-path continuity](OPEN_PROBLEMS.md#audio-device-path-continuity) work.
 
 **Work that can start alongside AU02.** Use SDR01–SDR03 to exercise
 recorded complex-IQ fixtures and independent numerical references. Start

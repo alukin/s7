@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Device-free check of measure_analog_loopback.py's analysis on synthetic recordings."""
+from array import array
+import json
+import math
+from pathlib import Path
+import random
+import subprocess
+import sys
+import tempfile
+
+TOOL = Path(__file__).with_name("measure_analog_loopback.py")
+RATE, MARKER = 48000, 4800
+
+
+def marker():
+    out = []
+    for i in range(MARKER):
+        t = i / RATE
+        w = .5 - .5 * math.cos(2 * math.pi * i / (MARKER - 1))
+        out.append(int(800 * w * math.sin(2 * math.pi * (500 * t + 95000 * t * t))))
+    return out
+
+
+def synthesize(folder, delay, seconds=4, skip_at=None, corrupt_at=None):
+    """Simulate the provider's records for an analog loop of `delay` frames.
+
+    Each output->input channel inverts polarity at -9 dB and adds noise.
+    skip_at drops 64 written playback frames at that written index (as an
+    unreported period skip would); corrupt_at breaks the graph identity.
+    """
+    rng = random.Random(7)
+    ref = marker()
+    n = seconds * RATE
+    out0 = [ref[i % RATE] if i >= RATE and i % RATE < MARKER else 0 for i in range(n)]
+    cap0, cap1, out1 = [0] * n, [0] * n, [0] * n
+
+    def played(stream, i):  # sample at the jack `delay` frames after written index i
+        j = i - delay
+        if skip_at is not None and j >= skip_at - 64:
+            j += 64
+        return stream[j] if 0 <= j < n else 0
+
+    for i in range(n):
+        cap0[i] = int(-0.35 * played(out0, i)) + rng.randint(-8, 8)
+        out1[i] = cap0[i]  # graph identity: written index equals capture index
+        cap1[i] = int(-0.35 * played(out1, i)) + rng.randint(-8, 8)
+    if corrupt_at is not None:
+        out1[corrupt_at] += 1
+    interleave = lambda a, b: array("h", (v for pair in zip(a, b) for v in pair))
+    (folder / "capture.i16").write_bytes(interleave(cap0, cap1).tobytes())
+    (folder / "output.i16").write_bytes(interleave(out0, out1).tobytes())
+    (folder / "marker.i16").write_bytes(array("h", ref).tobytes())
+    (folder / "service.ns").write_bytes(array("q", [40000] * (n // 64)).tobytes())
+    (folder / "s7hw.log").write_text(
+        "startup_silence_frames=128\nstatus=ok graph_frames=%d transferred_frames=%d playback_frames=%d "
+        "emergency_output_frames=0 native_error=0\n" % (n, n, n))
+    (folder / "analysis.json").write_text(json.dumps(
+        {"run": folder.name, "block_frames": 64, "queue_frames": 128, "latency_frames": 128, "load": "normal"}))
+
+
+def main():
+    cases = {"exact": dict(delay=477), "identity": dict(delay=477, corrupt_at=70000),
+             "skip": dict(delay=477, skip_at=2 * RATE + 20000)}
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        for name, kwargs in cases.items():
+            (work / name).mkdir()
+            synthesize(work / name, **kwargs)
+        proc = subprocess.run([sys.executable, str(TOOL), "--analyse-only", str(work)], capture_output=True, text=True)
+        results = {p.parent.name: json.loads(p.read_text()) for p in work.glob("*/analysis.json")}
+    exact, identity, skip = results["exact"], results["identity"], results["skip"]
+    assert proc.returncode == 1, proc.stdout + proc.stderr
+    assert exact["passed"] and exact["in_to_out_frames"] == [477, 477, 477], exact
+    assert exact["out_to_in_frames"] == [477, 477] and exact["interface_path_frames"] == 349, exact
+    assert exact["polarity"] == ["inverted", "inverted"], exact
+    assert not identity["passed"] and "differs from captured input at frame 70000" in identity["failure"], identity
+    assert not skip["passed"] and "unreported discontinuity" in skip["failure"], skip
+    assert "marker 3: 413" in skip["failure"], skip
+    print("measure_analog_loopback analysis: exact, identity-mismatch and playback-skip cases passed")
+
+
+if __name__ == "__main__":
+    main()

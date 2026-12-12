@@ -15,6 +15,27 @@ depth. Define measurable click and transition limits and verify them on hold,
 fade to silence and return to real samples. The qualified strict profile stops
 at the first unavailable frame. [L2 design](LOCAL_AUDIO_LOOP_DESIGN.md#9-decisions-maintainer)
 
+## Audio device-path continuity
+
+**Open.** The [AU02 analog loopback](HARDWARE_IO_LIVE_TESTS.md#au02-analog-loopback-on-the-bomge-interface)
+found delay steps that no backend reported:
+
+- PortAudio 19.7's ALSA full-duplex path drops an input period silently when
+  playback is not ready (+132 to +141 frames, also without S7). Its
+  `paNeverDropInput` flag requires unspecified callback sizes. Decide whether
+  S7 detects these steps (for example from callback timestamps) or
+  documents PortAudio duplex on Linux as unqualified, as Ardour does by not
+  building PortAudio there.
+- Native PipeWire duplex checks every graph cycle, but an xrun inside the
+  server's playback ALSA node does not move the client's clock position.
+  Subscribe to the server profiler, as `pw-top` does, to fault such runs.
+- The PipeWire device path through the BOMGE in Pro Audio mode is 797 frames
+  against 349 through `hw:2,0`. Measure node period and headroom settings.
+
+Verification: repeated analog loopback runs with `pw-top` error counters,
+plus a fake-API test for each new detection.
+[Ardour ALSA backend](https://github.com/Ardour/ardour/tree/master/libs/backends/alsa)
+
 ## Coordinated same-stream recovery
 
 **Open.** Let the producer and consumer restart a faulted frame stream using

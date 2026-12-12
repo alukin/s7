@@ -157,7 +157,7 @@ private:
                 }
                 if (!s.tail_end_)
                     s.tail_end_ = std::max(time->currentTime, time->outputBufferDacTime)
-                                + frames / s.descriptor().actual.rate.to_hz();
+                                + static_cast<double>(frames) / s.descriptor().actual.rate.to_hz();
                 if (time->currentTime < *s.tail_end_) return paContinue;
             }
             s.completed_.store(true);
@@ -198,6 +198,8 @@ public:
         in.clock_id = out.clock_id = "portaudio:stream:" + in.session_id;
         startup_ = output.queue_frames;
         stride_ = output.frame_bytes();
+        rate_hz_ = output.rate.to_hz();
+        if (const auto* host = Pa_GetHostApiInfo(Pa_GetDeviceInfo(index)->hostApi)) host_ = host->type;
         const auto pi = parameters(input, index);
         const auto po = parameters(output, index);
         stream_ = open_stream(&pi, &po, input, &callback, this);
@@ -233,11 +235,12 @@ public:
         return drain_stream(*playback_, stream_, completed_, deadline, stop);
     }
 private:
-    static int callback(const void* in, void* out, unsigned long frames, const PaStreamCallbackTimeInfo*,
+    static int callback(const void* in, void* out, unsigned long frames, const PaStreamCallbackTimeInfo* time,
                         PaStreamCallbackFlags flags, void* self) noexcept {
-        return static_cast<DuplexSession*>(self)->process(in, out, frames, flags);
+        return static_cast<DuplexSession*>(self)->process(in, out, frames, time, flags);
     }
-    int process(const void* in, void* out, std::size_t frames, PaStreamCallbackFlags flags) noexcept {
+    int process(const void* in, void* out, std::size_t frames, const PaStreamCallbackTimeInfo* time,
+                PaStreamCallbackFlags flags) noexcept {
         if (!out || frames > std::numeric_limits<std::size_t>::max() / stride_) return fail(Status::BackendError);
         std::memset(out, 0, frames * stride_);
         if (capture_->cancelled() || playback_->cancelled()) return paAbort;
@@ -260,6 +263,15 @@ private:
             output_left_ -= count;
         }
         if (output_left_) return paContinue;
+        // PortAudio 19.7 ALSA drops its PCM queue even on paComplete (as for
+        // PaStreamOwner): play silence until the host clock passes the
+        // scheduled end of the final graph frames.
+        if (host_ == paALSA) {
+            if (!time || !std::isfinite(time->outputBufferDacTime) || !std::isfinite(time->currentTime))
+                return fail(Status::BackendError);
+            if (!tail_end_) tail_end_ = std::max(time->currentTime, time->outputBufferDacTime) + static_cast<double>(frames) / rate_hz_;
+            if (time->currentTime < *tail_end_) return paContinue;
+        }
         completed_.store(true, std::memory_order_release);
         return paComplete;
     }
@@ -272,6 +284,9 @@ private:
     PaStream* stream_{};
     DuplexEndpoint *capture_{}, *playback_{};
     std::size_t startup_{}, stride_{};
+    double rate_hz_{};
+    PaHostApiTypeId host_{};
+    std::optional<PaTime> tail_end_; // Callback only.
     std::uint64_t input_left_{}, output_left_{};
     std::atomic<bool> completed_{};
     bool armed_{};

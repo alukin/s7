@@ -216,6 +216,9 @@ if(S7_BUILD_SDR)
     s7_enable_project_warnings(s7hardware_probe)
 endif()
 if(Python3_Interpreter_FOUND)
+    # Synthetic recordings only; the analog loopback tool itself is opt-in.
+    add_test(NAME s7hardware_analog_loopback_analysis
+        COMMAND "${Python3_EXECUTABLE}" -B "${PROJECT_SOURCE_DIR}/tools/hardware/test_measure_analog_loopback.py")
     add_test(NAME s7hardware_audio_capture_replay
         COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/s7hardware/tests/audio_capture_replay.py"
                 "${PROJECT_SOURCE_DIR}/examples/hardware/br-a" ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7hw>)
