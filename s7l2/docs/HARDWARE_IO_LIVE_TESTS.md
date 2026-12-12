@@ -195,8 +195,12 @@ bound every time. One run stopped with ContinuityLost code 11 in its first
 cycle; the other 10 ended with `status=ok`. Seven of those held one constant
 delay: 8.40 ms at 32:64, 9.02–10.67 ms at 64:128 (different between runs)
 and 12.35–12.40 ms at 64:256. Three stepped by +57 to +70 frames with no
-xrun counted anywhere: PipeWire's follower resync, an
-[open problem](OPEN_PROBLEMS.md#audio-device-path-continuity).
+xrun counted anywhere. Later runs the same day narrowed this down without
+finding the cause, and found undetected marker corruption at 32:64 and
+64:256; see the [open problem](OPEN_PROBLEMS.md#audio-device-path-continuity).
+The analysis tool now looks for each marker near the previous marker's
+delay first: its loudest-segment search had reported weak returned markers
+as missing when a louder click fell in the search window.
 
 The 10 ms target is met only by PortAudio on `hw:2,0` at 64:128, and that
 route can step silently. Neither route is qualified yet: the native route

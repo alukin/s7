@@ -81,22 +81,34 @@ def percentile(sorted_values, q):
     return sorted_values[lo] + (sorted_values[hi] - sorted_values[lo]) * (k - lo)
 
 
-def locate(signal, start, marker, marker_energy):
-    """Return (lag, fractional lag, normalized score) of marker in signal[start:start+SEARCH]."""
+def locate(signal, start, marker, marker_energy, expect=None):
+    """Return (lag, fractional lag, normalized score) of marker in signal[start:start+SEARCH].
+
+    The fine search covers +-512 frames around a coarse position: the
+    previous marker's lag (expect) when given and the marker correlates
+    there, otherwise the loudest MARKER-long segment. A weak returned marker
+    must not lose to a louder click elsewhere in the window.
+    """
     end = min(len(signal), start + SEARCH + MARKER)
     check(end - start >= MARKER, "capture ends before the marker search window")
     window = signal[start:end]
     energy = list(accumulate((x * x for x in window), initial=0))
-    coarse = max(range(len(window) - MARKER + 1), key=lambda i: energy[i + MARKER] - energy[i])
 
     def corr(i):
         return sum(map(mul, window[i:i + MARKER], marker)) if 0 <= i <= len(window) - MARKER else float("-inf")
 
-    lags = range(max(0, coarse - 512), min(len(window) - MARKER, coarse + 512) + 1)
-    scores = {i: corr(i) for i in lags}
-    best = max(scores, key=lambda i: abs(scores[i]))
-    seg = energy[best + MARKER] - energy[best]
-    score = scores[best] / math.sqrt(seg * marker_energy) if seg > 0 else 0.0
+    def around(coarse):
+        lags = range(max(0, coarse - 512), min(len(window) - MARKER, coarse + 512) + 1)
+        scores = {i: corr(i) for i in lags}
+        best = max(scores, key=lambda i: abs(scores[i]))
+        seg = energy[best + MARKER] - energy[best]
+        return best, scores[best], scores[best] / math.sqrt(seg * marker_energy) if seg > 0 else 0.0
+
+    found = around(expect) if expect is not None and 0 <= expect <= len(window) - MARKER else None
+    if found is None or abs(found[2]) <= 0.75:
+        found = around(max(range(len(window) - MARKER + 1), key=lambda i: energy[i + MARKER] - energy[i]))
+    best, _, score = found
+    scores = {best: found[1]}
     a, b, c = corr(best - 1), scores[best], corr(best + 1)
     frac = 0.0
     if math.isfinite(a) and math.isfinite(c) and (a - 2 * b + c) != 0:
@@ -134,10 +146,11 @@ def analyse(folder, log_text, block):
         if m + MARKER + SEARCH > len(cap1):
             break
         check(list(out0[m:m + MARKER]) == marker, f"reference marker at {m} was not written")
-        left, left_f, s0 = locate(cap0, m, marker, marker_energy)
+        left, left_f, s0 = locate(cap0, m, marker, marker_energy, out_to_in[-1] if out_to_in else None)
         # Output 1 carried exactly cap0 (checked above): use that as its reference.
         returned = list(cap0[left:left + MARKER])
-        right, right_f, s1 = locate(cap1, left, returned, sum(x * x for x in returned))
+        right, right_f, s1 = locate(cap1, left, returned, sum(x * x for x in returned),
+                                    in_to_out[-1] if in_to_out else None)
         check(min(abs(s0), abs(s1)) > 0.75, f"marker {m // RATE} not found (normalized correlation {s0:.3f}, {s1:.3f})")
         out_to_in.append(left - m)
         in_to_out.append(right - left)

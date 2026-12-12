@@ -147,9 +147,9 @@ the run, and a successful drain waits until the profiler has reported the
 cycle after the final frames. A rise before capture only moves the baseline.
 The detection arrives within a few milliseconds of the cycle, after its audio
 has played. Without a server profiler the run proceeds and the backend
-detail `pipewire.server_xrun_monitor` says `unavailable`. A follower ALSA
-node's resync, which rewinds or pads its buffer without counting an xrun, is
-not detected. Native PipeWire duplex takes no options. Single-direction PipeWire streams apply the same cycle
+detail `pipewire.server_xrun_monitor` says `unavailable`. A continuity break that
+the server does not count as an xrun is not detected; the AU02 loopback
+still finds such steps ([open problem](OPEN_PROBLEMS.md#audio-device-path-continuity)). Native PipeWire duplex takes no options. Single-direction PipeWire streams apply the same cycle
 check: a missed capture cycle is ContinuityLost (code 1) and a missed
 playback cycle is an underrun under the `underrun` policy. See the
 [duplex ownership contract](LOCAL_AUDIO_LOOP_DESIGN.md#10-au02-single-node-duplex-contract).

@@ -24,12 +24,14 @@ def marker():
     return out
 
 
-def synthesize(folder, delay, seconds=4, skip_at=None, corrupt_at=None):
+def synthesize(folder, delay, seconds=4, skip_at=None, corrupt_at=None, click_at=None):
     """Simulate the provider's records for an analog loop of `delay` frames.
 
     Each output->input channel inverts polarity at -9 dB and adds noise.
     skip_at drops 64 written playback frames at that written index (as an
-    unreported period skip would); corrupt_at breaks the graph identity.
+    unreported period skip would); corrupt_at breaks the graph identity;
+    click_at adds a loud 300-frame click to capture 1, louder than the
+    returned marker, at that index.
     """
     rng = random.Random(7)
     ref = marker()
@@ -47,6 +49,9 @@ def synthesize(folder, delay, seconds=4, skip_at=None, corrupt_at=None):
         cap0[i] = int(-0.35 * played(out0, i)) + rng.randint(-8, 8)
         out1[i] = cap0[i]  # graph identity: written index equals capture index
         cap1[i] = int(-0.35 * played(out1, i)) + rng.randint(-8, 8)
+    if click_at is not None:
+        for i in range(click_at, click_at + 300):
+            cap1[i] += 2000 if i % 2 else -2000
     if corrupt_at is not None:
         out1[corrupt_at] += 1
     interleave = lambda a, b: array("h", (v for pair in zip(a, b) for v in pair))
@@ -63,7 +68,8 @@ def synthesize(folder, delay, seconds=4, skip_at=None, corrupt_at=None):
 
 def main():
     cases = {"exact": dict(delay=477), "identity": dict(delay=477, corrupt_at=70000),
-             "skip": dict(delay=477, skip_at=2 * RATE + 20000)}
+             "skip": dict(delay=477, skip_at=2 * RATE + 20000),
+             "click": dict(delay=477, click_at=2 * RATE + 2 * 477 + 12000)}
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         for name, kwargs in cases.items():
@@ -71,7 +77,7 @@ def main():
             synthesize(work / name, **kwargs)
         proc = subprocess.run([sys.executable, str(TOOL), "--analyse-only", str(work)], capture_output=True, text=True)
         results = {p.parent.name: json.loads(p.read_text()) for p in work.glob("*/analysis.json")}
-    exact, identity, skip = results["exact"], results["identity"], results["skip"]
+    exact, identity, skip, click = results["exact"], results["identity"], results["skip"], results["click"]
     assert proc.returncode == 1, proc.stdout + proc.stderr
     assert exact["passed"] and exact["in_to_out_frames"] == [477, 477, 477], exact
     assert exact["out_to_in_frames"] == [477, 477] and exact["interface_path_frames"] == 349, exact
@@ -79,7 +85,8 @@ def main():
     assert not identity["passed"] and "differs from captured input at frame 70000" in identity["failure"], identity
     assert not skip["passed"] and "unreported discontinuity" in skip["failure"], skip
     assert "marker 3: 413" in skip["failure"], skip
-    print("measure_analog_loopback analysis: exact, identity-mismatch and playback-skip cases passed")
+    assert click["passed"] and click["in_to_out_frames"] == [477, 477, 477], click
+    print("measure_analog_loopback analysis: exact, identity-mismatch, playback-skip and click cases passed")
 
 
 if __name__ == "__main__":

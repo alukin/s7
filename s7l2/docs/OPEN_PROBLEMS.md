@@ -20,21 +20,36 @@ at the first unavailable frame. [L2 design](LOCAL_AUDIO_LOOP_DESIGN.md#9-decisio
 **Open.** The [AU02 analog loopback](HARDWARE_IO_LIVE_TESTS.md#au02-analog-loopback-on-the-bomge-interface)
 found delay steps that no backend reported:
 
-- PortAudio 19.7's ALSA full-duplex path drops an input period silently when
-  playback is not ready (+132 to +141 frames, also without S7). Its
-  `paNeverDropInput` flag requires unspecified callback sizes. Decide whether
-  S7 detects these steps (for example from callback timestamps) or
-  documents PortAudio duplex on Linux as unqualified, as Ardour does by not
-  building PortAudio there.
+- PortAudio duplex on `hw:2,0` stepped by +132 to +141 frames, also in a
+  PortAudio-only program without S7. PortAudio 19.7's ALSA full-duplex code
+  can drop an input period when playback is not ready, and its
+  `paNeverDropInput` flag requires unspecified callback sizes; that this
+  code causes the steps is inferred from the source, not measured.
+  PortAudio stays a supported backend (the fallback without PipeWire and
+  the Windows and macOS route), so S7 should detect or prevent these steps.
 - Native PipeWire duplex checks every graph cycle and, through the server
-  profiler, the xrun counters of the device and stream nodes (code 11). A
-  follower ALSA node's resync is neither: when its buffer fill drifts past
-  `max_resync` it rewinds or pads playback, or skips capture, and only logs
-  it ([`alsa-pcm.c`](https://gitlab.freedesktop.org/pipewire/pipewire/-/blob/master/spa/plugins/alsa/alsa-pcm.c)).
-  On the BOMGE in Pro Audio mode this produced +57 to +70 frame steps in 3 of
-  11 runs on 2026-12-12. Linked PCMs skip the resync. Find whether the
-  profiler's follower clock delay exposes it, or whether linking or headroom
-  prevents it.
+  profiler, the xrun counters of the device and stream nodes (code 11).
+  Some runs still step by +55 to +75 frames with no xrun counted. The cause
+  is open. Measured on 2026-12-12 at 64:128:
+  - 2 of 27 runs stepped with no other client attached, 5 of 11 with a
+    `pw-profiler -J` recorder attached; `pw-top` attached made no
+    difference (0 steps in 8 runs either way).
+  - It is not PipeWire's follower resync, as first assumed from
+    [`alsa-pcm.c`](https://gitlab.freedesktop.org/pipewire/pipewire/-/blob/master/spa/plugins/alsa/alsa-pcm.c):
+    with INFO logging the server logged only the startup resync, and a
+    resync on a high delay rewinds, which would shorten the delay rather
+    than lengthen it.
+  - The device alone does not step: `aplay` and `arecord` on `hw:2,0`
+    (default and 64/256-frame buffers) held a constant offset over six
+    20 s runs.
+  - The profiler's playback-node delay does not identify steps: it changed
+    by about 64 frames at three steps, but also in two runs without a step,
+    and not at one step.
+- Later the same day all 16 runs at 32:64 and 64:256 returned the reference
+  marker distorted on the direct loop (correlation 0.04–0.44, delay
+  wandering by up to 250 frames within a run). S7 reported `status=ok` for
+  12 of them and code 11 for 4. The same profiles had worked that morning.
+  Undetected corruption of this size is the most serious open item here.
 - The PipeWire device path through the BOMGE in Pro Audio mode is 797 frames
   against 349 through `hw:2,0`. Measure node period and headroom settings.
 
