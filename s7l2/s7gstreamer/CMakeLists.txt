@@ -29,6 +29,23 @@ target_compile_options(s7gst_common PRIVATE ${s7gst_warnings})
 add_library(s7gstreamer_provider MODULE src/audio_provider.cpp)
 set_target_properties(s7gstreamer_provider PROPERTIES PREFIX "lib" OUTPUT_NAME "s7gstreamer-provider")
 target_link_libraries(s7gstreamer_provider PRIVATE s7gst_common s7::s7hardware)
+# Shared pure checks from s7audio (timestamp continuity, target selection).
+target_include_directories(s7gstreamer_provider PRIVATE ../s7audio/src)
+# GS-A2 live duplex (pipewiresrc/pipewiresink) reads the PipeWire registry for
+# same-clock evidence, with the native duplex session's own query code. Those
+# sources are compiled hidden so that they never interpose on libs7audio's.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    pkg_check_modules(S7GST_PIPEWIRE IMPORTED_TARGET libpipewire-0.3>=0.3.65)
+endif()
+if(S7GST_PIPEWIRE_FOUND)
+    set(s7gst_live_sources src/live_pipewire.cpp ../s7audio/src/pipewire_targets.cpp ../s7audio/src/pipewire_select.cpp)
+    target_sources(s7gstreamer_provider PRIVATE ${s7gst_live_sources})
+    set_source_files_properties(${s7gst_live_sources} PROPERTIES COMPILE_OPTIONS "-fvisibility=hidden")
+    target_link_libraries(s7gstreamer_provider PRIVATE PkgConfig::S7GST_PIPEWIRE)
+    target_compile_definitions(s7gstreamer_provider PRIVATE S7GST_HAVE_PIPEWIRE=1)
+else()
+    message(STATUS "libpipewire-0.3 not found: GStreamer live duplex (GS-A2) is refused in this build")
+endif()
 target_compile_options(s7gstreamer_provider PRIVATE ${s7gst_warnings})
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # GStreamer keeps process-wide threads and type registrations; it cannot be
@@ -63,6 +80,13 @@ if(BUILD_TESTING)
     target_compile_options(s7gst_audio_smoke PRIVATE ${s7gst_warnings} -UNDEBUG)
     add_dependencies(s7gst_audio_smoke s7gstreamer_provider)
     add_test(NAME s7gst_audio_provider COMMAND s7gst_audio_smoke $<TARGET_FILE:s7gstreamer_provider>)
+
+    add_executable(s7gst_live_smoke tests/live_smoke.cpp)
+    target_include_directories(s7gst_live_smoke PRIVATE src)
+    target_link_libraries(s7gst_live_smoke PRIVATE s7::s7hardware PkgConfig::GST)
+    target_compile_options(s7gst_live_smoke PRIVATE ${s7gst_warnings} -UNDEBUG)
+    add_dependencies(s7gst_live_smoke s7gstreamer_provider)
+    add_test(NAME s7gst_live COMMAND s7gst_live_smoke $<TARGET_FILE:s7gstreamer_provider>)
 
     add_test(NAME s7gst_gs_a1 COMMAND Python3::Interpreter -B ${CMAKE_CURRENT_SOURCE_DIR}/tests/gs_a1.py
         ${S7GST_S7HW} $<TARGET_FILE:s7gstreamer_provider> ${CMAKE_CURRENT_SOURCE_DIR}/examples

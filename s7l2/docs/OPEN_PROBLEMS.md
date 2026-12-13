@@ -86,6 +86,19 @@ found delay steps that no backend reported:
   qualification.
 - The PipeWire device path through the BOMGE in Pro Audio mode is 797 frames
   against 349 through `hw:2,0`. Measure node period and headroom settings.
+- GStreamer live duplex (GS-A2, `pipewiresrc`/`pipewiresink`): `pipewiresink`
+  plays silence, unreported, when its queue is empty at a cycle (PipeWire
+  1.6.2 `stream.c` and `audioconvert.c`), and its interface shows neither its
+  queue nor when it takes a buffer. S7 watches each buffer's lead at the
+  sink's input against its first-quarter-second baseline. On the BOMGE
+  (2026-12-13, 256-frame cycles) every run that stepped or lost markers was
+  flagged, clean normal-load runs were not, and two of three stressed runs
+  with continuous audio were flagged (false alarms). A gap during the first
+  quarter second, or a dip smaller than a quarter cycle, is not reported.
+- With `node.latency=256/48000` on both GStreamer streams, 3 of 20 runs lost
+  capture data for their whole duration (a timestamp shift in every window,
+  markers lost; flagged). Not yet explained; suspect a quantum change at
+  stream start.
 
 Verification: repeated analog loopback runs with `pw-top` error counters,
 plus a fake-API test for each new detection.

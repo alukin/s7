@@ -60,17 +60,28 @@ def profile(text):
     return block, queue, latency
 
 
-def write_diagram(path, backend, devices, block, queue, latency):
-    """devices maps the AudioSource/AudioSink element types to their selectors."""
+def write_diagram(path, backend, devices, block, queue, latency, extra=None):
+    """devices maps the AudioSource/AudioSink element types to their selectors;
+    extra maps them to further backend options (GStreamer pipeline, xrun)."""
     diagram = json.loads(DIAGRAM.read_text())
-    options = {"backend": backend}
-    if latency is not None:
-        options["latency_frames"] = str(latency)
     for element in diagram["schema"]["elements"]:
+        options = {"backend": backend}
+        if latency is not None:
+            options["latency_frames"] = str(latency)
+        options.update((extra or {}).get(element["type"], {}))
         params = element["params"]
         params.update(backend="loopback-marker", device=devices[element["type"]], block_frames=block,
                       queue_frames=queue, options=json.dumps(options))
     path.write_text(json.dumps(diagram, indent=1))
+
+
+def gstreamer_options(args):
+    if args.backend != "gstreamer":
+        return None
+    common = {"xrun": args.xrun} if args.xrun else {}
+    return {"AudioSource": {"gstreamer_module": str(args.gstreamer_module.resolve()),
+                            "pipeline": args.capture_pipeline, **common},
+            "AudioSink": {"pipeline": args.playback_pipeline, **common}}
 
 
 def percentile(sorted_values, q):
@@ -278,8 +289,13 @@ def main():
     parser.add_argument("s7hw", type=Path, help="built s7hw executable")
     parser.add_argument("provider", type=Path, help="built libs7audio_loopback_marker module")
     parser.add_argument("work", type=Path, help="new or empty output directory")
-    parser.add_argument("--backend", choices=("portaudio", "pipewire"), default="portaudio",
+    parser.add_argument("--backend", choices=("portaudio", "pipewire", "gstreamer"), default="portaudio",
                         help="duplex backend under test (default portaudio)")
+    parser.add_argument("--gstreamer-module", type=Path,
+                        help="gstreamer backend: built libs7gstreamer-provider module")
+    parser.add_argument("--capture-pipeline", help="gstreamer backend: capture pipeline (e.g. pipewiresrc target-object=...)")
+    parser.add_argument("--playback-pipeline", help="gstreamer backend: playback pipeline (e.g. pipewiresink target-object=...)")
+    parser.add_argument("--xrun", choices=("warn", "fault"), help="gstreamer backend: live continuity policy (default warn)")
     parser.add_argument("--device", required=True,
                         help="capture selector (and playback, unless --playback-device): PortAudio 'name:...', "
                              "or a PipeWire node.name/object.serial")
@@ -301,6 +317,12 @@ def main():
     check(args.seconds >= 3 and args.trials >= 1 and args.stress >= 0 and 0 <= args.rr_priority <= 99
           and 0 <= args.stress_nice <= 19
           and 0 <= args.rtkit_priority <= 99 and not (args.rtkit_priority and args.rr_priority), "invalid --seconds/--trials/--stress/--stress-nice/--rr-priority/--rtkit-priority")
+    gst = (args.gstreamer_module, args.capture_pipeline, args.playback_pipeline)
+    if args.backend == "gstreamer":
+        check(all(gst), "the gstreamer backend needs --gstreamer-module, --capture-pipeline and --playback-pipeline")
+        check(not any(latency for _, _, latency in args.profile), "the gstreamer backend takes no latency_frames")
+    else:
+        check(not any(gst) and not args.xrun, "--gstreamer-module, pipelines and --xrun need --backend gstreamer")
     if not args.dry_run:
         check(args.s7hw.is_file() and os.access(args.s7hw, os.X_OK), f"s7hw not executable: {args.s7hw}")
         check(args.provider.is_file(), f"provider module missing: {args.provider}")
@@ -316,7 +338,7 @@ def main():
                 folder.mkdir()
                 write_diagram(folder / "identity.s7diagram", args.backend,
                               {"AudioSource": args.device, "AudioSink": args.playback_device or args.device},
-                              block, queue, latency)
+                              block, queue, latency, gstreamer_options(args))
                 frames = (args.seconds * RATE) // block * block
                 command = [str(args.s7hw.resolve()), "--run", str(folder / "identity.s7diagram"),
                            "--frames", str(frames), "--provider-library", str(args.provider.resolve())]

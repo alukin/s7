@@ -5,8 +5,11 @@ paths have been implemented in the separate [s7gstreamer](../s7gstreamer/README.
 library and pass on the Ubuntu development host and the Fedora 45 VM
 (2026-12-04/05, see [implementation status](#implementation-status-2026-12-04)).
 GS-V2 passed on both with the HP camera: capture, frame age, a display sink,
-permission denial, unplug and recovery (2026-12-05). H6 remains open: GS-A2,
-the rest of GS-X and release-candidate qualification are not done.
+permission denial, unplug and recovery (2026-12-05). GS-A2 live duplex
+(`pipewiresrc`/`pipewiresink` on one PipeWire clock) is implemented and its
+bypass ran on the BOMGE (2026-12-13). H6 remains open: GS-A2's effect run and
+native comparison, the rest of GS-X and release-candidate qualification are
+not done.
 
 The maintainer requires GStreamer as an **S7 production integration for
 both audio and video**, not merely as a helper in a video test harness.
@@ -175,8 +178,11 @@ In summary:
   explicit permission and are then reported.
 - A capsfilter fixes the exact application format, so a mismatch fails
   negotiation instead of being converted.
-- Duplex sessions refuse a live capture source until GS-A2 provides
-  same-clock evidence.
+- Duplex sessions admit a live capture source only in the GS-A2 profile:
+  one `pipewiresrc` and one `pipewiresink` on the two nodes of one PipeWire
+  device that report one `clock.name`, checked in the registry before any
+  stream connects. Continuity is warned about by default, or stops the run
+  with `"xrun":"fault"` ([s7gstreamer README](../s7gstreamer/README.md)).
 
 The video bridge accepts GstVideoMeta and copies rows using the actual
 offset and stride.
@@ -298,7 +304,9 @@ the run itself. The device ACL was restored before that run.
 
 Still open for H6:
 
-- GS-A2: live audio with physical latency, needing the sound card.
+- GS-A2: the one-effect run, the latency distribution against native
+  PipeWire on the same interface, and the unexplained whole-run capture loss
+  with `node.latency=256/48000` (3 of 20 runs).
 - GS-X installed and native package checks, a Studio route and missing
   optional plugin cases beyond the element checks. Cancellation during start
   and stop is done for the audio provider and `s7gst-video` (ADR-032,

@@ -3,7 +3,9 @@
 //
 // Opt-in laboratory provider for analog loopback latency (AU02/A6). It wraps
 // the duplex session of the backend named by the "backend" option (portaudio,
-// the default, or pipewire) on the diagram's capture and playback devices.
+// the default, pipewire, or gstreamer: the s7gstreamer provider module named
+// by the "gstreamer_module" option) on the diagram's capture and playback
+// devices.
 // Physical output 0 carries a reference chirp once per second; physical
 // output 1 carries graph output 0. With cables from each output to the input
 // of the same channel, capture channel 0 receives the reference and capture
@@ -26,6 +28,7 @@
 #include <filesystem>
 #include <fstream>
 #include <numbers>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -154,12 +157,26 @@ public:
             return option == r.options.end() ? std::string("portaudio") : option->second;
         };
         const auto name = backend(capture);
-        if (name != backend(playback) || (name != "portaudio" && name != "pipewire"))
-            throw std::invalid_argument("loopback-marker backend option must be portaudio or pipewire on both ends");
-        real_ = s7::audio::provider(name);
+        if (name != backend(playback) || (name != "portaudio" && name != "pipewire" && name != "gstreamer"))
+            throw std::invalid_argument("loopback-marker backend option must be portaudio, pipewire or gstreamer on both ends");
+        if (name == "gstreamer") {
+            const auto path = capture.options.find("gstreamer_module");
+            if (path == capture.options.end())
+                throw std::invalid_argument("loopback-marker gstreamer backend needs the gstreamer_module option");
+            module_.emplace(path->second);
+            real_ = module_->create(name);
+            if (!real_) throw std::invalid_argument("module provides no gstreamer backend: " + path->second);
+        } else {
+            real_ = s7::audio::provider(name);
+        }
         duplex_ = dynamic_cast<hw::DuplexProvider*>(real_.get());
         if (!duplex_) throw std::invalid_argument("duplex support is unavailable for " + name + " in this build");
-        auto physical = [&](hw::Request r) { r.backend = name; r.options.erase("backend"); return r; };
+        auto physical = [&](hw::Request r) {
+            r.backend = name;
+            r.options.erase("backend");
+            r.options.erase("gstreamer_module");
+            return r;
+        };
         auto streams = duplex_->prepare_duplex(physical(capture), physical(playback));
         block_ = capture.block_frames;
         return {std::make_unique<BenchStream>(std::move(streams.capture), capture, bench_),
@@ -176,6 +193,7 @@ public:
 
 private:
     Bench bench_;
+    std::optional<hw::ProviderModule> module_; // Outlives real_.
     std::unique_ptr<hw::Provider> real_;
     hw::DuplexProvider* duplex_{};
     std::size_t block_{256};

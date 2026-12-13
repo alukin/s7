@@ -8,6 +8,9 @@
 // hardware::Run owner thread; GStreamer threads only move bounded buffers.
 #include "audio_provider.hpp"
 #include "gst_common.hpp"
+#include "live_audio.hpp"
+#include "live_pipewire.hpp"
+#include "timestamp_continuity.hpp"
 
 #include <gst/app/gstappsink.h>
 #include <gst/app/gstappsrc.h>
@@ -21,6 +24,7 @@
 #include <cstring>
 #include <functional>
 #include <mutex>
+#include <thread>
 
 namespace s7gst {
 namespace {
@@ -52,6 +56,7 @@ CapsPtr request_caps(const Request& r) {
 struct Options {
     std::string pipeline;
     bool allow_conversion{};
+    std::optional<XrunPolicy> xrun; // Live duplex only.
 };
 Options parse_options(const Request& r) {
     Options o;
@@ -60,7 +65,8 @@ Options parse_options(const Request& r) {
         else if (key == "allow_conversion") {
             if (value != "true" && value != "false") throw std::invalid_argument("allow_conversion must be \"true\" or \"false\"");
             o.allow_conversion = value == "true";
-        } else throw std::invalid_argument("unknown GStreamer audio option: " + key);
+        } else if (key == "xrun") o.xrun = parse_xrun_policy(value);
+        else throw std::invalid_argument("unknown GStreamer audio option: " + key);
     }
     if (o.pipeline.empty()) throw std::invalid_argument("GStreamer audio endpoint requires option \"pipeline\"");
     return o;
@@ -119,6 +125,11 @@ public:
           frame_bytes_(descriptor().actual.frame_bytes()) {}
     ~CaptureStream() override { stop(); }
     bool started_live() const noexcept { return started_live_; }
+    // GS-A2: check each pipewiresrc buffer for lost continuity under `policy`
+    // and report the graph quantum to the playback endpoint.
+    void go_live(XrunPolicy policy, std::shared_ptr<LiveShared> shared) {
+        live_ = std::make_unique<Live>(policy, std::move(shared), static_cast<double>(descriptor().actual.rate.numerator));
+    }
 
 private:
     Status do_start(Deadline deadline, std::stop_token stop) override {
@@ -136,6 +147,7 @@ private:
     void do_stop() noexcept override {
         pending_.reset();
         if (!abandoned_) stop_pipeline(pipeline_.get());
+        if (live_) live_->warnings.summary();
     }
 
     Transfer do_read(std::span<std::byte> out, std::size_t frames, Deadline deadline, std::stop_token stop) override {
@@ -143,6 +155,13 @@ private:
             if (cancelled() || stop.stop_requested()) return {0, Status::Cancelled};
             if (auto error = pending_error(pipeline_.get())) fail("capture", *error);
             if (Clock::now() >= deadline) return {0, Status::Timeout};
+            if (live_) {
+                // pipewiresrc posts clock-lost when PipeWire pauses its stream.
+                BusPtr bus(gst_element_get_bus(pipeline_.get()));
+                if (MessagePtr lost{gst_bus_pop_filtered(bus.get(), GST_MESSAGE_CLOCK_LOST)})
+                    if (const auto status = live_gap("PipeWire paused the capture stream", 0); status != Status::Ok)
+                        return {0, status};
+            }
             const bool ended = eos_.reached(); // Read before pulling: queued samples precede EOS.
             SamplePtr sample(gst_app_sink_try_pull_sample(sink_, ended ? 0 : timeout_until(deadline)));
             if (sample) {
@@ -167,6 +186,7 @@ private:
         if (consumed_ == 0 && GST_BUFFER_PTS_IS_VALID(buffer))
             result.time = Timestamp{static_cast<std::int64_t>(GST_BUFFER_PTS(buffer)), "gstreamer-buffer-pts", "segment"};
         consumed_ += count;
+        if (live_) live_->shared->capture_remaining.store(available - count, std::memory_order_relaxed);
         if (consumed_ * frame_bytes_ == gst_buffer_get_size(buffer)) pending_.reset();
         return result;
     }
@@ -182,6 +202,7 @@ private:
         if (!negotiated_) negotiated_.reset(gst_caps_ref(caps));
         const auto size = gst_buffer_get_size(buffer);
         if (!size || size % frame_bytes_) return Status::BackendError;
+        if (live_) return admit_live(buffer, size / frame_bytes_);
         if (received_ && GST_BUFFER_FLAG_IS_SET(buffer, GST_BUFFER_FLAG_DISCONT)) return Status::ContinuityLost;
         if (received_ && GST_BUFFER_OFFSET_IS_VALID(buffer) && next_offset_ != GST_BUFFER_OFFSET_NONE &&
             GST_BUFFER_OFFSET(buffer) != next_offset_) return Status::ContinuityLost;
@@ -190,6 +211,41 @@ private:
         return Status::Ok;
     }
 
+    // A live buffer that is flagged, or whose timestamp moved against the
+    // frame count (a skipped or repeated graph cycle, or a rate that differs
+    // from the request), is lost continuity: a warning or a stop by policy.
+    Status admit_live(GstBuffer* buffer, std::size_t frames) {
+        auto& quantum = live_->shared->quantum;
+        const auto seen = quantum.load(std::memory_order_relaxed);
+        if (frames > seen) quantum.store(frames, std::memory_order_relaxed);
+        const char* gap = nullptr;
+        if (received_ && GST_BUFFER_FLAG_IS_SET(buffer, GST_BUFFER_FLAG_DISCONT)) gap = "capture buffer flagged discontinuous";
+        else if (GST_BUFFER_FLAG_IS_SET(buffer, GST_BUFFER_FLAG_CORRUPTED)) gap = "capture buffer flagged corrupted";
+        // Offset by 1 s: the check reads a zero time as "no timestamps".
+        else if (GST_BUFFER_PTS_IS_VALID(buffer) &&
+                 live_->continuity.observe(1.0 + static_cast<double>(GST_BUFFER_PTS(buffer)) / GST_SECOND, frames))
+            gap = "capture timestamps shifted against the frame count";
+        ++received_;
+        return gap ? live_gap(gap, frames) : Status::Ok;
+    }
+    Status live_gap(const char* what, std::size_t frames) {
+        if (live_->policy == XrunPolicy::Fault) {
+            std::fprintf(stderr, "s7gstreamer: stopping: %s\n", what);
+            return Status::ContinuityLost;
+        }
+        live_->warnings.add(frames, what);
+        return Status::Ok;
+    }
+
+    struct Live {
+        Live(XrunPolicy p, std::shared_ptr<LiveShared> s, double rate)
+            : policy(p), shared(std::move(s)), continuity(rate) {}
+        XrunPolicy policy;
+        std::shared_ptr<LiveShared> shared;
+        s7::audio::detail::TimestampContinuity continuity;
+        WarningCounter warnings{"live capture continuity lost"};
+    };
+    std::unique_ptr<Live> live_;
     ElementPtr pipeline_;
     GstAppSink* sink_; // Owned by pipeline_.
     AppSinkEos eos_;
@@ -216,7 +272,22 @@ public:
     }
     ~PlaybackStream() override {
         stop();
+        if (live_ && live_->probe) gst_pad_remove_probe(live_->pad.get(), live_->probe);
         { GstAppSrcCallbacks none{}; gst_app_src_set_callbacks(src_, &none, nullptr, nullptr); }
+    }
+    // GS-A2: queue a primer, wait for the sink's stream to run, then check
+    // each S7 buffer against the sink clock as the sink receives it.
+    void go_live(XrunPolicy policy, std::shared_ptr<LiveShared> shared, GstElement* sink) {
+        live_ = std::make_unique<Live>(policy, std::move(shared), sink,
+                                       static_cast<double>(descriptor().actual.rate.numerator));
+        live_->stage.reserve(std::max<std::size_t>(max_quantum, descriptor().actual.queue_frames) * frame_bytes_);
+        live_->pad.reset(gst_element_get_static_pad(sink, "sink"));
+        if (!live_->pad) throw std::runtime_error("pipewiresink has no sink pad");
+        live_->probe = gst_pad_add_probe(live_->pad.get(), GST_PAD_PROBE_TYPE_BUFFER, &PlaybackStream::on_sink_buffer,
+                                         this, nullptr);
+    }
+    std::uint64_t emergency_output_frames() const noexcept override {
+        return live_ ? live_->late_frames.load(std::memory_order_relaxed) : 0;
     }
     void set_frame_limit(std::uint64_t frames) override {
         if (!frames || accepted_ > frames) throw std::invalid_argument("GStreamer playback frame limit precedes accepted frames");
@@ -225,16 +296,33 @@ public:
     DrainResult drain_playback(Deadline deadline, std::stop_token stop) override {
         if (state() != State::Running) return {Status::BackendError};
         if (limit_ && accepted_ != *limit_) return {Status::Underflow};
+        if (live_ && !live_->anchored && !anchor_live()) return {Status::BackendError};
+        if (live_ && !live_->stage.empty() && !flush_stage()) return {Status::BackendError};
+        if (live_ && live_->underflow.load(std::memory_order_acquire)) return {Status::Underflow};
         if (!eos_sent_ && !send_eos()) return {Status::BackendError};
         while (true) {
             if (cancelled() || stop.stop_requested()) return {Status::Cancelled};
             if (Clock::now() >= deadline) return {Status::Timeout};
             const auto slice = std::min(deadline, Clock::now() + std::chrono::milliseconds(10));
             if (auto end = wait_end(pipeline_.get(), slice)) {
-                if (end->first == BusEnd::Eos) return {}; // Downstream EOS after the valid tail.
-                fail("playback", end->second);
+                if (end->first != BusEnd::Eos) fail("playback", end->second);
+                if (!live_) return {}; // Downstream EOS after the valid tail.
+                break;
             }
         }
+        // pipewiresink (sync=false) posts EOS once the last buffer is queued:
+        // wait until its clock has passed the cycle that takes the last frame
+        // (and a primer block, in case the primer was still queued).
+        if (!live_->origin_set.load(std::memory_order_acquire)) return {}; // No S7 frame reached the sink.
+        const auto margin = live_quantum() + descriptor().actual.block_frames;
+        while (live_position() - live_->origin.load(std::memory_order_relaxed) < static_cast<double>(accepted_ + margin)) {
+            if (live_->underflow.load(std::memory_order_acquire)) return {Status::Underflow};
+            if (cancelled() || stop.stop_requested()) return {Status::Cancelled};
+            if (auto error = pending_error(pipeline_.get())) fail("playback", *error);
+            if (Clock::now() >= deadline) return {Status::Timeout};
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        return {};
     }
 
 private:
@@ -251,7 +339,9 @@ private:
             if (auto error = pending_error(pipeline_.get())) fail("playback", *error);
             throw std::runtime_error("GStreamer playback pipeline failed to start");
         }
-        if (!prefill_.empty()) {
+        if (live_) {
+            if (const auto status = start_live(deadline, stop); status != Status::Ok) return status;
+        } else if (!prefill_.empty()) {
             const auto frames = prefill_.size() / frame_bytes_;
             if (push(prefill_.data(), frames, 0) != GST_FLOW_OK) throw std::runtime_error("GStreamer playback rejected prefill");
             prefill_.clear();
@@ -259,7 +349,100 @@ private:
         if (limit_ && accepted_ == *limit_ && !send_eos()) throw std::runtime_error("GStreamer playback rejected EOS");
         return Status::Ok;
     }
-    void do_stop() noexcept override { if (!abandoned_) stop_pipeline(pipeline_.get()); }
+    void do_stop() noexcept override {
+        if (!abandoned_) stop_pipeline(pipeline_.get());
+        if (live_) live_->warnings.summary();
+    }
+
+    // pipewiresink drops buffers, unreported, until its stream runs; the
+    // primer (silence, not S7 data) starts it. The prefill is held until the
+    // first block arrives (anchor_live), so the startup reserve lies between
+    // capture and playback however long the capture stream takes to connect.
+    Status start_live(Deadline deadline, std::stop_token stop) {
+        // pipewiresink sizes its (at most 16) PipeWire buffers from the first
+        // buffer's capacity: give the primer room for PipeWire's largest
+        // quantum, but one block of content.
+        const auto frames = descriptor().actual.block_frames;
+        auto* primer = gst_buffer_new_allocate(nullptr, std::max<std::size_t>(frames, max_quantum) * frame_bytes_, nullptr);
+        if (!primer) throw std::runtime_error("GStreamer playback primer allocation failed");
+        gst_buffer_memset(primer, 0, 0, frames * frame_bytes_);
+        gst_buffer_set_size(primer, static_cast<gssize>(frames * frame_bytes_));
+        GST_BUFFER_OFFSET(primer) = 0;
+        GST_BUFFER_OFFSET_END(primer) = frames;
+        GST_BUFFER_PTS(primer) = 0;
+        GST_BUFFER_DURATION(primer) = gst_util_uint64_scale_int(frames, GST_SECOND,
+                                                                static_cast<int>(descriptor().actual.rate.numerator));
+        if (gst_app_src_push_buffer(src_, primer) != GST_FLOW_OK)
+            throw std::runtime_error("GStreamer playback rejected the primer");
+        stamp_base_ = frames;
+        live_->stamp_base.store(frames, std::memory_order_release);
+        while (live_position() <= 0.0) {
+            if (cancelled() || stop.stop_requested()) return Status::Cancelled;
+            if (auto error = pending_error(pipeline_.get())) fail("playback", *error);
+            if (Clock::now() >= deadline) return Status::Timeout;
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        if (limit_ && accepted_ == *limit_ && !anchor_live()) throw std::runtime_error("GStreamer playback rejected prefill");
+        return Status::Ok;
+    }
+    // Queues the held prefill with the first block.
+    bool anchor_live() {
+        live_->anchored = true;
+        if (prefill_.empty()) return true;
+        const auto ok = push(prefill_.data(), prefill_.size() / frame_bytes_, 0) == GST_FLOW_OK;
+        prefill_.clear();
+        return ok;
+    }
+    // The sink's clock: its stream's graph position, in frames.
+    double live_position() {
+        if (!live_->clock) live_->clock.reset(gst_element_provide_clock(live_->sink));
+        if (!live_->clock) return 0.0;
+        return static_cast<double>(gst_clock_get_internal_time(live_->clock.get())) *
+               static_cast<double>(descriptor().actual.rate.numerator) / GST_SECOND;
+    }
+    std::uint64_t live_quantum() const {
+        const auto seen = live_->shared->quantum.load(std::memory_order_relaxed);
+        return seen ? seen : descriptor().actual.block_frames; // Before any capture buffer.
+    }
+    // Queues the staged frames as one buffer.
+    bool flush_stage() {
+        const auto flow = push(live_->stage.data(), live_->stage.size() / frame_bytes_, live_->stage_first);
+        live_->stage.clear();
+        return flow == GST_FLOW_OK;
+    }
+    static GstPadProbeReturn on_sink_buffer(GstPad*, GstPadProbeInfo* info, gpointer self) {
+        if (auto* buffer = GST_PAD_PROBE_INFO_BUFFER(info)) static_cast<PlaybackStream*>(self)->check_deadline(buffer);
+        return GST_PAD_PROBE_OK;
+    }
+    // Streaming thread, just before pipewiresink queues the buffer into its
+    // PipeWire stream. The first S7 buffer sets the origin; LeadMonitor
+    // reports a buffer whose lead dips below the steady lead.
+    void check_deadline(GstBuffer* buffer) {
+        const auto base = live_->stamp_base.load(std::memory_order_acquire);
+        if (!base || !GST_BUFFER_OFFSET_IS_VALID(buffer) || GST_BUFFER_OFFSET(buffer) < base) return; // The primer.
+        if (!live_->probe_clock) live_->probe_clock.reset(gst_element_provide_clock(live_->sink));
+        if (!live_->probe_clock) return;
+        const double position = static_cast<double>(gst_clock_get_internal_time(live_->probe_clock.get())) *
+                                static_cast<double>(descriptor().actual.rate.numerator) / GST_SECOND;
+        const auto first = GST_BUFFER_OFFSET(buffer) - base;
+        if (!live_->origin_set.load(std::memory_order_relaxed)) {
+            live_->origin.store(position - static_cast<double>(first), std::memory_order_relaxed);
+            live_->origin_set.store(true, std::memory_order_release);
+            return;
+        }
+        const auto frames = gst_buffer_get_size(buffer) / frame_bytes_;
+        const auto lead = static_cast<double>(first) - (position - live_->origin.load(std::memory_order_relaxed));
+        const auto dip = live_->monitor.observe(lead, frames, live_quantum());
+        if (dip <= 0.0) return;
+        if (live_->policy == XrunPolicy::Fault) {
+            if (!live_->underflow.exchange(true, std::memory_order_acq_rel))
+                std::fprintf(stderr, "s7gstreamer: stopping: playback buffer arrived %.0f frames later than the "
+                                     "steady lead (tolerance %.0f)\n", dip, live_->monitor.tolerance());
+            return;
+        }
+        live_->late_frames.fetch_add(frames, std::memory_order_relaxed);
+        live_->warnings.add(frames, std::to_string(static_cast<long long>(dip)) + " frames later than the steady lead");
+    }
 
     Transfer do_write(std::span<const std::byte> in, std::size_t frames, Deadline deadline, std::stop_token stop) override {
         if (limit_) frames = std::min<std::uint64_t>(frames, *limit_ - accepted_);
@@ -288,6 +471,21 @@ private:
         }
         const auto count = std::min(frames, room);
         const auto first = accepted_;
+        if (live_) {
+            // Blocks of one capture cycle go out as one buffer, so that the
+            // sink's few PipeWire buffers each carry a whole cycle.
+            if (live_->underflow.load(std::memory_order_acquire)) return {0, Status::Underflow};
+            if (!live_->anchored && !anchor_live()) return {0, Status::BackendError};
+            if (live_->stage.empty()) live_->stage_first = first;
+            live_->stage.insert(live_->stage.end(), in.begin(), in.begin() + static_cast<std::ptrdiff_t>(count * frame_bytes_));
+            accepted_ += count;
+            const auto staged = live_->stage.size() / frame_bytes_;
+            const bool cycle_done = live_->shared->capture_remaining.load(std::memory_order_relaxed) == 0;
+            const bool last = limit_ && accepted_ == *limit_;
+            if ((cycle_done || last || staged >= live_quantum()) && !flush_stage()) return {count, Status::BackendError};
+            if (limit_ && accepted_ == *limit_ && !send_eos()) return {count, Status::BackendError};
+            return {count, Status::Ok};
+        }
         if (const auto flow = push(in.data(), count, first); flow != GST_FLOW_OK)
             return {0, flow == GST_FLOW_FLUSHING ? Status::Cancelled : Status::BackendError, 0, {}, flow};
         accepted_ += count;
@@ -297,6 +495,7 @@ private:
 
     // Stamp output from the accepted sample position, not from a wall clock.
     GstFlowReturn push(const std::byte* data, std::size_t frames, std::uint64_t first) {
+        first += stamp_base_; // After a live primer.
         const auto rate = descriptor().actual.rate.numerator;
         auto* buffer = gst_buffer_new_allocate(nullptr, frames * frame_bytes_, nullptr);
         if (!buffer) return GST_FLOW_ERROR;
@@ -321,6 +520,29 @@ private:
     std::uint64_t accepted_{};
     bool eos_sent_{};
     bool abandoned_{}; // The helper thread that is still starting the pipeline stops it.
+    std::uint64_t stamp_base_{};
+    static constexpr std::size_t max_quantum = 8192; // PipeWire's default clock.quantum-limit.
+    struct Live {
+        Live(XrunPolicy p, std::shared_ptr<LiveShared> s, GstElement* e, double rate)
+            : policy(p), shared(std::move(s)), sink(e), monitor(rate) {}
+        XrunPolicy policy;
+        std::shared_ptr<LiveShared> shared;
+        GstElement* sink; // Owned by pipeline_.
+        PadPtr pad;
+        gulong probe{};
+        std::unique_ptr<GstClock, ObjectUnref> clock;       // Owner thread.
+        std::unique_ptr<GstClock, ObjectUnref> probe_clock; // Streaming thread.
+        std::atomic<std::uint64_t> stamp_base{};
+        std::atomic<double> origin{};
+        std::atomic<bool> origin_set{}, underflow{};
+        std::atomic<std::uint64_t> late_frames{};
+        LeadMonitor monitor;                                   // Streaming thread.
+        WarningCounter warnings{"live playback buffer late"}; // Streaming thread; summary after stop.
+        bool anchored{};
+        std::vector<std::byte> stage; // Frames of the current cycle, not yet queued.
+        std::uint64_t stage_first{};
+    };
+    std::unique_ptr<Live> live_;
     std::mutex mutex_;
     std::condition_variable ready_;
 };
@@ -331,6 +553,8 @@ struct Built {
     GstElement* endpoint{};
     CapsPtr caps;
     bool live{};
+    std::vector<std::string> factories; // The fragment's own elements.
+    std::optional<XrunPolicy> xrun;
 };
 
 Built build(const Request& r, const std::string& session) {
@@ -342,6 +566,7 @@ Built build(const Request& r, const std::string& session) {
     auto fragment = parse_fragment(options.pipeline, Media::Audio, role, options.allow_conversion);
     auto descriptor = describe(r, fragment, caps.get(), session);
     const bool live = fragment.live;
+    auto factories = fragment.factories;
     const auto bytes = static_cast<guint64>(r.queue_frames * r.frame_bytes());
     if (role == Role::Source) {
         auto* filter = gst_element_factory_make("capsfilter", "s7_caps");
@@ -352,14 +577,14 @@ Built build(const Request& r, const std::string& session) {
         g_object_set(sink, "sync", FALSE, "max-bytes", bytes, "max-buffers", static_cast<guint>(r.queue_frames),
                      "drop", FALSE, "enable-last-sample", FALSE, "emit-signals", FALSE, nullptr);
         auto pipeline = make_pipeline("s7-gstreamer-capture", std::move(fragment), {filter, sink}, role);
-        return {std::move(descriptor), std::move(pipeline), sink, std::move(caps), live};
+        return {std::move(descriptor), std::move(pipeline), sink, std::move(caps), live, std::move(factories), options.xrun};
     }
     auto* src = gst_element_factory_make("appsrc", "s7_appsrc");
     if (!src) throw std::runtime_error("GStreamer appsrc unavailable");
     g_object_set(src, "caps", caps.get(), "format", GST_FORMAT_TIME, "is-live", FALSE, "block", FALSE,
                  "max-bytes", bytes, "emit-signals", FALSE, nullptr);
     auto pipeline = make_pipeline("s7-gstreamer-playback", std::move(fragment), {src}, role);
-    return {std::move(descriptor), std::move(pipeline), src, std::move(caps), live};
+    return {std::move(descriptor), std::move(pipeline), src, std::move(caps), live, std::move(factories), options.xrun};
 }
 
 std::unique_ptr<Stream> make_stream(Built b) {
@@ -369,6 +594,38 @@ std::unique_ptr<Stream> make_stream(Built b) {
     return std::make_unique<PlaybackStream>(std::move(b.descriptor), std::move(b.pipeline), GST_APP_SRC(b.endpoint));
 }
 
+// The fragment element made by `factory`; borrowed, owned by the pipeline.
+GstElement* find_factory(GstElement* pipeline, std::string_view factory) {
+    GstElement* found = nullptr;
+    auto* it = gst_bin_iterate_recurse(GST_BIN(pipeline));
+    GValue item = G_VALUE_INIT;
+    while (!found && gst_iterator_next(it, &item) == GST_ITERATOR_OK) {
+        auto* element = GST_ELEMENT(g_value_get_object(&item));
+        auto* f = gst_element_get_factory(element);
+        if (f && factory == gst_plugin_feature_get_name(GST_PLUGIN_FEATURE(f))) found = element;
+        g_value_reset(&item);
+    }
+    g_value_unset(&item);
+    gst_iterator_free(it);
+    if (!found) throw std::logic_error("GStreamer live element missing from its pipeline");
+    return found;
+}
+std::string string_property(GstElement* element, const char* name) {
+    gchar* value = nullptr;
+    g_object_get(element, name, &value, nullptr);
+    std::string result = value ? value : "";
+    g_free(value);
+    return result;
+}
+#if !defined(S7GST_HAVE_PIPEWIRE)
+} // namespace
+LiveTargets resolve_live_targets(std::string_view, std::string_view, std::string_view) {
+    throw std::invalid_argument("GStreamer live duplex needs PipeWire support, absent from this build");
+}
+namespace {
+#endif
+const char* policy_name(XrunPolicy p) { return p == XrunPolicy::Fault ? "fault" : "warn"; }
+
 std::string new_session() { return "gstreamer-" + boost::uuids::to_string(boost::uuids::random_generator{}()); }
 
 // The finite source sample index is the session's software clock: the graph
@@ -377,13 +634,14 @@ std::string new_session() { return "gstreamer-" + boost::uuids::to_string(boost:
 // playback clock needs GS-A2 same-clock evidence, so it is refused here.
 class SessionCapture final : public Stream {
 public:
-    SessionCapture(std::unique_ptr<Stream> inner) : Stream(inner->descriptor()), inner_(std::move(inner)) {}
+    SessionCapture(std::unique_ptr<Stream> inner, bool live = false)
+        : Stream(inner->descriptor()), inner_(std::move(inner)), live_(live) {}
     ~SessionCapture() override { stop(); }
     void cancel() noexcept override { Stream::cancel(); inner_->cancel(); }
 private:
     Status do_start(Deadline deadline, std::stop_token stop) override {
         if (const auto status = inner_->start(deadline, stop); status != Status::Ok) return status;
-        if (static_cast<CaptureStream&>(*inner_).started_live())
+        if (!live_ && static_cast<CaptureStream&>(*inner_).started_live())
             throw std::runtime_error("GStreamer duplex capture started live; a live source needs GS-A2 same-clock evidence");
         return Status::Ok;
     }
@@ -392,6 +650,7 @@ private:
         return inner_->read(b, n, d, st);
     }
     std::unique_ptr<Stream> inner_;
+    bool live_;
 };
 
 class SessionPlayback final : public Stream {
@@ -411,6 +670,7 @@ private:
     Transfer do_write(std::span<const std::byte> b, std::size_t n, Deadline d, std::stop_token st) override {
         return inner_->write(b, n, d, st);
     }
+    std::uint64_t emergency_output_frames() const noexcept override { return inner_->emergency_output_frames(); }
     std::unique_ptr<Stream> inner_;
     std::shared_ptr<PlaybackStream*> link_;
 };
@@ -434,7 +694,11 @@ public:
         }
         return result;
     }
-    std::unique_ptr<Stream> prepare(const Request& r) override { return make_stream(build(r, new_session())); }
+    std::unique_ptr<Stream> prepare(const Request& r) override {
+        auto built = build(r, new_session());
+        if (built.xrun) throw std::invalid_argument("GStreamer option xrun applies only to live duplex");
+        return make_stream(std::move(built));
+    }
     DuplexStreams prepare_duplex(const Request& capture, const Request& playback) override {
         if (capture.direction != Direction::Capture || playback.direction != Direction::Playback ||
             capture.rate != playback.rate || capture.device != playback.device)
@@ -442,8 +706,9 @@ public:
         const auto session = new_session();
         auto in = build(capture, session);
         auto out = build(playback, session);
-        if (in.live)
-            throw std::invalid_argument("GStreamer duplex with a live capture source awaits GS-A2 same-clock evidence");
+        if (in.live || std::ranges::find(in.factories, std::string("pipewiresrc")) != in.factories.end())
+            return prepare_live(capture, playback, std::move(in), std::move(out));
+        if (in.xrun || out.xrun) throw std::invalid_argument("GStreamer option xrun applies only to live duplex");
         const auto clock = "gstreamer-source-sample-index:" + session;
         in.descriptor.clock_id = out.descriptor.clock_id = clock;
         in.descriptor.backend_details["clock"] = out.descriptor.backend_details["clock"] =
@@ -457,6 +722,60 @@ public:
         return playback().drain_playback(deadline, stop);
     }
 private:
+    // GS-A2: the one live profile is pipewiresrc and pipewiresink on the two
+    // nodes of one PipeWire device that share one clock. Every refusal comes
+    // before any stream connects; only the registry is read.
+    DuplexStreams prepare_live(const Request& capture, const Request& playback, Built in, Built out) {
+        if (in.factories != std::vector<std::string>{"pipewiresrc"} ||
+            out.factories != std::vector<std::string>{"pipewiresink"})
+            throw std::invalid_argument("GStreamer live duplex requires exactly one pipewiresrc as the capture pipeline "
+                                        "and one pipewiresink as the playback pipeline");
+        auto* src = find_factory(in.pipeline.get(), "pipewiresrc");
+        auto* sink = find_factory(out.pipeline.get(), "pipewiresink");
+        if (!string_property(src, "path").empty() || !string_property(sink, "path").empty())
+            throw std::invalid_argument("GStreamer live duplex selects nodes by target-object, not the deprecated path");
+        gboolean autoconnect = FALSE, resend = FALSE;
+        gint keepalive = 0, slave = 0, mode = 0;
+        g_object_get(src, "autoconnect", &autoconnect, "resend-last", &resend, "keepalive-time", &keepalive, nullptr);
+        g_object_get(sink, "slave-method", &slave, "mode", &mode, nullptr);
+        if (!autoconnect) throw std::invalid_argument("pipewiresrc autoconnect must stay true in live duplex");
+        if (resend || keepalive)
+            throw std::invalid_argument("pipewiresrc resend-last and keepalive-time repeat old audio; not permitted in live duplex");
+        if (slave != 0)
+            throw std::invalid_argument("pipewiresink slave-method must be none: resampling would hide a clock mismatch");
+        if (mode != 0) throw std::invalid_argument("pipewiresink mode must be default in live duplex");
+        if (playback.queue_frames < capture.block_frames)
+            throw std::invalid_argument("GStreamer live duplex playback queue must hold one capture block");
+        const auto targets = resolve_live_targets(capture.device, string_property(src, "target-object"),
+                                                  string_property(sink, "target-object"));
+        // Pacing comes from capture and the bounded queue; a clock-synced
+        // sink would wait on sample-index timestamps instead.
+        g_object_set(sink, "sync", FALSE, nullptr);
+        const auto capture_policy = in.xrun.value_or(XrunPolicy::Warn);
+        const auto playback_policy = out.xrun.value_or(XrunPolicy::Warn);
+        const auto clock = "pipewire-clock:" + targets.clock;
+        for (auto* d : {&in.descriptor, &out.descriptor}) {
+            d->clock_id = clock;
+            d->backend_details["clock"] = "PipeWire graph clock " + targets.clock + " shared by both nodes";
+            d->backend_details["pipewire_capture_node"] = targets.capture_node;
+            d->backend_details["pipewire_playback_node"] = targets.playback_node;
+            d->resampling = Support::Unsupported;
+        }
+        in.descriptor.backend_details["xrun"] = policy_name(capture_policy);
+        in.descriptor.backend_details["continuity_check"] =
+            "buffer flags, clock-lost, and buffer timestamps against the frame count (32-buffer median windows)";
+        out.descriptor.backend_details["xrun"] = policy_name(playback_policy);
+        out.descriptor.backend_details["continuity_check"] =
+            "each block must be queued before the sink clock reaches its first frame";
+        auto shared = std::make_shared<LiveShared>();
+        auto capture_stream = make_stream(std::move(in));
+        static_cast<CaptureStream&>(*capture_stream).go_live(capture_policy, shared);
+        auto playback_stream = make_stream(std::move(out));
+        static_cast<PlaybackStream&>(*playback_stream).go_live(playback_policy, shared, sink);
+        link_ = std::make_shared<PlaybackStream*>(nullptr);
+        return {std::make_unique<SessionCapture>(std::move(capture_stream), true),
+                std::make_unique<SessionPlayback>(std::move(playback_stream), link_)};
+    }
     PlaybackStream& playback() {
         if (!link_ || !*link_) throw std::logic_error("GStreamer duplex playback endpoint is not prepared");
         return **link_;

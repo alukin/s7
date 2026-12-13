@@ -99,7 +99,7 @@ void prepare_opens_nothing(Provider& p) {
     const auto live = error_of([&] {
         duplex.prepare_duplex(request(Direction::Capture, "audiotestsrc is-live=true"), request(Direction::Playback, "fakesink"));
     });
-    require(live.find("GS-A2") != std::string::npos, "live duplex refused before activation: " + live);
+    require(live.find("exactly one pipewiresrc") != std::string::npos, "live duplex refused before activation: " + live);
 }
 
 void partial_capture(Provider& p) {

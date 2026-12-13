@@ -139,5 +139,19 @@ python3 tools/hardware/measure_analog_loopback.py build-release/s7hw \
 ```
 
 Its capture and playback nodes must share a PipeWire clock. Most cards do
-only in the Pro Audio profile; the script never changes the profile. A
+only in the Pro Audio profile; the script never changes the profile.
+
+For GStreamer live duplex (GS-A2), give the s7gstreamer provider module and
+one pipeline per direction; `--xrun fault` stops on lost continuity instead of
+warning:
+
+```sh
+python3 tools/hardware/measure_analog_loopback.py build-release/s7hw \
+  build-release/s7audio/libs7audio_loopback_marker.so /tmp/s7-gs-a2 \
+  --backend gstreamer --gstreamer-module <s7gstreamer build>/libs7gstreamer-provider.so \
+  --device alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00 \
+  --capture-pipeline "pipewiresrc target-object=<capture node.name>" \
+  --playback-pipeline "pipewiresink target-object=<playback node.name>" \
+  --profile 64:512 --seconds 15 --trials 3
+``` A
 PortAudio selector comes from `s7hw --devices portaudio` on the current host.

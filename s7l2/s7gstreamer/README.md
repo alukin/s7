@@ -57,11 +57,32 @@ s7hw --run gs_a1_identity.s7diagram --frames 17 --provider-library <prefix>/lib/
   is in `src/gst_common.cpp`. Decoders, `auto*` choosers and nested bins are
   refused. `audioconvert`/`audioresample` require the option
   `"allow_conversion":"true"`; the descriptor then reports them.
-- **Clock.** In a duplex session the finite source sample index is the
-  software clock. The source is paced only by captured frames, and playback
-  receives them with backpressure. A capture fragment containing a live
-  source is refused in duplex until GS-A2 provides same-clock evidence.
-  Live sources may be used in simplex sessions.
+- **Clock.** In a duplex session with a finite source, the source sample
+  index is the software clock. The source is paced only by captured frames,
+  and playback receives them with backpressure. Live sources may be used in
+  simplex sessions.
+- **Live duplex (GS-A2, Linux with PipeWire).** The one live profile is a
+  capture pipeline of exactly one `pipewiresrc` and a playback pipeline of
+  exactly one `pipewiresink`. Before any stream connects, the provider reads
+  the PipeWire registry: the request's `device` (a PipeWire device, or one of
+  its nodes) must have one capture and one playback node, the elements'
+  `target-object` values must name those nodes, and both nodes must report one
+  `clock.name`. Most cards do only in the Pro Audio profile. Also refused:
+  `slave-method=resample`, a non-default sink `mode`, `resend-last`,
+  `keepalive-time`, `autoconnect=false`, the deprecated `path`, and a playback
+  queue shorter than a capture block. The sink runs with `sync=false`; capture
+  paces the graph. Playback output goes out once per capture buffer, and the
+  startup reserve is queued with the first block.
+- **Live continuity (`"xrun"`: `"warn"`, the default, or `"fault"`).**
+  Capture checks buffer flags, clock-lost, and buffer timestamps against the
+  frame count (32-buffer median windows). `pipewiresink` plays silence,
+  unreported, when it runs dry, so playback watches each buffer's lead as the
+  sink receives it and reports a dip below its first-quarter-second baseline
+  by more than max(0.5 ms, a quarter cycle, 4 x jitter). `warn` prints the
+  1st, 10th, 100th... event and a summary, and counts late playback frames as
+  emergency output; `fault` stops the run (ContinuityLost on capture, Underflow
+  on playback). The playback check is a heuristic: see
+  [open problems](../docs/OPEN_PROBLEMS.md#audio-device-path-continuity).
 - **Bounds and timing.** The appsink queues at most `queue_frames` frames
   and the appsrc at most `queue_frames` frames of bytes. A read retains at
   most one partially consumed buffer. Playback buffers are stamped from the
@@ -150,7 +171,9 @@ checks that a new run succeeds.
   A writer that opens the FIFO read-write (Linux) is not affected.
 - A fragment must expose an always pad. A parser with sometimes pads, such as
   `wavparse`, must be followed by another element, such as `capsfilter`.
-- GS-A2 (live audio with physical latency) and Windows are not qualified.
+- GS-A2 bypass ran on the BOMGE (2026-12-13): 25.1-31.1 ms at 256-frame
+  cycles and 77.9 ms at the idle 1024-frame cycle, constant within a run.
+  One effect, the native-baseline comparison and Windows are not qualified.
   GS-V2 camera smokes passed on Linux. Frame ages exclude exposure and
   display, so they are not photon-to-photon latency. Windows needs GStreamer in the
   MSYS2 sysroot, and its WASAPI and Media Foundation elements are untested.
