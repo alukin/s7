@@ -25,10 +25,10 @@ from operator import mul
 import os
 from pathlib import Path
 import re
+import resource
 import shutil
 import statistics
 import subprocess
-import resource
 import sys
 import threading
 import time
@@ -60,11 +60,30 @@ def profile(text):
     return block, queue, latency
 
 
-def write_diagram(path, backend, devices, block, queue, latency, extra=None):
+def write_diagram(path, backend, devices, block, queue, latency, extra=None, effect="none"):
     """devices maps the AudioSource/AudioSink element types to their selectors;
-    extra maps them to further backend options (GStreamer pipeline, xrun)."""
+    extra maps them to further backend options (GStreamer pipeline, xrun).
+    effect "delay" puts a one-sample Delay on each channel (state carried
+    across blocks; output[n] = input[n-1])."""
     diagram = json.loads(DIAGRAM.read_text())
+    if effect == "delay":
+        schema = diagram["schema"]
+        for ch in (0, 1):
+            schema["elements"].append({"id": f"delay{ch}", "type": "Delay", "params": {"type": "I16", "initial_value": 0}})
+        schema["connections"] = [
+            link for ch in (0, 1) for link in (
+                {"from_element": "capture", "from_port": ch, "to_element": f"delay{ch}", "to_port": 0},
+                {"from_element": f"delay{ch}", "from_port": 0, "to_element": "playback", "to_port": ch})]
+        # Keep the Studio layout consistent with the schema.
+        layout = diagram["diagram"]
+        layout["nodes"] += [{"id": f"delay{ch}", "position": [19, 10 + 8 * ch], "title": f"Delay {ch}"} for ch in (0, 1)]
+        layout["wires"] = [
+            {"id": f"w{2 * ch + k}", "from": {"port": src}, "to": {"port": dst}, "bends": []}
+            for ch in (0, 1) for k, (src, dst) in enumerate((
+                (["capture", "out", ch], [f"delay{ch}", "in", 0]), ([f"delay{ch}", "out", 0], ["playback", "in", ch])))]
     for element in diagram["schema"]["elements"]:
+        if element["type"] not in devices:
+            continue
         options = {"backend": backend}
         if latency is not None:
             options["latency_frames"] = str(latency)
@@ -146,11 +165,14 @@ def analyse(folder, log_text, block):
     cap0, cap1, out0, out1 = capture[0::2], capture[1::2], output[0::2], output[1::2]
     n = min(len(cap0), len(out1))
     check(n > 2 * RATE, "run too short to contain two markers")
-    # Exact identity: graph output 0 (physical output 1) equals captured input 0.
-    identity_ok = out1[:n] == cap0[:n]
-    if not identity_ok:
-        first = next(i for i in range(n) if out1[i] != cap0[i])
-        raise Failure(f"graph output differs from captured input at frame {first}")
+    # Exact oracle: graph output 0 (physical output 1) equals captured input 0,
+    # one sample later (initial value 0) when the diagram carries the delay effect.
+    diagram = folder / "identity.s7diagram"
+    delay = diagram.exists() and any(e["type"] == "Delay" for e in json.loads(diagram.read_text())["schema"]["elements"])
+    expected = (array("h", [0]) + cap0[:n - 1]) if delay else cap0[:n]
+    if out1[:n] != expected:
+        first = next(i for i in range(n) if out1[i] != expected[i])
+        raise Failure(f"graph output differs from the {'delayed ' if delay else ''}captured input at frame {first}")
     marker_energy = sum(x * x for x in marker)
     out_to_in, in_to_out, in_to_out_frac, scores, peaks = [], [], [], [], []
     for m in range(RATE, len(out0), RATE):
@@ -173,7 +195,8 @@ def analyse(folder, log_text, block):
     period_ms = block / RATE * 1000
     silence = int(stats.get("startup_silence_frames", "0"))
     result = dict(
-        s7hw=stats, deadlines=deadlines, identity_frames_checked=n, identity_mismatches=0,
+        s7hw=stats, deadlines=deadlines, effect="delay" if delay else "none", identity_frames_checked=n,
+        identity_mismatches=0,
         markers=len(in_to_out),
         in_to_out_frames=[min(in_to_out), statistics.median(in_to_out), max(in_to_out)],
         in_to_out_ms=[round(x / RATE * 1000, 4) for x in (min(in_to_out), statistics.median(in_to_out), max(in_to_out))],
@@ -219,7 +242,7 @@ class Stress:
 
 
 RUN_KEYS = ("run", "block_frames", "queue_frames", "latency_frames", "load", "stress_workers", "stress_nice", "frames",
-            "wall_s", "exit_code", "rtkit_priority", "rtkit_threads")
+            "wall_s", "cpu_s", "exit_code", "rtkit_priority", "rtkit_threads")
 
 
 def evaluate(folder, record):
@@ -295,6 +318,8 @@ def main():
                         help="gstreamer backend: built libs7gstreamer-provider module")
     parser.add_argument("--capture-pipeline", help="gstreamer backend: capture pipeline (e.g. pipewiresrc target-object=...)")
     parser.add_argument("--playback-pipeline", help="gstreamer backend: playback pipeline (e.g. pipewiresink target-object=...)")
+    parser.add_argument("--effect", choices=("none", "delay"), default="none",
+                        help="graph between capture and playback: none (identity) or a one-sample Delay per channel")
     parser.add_argument("--xrun", choices=("warn", "fault"), help="gstreamer backend: live continuity policy (default warn)")
     parser.add_argument("--device", required=True,
                         help="capture selector (and playback, unless --playback-device): PortAudio 'name:...', "
@@ -318,9 +343,10 @@ def main():
           and 0 <= args.stress_nice <= 19
           and 0 <= args.rtkit_priority <= 99 and not (args.rtkit_priority and args.rr_priority), "invalid --seconds/--trials/--stress/--stress-nice/--rr-priority/--rtkit-priority")
     gst = (args.gstreamer_module, args.capture_pipeline, args.playback_pipeline)
+    if args.backend != "portaudio":
+        check(not any(latency for _, _, latency in args.profile), f"the {args.backend} backend takes no latency_frames")
     if args.backend == "gstreamer":
         check(all(gst), "the gstreamer backend needs --gstreamer-module, --capture-pipeline and --playback-pipeline")
-        check(not any(latency for _, _, latency in args.profile), "the gstreamer backend takes no latency_frames")
     else:
         check(not any(gst) and not args.xrun, "--gstreamer-module, pipelines and --xrun need --backend gstreamer")
     if not args.dry_run:
@@ -338,7 +364,7 @@ def main():
                 folder.mkdir()
                 write_diagram(folder / "identity.s7diagram", args.backend,
                               {"AudioSource": args.device, "AudioSink": args.playback_device or args.device},
-                              block, queue, latency, gstreamer_options(args))
+                              block, queue, latency, gstreamer_options(args), args.effect)
                 frames = (args.seconds * RATE) // block * block
                 command = [str(args.s7hw.resolve()), "--run", str(folder / "identity.s7diagram"),
                            "--frames", str(frames), "--provider-library", str(args.provider.resolve())]
@@ -356,6 +382,7 @@ def main():
                     if load == "stress":
                         time.sleep(1)
                     started = time.monotonic()
+                    usage = resource.getrusage(resource.RUSAGE_CHILDREN)
                     proc = subprocess.Popen(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                             text=True)
                     promoted = []
@@ -371,6 +398,9 @@ def main():
                         helper.join()
                         record["rtkit_threads"] = promoted
                     record["wall_s"] = round(time.monotonic() - started, 3)
+                    # s7hw alone: the stress workers are reaped after this.
+                    after = resource.getrusage(resource.RUSAGE_CHILDREN)
+                    record["cpu_s"] = round(after.ru_utime + after.ru_stime - usage.ru_utime - usage.ru_stime, 3)
                 (folder / "s7hw.log").write_text(output)
                 record["exit_code"] = proc.returncode
                 record = evaluate(folder, record)

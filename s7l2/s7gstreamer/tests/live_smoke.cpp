@@ -41,6 +41,8 @@ void rules() {
     require(m.observe(-140.0 - m.tolerance() + 1.0, 256, 64) == 0.0, "dip within tolerance not reported");
     require(m.observe(-140.0 - 300.0, 256, 64) > 290.0, "late buffer reported with its dip");
     require(m.observe(-140.0 + 500.0, 256, 64) == 0.0, "a larger lead is never a gap");
+    require(m.observe(-440.0, 256, 64) == 0.0, "a kept shift is reported once");
+    require(m.observe(-440.0 - 300.0, 256, 64) > 290.0, "a further shortfall is reported again");
     LeadMonitor big(48000.0); // A 1024-frame cycle: the quarter-cycle floor rules.
     for (int i = 0; i < 12; ++i) big.observe(-140.0, 1024, 1024);
     require(big.calibrated() && big.tolerance() == 256.0, "quarter-cycle tolerance");

@@ -7,9 +7,12 @@ library and pass on the Ubuntu development host and the Fedora 45 VM
 GS-V2 passed on both with the HP camera: capture, frame age, a display sink,
 permission denial, unplug and recovery (2026-12-05). GS-A2 live duplex
 (`pipewiresrc`/`pipewiresink` on one PipeWire clock) is implemented and its
-bypass ran on the BOMGE (2026-12-13). H6 remains open: GS-A2's effect run and
-native comparison, the rest of GS-X and release-candidate qualification are
-not done.
+bypass, one-effect and native-comparison runs were done on the BOMGE
+(2026-12-13). GS-A2 is not qualified: GStreamer kept continuous audio in 5 of
+10 bypass runs against native PipeWire's 10 of 10, with every loss flagged
+([evidence](performance/gs_a2_native_comparison_bomge_2026-12-13.json)). H6
+remains open: GS-A2 continuity, the rest of GS-X and release-candidate
+qualification.
 
 The maintainer requires GStreamer as an **S7 production integration for
 both audio and video**, not merely as a helper in a video test harness.
@@ -304,9 +307,9 @@ the run itself. The device ACL was restored before that run.
 
 Still open for H6:
 
-- GS-A2: the one-effect run, the latency distribution against native
-  PipeWire on the same interface, and the unexplained whole-run capture loss
-  with `node.latency=256/48000` (3 of 20 runs).
+- GS-A2 continuity: playback gaps at normal load and capture cycles lost
+  under CPU load, neither seen with native PipeWire duplex on the same
+  interface ([open problems](OPEN_PROBLEMS.md#audio-device-path-continuity)).
 - GS-X installed and native package checks, a Studio route and missing
   optional plugin cases beyond the element checks. Cancellation during start
   and stop is done for the audio provider and `s7gst-video` (ADR-032,

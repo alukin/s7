@@ -90,15 +90,24 @@ found delay steps that no backend reported:
   plays silence, unreported, when its queue is empty at a cycle (PipeWire
   1.6.2 `stream.c` and `audioconvert.c`), and its interface shows neither its
   queue nor when it takes a buffer. S7 watches each buffer's lead at the
-  sink's input against its first-quarter-second baseline. On the BOMGE
-  (2026-12-13, 256-frame cycles) every run that stepped or lost markers was
-  flagged, clean normal-load runs were not, and two of three stressed runs
-  with continuous audio were flagged (false alarms). A gap during the first
-  quarter second, or a dip smaller than a quarter cycle, is not reported.
-- With `node.latency=256/48000` on both GStreamer streams, 3 of 20 runs lost
-  capture data for their whole duration (a timestamp shift in every window,
-  markers lost; flagged). Not yet explained; suspect a quantum change at
-  stream start.
+  sink's input against its first-quarter-second baseline, and takes the new
+  lead as its baseline after each report, so one gap is one warning. A gap
+  during the first quarter second, or a dip smaller than a quarter cycle, is
+  not reported.
+- GS-A2 is not qualified: at the same 256-frame cycle and 512-frame reserve on
+  the BOMGE (2026-12-13), native PipeWire duplex kept continuous audio in
+  10 of 10 runs (5 under 16 nice-19 CPU workers), while GStreamer did in 5 of
+  10. Every broken GStreamer run was flagged; 4 continuous runs were also
+  flagged. Two kinds of loss were seen:
+  - playback gaps (an in-to-out step or lost marker) even at normal load,
+    with capture intact;
+  - under stress, capture cycles lost inside PipeWire (timestamps advancing
+    faster than frames; up to 17% of a run in earlier batches). Capture
+    buffers were all one cycle long and every playback push was one cycle,
+    so buffer sizing is ruled out. Suspected cause: `pipewiresrc` and
+    `pipewiresink` hand buffers to ordinary-priority GStreamer streaming
+    threads, while native duplex works on PipeWire's real-time thread.
+  Evidence: `docs/performance/gs_a2_native_comparison_bomge_2026-12-13.json`.
 
 Verification: repeated analog loopback runs with `pw-top` error counters,
 plus a fake-API test for each new detection.

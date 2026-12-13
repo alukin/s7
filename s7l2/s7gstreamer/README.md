@@ -78,9 +78,11 @@ s7hw --run gs_a1_identity.s7diagram --frames 17 --provider-library <prefix>/lib/
   frame count (32-buffer median windows). `pipewiresink` plays silence,
   unreported, when it runs dry, so playback watches each buffer's lead as the
   sink receives it and reports a dip below its first-quarter-second baseline
-  by more than max(0.5 ms, a quarter cycle, 4 x jitter). `warn` prints the
-  1st, 10th, 100th... event and a summary, and counts late playback frames as
-  emergency output; `fault` stops the run (ContinuityLost on capture, Underflow
+  by more than max(0.5 ms, a quarter cycle, 4 x jitter), then takes the new
+  lead as its baseline, so one gap is one report. `warn` prints the 1st, 10th,
+  100th... event and a summary, and counts late playback frames as emergency
+  output. At stop the provider also prints the capture buffer sizes, the rate
+  the capture timestamps imply, and the playback push sizes; `fault` stops the run (ContinuityLost on capture, Underflow
   on playback). The playback check is a heuristic: see
   [open problems](../docs/OPEN_PROBLEMS.md#audio-device-path-continuity).
 - **Bounds and timing.** The appsink queues at most `queue_frames` frames
@@ -171,9 +173,13 @@ checks that a new run succeeds.
   A writer that opens the FIFO read-write (Linux) is not affected.
 - A fragment must expose an always pad. A parser with sometimes pads, such as
   `wavparse`, must be followed by another element, such as `capsfilter`.
-- GS-A2 bypass ran on the BOMGE (2026-12-13): 25.1-31.1 ms at 256-frame
-  cycles and 77.9 ms at the idle 1024-frame cycle, constant within a run.
-  One effect, the native-baseline comparison and Windows are not qualified.
+- GS-A2 ran on the BOMGE (2026-12-13) but is not qualified. At a 256-frame
+  cycle and 512-frame reserve, 5 of 10 bypass runs kept continuous audio
+  (25.8-31.7 ms in-to-out, constant within a run; native PipeWire: 10 of 10
+  at 26.3 ms), and all 3 one-sample-delay runs matched the oracle exactly.
+  Lost runs were all warned about. See
+  [open problems](../docs/OPEN_PROBLEMS.md#audio-device-path-continuity).
+  Windows is not qualified.
   GS-V2 camera smokes passed on Linux. Frame ages exclude exposure and
   display, so they are not photon-to-photon latency. Windows needs GStreamer in the
   MSYS2 sysroot, and its WASAPI and Media Foundation elements are untested.

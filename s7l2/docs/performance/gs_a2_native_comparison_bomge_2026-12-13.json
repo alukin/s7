@@ -1,0 +1,262 @@
+{
+ "date": "2026-12-13",
+ "interface": "BOMGE USB audio, PipeWire Pro Audio profile, analog loopback cables",
+ "pipewire": "1.6.2",
+ "graph_cycle_frames": 256,
+ "reserve_frames": 512,
+ "seconds_per_run": 15,
+ "stress": "16 nice-19 CPU workers",
+ "tool": "tools/hardware/measure_analog_loopback.py",
+ "profiles": {
+  "native": "--backend pipewire --profile 256:512 (node.latency = block = 256)",
+  "gstreamer": "--backend gstreamer --profile 64:512, pipewiresrc/pipewiresink with node.latency=256/48000"
+ },
+ "notes": [
+  "audio truth: markers re-analysed ignoring the warning count (emergency frames)",
+  "effect delay: one-sample Delay per channel; the oracle checks output[n] == input[n-1] exactly"
+ ],
+ "batches": {
+  "native-bypass": [
+   {
+    "run": "normal-1",
+    "status": "ok",
+    "continuous": true,
+    "in_to_out_ms": 26.2917,
+    "warning_events": 0,
+    "capture_frames_per_s_by_pts": null,
+    "cpu_percent_of_core": 4.2
+   },
+   {
+    "run": "stress-1",
+    "status": "ok",
+    "continuous": true,
+    "in_to_out_ms": 26.2917,
+    "warning_events": 0,
+    "capture_frames_per_s_by_pts": null,
+    "cpu_percent_of_core": 2.4
+   },
+   {
+    "run": "normal-2",
+    "status": "ok",
+    "continuous": true,
+    "in_to_out_ms": 26.2917,
+    "warning_events": 0,
+    "capture_frames_per_s_by_pts": null,
+    "cpu_percent_of_core": 4.7
+   },
+   {
+    "run": "stress-2",
+    "status": "ok",
+    "continuous": true,
+    "in_to_out_ms": 26.2917,
+    "warning_events": 0,
+    "capture_frames_per_s_by_pts": null,
+    "cpu_percent_of_core": 2.3
+   },
+   {
+    "run": "normal-3",
+    "status": "ok",
+    "continuous": true,
+    "in_to_out_ms": 26.2917,
+    "warning_events": 0,
+    "capture_frames_per_s_by_pts": null,
+    "cpu_percent_of_core": 4.5
+   },
+   {
+    "run": "stress-3",
+    "status": "ok",
+    "continuous": true,
+    "in_to_out_ms": 26.2917,
+    "warning_events": 0,
+    "capture_frames_per_s_by_pts": null,
+    "cpu_percent_of_core": 2.4
+   },
+   {
+    "run": "normal-4",
+    "status": "ok",
+    "continuous": true,
+    "in_to_out_ms": 26.2917,
+    "warning_events": 0,
+    "capture_frames_per_s_by_pts": null,
+    "cpu_percent_of_core": 4.3
+   },
+   {
+    "run": "stress-4",
+    "status": "ok",
+    "continuous": true,
+    "in_to_out_ms": 26.2917,
+    "warning_events": 0,
+    "capture_frames_per_s_by_pts": null,
+    "cpu_percent_of_core": 2.4
+   },
+   {
+    "run": "normal-5",
+    "status": "ok",
+    "continuous": true,
+    "in_to_out_ms": 26.2917,
+    "warning_events": 0,
+    "capture_frames_per_s_by_pts": null,
+    "cpu_percent_of_core": 4.4
+   },
+   {
+    "run": "stress-5",
+    "status": "ok",
+    "continuous": true,
+    "in_to_out_ms": 26.2917,
+    "warning_events": 0,
+    "capture_frames_per_s_by_pts": null,
+    "cpu_percent_of_core": 2.2
+   }
+  ],
+  "native-delay": [
+   {
+    "run": "normal-1",
+    "status": "ok",
+    "continuous": true,
+    "in_to_out_ms": 26.3125,
+    "warning_events": 0,
+    "capture_frames_per_s_by_pts": null,
+    "cpu_percent_of_core": 3.9
+   },
+   {
+    "run": "normal-2",
+    "status": "continuity lost",
+    "continuous": false,
+    "failure": "s7hw status continuity lost; 512 graph frames",
+    "warning_events": 0,
+    "capture_frames_per_s_by_pts": null,
+    "cpu_percent_of_core": 66.0
+   },
+   {
+    "run": "normal-3",
+    "status": "ok",
+    "continuous": true,
+    "in_to_out_ms": 24.5208,
+    "warning_events": 0,
+    "capture_frames_per_s_by_pts": null,
+    "cpu_percent_of_core": 4.8
+   }
+  ],
+  "gst-bypass": [
+   {
+    "run": "normal-1",
+    "status": "ok",
+    "continuous": false,
+    "failure": "marker 2 not found (normalized correlation -0.515, -0.574)",
+    "warning_events": 2,
+    "capture_frames_per_s_by_pts": 48000.7,
+    "cpu_percent_of_core": 7.4
+   },
+   {
+    "run": "stress-1",
+    "status": "ok",
+    "continuous": false,
+    "failure": "marker 8 not found (normalized correlation -0.826, -0.012)",
+    "warning_events": 9,
+    "capture_frames_per_s_by_pts": 47965.6,
+    "cpu_percent_of_core": 5.0
+   },
+   {
+    "run": "normal-2",
+    "status": "ok",
+    "continuous": true,
+    "in_to_out_ms": 31.7292,
+    "warning_events": 0,
+    "capture_frames_per_s_by_pts": 48000.8,
+    "cpu_percent_of_core": 6.6
+   },
+   {
+    "run": "stress-2",
+    "status": "ok",
+    "continuous": true,
+    "in_to_out_ms": 31.7292,
+    "warning_events": 2,
+    "capture_frames_per_s_by_pts": 48000.7,
+    "cpu_percent_of_core": 4.9
+   },
+   {
+    "run": "normal-3",
+    "status": "ok",
+    "continuous": true,
+    "in_to_out_ms": 31.7292,
+    "warning_events": 1,
+    "capture_frames_per_s_by_pts": 47997.7,
+    "cpu_percent_of_core": 7.9
+   },
+   {
+    "run": "stress-3",
+    "status": "ok",
+    "continuous": true,
+    "in_to_out_ms": 31.7292,
+    "warning_events": 1,
+    "capture_frames_per_s_by_pts": 48000.8,
+    "cpu_percent_of_core": 4.7
+   },
+   {
+    "run": "normal-4",
+    "status": "ok",
+    "continuous": false,
+    "failure": "unreported discontinuity: in-to-out delay (frames) changed within the run; marker 1: 1267, marker 7: 1523",
+    "warning_events": 1,
+    "capture_frames_per_s_by_pts": 47997.6,
+    "cpu_percent_of_core": 7.2
+   },
+   {
+    "run": "stress-4",
+    "status": "ok",
+    "continuous": false,
+    "failure": "unreported discontinuity: in-to-out delay (frames) changed within the run; marker 1: 1523, marker 2: 1779, marker 10: 15",
+    "warning_events": 10,
+    "capture_frames_per_s_by_pts": 47965.6,
+    "cpu_percent_of_core": 4.6
+   },
+   {
+    "run": "normal-5",
+    "status": "ok",
+    "continuous": true,
+    "in_to_out_ms": 31.7292,
+    "warning_events": 1,
+    "capture_frames_per_s_by_pts": 48000.7,
+    "cpu_percent_of_core": 7.4
+   },
+   {
+    "run": "stress-5",
+    "status": "ok",
+    "continuous": false,
+    "failure": "unreported discontinuity: in-to-out delay (frames) changed within the run; marker 1: 1267, marker 12: 1523",
+    "warning_events": 1,
+    "capture_frames_per_s_by_pts": 48000.8,
+    "cpu_percent_of_core": 4.7
+   }
+  ],
+  "gst-delay": [
+   {
+    "run": "normal-1",
+    "status": "ok",
+    "continuous": true,
+    "in_to_out_ms": 26.4167,
+    "warning_events": 0,
+    "capture_frames_per_s_by_pts": 48000.8,
+    "cpu_percent_of_core": 7.7
+   },
+   {
+    "run": "normal-2",
+    "status": "ok",
+    "continuous": true,
+    "in_to_out_ms": 26.4167,
+    "warning_events": 0,
+    "capture_frames_per_s_by_pts": 47997.6,
+    "cpu_percent_of_core": 8.0
+   },
+   {
+    "run": "normal-3",
+    "status": "ok",
+    "continuous": true,
+    "in_to_out_ms": 33.7917,
+    "warning_events": 0,
+    "capture_frames_per_s_by_pts": 48000.7,
+    "cpu_percent_of_core": 7.7
+   }
+  ]
+ }
+}

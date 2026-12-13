@@ -139,7 +139,9 @@ python3 tools/hardware/measure_analog_loopback.py build-release/s7hw \
 ```
 
 Its capture and playback nodes must share a PipeWire clock. Most cards do
-only in the Pro Audio profile; the script never changes the profile.
+only in the Pro Audio profile; the script never changes the profile. A
+PortAudio selector comes from `s7hw --devices portaudio` on the current host.
+The third profile field, `latency_frames`, is PortAudio's only.
 
 For GStreamer live duplex (GS-A2), give the s7gstreamer provider module and
 one pipeline per direction; `--xrun fault` stops on lost continuity instead of
@@ -153,5 +155,9 @@ python3 tools/hardware/measure_analog_loopback.py build-release/s7hw \
   --capture-pipeline "pipewiresrc target-object=<capture node.name>" \
   --playback-pipeline "pipewiresink target-object=<playback node.name>" \
   --profile 64:512 --seconds 15 --trials 3
-``` A
-PortAudio selector comes from `s7hw --devices portaudio` on the current host.
+```
+
+`--effect delay` puts a one-sample `Delay` on each channel between capture and
+playback (the GS-A2 "one effect"); the oracle then checks that every output
+sample equals the input sample one frame earlier. Each run records `cpu_s`,
+the CPU time of `s7hw` alone.

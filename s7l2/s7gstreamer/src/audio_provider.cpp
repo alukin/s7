@@ -147,7 +147,10 @@ private:
     void do_stop() noexcept override {
         pending_.reset();
         if (!abandoned_) stop_pipeline(pipeline_.get());
-        if (live_) live_->warnings.summary();
+        if (live_) {
+            live_->warnings.summary();
+            live_->report();
+        }
     }
 
     Transfer do_read(std::span<std::byte> out, std::size_t frames, Deadline deadline, std::stop_token stop) override {
@@ -218,6 +221,7 @@ private:
         auto& quantum = live_->shared->quantum;
         const auto seen = quantum.load(std::memory_order_relaxed);
         if (frames > seen) quantum.store(frames, std::memory_order_relaxed);
+        live_->tally(buffer, frames);
         const char* gap = nullptr;
         if (received_ && GST_BUFFER_FLAG_IS_SET(buffer, GST_BUFFER_FLAG_DISCONT)) gap = "capture buffer flagged discontinuous";
         else if (GST_BUFFER_FLAG_IS_SET(buffer, GST_BUFFER_FLAG_CORRUPTED)) gap = "capture buffer flagged corrupted";
@@ -244,6 +248,25 @@ private:
         std::shared_ptr<LiveShared> shared;
         s7::audio::detail::TimestampContinuity continuity;
         WarningCounter warnings{"live capture continuity lost"};
+        // Diagnostics: buffer sizes and the rate the timestamps imply.
+        std::uint64_t buffers = 0, frames = 0, smallest = 0, largest = 0, first_pts = 0, last_pts = 0, last_frames = 0;
+        void tally(GstBuffer* buffer, std::size_t n) {
+            smallest = buffers ? std::min<std::uint64_t>(smallest, n) : n;
+            largest = std::max<std::uint64_t>(largest, n);
+            if (GST_BUFFER_PTS_IS_VALID(buffer)) {
+                if (!buffers) first_pts = GST_BUFFER_PTS(buffer);
+                else frames += last_frames;
+                last_pts = GST_BUFFER_PTS(buffer);
+            }
+            last_frames = n;
+            ++buffers;
+        }
+        void report() const {
+            const double span = static_cast<double>(last_pts - first_pts) / GST_SECOND;
+            std::fprintf(stderr, "s7gstreamer live capture: %llu buffers of %llu..%llu frames; %.1f frames/s by timestamps\n",
+                         static_cast<unsigned long long>(buffers), static_cast<unsigned long long>(smallest),
+                         static_cast<unsigned long long>(largest), span > 0 ? static_cast<double>(frames) / span : 0.0);
+        }
     };
     std::unique_ptr<Live> live_;
     ElementPtr pipeline_;
@@ -351,7 +374,12 @@ private:
     }
     void do_stop() noexcept override {
         if (!abandoned_) stop_pipeline(pipeline_.get());
-        if (live_) live_->warnings.summary();
+        if (live_) {
+            live_->warnings.summary();
+            std::fprintf(stderr, "s7gstreamer live playback: %llu pushes of %llu..%llu frames, %llu shorter than the cycle\n",
+                         static_cast<unsigned long long>(live_->pushes), static_cast<unsigned long long>(live_->smallest),
+                         static_cast<unsigned long long>(live_->largest), static_cast<unsigned long long>(live_->short_pushes));
+        }
     }
 
     // pipewiresink drops buffers, unreported, until its stream runs; the
@@ -406,7 +434,12 @@ private:
     }
     // Queues the staged frames as one buffer.
     bool flush_stage() {
-        const auto flow = push(live_->stage.data(), live_->stage.size() / frame_bytes_, live_->stage_first);
+        const auto n = static_cast<std::uint64_t>(live_->stage.size() / frame_bytes_);
+        live_->smallest = live_->pushes ? std::min(live_->smallest, n) : n;
+        live_->largest = std::max(live_->largest, n);
+        if (n < live_quantum()) ++live_->short_pushes;
+        ++live_->pushes;
+        const auto flow = push(live_->stage.data(), n, live_->stage_first);
         live_->stage.clear();
         return flow == GST_FLOW_OK;
     }
@@ -541,6 +574,7 @@ private:
         bool anchored{};
         std::vector<std::byte> stage; // Frames of the current cycle, not yet queued.
         std::uint64_t stage_first{};
+        std::uint64_t pushes = 0, smallest = 0, largest = 0, short_pushes = 0; // Diagnostics.
     };
     std::unique_ptr<Live> live_;
     std::mutex mutex_;

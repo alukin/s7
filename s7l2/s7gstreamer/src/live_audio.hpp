@@ -64,7 +64,12 @@ public:
             return 0.0;
         }
         const double dip = baseline_ - lead;
-        return dip > tolerance_ ? dip : 0.0;
+        if (dip <= tolerance_) return 0.0;
+        // Lost frames shift the lead for the rest of the run: take the new
+        // lead as the baseline, so one gap is one report and a growing
+        // shortfall is reported again as it grows.
+        baseline_ = lead;
+        return dip;
     }
     bool calibrated() const noexcept { return calibrated_; }
     double baseline() const noexcept { return baseline_; }
