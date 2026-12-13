@@ -80,10 +80,18 @@ found delay steps that no backend reported:
   difference between the playback and capture `hw_ptr` in
   `/proc/asound/card2/pcm0{p,c}/sub0/status`, which missed a step and
   moved by 24–66 frames in runs without one.
-- The failures were seen only at 32- and 64-frame graph cycles; 256:1024
-  runs were clean. Until the cause is confirmed, a USB interface at
-  64-frame cycles on PipeWire is a known device-path limitation, not an S7
-  qualification.
+- Short runs showed the failures only at 32- and 64-frame graph cycles, but
+  5-minute runs on 2026-12-13 found the same signature at 256-frame cycles:
+  native PipeWire `256:512` stepped silently by +68 frames once, within the
+  first 2-13 s, in 3 of 5 normal-load runs, then held steady for the rest of
+  the run. This blocks AU02 qualification on the BOMGE at stock settings
+  ([evidence](performance/au02_native_qualification_bomge_2026-12-13.json)).
+  The `lowlatency=0` module test above is now the deciding check; until it
+  is run, a USB interface on PipeWire is a known device-path limitation, not
+  an S7 qualification.
+- In the same 5-minute runs under 16 nice-19 CPU workers, all 3 native runs
+  stopped explicitly with code 11 (a PipeWire server xrun on the BOMGE
+  nodes) after 30-180 s.
 - The PipeWire device path through the BOMGE in Pro Audio mode is 797 frames
   against 349 through `hw:2,0`. Measure node period and headroom settings.
 - GStreamer live duplex (GS-A2, `pipewiresrc`/`pipewiresink`): `pipewiresink`
@@ -104,9 +112,14 @@ found delay steps that no backend reported:
   - under stress, capture cycles lost inside PipeWire (timestamps advancing
     faster than frames; up to 17% of a run in earlier batches). Capture
     buffers were all one cycle long and every playback push was one cycle,
-    so buffer sizing is ruled out. Suspected cause: `pipewiresrc` and
-    `pipewiresink` hand buffers to ordinary-priority GStreamer streaming
-    threads, while native duplex works on PipeWire's real-time thread.
+    so buffer sizing is ruled out.
+  The cause is mostly thread scheduling: `pipewiresrc` and `pipewiresink`
+  hand buffers to ordinary-priority GStreamer streaming threads, while native
+  duplex works on PipeWire's real-time thread. With every `s7hw` thread
+  promoted through RealtimeKit (`--rtkit-priority 10`), GStreamer kept
+  continuous audio in 9 of 10 runs instead of 5 of 10; the one loss (capture,
+  under stress) was flagged. Open decision: whether S7 should request
+  real-time priority for its own GStreamer threads.
   Evidence: `docs/performance/gs_a2_native_comparison_bomge_2026-12-13.json`.
 
 Verification: repeated analog loopback runs with `pw-top` error counters,

@@ -208,6 +208,15 @@ needs repeated runs with server-side error monitoring, and lower PipeWire
 device latency needs node period and headroom settings. See
 [open problems](OPEN_PROBLEMS.md#audio-device-path-continuity).
 
+On 2026-12-13 a qualification attempt ran native PipeWire `256:512` (stock
+PipeWire settings) in 5-minute runs. Clean runs were exact: 299 markers at
+one delay (25.85 ms identity, 25.79 ms with a one-sample `Delay` per
+channel, 15.2 ms of it the device path), per-block service time 0.04 ms
+median and 0.16 ms p99.9, about 4% of one core. But 3 of 5 normal-load runs
+stepped silently by +68 frames in their first 13 s, and all 3 stressed runs
+stopped with code 11 (server xrun). AU02 is not qualified on this interface
+([evidence](performance/au02_native_qualification_bomge_2026-12-13.json)).
+
 ## MP3-Audio guitar equalizer screening
 
 On 2026-12-03 the five-band AudioEqualizer ran locally with the MP3-Audio

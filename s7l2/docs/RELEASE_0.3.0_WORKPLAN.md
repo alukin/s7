@@ -59,7 +59,11 @@ Two features have independent backlog entries:
    one same-clock interface and an independent analog loopback reference.
    Record actual periods, median/p95/p99/worst lag, uncertainty, queues,
    CPU and xruns under normal and stressed loads. Evaluate the 10 ms
-   target. Reuse that setup for the required lab profiles, in particular
+   target. Status 2026-12-13: the 5-minute native PipeWire attempt on the
+   BOMGE was not qualified (silent USB device-path steps in 3 of 5 runs,
+   server xruns under stress); the `snd_usb_audio lowlatency=0` check, or a
+   second interface, decides the next step
+   ([open problems](OPEN_PROBLEMS.md#audio-device-path-continuity)). Reuse that setup for the required lab profiles, in particular
    AU06 Hi-Z and AU12 pedalboard, then GS-A2 and the network loop as each
    becomes ready. AU06's 4× variant currently runs offline. Use its
    supported base-rate graph for live clipping and record that limit.

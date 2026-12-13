@@ -1,0 +1,121 @@
+{
+ "date": "2026-12-13",
+ "lab": "AU02 qualification attempt",
+ "interface": "BOMGE USB audio, PipeWire 1.6.2 Pro Audio profile, stock PipeWire settings, analog loopback cables",
+ "backend": "native PipeWire duplex",
+ "profile": "256:512 (block 256 = graph cycle, 512-frame reserve)",
+ "seconds_per_run": 300,
+ "stress": "16 nice-19 CPU workers",
+ "tool": "tools/hardware/measure_analog_loopback.py",
+ "result": "not qualified: silent +68-frame in-to-out steps early in 3 of 5 normal-load runs; all 3 stressed runs stopped with code 11 (server xrun)",
+ "runs": [
+  {
+   "effect": "identity",
+   "run": "normal-1",
+   "passed": false,
+   "status": "ok",
+   "graph_frames": 14400000,
+   "native_error": 0,
+   "cpu_percent_of_core": 4.3,
+   "failure": "unreported discontinuity: in-to-out delay (frames) changed within the run; marker 1: 1170, marker 13: 1238"
+  },
+  {
+   "effect": "identity",
+   "run": "stress-1",
+   "passed": false,
+   "status": "continuity lost",
+   "graph_frames": 8615680,
+   "native_error": 11,
+   "cpu_percent_of_core": 2.0,
+   "failure": "s7hw status continuity lost; 8615680 graph frames"
+  },
+  {
+   "effect": "identity",
+   "run": "normal-2",
+   "passed": true,
+   "status": "ok",
+   "graph_frames": 14400000,
+   "native_error": 0,
+   "cpu_percent_of_core": 4.4,
+   "markers": 299,
+   "in_to_out_ms": [
+    25.8542,
+    25.8542,
+    25.8542
+   ],
+   "interface_path_ms": 15.1875,
+   "service_ms": {
+    "p50": 0.0429,
+    "p95": 0.0639,
+    "p99": 0.0751,
+    "p999": 0.1603,
+    "max": 0.8106,
+    "block_period_ms": 5.3333
+   }
+  },
+  {
+   "effect": "identity",
+   "run": "stress-2",
+   "passed": false,
+   "status": "continuity lost",
+   "graph_frames": 1442048,
+   "native_error": 11,
+   "cpu_percent_of_core": 2.2,
+   "failure": "s7hw status continuity lost; 1442048 graph frames"
+  },
+  {
+   "effect": "identity",
+   "run": "normal-3",
+   "passed": false,
+   "status": "ok",
+   "graph_frames": 14400000,
+   "native_error": 0,
+   "cpu_percent_of_core": 4.3,
+   "failure": "unreported discontinuity: in-to-out delay (frames) changed within the run; marker 1: 1159, marker 8: 1227"
+  },
+  {
+   "effect": "identity",
+   "run": "stress-3",
+   "passed": false,
+   "status": "continuity lost",
+   "graph_frames": 1422336,
+   "native_error": 11,
+   "cpu_percent_of_core": 2.1,
+   "failure": "s7hw status continuity lost; 1422336 graph frames"
+  },
+  {
+   "effect": "delay",
+   "run": "normal-1",
+   "passed": true,
+   "status": "ok",
+   "graph_frames": 14400000,
+   "native_error": 0,
+   "cpu_percent_of_core": 4.5,
+   "markers": 299,
+   "in_to_out_ms": [
+    25.7917,
+    25.7917,
+    25.7917
+   ],
+   "interface_path_ms": 15.125,
+   "service_ms": {
+    "p50": 0.0478,
+    "p95": 0.0676,
+    "p99": 0.0816,
+    "p999": 0.1781,
+    "max": 0.5192,
+    "block_period_ms": 5.3333
+   }
+  },
+  {
+   "effect": "delay",
+   "run": "normal-2",
+   "passed": false,
+   "status": "ok",
+   "graph_frames": 14400000,
+   "native_error": 0,
+   "cpu_percent_of_core": 4.0,
+   "failure": "unreported discontinuity: in-to-out delay (frames) changed within the run; marker 1: 1170, marker 2: 1238"
+  }
+ ]
+}
