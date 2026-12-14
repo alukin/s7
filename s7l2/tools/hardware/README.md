@@ -160,6 +160,19 @@ python3 tools/hardware/measure_analog_loopback.py build-release/s7hw \
   --profile 64:512 --seconds 15 --trials 3
 ```
 
+Check the interface's analog gains before a batch, and again after the
+interface is re-plugged or drops off the bus: re-enumeration resets the
+device to its own defaults, and the script does not touch the mixer. The
+returned marker on the second pass is only about 30 LSB through PipeWire, so a
+lower gain makes every run fail with "marker not found". The BOMGE bench
+settings (ALSA card 2) are capture +14 dB and headphone output −23 dB; the
+device's power-on defaults are 0 dB and −20 dB:
+
+```sh
+amixer -c 2 sget Mic        # expect Capture 29 [14.00dB]
+amixer -c 2 sget Headphone  # expect 22 [-23.00dB]
+```
+
 `--effect delay` puts a one-sample `Delay` on each channel between capture and
 playback (the GS-A2 "one effect"); the oracle then checks that every output
 sample equals the input sample one frame earlier. Each run records `cpu_s`,
