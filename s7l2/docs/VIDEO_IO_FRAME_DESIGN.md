@@ -345,5 +345,14 @@ The SDK tests compare every crop pixel with a separate calculation, using a
 host-bound reader and file replay through the same graph. They check padded
 RGB24 and limited-range YUY2, a stalled observer, the final-frame flag and
 failure on reads past the end. Layout/rate disagreements, unreported gaps and
-incorrect payload lengths reject the export. Webcam negotiation, physical FPS
-and latency, and qualification on the pinned release candidate remain open.
+incorrect payload lengths reject the export.
+
+The [local UVC bench run](performance/br_v_webcam_2026-12-14.json) recorded
+24 raw 640×480 YUY2 frames while the unchanged GS-V2 camera graph was
+running. All 24 recorded sequences came from the source. The manifest
+preserved a two-frame sequence gap and GStreamer PTS in nanoseconds.
+Native packed replay produced the same 1,843,200 Gray8 pixels as the live
+graph and an independent YUY2 luma crop. The camera negotiated 30 frames/s
+and delivered 14.94 frames/s by PTS. Median capture-to-output handoff was
+31.99 ms, with display latency outside the measured interval. Repeat this
+profile on the pinned candidate. [Capture and replay commands](../s7gstreamer/README.md#camera-gs-v2-opt-in)

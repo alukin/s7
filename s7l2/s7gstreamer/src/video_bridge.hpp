@@ -22,6 +22,7 @@ struct VideoReaderStats {
     std::int64_t row_stride{}, plane_offset{};
     std::optional<GstClockTime> first_pts, last_pts;
     std::uint64_t first_sequence{}, last_sequence{};
+    std::uint64_t source_sequence_frames{};
     // Live sources stamp PTS in pipeline running time (v4l2src: the driver's
     // capture time), so running time minus PTS is the age of a frame.
     bool live{};

@@ -23,31 +23,43 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from teaching_assets import check as check_teaching_assets
 
 
-def check_media(run, cwd, artifacts, without_recommends):
-    """BR-V through the video plugin and GS-A1 identity through the GStreamer provider."""
+def check_media(run, cwd, without_recommends):
+    """Run the saved models with the installed media tools and providers."""
     libdir = next(path for path in (Path('/usr/lib64'), Path('/usr/lib/x86_64-linux-gnu'), Path('/usr/lib/aarch64-linux-gnu'))
                   if (path / 's7/plugins').is_dir())
     video = libdir / 's7/plugins/libs7video-elements.so'
     provider = libdir / 's7/providers/libs7gstreamer-provider.so'
-    gst = cwd  # the saved pipelines name their files relative to the working directory
-    diagram = json.loads(Path('/usr/share/s7/examples/gstreamer/gs_a1_identity.s7diagram').read_text())
-    (gst / 'case.s7diagram').write_text(json.dumps(diagram))
-    samples = bytes((7 * n + 3) % 256 for n in range(28 * 4))  # 28 stereo S16 frames
-    (gst / 'gs_a1_input.s16').write_bytes(samples)
-    command = ['/usr/bin/s7hw', '--run', gst / 'case.s7diagram', '--frames', '28', '--provider-library', provider]
+    share = Path('/usr/share/s7')
+    examples = share / 'examples'
+    audio_model = examples / 'gstreamer/gs_a1_identity.s7diagram'
+    audio_run = ['/usr/bin/s7hw', '--run', audio_model, '--frames', '28']
+    missing_provider = cwd / provider.name
+    output = run('gstreamer-check-without-provider', '/usr/bin/s7hw', '--check', audio_model,
+                 '--provider-library', missing_provider)
+    if 'no hardware activated' not in output or (cwd / 'gs_a1_output.s16').exists():
+        raise RuntimeError('GStreamer audio validation activated media')
+    run('gstreamer-provider-not-loaded', *audio_run, failure='hardware backend unavailable: gstreamer')
+    run('gstreamer-provider-missing', *audio_run, '--provider-library', missing_provider,
+        failure=str(missing_provider))
     if without_recommends:
-        for name, failing, missing in (('video-without-ffmpeg', ['/usr/bin/s7video_record', video, 'x', 'y', '1', 'z'], 'libav'),
-                                       ('gstreamer-without-libraries', command, 'libgst')):
-            result = subprocess.run([str(value) for value in failing], cwd=gst, capture_output=True, text=True, timeout=60)
-            (artifacts / f'{name}.log').write_text(result.stdout + result.stderr)
-            if result.returncode == 0 or missing not in result.stdout + result.stderr:
-                raise RuntimeError(f'{name}: expected a failure naming {missing}; see {name}.log')
+        run('video-without-ffmpeg', '/usr/bin/s7video_record', video, 'x', 'y', '1', 'z', failure='libav')
+        run('gstreamer-audio-without-libraries', *audio_run, '--provider-library', provider, failure='libgst')
+        run('gstreamer-video-without-libraries', '/usr/bin/s7gst-video', '--help', failure='libgst')
         return
-    run('video-br-v', sys.executable, '-B', Path(__file__).resolve().parents[2] / 's7video/tests/packed_replay.py',
-        '/usr/bin/s7video_record', video, '/usr/share/s7/examples/video')
-    run('gstreamer-gs-a1', *command)
-    if (gst / 'gs_a1_output.s16').read_bytes() != samples:
-        raise RuntimeError('GS-A1 identity changed the samples')
+    camera_model = examples / 'gstreamer/gs_v2_camera.s7diagram'
+    missing_video = cwd / video.name
+    run('gstreamer-video-plugin-missing', '/usr/bin/s7gst-video', '--plugin', missing_video,
+        '--diagram', camera_model, '--source', 'file', '--output', 'crop',
+        '--input', 'filesrc location=absent.yuy2', '--sink', 'fakesink', '--check',
+        failure=f'Cannot load the video element plugin: {missing_video}')
+    source = Path(__file__).resolve().parents[2]
+    run('video-br-v', sys.executable, '-B', source / 's7video/tests/packed_replay.py',
+        '/usr/bin/s7video_record', video, examples / 'video')
+    run('gstreamer-gs-a1', sys.executable, '-B', source / 's7gstreamer/tests/gs_a1.py',
+        '/usr/bin/s7hw', provider, examples / 'gstreamer', share / 'education/mit-audio/AU02/stereo.pcm16.txt')
+    run('gstreamer-gs-v1', sys.executable, '-B', source / 's7gstreamer/tests/gs_v1.py',
+        '/usr/bin/s7gst-video', video, examples / 'video', '/usr/bin/s7video_record',
+        '--camera-diagram', camera_model)
 
 
 def check(args):
@@ -55,7 +67,9 @@ def check(args):
     artifacts.mkdir(parents=True, exist_ok=True)
     teaching = check_teaching_assets('/usr/share/s7')
     env = os.environ.copy()
-    for name in ('LD_LIBRARY_PATH', 'QT_PLUGIN_PATH', 'QML2_IMPORT_PATH', 'QML_IMPORT_PATH', 'S7_PLUGIN_PATH'):
+    for name in ('LD_LIBRARY_PATH', 'QT_PLUGIN_PATH', 'QML2_IMPORT_PATH', 'QML_IMPORT_PATH', 'S7_PLUGIN_PATH',
+                 'S7_GSTREAMER_PROVIDER_LIBRARY', 'GST_PLUGIN_PATH', 'GST_PLUGIN_PATH_1_0',
+                 'GST_PLUGIN_SYSTEM_PATH', 'GST_PLUGIN_SYSTEM_PATH_1_0', 'GST_REGISTRY', 'GST_REGISTRY_1_0'):
         env.pop(name, None)
     results = []
     with tempfile.TemporaryDirectory(prefix='s7-native-check-') as temporary:
@@ -65,12 +79,16 @@ def check(args):
         env.update(HOME=str(cwd / 'home'), XDG_CONFIG_HOME=str(cwd / 'config'),
                    XDG_CACHE_HOME=str(cwd / 'cache'), XDG_RUNTIME_DIR=str(cwd / 'runtime'))
 
-        def run(name, *command):
+        def run(name, *command, failure=None):
             result = subprocess.run([str(value) for value in command], cwd=cwd, env=env,
                                     capture_output=True, text=True, timeout=180)
-            (artifacts / f'{name}.log').write_text(result.stdout + result.stderr)
-            if result.returncode:
-                raise RuntimeError(f'{name}: exit {result.returncode}; see {artifacts / (name + ".log")}')
+            log = artifacts / f'{name}.log'
+            output = result.stdout + result.stderr
+            log.write_text(output)
+            if failure is None and result.returncode:
+                raise RuntimeError(f'{name}: exit {result.returncode}; see {log}')
+            if failure is not None and (result.returncode <= 0 or failure not in output):
+                raise RuntimeError(f'{name}: expected failure naming {failure!r}; see {log}')
             results.append(name)
             return result.stdout
 
@@ -109,7 +127,7 @@ def check(args):
             run('analysis-' + example, '/usr/bin/s7runtime', '--schema',
                 f'/usr/share/s7/runtime/examples/schema_{example}_coefficient.json',
                 '--state-dir', cwd / (example + '-state'), '--serve-seconds', '1')
-        check_media(run, cwd, artifacts, args.without_recommends)
+        check_media(run, cwd, args.without_recommends)
         if args.studio:
             env.setdefault('QT_QPA_PLATFORM', 'offscreen')
             env.setdefault('QSG_RHI_BACKEND', 'null')

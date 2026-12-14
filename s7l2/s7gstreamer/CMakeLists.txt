@@ -55,7 +55,7 @@ endif()
 install(TARGETS s7gstreamer_provider LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/s7/providers)
 
 # The frame binding interface is header-only (s7video/packed_frame.hpp).
-add_executable(s7gst_video src/s7gst_video.cpp src/video_bridge.cpp src/realtime_threads.cpp
+add_executable(s7gst_video src/s7gst_video.cpp src/packed_capture.cpp src/video_bridge.cpp src/realtime_threads.cpp
     ../s7runtime/src/plugin_loader.cpp)
 set_target_properties(s7gst_video PROPERTIES OUTPUT_NAME "s7gst-video")
 target_include_directories(s7gst_video PRIVATE ../s7runtime/include ../s7video/include)
@@ -73,6 +73,7 @@ include(CTest)
 if(BUILD_TESTING)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     find_program(S7GST_S7HW s7hw HINTS ${CMAKE_PREFIX_PATH} PATH_SUFFIXES bin REQUIRED)
+    find_program(S7GST_VIDEO_RECORDER s7video_record HINTS ${CMAKE_PREFIX_PATH} PATH_SUFFIXES bin)
     find_file(S7GST_VIDEO_PLUGIN libs7video-elements.so HINTS ${CMAKE_PREFIX_PATH}
               PATH_SUFFIXES ${CMAKE_INSTALL_LIBDIR}/s7/plugins lib/s7/plugins lib64/s7/plugins)
 
@@ -105,8 +106,12 @@ if(BUILD_TESTING)
     add_test(NAME s7gst_video_bridge COMMAND s7gst_video_bridge_smoke)
 
     if(S7GST_VIDEO_PLUGIN)
+        set(gs_v1_args $<TARGET_FILE:s7gst_video> ${S7GST_VIDEO_PLUGIN} ${CMAKE_CURRENT_SOURCE_DIR}/../s7video/examples)
+        if(S7GST_VIDEO_RECORDER)
+            list(APPEND gs_v1_args ${S7GST_VIDEO_RECORDER})
+        endif()
         add_test(NAME s7gst_gs_v1 COMMAND Python3::Interpreter -B ${CMAKE_CURRENT_SOURCE_DIR}/tests/gs_v1.py
-            $<TARGET_FILE:s7gst_video> ${S7GST_VIDEO_PLUGIN} ${CMAKE_CURRENT_SOURCE_DIR}/../s7video/examples)
+            ${gs_v1_args})
         # Only affects sanitized builds: a GStreamer GL leak when glimagesink links.
         set_tests_properties(s7gst_gs_v1 PROPERTIES
             ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tests/lsan.supp")

@@ -39,8 +39,8 @@ inline XrunPolicy parse_xrun_policy(std::string_view value) {
 // lead over the first quarter second (median, and the median absolute
 // deviation for jitter) and reports a buffer whose lead falls below that
 // baseline by more than the tolerance: max(0.5 ms, a quarter cycle,
-// 4 x deviation). Buffers normally arrive early in a cycle, so a dip within a
-// quarter cycle leaves the cycle's data in time.
+// 4 x deviation, the estimated unspent startup reserve). A dip inside that
+// reserve can leave data available to the playback cycle.
 // Limits: a gap during the learning period is not reported, and a dip
 // smaller than the tolerance is not reported even if the true slack was
 // smaller still. Owner: the sink's streaming thread; no allocation after
@@ -52,6 +52,7 @@ public:
         : calibration_frames_(static_cast<std::uint64_t>(rate_hz / 4.0)), floor_(rate_hz / 2000.0) {
         samples_.reserve(max_samples);
     }
+    void set_startup_slack(double frames) noexcept { startup_slack_ = std::max(0.0, frames); }
     // lead: S7 frames queued before the buffer minus sink frames since the
     // origin; frames: the buffer's length; quantum: the graph cycle. Returns
     // the dip below the baseline (frames) when it exceeds the tolerance,
@@ -64,7 +65,7 @@ public:
             return 0.0;
         }
         const double dip = baseline_ - lead;
-        if (dip <= tolerance_) return 0.0;
+        if (dip <= tolerance()) return 0.0;
         // Lost frames shift the lead for the rest of the run: take the new
         // lead as the baseline, so one gap is one report and a growing
         // shortfall is reported again as it grows.
@@ -73,7 +74,7 @@ public:
     }
     bool calibrated() const noexcept { return calibrated_; }
     double baseline() const noexcept { return baseline_; }
-    double tolerance() const noexcept { return tolerance_; }
+    double tolerance() const noexcept { return std::max(tolerance_, startup_slack_); }
 
 private:
     void calibrate(double quantum) {
@@ -87,7 +88,7 @@ private:
         calibrated_ = true;
     }
     std::uint64_t calibration_frames_, seen_{};
-    double floor_, baseline_{}, tolerance_{};
+    double floor_, baseline_{}, tolerance_{}, startup_slack_{};
     std::vector<double> samples_;
     bool calibrated_{};
 };

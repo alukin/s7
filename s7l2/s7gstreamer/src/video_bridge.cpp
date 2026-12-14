@@ -194,6 +194,7 @@ s7video::FramePosition GstPackedFrameReader::read(std::span<std::byte> destinati
         if (GST_BUFFER_OFFSET_END(buffer) - GST_BUFFER_OFFSET(buffer) == 1) {
             sequence = GST_BUFFER_OFFSET(buffer);
             if (stats_.frames && sequence < sequence_) throw std::runtime_error("GStreamer video sequence moved backwards");
+            ++stats_.source_sequence_frames;
         }
     } else {
         next_offset_ = GST_BUFFER_OFFSET_NONE;

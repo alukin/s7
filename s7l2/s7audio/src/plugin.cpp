@@ -3,10 +3,12 @@
 #include <s7/audio.hpp>
 #include <s7/element_plugin.hpp>
 #include <s7/hardware_live_run.hpp>
+#include <s7/hardware_plugin.hpp>
 #if defined(S7_WITH_SDR)
 #include <s7/sdr.hpp>
 #endif
 #include <algorithm>
+#include <cstdlib>
 
 namespace {
 using namespace s7::hardware;
@@ -14,6 +16,15 @@ using namespace s7::hardware;
 std::unique_ptr<Provider> resolve(std::string_view name, [[maybe_unused]] bool keep_sdr_active) {
     const auto audio = s7::audio::backends();
     if (std::ranges::find(audio, name) != audio.end()) return s7::audio::provider(name);
+    if (name == "gstreamer") {
+        const auto* path = std::getenv("S7_GSTREAMER_PROVIDER_LIBRARY");
+        if (!path || !*path)
+            throw std::invalid_argument("hardware backend unavailable: gstreamer. "
+                                        "Set S7_GSTREAMER_PROVIDER_LIBRARY to the installed provider module.");
+        auto provider = ProviderModule(path).create(name);
+        if (!provider) throw std::invalid_argument("S7_GSTREAMER_PROVIDER_LIBRARY does not provide the gstreamer backend");
+        return provider;
+    }
 #if defined(S7_WITH_SDR)
     const auto sdr = s7::sdr::backends();
     if (std::ranges::find(sdr, name) != sdr.end()) return s7::sdr::provider(name, keep_sdr_active);

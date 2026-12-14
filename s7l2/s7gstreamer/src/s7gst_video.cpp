@@ -4,6 +4,7 @@
 // GS-V1/GS-V2 whole-frame host. Runs the saved S7 model one frame per graph
 // step: a GStreamer source feeds the model's PackedFrameSource, and the
 // model's Gray8 output goes to a GStreamer sink fragment.
+#include "packed_capture.hpp"
 #include "video_bridge.hpp"
 
 #include <s7/array_port.hpp>
@@ -78,12 +79,13 @@ std::string age_summary(const char* name, std::vector<std::int64_t> ages) {
 void usage(std::ostream& out) {
     out << "s7gst-video --plugin <video-elements> --diagram <file> --source <id> --output <id>\n"
            "            --input <gst source fragment> --sink <gst sink fragment> (--frames <n> | --check)\n"
-           "            [--stream-id <n>] [--timeout-ms <n>] [--allow-conversion]\n"
+           "            [--stream-id <n>] [--timeout-ms <n>] [--allow-conversion] [--record-input <manifest.json>]\n"
            "Runs the saved model one whole frame per step. The input fragment must deliver\n"
            "the PackedFrameSource geometry, format and frame rate exactly; the output fragment\n"
            "receives GRAY8 frames from the output element. --check builds both pipelines without\n"
            "changing their state, so no camera or display is opened. Only the named element\n"
            "factories are accepted; converters require --allow-conversion and are reported.\n"
+           "--record-input saves input frames and timing for packed replay after a successful run.\n"
            "For a live source, frame ages are reported: capture PTS to S7 admission (latency_admit)\n"
            "and to handoff of the S7 output frame to the output pipeline (latency_output). They\n"
            "exclude display and sensor exposure. Each pipeline must start within --timeout-ms.\n"
@@ -94,7 +96,7 @@ void usage(std::ostream& out) {
 } // namespace
 
 int main(int argc, char** argv) try {
-    std::string plugin, diagram, source, output, input_fragment, sink_fragment;
+    std::string plugin, diagram, source, output, input_fragment, sink_fragment, recording_manifest;
     std::uint64_t frames = 0, stream_id = 1, timeout_ms = 1000;
     bool check = false, allow_conversion = false;
     for (int i = 1; i < argc; ++i) {
@@ -110,6 +112,10 @@ int main(int argc, char** argv) try {
         else if (arg == "--output") output = value();
         else if (arg == "--input") input_fragment = value();
         else if (arg == "--sink") sink_fragment = value();
+        else if (arg == "--record-input") {
+            recording_manifest = value();
+            if (recording_manifest.empty()) throw std::invalid_argument("--record-input requires a manifest file path");
+        }
         else if (arg == "--frames") frames = positive(value(), "--frames");
         else if (arg == "--stream-id") stream_id = positive(value(), "--stream-id");
         else if (arg == "--timeout-ms") timeout_ms = positive(value(), "--timeout-ms");
@@ -118,7 +124,7 @@ int main(int argc, char** argv) try {
         else throw std::invalid_argument("unknown argument: " + arg);
     }
     if (plugin.empty() || diagram.empty() || source.empty() || output.empty() || input_fragment.empty() ||
-        sink_fragment.empty() || check == (frames != 0)) {
+        sink_fragment.empty() || check == (frames != 0) || (check && !recording_manifest.empty())) {
         usage(std::cerr);
         return 2;
     }
@@ -147,7 +153,14 @@ int main(int argc, char** argv) try {
         s7gst::GstPackedFrameReader::Options{stream_id, checked_frames, std::chrono::milliseconds(timeout_ms),
                                              &cancel_requested});
     auto* bridge = reader.get();
-    binding->bind(std::move(reader)); // The model checks layout and rate.
+    s7gst::PackedCaptureReader* capture = nullptr;
+    if (!recording_manifest.empty()) {
+        auto recorder = std::make_unique<s7gst::PackedCaptureReader>(std::move(reader), recording_manifest, frames);
+        capture = recorder.get();
+        binding->bind(std::move(recorder));
+    } else {
+        binding->bind(std::move(reader));
+    }
     s7::NodeRuntime runtime(std::move(graph));
     const auto* descriptor = runtime.array_output_descriptor(output, 0);
     if (!descriptor || descriptor->rank() != 2 || descriptor->type() != s7::SignalType::U8)
@@ -210,6 +223,10 @@ int main(int argc, char** argv) try {
     }
     bridge->stop();
     const auto& stats = bridge->stats();
+    if (capture) {
+        capture->finish(stats);
+        std::cout << "recorded_input=" << recording_manifest << '\n';
+    }
     std::cout << "input_caps=" << stats.caps << "\ninput_stride=" << stats.row_stride << " plane_offset=" << stats.plane_offset
               << "\nframes_admitted=" << stats.frames << " graph_steps=" << runtime.step_count()
               << " frames_delivered=" << frames << " discontinuities=" << stats.discontinuities

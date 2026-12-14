@@ -1,0 +1,6267 @@
+{
+ "date": "2026-12-14",
+ "source_base": "c62932f0131d2c484f24882ac323b21e53553d1c",
+ "working_tree_audio_changes": true,
+ "host": {
+  "system": "Fedora Linux 45 (KDE Plasma Desktop Edition)",
+  "kernel": "7.3.8-300.fc45.x86_64",
+  "pipewire": "1.6.12",
+  "gstreamer": "1.28.9"
+ },
+ "device": "C-Media BOMGE USB Audio Device (0d8c:0247), Pro Audio profile, analog cable on each channel",
+ "mixer_db": {
+  "capture": 14,
+  "headphone": -23
+ },
+ "rate_hz": 48000,
+ "latency_sample_resolution_ms": 0.020833333333333332,
+ "source_sha256": {
+  "examples/hardware/br-a/capture.s7diagram": "6e252a62554e6213d87c0282d1227facb565dd8994988c88c1e4690e65deee7e",
+  "education/mit-audio/AU02/identity.s7diagram": "96191d8c5e912db79f548e24b6c6c44e093899d9664f0b39b7897059d0320b63",
+  "education/mit-audio/AU06/overdrive.s7diagram": "bc0a442ed770f89ddb60a9609c25f37eade5405eddbcd886f35df99a7b8f0657",
+  "education/mit-audio/AU12/pedalboard.s7diagram": "485e6735f8051c14c7109f69fe4dc51ce827d30a7ed674a93786806580f7cef0",
+  "s7gstreamer/src/audio_provider.cpp": "1e51aa160a11eadd87e68ba67b416e596fe66440925da66f6065e14010df02c0",
+  "s7gstreamer/src/live_audio.hpp": "1de06c9a4289c8686ebf3773b54365575dd75fe0f1daec04c02c30cfaa6a9697",
+  "s7audio/src/plugin.cpp": "2cd9b1bb4cbb29c0f75d8e78cec19c9610e0988c6f1f02c170211397d68ae51b",
+  "tools/hardware/measure_analog_loopback.py": "def0d529e8681aa35b30bc75033d166bd27d5d72d8f5b4ac93592e260ff87095"
+ },
+ "br_a": {
+  "frames": 4800,
+  "chunks": 38,
+  "frame_rate": [
+   48000,
+   1
+  ],
+  "channels": [
+   "0",
+   "1"
+  ],
+  "backend": "pipewire",
+  "device": "alsa_input.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00.pro-input-0",
+  "clock_domain": null,
+  "first_timestamp": null,
+  "diagram_sha256": "6e252a62554e6213d87c0282d1227facb565dd8994988c88c1e4690e65deee7e",
+  "recording_sha256": "d235e0d72265870b0a85be88710fe1dcfac5a68c8edc1f0dcece69e7b4f0528c",
+  "output_sha256": "1173e7108ac69ae89fef5de114e821c4bfd90b2070737caddf4783e163868681",
+  "matches_oracle": true,
+  "live_and_replay_byte_identical": true
+ },
+ "gst_initial_analog_reanalysis": {
+  "normal_1": "17 markers held 799 frames (16.6458 ms); the old timing warning alone counted 128 emergency frames",
+  "normal_2": "Marker lag rose from 1230 to 1486 frames on the second marker. The old timing warning accompanied a real one-cycle gap."
+ },
+ "analog_batches": {
+  "native-screen": {
+   "diagram": "education/mit-audio/AU02/identity.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 15,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 0,
+   "stress_nice": 0,
+   "runs": [
+    {
+     "run": "pipewire-b32-q128-normal-1",
+     "block_frames": 32,
+     "queue_frames": 128,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 720000,
+     "wall_s": 13.964,
+     "cpu_s": 1.8,
+     "exit_code": 2,
+     "rtkit_priority": null,
+     "passed": false,
+     "failure": "s7hw status continuity lost; 663968 graph frames",
+     "model_sha256": "dcf1b18b105f015a68bcbf57c68e5df25c99ee38bf14c51e40eb10ca961dde2c",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=continuity lost graph_frames=663968 transferred_frames=663968 playback_frames=663968 emergency_output_frames=0 native_error=11"
+     ]
+    },
+    {
+     "run": "pipewire-b64-q128-normal-1",
+     "block_frames": 64,
+     "queue_frames": 128,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 720000,
+     "wall_s": 0.063,
+     "cpu_s": 0.03,
+     "exit_code": 2,
+     "rtkit_priority": null,
+     "passed": false,
+     "failure": "s7hw status continuity lost; 288 graph frames",
+     "model_sha256": "bd7a0919ed4cc0659eaeb2be3674f27c775c84d43ea7ecbdc0ba41423d82423d",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=continuity lost graph_frames=288 transferred_frames=288 playback_frames=256 emergency_output_frames=0 native_error=11"
+     ]
+    },
+    {
+     "run": "pipewire-b128-q256-normal-1",
+     "block_frames": 128,
+     "queue_frames": 256,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 720000,
+     "wall_s": 0.056,
+     "cpu_s": 0.03,
+     "exit_code": 2,
+     "rtkit_priority": null,
+     "passed": false,
+     "failure": "s7hw status continuity lost; 160 graph frames",
+     "model_sha256": "ddddaf2bd5c10840fb51033a9e5dbc41f29be0cd02aa065ffa1d69646f429fde",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=continuity lost graph_frames=160 transferred_frames=160 playback_frames=160 emergency_output_frames=0 native_error=11"
+     ]
+    },
+    {
+     "run": "pipewire-b256-q512-normal-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 719872,
+     "wall_s": 0.06,
+     "cpu_s": 0.033,
+     "exit_code": 2,
+     "rtkit_priority": null,
+     "passed": false,
+     "failure": "s7hw status continuity lost; 192 graph frames",
+     "model_sha256": "90404bb6eda9d0bd975be1d3811e404e071f9259db1b03a3fec682f2edbbda64",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=continuity lost graph_frames=192 transferred_frames=192 playback_frames=192 emergency_output_frames=0 native_error=11"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {},
+    "playback": {},
+    "driver_low_latency": "Y"
+   }
+  },
+  "native-headroom128": {
+   "diagram": "education/mit-audio/AU02/identity.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 20,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 0,
+   "stress_nice": 0,
+   "runs": [
+    {
+     "run": "pipewire-b64-q128-normal-1",
+     "block_frames": 64,
+     "queue_frames": 128,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 960000,
+     "wall_s": 20.114,
+     "cpu_s": 1.807,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "960000",
+      "playback_frames": "960000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "128"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "effect": "none",
+     "identity_frames_checked": 960000,
+     "identity_mismatches": 0,
+     "markers": 19,
+     "in_to_out_frames": [
+      400,
+      400,
+      400
+     ],
+     "in_to_out_ms": [
+      8.3333,
+      8.3333,
+      8.3333
+     ],
+     "in_to_out_fractional_frames": [
+      400.009,
+      400.012
+     ],
+     "out_to_in_frames": [
+      400,
+      400
+     ],
+     "interface_path_frames": 272,
+     "interface_path_ms": 5.6667,
+     "min_abs_marker_correlation": 0.9874,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      323,
+      103
+     ],
+     "service_ms": {
+      "blocks": 15000,
+      "p50": 0.020114,
+      "p95": 0.033383,
+      "p99": 0.04379,
+      "p999": 0.05929520900000004,
+      "max": 0.145268,
+      "block_period_ms": 1.3333333333333333
+     },
+     "passed": true,
+     "model_sha256": "bd7a0919ed4cc0659eaeb2be3674f27c775c84d43ea7ecbdc0ba41423d82423d",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=960000 transferred_frames=960000 playback_frames=960000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "pipewire-b64-q128-normal-2",
+     "block_frames": 64,
+     "queue_frames": 128,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 960000,
+     "wall_s": 20.107,
+     "cpu_s": 1.781,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "960000",
+      "playback_frames": "960000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "128"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "effect": "none",
+     "identity_frames_checked": 960000,
+     "identity_mismatches": 0,
+     "markers": 19,
+     "in_to_out_frames": [
+      399,
+      399,
+      399
+     ],
+     "in_to_out_ms": [
+      8.3125,
+      8.3125,
+      8.3125
+     ],
+     "in_to_out_fractional_frames": [
+      399.009,
+      399.011
+     ],
+     "out_to_in_frames": [
+      399,
+      399
+     ],
+     "interface_path_frames": 271,
+     "interface_path_ms": 5.6458,
+     "min_abs_marker_correlation": 0.975,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      324,
+      102
+     ],
+     "service_ms": {
+      "blocks": 15000,
+      "p50": 0.020743,
+      "p95": 0.028146,
+      "p99": 0.03659670000000001,
+      "p999": 0.05335862800000013,
+      "max": 0.083669,
+      "block_period_ms": 1.3333333333333333
+     },
+     "passed": true,
+     "model_sha256": "bd7a0919ed4cc0659eaeb2be3674f27c775c84d43ea7ecbdc0ba41423d82423d",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=960000 transferred_frames=960000 playback_frames=960000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "pipewire-b256-q512-normal-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 960000,
+     "wall_s": 20.143,
+     "cpu_s": 1.014,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "960000",
+      "playback_frames": "960000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "effect": "none",
+     "identity_frames_checked": 960000,
+     "identity_mismatches": 0,
+     "markers": 19,
+     "in_to_out_frames": [
+      1230,
+      1230,
+      1230
+     ],
+     "in_to_out_ms": [
+      25.625,
+      25.625,
+      25.625
+     ],
+     "in_to_out_fractional_frames": [
+      1230.012,
+      1230.016
+     ],
+     "out_to_in_frames": [
+      1230,
+      1230
+     ],
+     "interface_path_frames": 718,
+     "interface_path_ms": 14.9583,
+     "min_abs_marker_correlation": 0.8422,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      324,
+      102
+     ],
+     "service_ms": {
+      "blocks": 3750,
+      "p50": 0.064812,
+      "p95": 0.08726894999999998,
+      "p99": 0.09851069999999998,
+      "p999": 0.11096253100000067,
+      "max": 0.221394,
+      "block_period_ms": 5.333333333333333
+     },
+     "passed": true,
+     "model_sha256": "90404bb6eda9d0bd975be1d3811e404e071f9259db1b03a3fec682f2edbbda64",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=960000 transferred_frames=960000 playback_frames=960000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "pipewire-b256-q512-normal-2",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 960000,
+     "wall_s": 20.142,
+     "cpu_s": 1.029,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "960000",
+      "playback_frames": "960000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "effect": "none",
+     "identity_frames_checked": 960000,
+     "identity_mismatches": 0,
+     "markers": 19,
+     "in_to_out_frames": [
+      1232,
+      1232,
+      1232
+     ],
+     "in_to_out_ms": [
+      25.6667,
+      25.6667,
+      25.6667
+     ],
+     "in_to_out_fractional_frames": [
+      1232.011,
+      1232.014
+     ],
+     "out_to_in_frames": [
+      1232,
+      1232
+     ],
+     "interface_path_frames": 720,
+     "interface_path_ms": 15.0,
+     "min_abs_marker_correlation": 0.8973,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      321,
+      102
+     ],
+     "service_ms": {
+      "blocks": 3750,
+      "p50": 0.064881,
+      "p95": 0.06942844999999996,
+      "p99": 0.09233037999999996,
+      "p999": 0.10642079700000022,
+      "max": 0.120125,
+      "block_period_ms": 5.333333333333333
+     },
+     "passed": true,
+     "model_sha256": "90404bb6eda9d0bd975be1d3811e404e071f9259db1b03a3fec682f2edbbda64",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=960000 transferred_frames=960000 playback_frames=960000 emergency_output_frames=0 native_error=0"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {},
+    "playback": {
+     "api.alsa.headroom": 128
+    },
+    "driver_low_latency": "Y"
+   }
+  },
+  "native-64-long": {
+   "diagram": "education/mit-audio/AU02/identity.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 300,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "pipewire-b64-q128-normal-1",
+     "block_frames": 64,
+     "queue_frames": 128,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 14400000,
+     "wall_s": 6.823,
+     "cpu_s": 0.745,
+     "exit_code": 2,
+     "rtkit_priority": null,
+     "effect": "none",
+     "passed": false,
+     "failure": "s7hw status continuity lost; 320256 graph frames",
+     "model_sha256": "bd7a0919ed4cc0659eaeb2be3674f27c775c84d43ea7ecbdc0ba41423d82423d",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=continuity lost graph_frames=320256 transferred_frames=320256 playback_frames=320256 emergency_output_frames=0 native_error=11"
+     ]
+    },
+    {
+     "run": "pipewire-b64-q128-stress-1",
+     "block_frames": 64,
+     "queue_frames": 128,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 14400000,
+     "wall_s": 0.126,
+     "cpu_s": 0.082,
+     "exit_code": 2,
+     "rtkit_priority": null,
+     "effect": "none",
+     "passed": false,
+     "failure": "s7hw status continuity lost; 192 graph frames",
+     "model_sha256": "bd7a0919ed4cc0659eaeb2be3674f27c775c84d43ea7ecbdc0ba41423d82423d",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=continuity lost graph_frames=192 transferred_frames=192 playback_frames=192 emergency_output_frames=0 native_error=11"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {},
+    "playback": {
+     "api.alsa.headroom": 128
+    },
+    "driver_low_latency": "Y"
+   }
+  },
+  "gs-a2-screen": {
+   "diagram": "education/mit-audio/AU02/identity.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 18,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "gstreamer-b64-q512-normal-1",
+     "block_frames": 64,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 864000,
+     "wall_s": 18.091,
+     "cpu_s": 2.277,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "passed": false,
+     "failure": "emergency output frames",
+     "model_sha256": "24c66666e93165fee8614b76c1f7d31b0a6269816c720c950571f04d4162f649",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "s7 realtime: GStreamer live playback PipeWire loop thread: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live playback streaming thread of s7_appsrc: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live capture streaming thread of pipewiresrc0: SCHED_FIFO priority 18",
+      "s7gstreamer warning: live playback buffer late (87 frames later than the steady lead); 1 so far, 128 frames",
+      "s7gstreamer live capture: 6750 buffers of 128..128 frames; 47998.8 frames/s by timestamps",
+      "s7gstreamer warning: live playback buffer late: 1 events, 128 frames in this run",
+      "s7gstreamer live playback: 6750 pushes of 128..128 frames, 0 shorter than the cycle",
+      "status=ok graph_frames=864000 transferred_frames=864000 playback_frames=864000 emergency_output_frames=128 native_error=0"
+     ]
+    },
+    {
+     "run": "gstreamer-b64-q512-stress-1",
+     "block_frames": 64,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 864000,
+     "wall_s": 18.181,
+     "cpu_s": 0.933,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "864000",
+      "playback_frames": "864000",
+      "emergency_output_frames": "0"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "effect": "none",
+     "identity_frames_checked": 864000,
+     "identity_mismatches": 0,
+     "markers": 17,
+     "in_to_out_frames": [
+      1231,
+      1231,
+      1231
+     ],
+     "in_to_out_ms": [
+      25.6458,
+      25.6458,
+      25.6458
+     ],
+     "in_to_out_fractional_frames": [
+      1231.01,
+      1231.012
+     ],
+     "out_to_in_frames": [
+      1231,
+      1231
+     ],
+     "min_abs_marker_correlation": 0.9595,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      324,
+      102
+     ],
+     "service_ms": {
+      "blocks": 13500,
+      "p50": 0.016552,
+      "p95": 0.04169844999999995,
+      "p99": 0.06369541000000004,
+      "p999": 0.08206263900000002,
+      "max": 0.102665,
+      "block_period_ms": 1.3333333333333333
+     },
+     "passed": true,
+     "model_sha256": "24c66666e93165fee8614b76c1f7d31b0a6269816c720c950571f04d4162f649",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "s7 realtime: GStreamer live playback streaming thread of s7_appsrc: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live playback PipeWire loop thread: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live capture streaming thread of pipewiresrc0: SCHED_FIFO priority 18",
+      "s7gstreamer live capture: 3375 buffers of 256..256 frames; 47999.8 frames/s by timestamps",
+      "s7gstreamer live playback: 3375 pushes of 256..256 frames, 0 shorter than the cycle",
+      "status=ok graph_frames=864000 transferred_frames=864000 playback_frames=864000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "gstreamer-b64-q512-normal-2",
+     "block_frames": 64,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 864000,
+     "wall_s": 18.149,
+     "cpu_s": 1.849,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "passed": false,
+     "failure": "emergency output frames",
+     "model_sha256": "24c66666e93165fee8614b76c1f7d31b0a6269816c720c950571f04d4162f649",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "s7 realtime: GStreamer live playback PipeWire loop thread: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live playback streaming thread of s7_appsrc: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live capture streaming thread of pipewiresrc0: SCHED_FIFO priority 18",
+      "s7gstreamer warning: live playback buffer late (94 frames later than the steady lead); 1 so far, 256 frames",
+      "s7gstreamer live capture: 3375 buffers of 256..256 frames; 47999.7 frames/s by timestamps",
+      "s7gstreamer warning: live playback buffer late: 1 events, 256 frames in this run",
+      "s7gstreamer live playback: 3375 pushes of 256..256 frames, 0 shorter than the cycle",
+      "status=ok graph_frames=864000 transferred_frames=864000 playback_frames=864000 emergency_output_frames=256 native_error=0"
+     ]
+    },
+    {
+     "run": "gstreamer-b64-q512-stress-2",
+     "block_frames": 64,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 864000,
+     "wall_s": 18.168,
+     "cpu_s": 0.833,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "864000",
+      "playback_frames": "864000",
+      "emergency_output_frames": "0"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "effect": "none",
+     "identity_frames_checked": 864000,
+     "identity_mismatches": 0,
+     "markers": 17,
+     "in_to_out_frames": [
+      1231,
+      1231,
+      1231
+     ],
+     "in_to_out_ms": [
+      25.6458,
+      25.6458,
+      25.6458
+     ],
+     "in_to_out_fractional_frames": [
+      1231.01,
+      1231.012
+     ],
+     "out_to_in_frames": [
+      1231,
+      1231
+     ],
+     "min_abs_marker_correlation": 0.9292,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      324,
+      102
+     ],
+     "service_ms": {
+      "blocks": 13500,
+      "p50": 0.015364,
+      "p95": 0.0334609499999999,
+      "p99": 0.053289400000000035,
+      "p999": 0.07092312900000013,
+      "max": 0.091631,
+      "block_period_ms": 1.3333333333333333
+     },
+     "passed": true,
+     "model_sha256": "24c66666e93165fee8614b76c1f7d31b0a6269816c720c950571f04d4162f649",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "s7 realtime: GStreamer live playback PipeWire loop thread: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live playback streaming thread of s7_appsrc: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live capture streaming thread of pipewiresrc0: SCHED_FIFO priority 18",
+      "s7gstreamer live capture: 3375 buffers of 256..256 frames; 47999.8 frames/s by timestamps",
+      "s7gstreamer live playback: 3375 pushes of 256..256 frames, 0 shorter than the cycle",
+      "status=ok graph_frames=864000 transferred_frames=864000 playback_frames=864000 emergency_output_frames=0 native_error=0"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {},
+    "playback": {
+     "api.alsa.headroom": 128
+    },
+    "driver_low_latency": "Y"
+   }
+  },
+  "native-stable-screen": {
+   "diagram": "education/mit-audio/AU02/identity.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 25,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "pipewire-b256-q512-normal-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 1199872,
+     "wall_s": 25.151,
+     "cpu_s": 1.251,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "none",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "1199872",
+      "playback_frames": "1199872",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 1199872,
+     "markers": 24,
+     "in_to_out_frames": [
+      1359,
+      1359.0,
+      1359
+     ],
+     "in_to_out_ms": [
+      28.3125,
+      28.3125,
+      28.3125
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 28.3125,
+      "p95": 28.3125,
+      "p99": 28.3125
+     },
+     "in_to_out_fractional_frames": [
+      1359.01,
+      1359.013
+     ],
+     "out_to_in_frames": [
+      1359,
+      1359
+     ],
+     "interface_path_frames": 847.0,
+     "interface_path_ms": 17.6458,
+     "min_abs_marker_correlation": 0.9239,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      323,
+      102
+     ],
+     "service_ms": {
+      "blocks": 4687,
+      "p50": 0.062507,
+      "p95": 0.07985529999999998,
+      "p99": 0.09366580000000002,
+      "p999": 0.10106442600000028,
+      "max": 0.206239,
+      "block_period_ms": 5.333333333333333
+     },
+     "identity_frames_checked": 1199872,
+     "identity_mismatches": 0,
+     "passed": true,
+     "model_sha256": "90404bb6eda9d0bd975be1d3811e404e071f9259db1b03a3fec682f2edbbda64",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=1199872 transferred_frames=1199872 playback_frames=1199872 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "pipewire-b256-q512-stress-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 1199872,
+     "wall_s": 25.179,
+     "cpu_s": 0.571,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "none",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "1199872",
+      "playback_frames": "1199872",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 1199872,
+     "markers": 24,
+     "in_to_out_frames": [
+      1360,
+      1360.0,
+      1360
+     ],
+     "in_to_out_ms": [
+      28.3333,
+      28.3333,
+      28.3333
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 28.3333,
+      "p95": 28.3333,
+      "p99": 28.3333
+     },
+     "in_to_out_fractional_frames": [
+      1360.015,
+      1360.02
+     ],
+     "out_to_in_frames": [
+      1360,
+      1360
+     ],
+     "interface_path_frames": 848.0,
+     "interface_path_ms": 17.6667,
+     "min_abs_marker_correlation": 0.7895,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      324,
+      101
+     ],
+     "service_ms": {
+      "blocks": 4687,
+      "p50": 0.031009,
+      "p95": 0.04407,
+      "p99": 0.054196,
+      "p999": 0.06291419200000019,
+      "max": 0.073402,
+      "block_period_ms": 5.333333333333333
+     },
+     "identity_frames_checked": 1199872,
+     "identity_mismatches": 0,
+     "passed": true,
+     "model_sha256": "90404bb6eda9d0bd975be1d3811e404e071f9259db1b03a3fec682f2edbbda64",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=1199872 transferred_frames=1199872 playback_frames=1199872 emergency_output_frames=0 native_error=0"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4
+    },
+    "playback": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4,
+     "api.alsa.headroom": 256
+    },
+    "observed_alsa_period_frames": 256,
+    "observed_alsa_buffer_frames": 1024,
+    "driver_low_latency": "Y"
+   }
+  },
+  "native-256-long": {
+   "diagram": "education/mit-audio/AU02/identity.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 300,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "pipewire-b256-q512-normal-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 14400000,
+     "wall_s": 300.146,
+     "cpu_s": 14.835,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "none",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "14400000",
+      "playback_frames": "14400000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 14400000,
+     "markers": 299,
+     "in_to_out_frames": [
+      1463,
+      1463,
+      1463
+     ],
+     "in_to_out_ms": [
+      30.4792,
+      30.4792,
+      30.4792
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 30.4792,
+      "p95": 30.4792,
+      "p99": 30.4792
+     },
+     "in_to_out_fractional_frames": [
+      1463.008,
+      1463.013
+     ],
+     "out_to_in_frames": [
+      1463,
+      1463
+     ],
+     "interface_path_frames": 951,
+     "interface_path_ms": 19.8125,
+     "min_abs_marker_correlation": 0.9767,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      322,
+      101
+     ],
+     "service_ms": {
+      "blocks": 56250,
+      "p50": 0.063415,
+      "p95": 0.069631,
+      "p99": 0.093516,
+      "p999": 0.09894656999999976,
+      "max": 0.226562,
+      "block_period_ms": 5.333333333333333
+     },
+     "identity_frames_checked": 14400000,
+     "identity_mismatches": 0,
+     "passed": true,
+     "model_sha256": "90404bb6eda9d0bd975be1d3811e404e071f9259db1b03a3fec682f2edbbda64",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=14400000 transferred_frames=14400000 playback_frames=14400000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "pipewire-b256-q512-stress-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 14400000,
+     "wall_s": 300.266,
+     "cpu_s": 6.265,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "none",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "14400000",
+      "playback_frames": "14400000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 14400000,
+     "markers": 299,
+     "in_to_out_frames": [
+      1359,
+      1359,
+      1359
+     ],
+     "in_to_out_ms": [
+      28.3125,
+      28.3125,
+      28.3125
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 28.3125,
+      "p95": 28.3125,
+      "p99": 28.3125
+     },
+     "in_to_out_fractional_frames": [
+      1359.008,
+      1359.012
+     ],
+     "out_to_in_frames": [
+      1359,
+      1359
+     ],
+     "interface_path_frames": 847,
+     "interface_path_ms": 17.6458,
+     "min_abs_marker_correlation": 0.9801,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      323,
+      101
+     ],
+     "service_ms": {
+      "blocks": 56250,
+      "p50": 0.033803,
+      "p95": 0.047142,
+      "p99": 0.056222,
+      "p999": 0.07046927999999904,
+      "max": 0.114538,
+      "block_period_ms": 5.333333333333333
+     },
+     "identity_frames_checked": 14400000,
+     "identity_mismatches": 0,
+     "passed": true,
+     "model_sha256": "90404bb6eda9d0bd975be1d3811e404e071f9259db1b03a3fec682f2edbbda64",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=14400000 transferred_frames=14400000 playback_frames=14400000 emergency_output_frames=0 native_error=0"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4
+    },
+    "playback": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4,
+     "api.alsa.headroom": 256
+    },
+    "observed_alsa_period_frames": 256,
+    "observed_alsa_buffer_frames": 1024,
+    "driver_low_latency": "Y"
+   }
+  },
+  "gs-a2-tuned-none": {
+   "diagram": "education/mit-audio/AU02/identity.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 20,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "gstreamer-b64-q1024-normal-1",
+     "block_frames": 64,
+     "queue_frames": 1024,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 960000,
+     "wall_s": 20.164,
+     "cpu_s": 1.943,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "none",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "960000",
+      "playback_frames": "960000",
+      "emergency_output_frames": "0"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 960000,
+     "markers": 19,
+     "in_to_out_frames": [
+      1359,
+      1359,
+      1359
+     ],
+     "in_to_out_ms": [
+      28.3125,
+      28.3125,
+      28.3125
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 28.3125,
+      "p95": 28.3125,
+      "p99": 28.3125
+     },
+     "in_to_out_fractional_frames": [
+      1359.009,
+      1359.012
+     ],
+     "out_to_in_frames": [
+      1359,
+      1359
+     ],
+     "min_abs_marker_correlation": 0.9555,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      323,
+      102
+     ],
+     "service_ms": {
+      "blocks": 15000,
+      "p50": 0.024793,
+      "p95": 0.062926,
+      "p99": 0.07661570000000002,
+      "p999": 0.09156106900000002,
+      "max": 0.222791,
+      "block_period_ms": 1.3333333333333333
+     },
+     "identity_frames_checked": 960000,
+     "identity_mismatches": 0,
+     "passed": true,
+     "model_sha256": "8164705dbf818ecbe7c9e26fa6cfae93b5f720505a063af27080f1b8939cb26b",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "s7 realtime: GStreamer live playback streaming thread of s7_appsrc: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live playback PipeWire loop thread: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live capture streaming thread of pipewiresrc0: SCHED_FIFO priority 18",
+      "s7gstreamer live capture: 3750 buffers of 256..256 frames; 47999.8 frames/s by timestamps",
+      "s7gstreamer live playback: 3750 pushes of 256..256 frames, 0 shorter than the cycle",
+      "status=ok graph_frames=960000 transferred_frames=960000 playback_frames=960000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "gstreamer-b64-q1024-stress-1",
+     "block_frames": 64,
+     "queue_frames": 1024,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 960000,
+     "wall_s": 20.168,
+     "cpu_s": 0.962,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "none",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "960000",
+      "playback_frames": "960000",
+      "emergency_output_frames": "0"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 960000,
+     "markers": 19,
+     "in_to_out_frames": [
+      1359,
+      1359,
+      1359
+     ],
+     "in_to_out_ms": [
+      28.3125,
+      28.3125,
+      28.3125
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 28.3125,
+      "p95": 28.3125,
+      "p99": 28.3125
+     },
+     "in_to_out_fractional_frames": [
+      1359.008,
+      1359.011
+     ],
+     "out_to_in_frames": [
+      1359,
+      1359
+     ],
+     "min_abs_marker_correlation": 0.9929,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      323,
+      102
+     ],
+     "service_ms": {
+      "blocks": 15000,
+      "p50": 0.015644,
+      "p95": 0.03478005,
+      "p99": 0.05538929000000014,
+      "p999": 0.08262141900000008,
+      "max": 0.110278,
+      "block_period_ms": 1.3333333333333333
+     },
+     "identity_frames_checked": 960000,
+     "identity_mismatches": 0,
+     "passed": true,
+     "model_sha256": "8164705dbf818ecbe7c9e26fa6cfae93b5f720505a063af27080f1b8939cb26b",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "s7 realtime: GStreamer live playback PipeWire loop thread: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live playback streaming thread of s7_appsrc: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live capture streaming thread of pipewiresrc0: SCHED_FIFO priority 18",
+      "s7gstreamer live capture: 3750 buffers of 256..256 frames; 47999.9 frames/s by timestamps",
+      "s7gstreamer live playback: 3750 pushes of 256..256 frames, 0 shorter than the cycle",
+      "status=ok graph_frames=960000 transferred_frames=960000 playback_frames=960000 emergency_output_frames=0 native_error=0"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4
+    },
+    "playback": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4,
+     "api.alsa.headroom": 256
+    },
+    "observed_alsa_period_frames": 256,
+    "observed_alsa_buffer_frames": 1024,
+    "driver_low_latency": "Y"
+   }
+  },
+  "gs-a2-tuned-delay": {
+   "diagram": "education/mit-audio/AU02/identity.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 20,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "gstreamer-b64-q1024-normal-1",
+     "block_frames": 64,
+     "queue_frames": 1024,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 960000,
+     "wall_s": 20.171,
+     "cpu_s": 2.036,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "delay",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "960000",
+      "playback_frames": "960000",
+      "emergency_output_frames": "0"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 960000,
+     "markers": 19,
+     "in_to_out_frames": [
+      1616,
+      1616,
+      1616
+     ],
+     "in_to_out_ms": [
+      33.6667,
+      33.6667,
+      33.6667
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 33.6667,
+      "p95": 33.6667,
+      "p99": 33.6667
+     },
+     "in_to_out_fractional_frames": [
+      1616.011,
+      1616.013
+     ],
+     "out_to_in_frames": [
+      1615,
+      1615
+     ],
+     "min_abs_marker_correlation": 0.8961,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      324,
+      102
+     ],
+     "service_ms": {
+      "blocks": 15000,
+      "p50": 0.026679,
+      "p95": 0.066768,
+      "p99": 0.076126,
+      "p999": 0.09945228000000006,
+      "max": 0.194855,
+      "block_period_ms": 1.3333333333333333
+     },
+     "identity_frames_checked": 960000,
+     "identity_mismatches": 0,
+     "possible_playback_gaps": 1,
+     "passed": true,
+     "model_sha256": "f3a2c3657117501b7289533bb2d8d5cccebb1f8377ad48c7e7f81575de2d1df2",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "s7 realtime: GStreamer live playback PipeWire loop thread: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live playback streaming thread of s7_appsrc: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live capture streaming thread of pipewiresrc0: SCHED_FIFO priority 18",
+      "s7gstreamer warning: possible live playback gap (position 195840, 74 frames later than the steady lead); 1 so far, 256 frames",
+      "s7gstreamer live capture: 3750 buffers of 256..256 frames; 48002.2 frames/s by timestamps",
+      "s7gstreamer warning: possible live playback gap: 1 events, 256 frames in this run",
+      "s7gstreamer live playback: 3750 pushes of 256..256 frames, 0 shorter than the cycle",
+      "status=ok graph_frames=960000 transferred_frames=960000 playback_frames=960000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "gstreamer-b64-q1024-stress-1",
+     "block_frames": 64,
+     "queue_frames": 1024,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 960000,
+     "wall_s": 20.177,
+     "cpu_s": 1.128,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "delay",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "960000",
+      "playback_frames": "960000",
+      "emergency_output_frames": "0"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 960000,
+     "markers": 19,
+     "in_to_out_frames": [
+      1360,
+      1360,
+      1360
+     ],
+     "in_to_out_ms": [
+      28.3333,
+      28.3333,
+      28.3333
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 28.3333,
+      "p95": 28.3333,
+      "p99": 28.3333
+     },
+     "in_to_out_fractional_frames": [
+      1360.013,
+      1360.018
+     ],
+     "out_to_in_frames": [
+      1359,
+      1359
+     ],
+     "min_abs_marker_correlation": 0.8406,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      324,
+      101
+     ],
+     "service_ms": {
+      "blocks": 15000,
+      "p50": 0.018927,
+      "p95": 0.047146449999999944,
+      "p99": 0.07305370000000003,
+      "p999": 0.09065341900000008,
+      "max": 0.128366,
+      "block_period_ms": 1.3333333333333333
+     },
+     "identity_frames_checked": 960000,
+     "identity_mismatches": 0,
+     "possible_playback_gaps": 1,
+     "passed": true,
+     "model_sha256": "f3a2c3657117501b7289533bb2d8d5cccebb1f8377ad48c7e7f81575de2d1df2",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "s7 realtime: GStreamer live playback streaming thread of s7_appsrc: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live playback PipeWire loop thread: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live capture streaming thread of pipewiresrc0: SCHED_FIFO priority 18",
+      "s7gstreamer warning: possible live playback gap (position 17920, 64 frames later than the steady lead); 1 so far, 256 frames",
+      "s7gstreamer live capture: 3750 buffers of 256..256 frames; 48002.3 frames/s by timestamps",
+      "s7gstreamer warning: possible live playback gap: 1 events, 256 frames in this run",
+      "s7gstreamer live playback: 3750 pushes of 256..256 frames, 0 shorter than the cycle",
+      "status=ok graph_frames=960000 transferred_frames=960000 playback_frames=960000 emergency_output_frames=0 native_error=0"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4
+    },
+    "playback": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4,
+     "api.alsa.headroom": 256
+    },
+    "observed_alsa_period_frames": 256,
+    "observed_alsa_buffer_frames": 1024,
+    "driver_low_latency": "Y"
+   }
+  },
+  "gs-a2-long-delay": {
+   "diagram": "education/mit-audio/AU02/identity.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 120,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "gstreamer-b64-q1024-normal-1",
+     "block_frames": 64,
+     "queue_frames": 1024,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 5760000,
+     "wall_s": 120.199,
+     "cpu_s": 11.835,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "delay",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "5760000",
+      "playback_frames": "5760000",
+      "emergency_output_frames": "0"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 5760000,
+     "markers": 119,
+     "in_to_out_frames": [
+      1361,
+      1361,
+      1361
+     ],
+     "in_to_out_ms": [
+      28.3542,
+      28.3542,
+      28.3542
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 28.3542,
+      "p95": 28.3542,
+      "p99": 28.3542
+     },
+     "in_to_out_fractional_frames": [
+      1361.008,
+      1361.012
+     ],
+     "out_to_in_frames": [
+      1360,
+      1360
+     ],
+     "min_abs_marker_correlation": 0.9941,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      323,
+      102
+     ],
+     "service_ms": {
+      "blocks": 90000,
+      "p50": 0.026749,
+      "p95": 0.065161,
+      "p99": 0.083459,
+      "p999": 0.095402,
+      "max": 0.151763,
+      "block_period_ms": 1.3333333333333333
+     },
+     "identity_frames_checked": 5760000,
+     "identity_mismatches": 0,
+     "passed": true,
+     "model_sha256": "f3a2c3657117501b7289533bb2d8d5cccebb1f8377ad48c7e7f81575de2d1df2",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "s7 realtime: GStreamer live playback streaming thread of s7_appsrc: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live playback PipeWire loop thread: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live capture streaming thread of pipewiresrc0: SCHED_FIFO priority 18",
+      "s7gstreamer live capture: 22500 buffers of 256..256 frames; 48000.9 frames/s by timestamps",
+      "s7gstreamer live playback: 22500 pushes of 256..256 frames, 0 shorter than the cycle",
+      "status=ok graph_frames=5760000 transferred_frames=5760000 playback_frames=5760000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "gstreamer-b64-q1024-stress-1",
+     "block_frames": 64,
+     "queue_frames": 1024,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 5760000,
+     "wall_s": 120.197,
+     "cpu_s": 5.97,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "delay",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "5760000",
+      "playback_frames": "5760000",
+      "emergency_output_frames": "0"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 5760000,
+     "markers": 119,
+     "in_to_out_frames": [
+      1361,
+      1361,
+      1361
+     ],
+     "in_to_out_ms": [
+      28.3542,
+      28.3542,
+      28.3542
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 28.3542,
+      "p95": 28.3542,
+      "p99": 28.3542
+     },
+     "in_to_out_fractional_frames": [
+      1361.009,
+      1361.011
+     ],
+     "out_to_in_frames": [
+      1360,
+      1360
+     ],
+     "min_abs_marker_correlation": 0.9941,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      322,
+      102
+     ],
+     "service_ms": {
+      "blocks": 90000,
+      "p50": 0.017669,
+      "p95": 0.038133,
+      "p99": 0.058666,
+      "p999": 0.081154,
+      "max": 0.403188,
+      "block_period_ms": 1.3333333333333333
+     },
+     "identity_frames_checked": 5760000,
+     "identity_mismatches": 0,
+     "passed": true,
+     "model_sha256": "f3a2c3657117501b7289533bb2d8d5cccebb1f8377ad48c7e7f81575de2d1df2",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "s7 realtime: GStreamer live playback PipeWire loop thread: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live playback streaming thread of s7_appsrc: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live capture streaming thread of pipewiresrc0: SCHED_FIFO priority 18",
+      "s7gstreamer live capture: 22500 buffers of 256..256 frames; 48000.9 frames/s by timestamps",
+      "s7gstreamer live playback: 22500 pushes of 256..256 frames, 0 shorter than the cycle",
+      "status=ok graph_frames=5760000 transferred_frames=5760000 playback_frames=5760000 emergency_output_frames=0 native_error=0"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4
+    },
+    "playback": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4,
+     "api.alsa.headroom": 256
+    },
+    "observed_alsa_period_frames": 256,
+    "observed_alsa_buffer_frames": 1024,
+    "driver_low_latency": "Y"
+   }
+  },
+  "native-64-period-buffer": {
+   "diagram": "education/mit-audio/AU02/identity.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 35,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "pipewire-b64-q128-normal-1",
+     "block_frames": 64,
+     "queue_frames": 128,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 1680000,
+     "wall_s": 0.071,
+     "cpu_s": 0.042,
+     "exit_code": 2,
+     "rtkit_priority": null,
+     "effect": "none",
+     "passed": false,
+     "failure": "s7hw status source overflow; 128 graph frames",
+     "model_sha256": "bd7a0919ed4cc0659eaeb2be3674f27c775c84d43ea7ecbdc0ba41423d82423d",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=source overflow graph_frames=128 transferred_frames=128 playback_frames=128 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "pipewire-b64-q128-stress-1",
+     "block_frames": 64,
+     "queue_frames": 128,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 1680000,
+     "wall_s": 0.091,
+     "cpu_s": 0.045,
+     "exit_code": 2,
+     "rtkit_priority": null,
+     "effect": "none",
+     "passed": false,
+     "failure": "s7hw status source overflow; 128 graph frames",
+     "model_sha256": "bd7a0919ed4cc0659eaeb2be3674f27c775c84d43ea7ecbdc0ba41423d82423d",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=source overflow graph_frames=128 transferred_frames=128 playback_frames=128 emergency_output_frames=0 native_error=0"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 64,
+     "api.alsa.period-num": 8,
+     "api.alsa.headroom": 64
+    },
+    "playback": {
+     "api.alsa.period-size": 64,
+     "api.alsa.period-num": 8,
+     "api.alsa.headroom": 128
+    },
+    "driver_low_latency": "Y"
+   }
+  },
+  "gs-a2-reserve-none": {
+   "diagram": "education/mit-audio/AU02/identity.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 25,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "gstreamer-b64-q512-normal-1",
+     "block_frames": 64,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 1200000,
+     "wall_s": 25.138,
+     "cpu_s": 2.848,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "none",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "1200000",
+      "playback_frames": "1200000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 1200000,
+     "markers": 24,
+     "in_to_out_frames": [
+      1976,
+      1976.0,
+      1976
+     ],
+     "in_to_out_ms": [
+      41.1667,
+      41.1667,
+      41.1667
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 41.1667,
+      "p95": 41.1667,
+      "p99": 41.1667
+     },
+     "in_to_out_fractional_frames": [
+      1976.008,
+      1976.011
+     ],
+     "out_to_in_frames": [
+      1976,
+      1976
+     ],
+     "interface_path_frames": 1464.0,
+     "interface_path_ms": 30.5,
+     "min_abs_marker_correlation": 0.9941,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      323,
+      102
+     ],
+     "service_ms": {
+      "blocks": 18750,
+      "p50": 0.024794,
+      "p95": 0.06457094999999995,
+      "p99": 0.08852369999999989,
+      "p999": 0.094424,
+      "max": 0.186683,
+      "block_period_ms": 1.3333333333333333
+     },
+     "identity_frames_checked": 1200000,
+     "identity_mismatches": 0,
+     "possible_playback_gaps": 1,
+     "passed": true,
+     "model_sha256": "24c66666e93165fee8614b76c1f7d31b0a6269816c720c950571f04d4162f649",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "s7 realtime: GStreamer live playback PipeWire loop thread: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live playback streaming thread of s7_appsrc: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live capture streaming thread of pipewiresrc0: SCHED_FIFO priority 18",
+      "s7gstreamer warning: possible live playback gap (position 37888, 67 frames later than the steady lead); 1 so far, 256 frames",
+      "s7gstreamer live capture: 4688 buffers of 256..256 frames; 47999.4 frames/s by timestamps",
+      "s7gstreamer warning: possible live playback gap: 1 events, 256 frames in this run",
+      "s7gstreamer live playback: 4688 pushes of 128..256 frames, 1 shorter than the cycle",
+      "status=ok graph_frames=1200000 transferred_frames=1200000 playback_frames=1200000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "gstreamer-b64-q512-stress-1",
+     "block_frames": 64,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 1200000,
+     "wall_s": 25.145,
+     "cpu_s": 1.136,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "none",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "1200000",
+      "playback_frames": "1200000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 1200000,
+     "markers": 24,
+     "in_to_out_frames": [
+      1976,
+      1976.0,
+      1976
+     ],
+     "in_to_out_ms": [
+      41.1667,
+      41.1667,
+      41.1667
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 41.1667,
+      "p95": 41.1667,
+      "p99": 41.1667
+     },
+     "in_to_out_fractional_frames": [
+      1976.009,
+      1976.011
+     ],
+     "out_to_in_frames": [
+      1976,
+      1976
+     ],
+     "interface_path_frames": 1464.0,
+     "interface_path_ms": 30.5,
+     "min_abs_marker_correlation": 0.9942,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      324,
+      102
+     ],
+     "service_ms": {
+      "blocks": 18750,
+      "p50": 0.016063,
+      "p95": 0.035828,
+      "p99": 0.05604858999999966,
+      "p999": 0.07586382100000001,
+      "max": 0.090094,
+      "block_period_ms": 1.3333333333333333
+     },
+     "identity_frames_checked": 1200000,
+     "identity_mismatches": 0,
+     "passed": true,
+     "model_sha256": "24c66666e93165fee8614b76c1f7d31b0a6269816c720c950571f04d4162f649",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "s7 realtime: GStreamer live playback streaming thread of s7_appsrc: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live playback PipeWire loop thread: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live capture streaming thread of pipewiresrc0: SCHED_FIFO priority 18",
+      "s7gstreamer live capture: 4688 buffers of 256..256 frames; 48001.3 frames/s by timestamps",
+      "s7gstreamer live playback: 4688 pushes of 128..256 frames, 1 shorter than the cycle",
+      "status=ok graph_frames=1200000 transferred_frames=1200000 playback_frames=1200000 emergency_output_frames=0 native_error=0"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4
+    },
+    "playback": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4,
+     "api.alsa.headroom": 256
+    },
+    "observed_alsa_period_frames": 256,
+    "observed_alsa_buffer_frames": 1024,
+    "driver_low_latency": "Y"
+   }
+  },
+  "gs-a2-reserve-delay": {
+   "diagram": "education/mit-audio/AU02/identity.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 25,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "gstreamer-b64-q512-normal-1",
+     "block_frames": 64,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 1200000,
+     "wall_s": 25.14,
+     "cpu_s": 2.432,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "delay",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "1200000",
+      "playback_frames": "1200000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 1200000,
+     "markers": 24,
+     "in_to_out_frames": [
+      1977,
+      1977.0,
+      1977
+     ],
+     "in_to_out_ms": [
+      41.1875,
+      41.1875,
+      41.1875
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 41.1875,
+      "p95": 41.1875,
+      "p99": 41.1875
+     },
+     "in_to_out_fractional_frames": [
+      1977.008,
+      1977.011
+     ],
+     "out_to_in_frames": [
+      1976,
+      1976
+     ],
+     "interface_path_frames": 1465.0,
+     "interface_path_ms": 30.5208,
+     "min_abs_marker_correlation": 0.994,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      323,
+      102
+     ],
+     "service_ms": {
+      "blocks": 18750,
+      "p50": 0.026609,
+      "p95": 0.064812,
+      "p99": 0.08178488999999978,
+      "p999": 0.09919057,
+      "max": 0.144919,
+      "block_period_ms": 1.3333333333333333
+     },
+     "identity_frames_checked": 1200000,
+     "identity_mismatches": 0,
+     "passed": true,
+     "model_sha256": "cfc4dcdc8fd05cbafd63580bed10e2c66b5c2ebc8bc0785fcc1d0bedc824af49",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "s7 realtime: GStreamer live playback PipeWire loop thread: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live playback streaming thread of s7_appsrc: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live capture streaming thread of pipewiresrc0: SCHED_FIFO priority 18",
+      "s7gstreamer live capture: 4688 buffers of 256..256 frames; 48001.2 frames/s by timestamps",
+      "s7gstreamer live playback: 4688 pushes of 128..256 frames, 1 shorter than the cycle",
+      "status=ok graph_frames=1200000 transferred_frames=1200000 playback_frames=1200000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "gstreamer-b64-q512-stress-1",
+     "block_frames": 64,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 1200000,
+     "wall_s": 25.164,
+     "cpu_s": 1.261,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "delay",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "1200000",
+      "playback_frames": "1200000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 1200000,
+     "markers": 24,
+     "in_to_out_frames": [
+      1977,
+      1977.0,
+      1977
+     ],
+     "in_to_out_ms": [
+      41.1875,
+      41.1875,
+      41.1875
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 41.1875,
+      "p95": 41.1875,
+      "p99": 41.1875
+     },
+     "in_to_out_fractional_frames": [
+      1977.008,
+      1977.011
+     ],
+     "out_to_in_frames": [
+      1976,
+      1976
+     ],
+     "interface_path_frames": 1465.0,
+     "interface_path_ms": 30.5208,
+     "min_abs_marker_correlation": 0.9941,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      324,
+      102
+     ],
+     "service_ms": {
+      "blocks": 18750,
+      "p50": 0.016832,
+      "p95": 0.041904,
+      "p99": 0.0638691899999999,
+      "p999": 0.085345,
+      "max": 0.110487,
+      "block_period_ms": 1.3333333333333333
+     },
+     "identity_frames_checked": 1200000,
+     "identity_mismatches": 0,
+     "passed": true,
+     "model_sha256": "cfc4dcdc8fd05cbafd63580bed10e2c66b5c2ebc8bc0785fcc1d0bedc824af49",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "s7 realtime: GStreamer live playback PipeWire loop thread: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live playback streaming thread of s7_appsrc: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live capture streaming thread of pipewiresrc0: SCHED_FIFO priority 18",
+      "s7gstreamer live capture: 4688 buffers of 256..256 frames; 47999.4 frames/s by timestamps",
+      "s7gstreamer live playback: 4688 pushes of 128..256 frames, 1 shorter than the cycle",
+      "status=ok graph_frames=1200000 transferred_frames=1200000 playback_frames=1200000 emergency_output_frames=0 native_error=0"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4
+    },
+    "playback": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4,
+     "api.alsa.headroom": 256
+    },
+    "observed_alsa_period_frames": 256,
+    "observed_alsa_buffer_frames": 1024,
+    "driver_low_latency": "Y"
+   }
+  },
+  "gs-a2-strict-reserve": {
+   "diagram": "education/mit-audio/AU02/identity.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 20,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "gstreamer-b64-q512-normal-1",
+     "block_frames": 64,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 960000,
+     "wall_s": 20.172,
+     "cpu_s": 1.984,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "none",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "960000",
+      "playback_frames": "960000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 960000,
+     "markers": 19,
+     "in_to_out_frames": [
+      1870,
+      1870,
+      1870
+     ],
+     "in_to_out_ms": [
+      38.9583,
+      38.9583,
+      38.9583
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 38.9583,
+      "p95": 38.9583,
+      "p99": 38.9583
+     },
+     "in_to_out_fractional_frames": [
+      1870.014,
+      1870.018
+     ],
+     "out_to_in_frames": [
+      1870,
+      1870
+     ],
+     "interface_path_frames": 1358,
+     "interface_path_ms": 28.2917,
+     "min_abs_marker_correlation": 0.8193,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      323,
+      102
+     ],
+     "service_ms": {
+      "blocks": 15000,
+      "p50": 0.023955,
+      "p95": 0.062717,
+      "p99": 0.064812,
+      "p999": 0.09107142000000008,
+      "max": 0.095681,
+      "block_period_ms": 1.3333333333333333
+     },
+     "identity_frames_checked": 960000,
+     "identity_mismatches": 0,
+     "passed": true,
+     "model_sha256": "dfb84c92da1f0a27bab24fa6e7df346370d205fac50296e77cd2865e80b46c14",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "s7 realtime: GStreamer live playback streaming thread of s7_appsrc: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live playback PipeWire loop thread: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live capture streaming thread of pipewiresrc0: SCHED_FIFO priority 18",
+      "s7gstreamer live capture: 3750 buffers of 256..256 frames; 47999.8 frames/s by timestamps",
+      "s7gstreamer live playback: 3750 pushes of 256..256 frames, 0 shorter than the cycle",
+      "status=ok graph_frames=960000 transferred_frames=960000 playback_frames=960000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "gstreamer-b64-q512-stress-1",
+     "block_frames": 64,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 960000,
+     "wall_s": 20.159,
+     "cpu_s": 0.936,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "none",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "960000",
+      "playback_frames": "960000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 960000,
+     "markers": 19,
+     "in_to_out_frames": [
+      1870,
+      1870,
+      1870
+     ],
+     "in_to_out_ms": [
+      38.9583,
+      38.9583,
+      38.9583
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 38.9583,
+      "p95": 38.9583,
+      "p99": 38.9583
+     },
+     "in_to_out_fractional_frames": [
+      1870.014,
+      1870.019
+     ],
+     "out_to_in_frames": [
+      1870,
+      1870
+     ],
+     "interface_path_frames": 1358,
+     "interface_path_ms": 28.2917,
+     "min_abs_marker_correlation": 0.8189,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      323,
+      102
+     ],
+     "service_ms": {
+      "blocks": 15000,
+      "p50": 0.015854,
+      "p95": 0.036177,
+      "p99": 0.05636310000000005,
+      "p999": 0.08003721000000004,
+      "max": 0.143242,
+      "block_period_ms": 1.3333333333333333
+     },
+     "identity_frames_checked": 960000,
+     "identity_mismatches": 0,
+     "passed": true,
+     "model_sha256": "dfb84c92da1f0a27bab24fa6e7df346370d205fac50296e77cd2865e80b46c14",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "s7 realtime: GStreamer live playback PipeWire loop thread: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live playback streaming thread of s7_appsrc: SCHED_FIFO priority 18",
+      "s7 realtime: GStreamer live capture streaming thread of pipewiresrc0: SCHED_FIFO priority 18",
+      "s7gstreamer live capture: 3750 buffers of 256..256 frames; 47999.9 frames/s by timestamps",
+      "s7gstreamer live playback: 3750 pushes of 256..256 frames, 0 shorter than the cycle",
+      "status=ok graph_frames=960000 transferred_frames=960000 playback_frames=960000 emergency_output_frames=0 native_error=0"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4
+    },
+    "playback": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4,
+     "api.alsa.headroom": 256
+    },
+    "observed_alsa_period_frames": 256,
+    "observed_alsa_buffer_frames": 1024,
+    "driver_low_latency": "Y"
+   }
+  },
+  "au-effect-buffered-drive": {
+   "diagram": "education/mit-audio/AU12/pedalboard.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 8,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "pipewire-b512-q1024-normal-1",
+     "block_frames": 512,
+     "queue_frames": 1024,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 384000,
+     "wall_s": 8.087,
+     "cpu_s": 0.627,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "pedalboard-drive",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "384000",
+      "playback_frames": "384000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "1024"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 384000,
+     "markers": 7,
+     "in_to_out_frames": [
+      1870,
+      1870,
+      1870
+     ],
+     "in_to_out_ms": [
+      38.9583,
+      38.9583,
+      38.9583
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 38.9583,
+      "p95": 38.9583,
+      "p99": 38.9583
+     },
+     "in_to_out_fractional_frames": [
+      1870.015,
+      1870.017
+     ],
+     "out_to_in_frames": [
+      1870,
+      1870
+     ],
+     "interface_path_frames": 846,
+     "interface_path_ms": 17.625,
+     "min_abs_marker_correlation": 0.8219,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      324,
+      300
+     ],
+     "service_ms": {
+      "blocks": 750,
+      "p50": 0.34976,
+      "p95": 0.37784345,
+      "p99": 0.3849957,
+      "p999": 0.4073542859999985,
+      "max": 0.454381,
+      "block_period_ms": 10.666666666666666
+     },
+     "passed": true,
+     "model_sha256": "9c8f725d59f3919781996566dd554acf4deeb9a0d573d12a6678740b88480191",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=384000 transferred_frames=384000 playback_frames=384000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "pipewire-b512-q1024-stress-1",
+     "block_frames": 512,
+     "queue_frames": 1024,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 384000,
+     "wall_s": 8.1,
+     "cpu_s": 0.264,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "pedalboard-drive",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "384000",
+      "playback_frames": "384000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "1024"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 384000,
+     "markers": 7,
+     "in_to_out_frames": [
+      1870,
+      1870,
+      1870
+     ],
+     "in_to_out_ms": [
+      38.9583,
+      38.9583,
+      38.9583
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 38.9583,
+      "p95": 38.9583,
+      "p99": 38.9583
+     },
+     "in_to_out_fractional_frames": [
+      1870.015,
+      1870.016
+     ],
+     "out_to_in_frames": [
+      1870,
+      1870
+     ],
+     "interface_path_frames": 846,
+     "interface_path_ms": 17.625,
+     "min_abs_marker_correlation": 0.8219,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      325,
+      299
+     ],
+     "service_ms": {
+      "blocks": 750,
+      "p50": 0.170829,
+      "p95": 0.18574395,
+      "p99": 0.19695229,
+      "p999": 0.20617126499999994,
+      "max": 0.208055,
+      "block_period_ms": 10.666666666666666
+     },
+     "passed": true,
+     "model_sha256": "9c8f725d59f3919781996566dd554acf4deeb9a0d573d12a6678740b88480191",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=384000 transferred_frames=384000 playback_frames=384000 emergency_output_frames=0 native_error=0"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 512,
+     "api.alsa.period-num": 4
+    },
+    "playback": {
+     "api.alsa.period-size": 512,
+     "api.alsa.period-num": 4,
+     "api.alsa.headroom": 512
+    },
+    "driver_low_latency": "Y"
+   }
+  },
+  "au-effect-hard-clip": {
+   "diagram": "education/mit-audio/AU06/overdrive.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 8,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "pipewire-b256-q512-normal-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 384000,
+     "wall_s": 8.145,
+     "cpu_s": 0.455,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "hard-clip",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "384000",
+      "playback_frames": "384000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 384000,
+     "markers": 7,
+     "in_to_out_frames": [
+      1359,
+      1359,
+      1359
+     ],
+     "in_to_out_ms": [
+      28.3125,
+      28.3125,
+      28.3125
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 28.3125,
+      "p95": 28.3125,
+      "p99": 28.3125
+     },
+     "in_to_out_fractional_frames": [
+      1359.011,
+      1359.011
+     ],
+     "out_to_in_frames": [
+      1359,
+      1359
+     ],
+     "interface_path_frames": 847,
+     "interface_path_ms": 17.6458,
+     "min_abs_marker_correlation": 0.9768,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      323,
+      232
+     ],
+     "service_ms": {
+      "blocks": 1500,
+      "p50": 0.1192875,
+      "p95": 0.1354935,
+      "p99": 0.15010795,
+      "p999": 0.19529137899999957,
+      "max": 0.28879,
+      "block_period_ms": 5.333333333333333
+     },
+     "input_frames_above_clip_knee": 3755,
+     "passed": true,
+     "model_sha256": "54c20745782c627add41130d97ec7f93dfaaea53431421dcedab8888e85f30de",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=384000 transferred_frames=384000 playback_frames=384000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "pipewire-b256-q512-stress-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 384000,
+     "wall_s": 8.116,
+     "cpu_s": 0.256,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "hard-clip",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "384000",
+      "playback_frames": "384000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 384000,
+     "markers": 7,
+     "in_to_out_frames": [
+      1359,
+      1359,
+      1359
+     ],
+     "in_to_out_ms": [
+      28.3125,
+      28.3125,
+      28.3125
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 28.3125,
+      "p95": 28.3125,
+      "p99": 28.3125
+     },
+     "in_to_out_fractional_frames": [
+      1359.011,
+      1359.011
+     ],
+     "out_to_in_frames": [
+      1359,
+      1359
+     ],
+     "interface_path_frames": 847,
+     "interface_path_ms": 17.6458,
+     "min_abs_marker_correlation": 0.9768,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      324,
+      232
+     ],
+     "service_ms": {
+      "blocks": 1500,
+      "p50": 0.062787,
+      "p95": 0.08416054999999999,
+      "p99": 0.09589588,
+      "p999": 0.10982895799999988,
+      "max": 0.142823,
+      "block_period_ms": 5.333333333333333
+     },
+     "input_frames_above_clip_knee": 3775,
+     "passed": true,
+     "model_sha256": "54c20745782c627add41130d97ec7f93dfaaea53431421dcedab8888e85f30de",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=384000 transferred_frames=384000 playback_frames=384000 emergency_output_frames=0 native_error=0"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4
+    },
+    "playback": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4,
+     "api.alsa.headroom": 256
+    },
+    "observed_alsa_period_frames": 256,
+    "observed_alsa_buffer_frames": 1024,
+    "driver_low_latency": "Y"
+   }
+  },
+  "au-effect-soft-clip": {
+   "diagram": "education/mit-audio/AU06/overdrive.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 8,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "pipewire-b256-q512-normal-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 384000,
+     "wall_s": 8.075,
+     "cpu_s": 0.456,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "soft-clip",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "384000",
+      "playback_frames": "384000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 384000,
+     "markers": 7,
+     "in_to_out_frames": [
+      1359,
+      1359,
+      1359
+     ],
+     "in_to_out_ms": [
+      28.3125,
+      28.3125,
+      28.3125
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 28.3125,
+      "p95": 28.3125,
+      "p99": 28.3125
+     },
+     "in_to_out_fractional_frames": [
+      1359.011,
+      1359.012
+     ],
+     "out_to_in_frames": [
+      1359,
+      1359
+     ],
+     "interface_path_frames": 847,
+     "interface_path_ms": 17.6458,
+     "min_abs_marker_correlation": 0.9768,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      324,
+      185
+     ],
+     "service_ms": {
+      "blocks": 1500,
+      "p50": 0.120125,
+      "p95": 0.14561705,
+      "p99": 0.16321741,
+      "p999": 0.22579944799999987,
+      "max": 0.245559,
+      "block_period_ms": 5.333333333333333
+     },
+     "input_frames_above_clip_knee": 3779,
+     "passed": true,
+     "model_sha256": "f3b03bfb4875a9dcb14475485da078806ee2b3d61feac52c0651bbaf82cc66dc",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=384000 transferred_frames=384000 playback_frames=384000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "pipewire-b256-q512-stress-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 384000,
+     "wall_s": 8.112,
+     "cpu_s": 0.247,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "soft-clip",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "384000",
+      "playback_frames": "384000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 384000,
+     "markers": 7,
+     "in_to_out_frames": [
+      1359,
+      1359,
+      1359
+     ],
+     "in_to_out_ms": [
+      28.3125,
+      28.3125,
+      28.3125
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 28.3125,
+      "p95": 28.3125,
+      "p99": 28.3125
+     },
+     "in_to_out_fractional_frames": [
+      1359.011,
+      1359.013
+     ],
+     "out_to_in_frames": [
+      1359,
+      1359
+     ],
+     "interface_path_frames": 847,
+     "interface_path_ms": 17.6458,
+     "min_abs_marker_correlation": 0.9768,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      323,
+      185
+     ],
+     "service_ms": {
+      "blocks": 1500,
+      "p50": 0.0591195,
+      "p95": 0.07857,
+      "p99": 0.0930998,
+      "p999": 0.10333563399999984,
+      "max": 0.123548,
+      "block_period_ms": 5.333333333333333
+     },
+     "input_frames_above_clip_knee": 3772,
+     "passed": true,
+     "model_sha256": "f3b03bfb4875a9dcb14475485da078806ee2b3d61feac52c0651bbaf82cc66dc",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=384000 transferred_frames=384000 playback_frames=384000 emergency_output_frames=0 native_error=0"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4
+    },
+    "playback": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4,
+     "api.alsa.headroom": 256
+    },
+    "observed_alsa_period_frames": 256,
+    "observed_alsa_buffer_frames": 1024,
+    "driver_low_latency": "Y"
+   }
+  },
+  "au-effect-pedalboard-bypass": {
+   "diagram": "education/mit-audio/AU12/pedalboard.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 8,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "pipewire-b256-q512-normal-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 384000,
+     "wall_s": 8.081,
+     "cpu_s": 0.529,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "pedalboard-bypass",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "384000",
+      "playback_frames": "384000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 384000,
+     "markers": 7,
+     "in_to_out_frames": [
+      1359,
+      1359,
+      1359
+     ],
+     "in_to_out_ms": [
+      28.3125,
+      28.3125,
+      28.3125
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 28.3125,
+      "p95": 28.3125,
+      "p99": 28.3125
+     },
+     "in_to_out_fractional_frames": [
+      1359.009,
+      1359.013
+     ],
+     "out_to_in_frames": [
+      1359,
+      1359
+     ],
+     "interface_path_frames": 847,
+     "interface_path_ms": 17.6458,
+     "min_abs_marker_correlation": 0.9768,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      325,
+      102
+     ],
+     "service_ms": {
+      "blocks": 1500,
+      "p50": 0.172715,
+      "p95": 0.19520744999999998,
+      "p99": 0.20721809000000002,
+      "p999": 0.30328821599999983,
+      "max": 0.420159,
+      "block_period_ms": 5.333333333333333
+     },
+     "passed": true,
+     "model_sha256": "46d5e373796971c5351748d06f7dbf822b5141259896af34d39752544d93cdb7",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=384000 transferred_frames=384000 playback_frames=384000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "pipewire-b256-q512-stress-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 384000,
+     "wall_s": 8.099,
+     "cpu_s": 0.286,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "pedalboard-bypass",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "384000",
+      "playback_frames": "384000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 384000,
+     "markers": 7,
+     "in_to_out_frames": [
+      1359,
+      1359,
+      1359
+     ],
+     "in_to_out_ms": [
+      28.3125,
+      28.3125,
+      28.3125
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 28.3125,
+      "p95": 28.3125,
+      "p99": 28.3125
+     },
+     "in_to_out_fractional_frames": [
+      1359.009,
+      1359.01
+     ],
+     "out_to_in_frames": [
+      1359,
+      1359
+     ],
+     "interface_path_frames": 847,
+     "interface_path_ms": 17.6458,
+     "min_abs_marker_correlation": 0.9768,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      324,
+      103
+     ],
+     "service_ms": {
+      "blocks": 1500,
+      "p50": 0.0872305,
+      "p95": 0.106862,
+      "p99": 0.12474057999999999,
+      "p999": 0.13870459499999996,
+      "max": 0.140798,
+      "block_period_ms": 5.333333333333333
+     },
+     "passed": true,
+     "model_sha256": "46d5e373796971c5351748d06f7dbf822b5141259896af34d39752544d93cdb7",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=384000 transferred_frames=384000 playback_frames=384000 emergency_output_frames=0 native_error=0"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4
+    },
+    "playback": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4,
+     "api.alsa.headroom": 256
+    },
+    "observed_alsa_period_frames": 256,
+    "observed_alsa_buffer_frames": 1024,
+    "driver_low_latency": "Y"
+   }
+  },
+  "au-effect-pedalboard-drive": {
+   "diagram": "education/mit-audio/AU12/pedalboard.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 8,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "pipewire-b256-q512-normal-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 384000,
+     "wall_s": 8.078,
+     "cpu_s": 0.528,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "pedalboard-drive",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "384000",
+      "playback_frames": "384000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 384000,
+     "markers": 7,
+     "in_to_out_frames": [
+      1359,
+      1359,
+      1359
+     ],
+     "in_to_out_ms": [
+      28.3125,
+      28.3125,
+      28.3125
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 28.3125,
+      "p95": 28.3125,
+      "p99": 28.3125
+     },
+     "in_to_out_fractional_frames": [
+      1359.01,
+      1359.011
+     ],
+     "out_to_in_frames": [
+      1359,
+      1359
+     ],
+     "interface_path_frames": 847,
+     "interface_path_ms": 17.6458,
+     "min_abs_marker_correlation": 0.9768,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      324,
+      300
+     ],
+     "service_ms": {
+      "blocks": 1500,
+      "p50": 0.176906,
+      "p95": 0.194226,
+      "p99": 0.21002537,
+      "p999": 0.2519742709999994,
+      "max": 0.32336,
+      "block_period_ms": 5.333333333333333
+     },
+     "passed": true,
+     "model_sha256": "065f0209aeab9a4e85339d962b45a289645d2ca8ea52d60882cbd51cd84f12a1",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=384000 transferred_frames=384000 playback_frames=384000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "pipewire-b256-q512-stress-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 384000,
+     "wall_s": 0.083,
+     "cpu_s": 0.036,
+     "exit_code": 2,
+     "rtkit_priority": null,
+     "effect": "pedalboard-drive",
+     "passed": false,
+     "failure": "s7hw status continuity lost; 768 graph frames",
+     "model_sha256": "065f0209aeab9a4e85339d962b45a289645d2ca8ea52d60882cbd51cd84f12a1",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=continuity lost graph_frames=768 transferred_frames=768 playback_frames=512 emergency_output_frames=0 native_error=11"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4
+    },
+    "playback": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4,
+     "api.alsa.headroom": 256
+    },
+    "observed_alsa_period_frames": 256,
+    "observed_alsa_buffer_frames": 1024,
+    "driver_low_latency": "Y"
+   }
+  },
+  "au-effect-retry-pedalboard-drive": {
+   "diagram": "education/mit-audio/AU12/pedalboard.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 8,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "pipewire-b256-q512-normal-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 384000,
+     "wall_s": 0.084,
+     "cpu_s": 0.034,
+     "exit_code": 2,
+     "rtkit_priority": null,
+     "effect": "pedalboard-drive",
+     "passed": false,
+     "failure": "s7hw status continuity lost; 768 graph frames",
+     "model_sha256": "065f0209aeab9a4e85339d962b45a289645d2ca8ea52d60882cbd51cd84f12a1",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=continuity lost graph_frames=768 transferred_frames=768 playback_frames=512 emergency_output_frames=0 native_error=11"
+     ]
+    },
+    {
+     "run": "pipewire-b256-q512-stress-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 384000,
+     "wall_s": 0.093,
+     "cpu_s": 0.035,
+     "exit_code": 2,
+     "rtkit_priority": null,
+     "effect": "pedalboard-drive",
+     "passed": false,
+     "failure": "s7hw status continuity lost; 512 graph frames",
+     "model_sha256": "065f0209aeab9a4e85339d962b45a289645d2ca8ea52d60882cbd51cd84f12a1",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=continuity lost graph_frames=512 transferred_frames=512 playback_frames=256 emergency_output_frames=0 native_error=11"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4
+    },
+    "playback": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4,
+     "api.alsa.headroom": 256
+    },
+    "observed_alsa_period_frames": 256,
+    "observed_alsa_buffer_frames": 1024,
+    "driver_low_latency": "Y"
+   }
+  },
+  "au-effect-pedalboard-tone": {
+   "diagram": "education/mit-audio/AU12/pedalboard.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 8,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "pipewire-b256-q512-normal-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 384000,
+     "wall_s": 0.064,
+     "cpu_s": 0.036,
+     "exit_code": 2,
+     "rtkit_priority": null,
+     "effect": "pedalboard-tone",
+     "passed": false,
+     "failure": "s7hw status continuity lost; 512 graph frames",
+     "model_sha256": "ac2df62a3e6ce492d5014552f2d4d9255722b6752b4c68b03b87851fbd80390a",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=continuity lost graph_frames=512 transferred_frames=512 playback_frames=512 emergency_output_frames=0 native_error=11"
+     ]
+    },
+    {
+     "run": "pipewire-b256-q512-stress-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 384000,
+     "wall_s": 8.088,
+     "cpu_s": 0.292,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "pedalboard-tone",
+     "passed": false,
+     "failure": "analog discontinuity: in-to-out delay (frames) changed within the run; marker 1: 1103, marker 2: 1097",
+     "model_sha256": "ac2df62a3e6ce492d5014552f2d4d9255722b6752b4c68b03b87851fbd80390a",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=384000 transferred_frames=384000 playback_frames=384000 emergency_output_frames=0 native_error=0"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4
+    },
+    "playback": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4,
+     "api.alsa.headroom": 256
+    },
+    "observed_alsa_period_frames": 256,
+    "observed_alsa_buffer_frames": 1024,
+    "driver_low_latency": "Y"
+   }
+  },
+  "au-effect-retry-pedalboard-tone": {
+   "diagram": "education/mit-audio/AU12/pedalboard.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 8,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "pipewire-b256-q512-normal-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 384000,
+     "wall_s": 8.086,
+     "cpu_s": 0.657,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "pedalboard-tone",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "384000",
+      "playback_frames": "384000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 384000,
+     "markers": 7,
+     "in_to_out_frames": [
+      1464,
+      1464,
+      1464
+     ],
+     "in_to_out_ms": [
+      30.5,
+      30.5,
+      30.5
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 30.5,
+      "p95": 30.5,
+      "p99": 30.5
+     },
+     "in_to_out_fractional_frames": [
+      1464.004,
+      1464.008
+     ],
+     "out_to_in_frames": [
+      1464,
+      1464
+     ],
+     "interface_path_frames": 952,
+     "interface_path_ms": 19.8333,
+     "min_abs_marker_correlation": 0.9915,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      326,
+      72
+     ],
+     "service_ms": {
+      "blocks": 1500,
+      "p50": 0.197508,
+      "p95": 0.2290839,
+      "p99": 0.24493769,
+      "p999": 0.27506718799999996,
+      "max": 0.284739,
+      "block_period_ms": 5.333333333333333
+     },
+     "passed": true,
+     "model_sha256": "ac2df62a3e6ce492d5014552f2d4d9255722b6752b4c68b03b87851fbd80390a",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=384000 transferred_frames=384000 playback_frames=384000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "pipewire-b256-q512-stress-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 384000,
+     "wall_s": 8.095,
+     "cpu_s": 0.282,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "pedalboard-tone",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "384000",
+      "playback_frames": "384000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 384000,
+     "markers": 7,
+     "in_to_out_frames": [
+      1464,
+      1464,
+      1464
+     ],
+     "in_to_out_ms": [
+      30.5,
+      30.5,
+      30.5
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 30.5,
+      "p95": 30.5,
+      "p99": 30.5
+     },
+     "in_to_out_fractional_frames": [
+      1464.005,
+      1464.009
+     ],
+     "out_to_in_frames": [
+      1464,
+      1464
+     ],
+     "interface_path_frames": 952,
+     "interface_path_ms": 19.8333,
+     "min_abs_marker_correlation": 0.9915,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      325,
+      74
+     ],
+     "service_ms": {
+      "blocks": 1500,
+      "p50": 0.088208,
+      "p95": 0.1074875,
+      "p99": 0.11677609,
+      "p999": 0.12609804799999996,
+      "max": 0.13549,
+      "block_period_ms": 5.333333333333333
+     },
+     "passed": true,
+     "model_sha256": "ac2df62a3e6ce492d5014552f2d4d9255722b6752b4c68b03b87851fbd80390a",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=384000 transferred_frames=384000 playback_frames=384000 emergency_output_frames=0 native_error=0"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4
+    },
+    "playback": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4,
+     "api.alsa.headroom": 256
+    },
+    "observed_alsa_period_frames": 256,
+    "observed_alsa_buffer_frames": 1024,
+    "driver_low_latency": "Y"
+   }
+  },
+  "au-effect-pedalboard-echo": {
+   "diagram": "education/mit-audio/AU12/pedalboard.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 8,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "pipewire-b256-q512-normal-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 384000,
+     "wall_s": 8.077,
+     "cpu_s": 0.526,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "pedalboard-echo",
+     "passed": false,
+     "failure": "marker 3 not found (normalized correlation -0.558, -0.911)",
+     "model_sha256": "d437f5318e2d8caec50a9b96ffd828ff4e2af5fbed64369e35260136569440a0",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=384000 transferred_frames=384000 playback_frames=384000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "pipewire-b256-q512-stress-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 384000,
+     "wall_s": 8.12,
+     "cpu_s": 0.332,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "pedalboard-echo",
+     "passed": false,
+     "failure": "analog discontinuity: in-to-out delay (frames) changed within the run; marker 1: 1030, marker 2: 1024",
+     "model_sha256": "d437f5318e2d8caec50a9b96ffd828ff4e2af5fbed64369e35260136569440a0",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=384000 transferred_frames=384000 playback_frames=384000 emergency_output_frames=0 native_error=0"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4
+    },
+    "playback": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4,
+     "api.alsa.headroom": 256
+    },
+    "observed_alsa_period_frames": 256,
+    "observed_alsa_buffer_frames": 1024,
+    "driver_low_latency": "Y"
+   }
+  },
+  "au-effect-retry-pedalboard-echo": {
+   "diagram": "education/mit-audio/AU12/pedalboard.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 8,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "pipewire-b256-q512-normal-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 384000,
+     "wall_s": 8.084,
+     "cpu_s": 0.634,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "pedalboard-echo",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "384000",
+      "playback_frames": "384000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 384000,
+     "markers": 7,
+     "in_to_out_frames": [
+      1464,
+      1464,
+      1464
+     ],
+     "in_to_out_ms": [
+      30.5,
+      30.5,
+      30.5
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 30.5,
+      "p95": 30.5,
+      "p99": 30.5
+     },
+     "in_to_out_fractional_frames": [
+      1464.008,
+      1464.011
+     ],
+     "out_to_in_frames": [
+      1464,
+      1464
+     ],
+     "interface_path_frames": 952,
+     "interface_path_ms": 19.8333,
+     "min_abs_marker_correlation": 0.9928,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      324,
+      97
+     ],
+     "service_ms": {
+      "blocks": 1500,
+      "p50": 0.19468000000000002,
+      "p95": 0.19995205,
+      "p99": 0.2247481,
+      "p999": 0.23019456,
+      "max": 0.233895,
+      "block_period_ms": 5.333333333333333
+     },
+     "passed": true,
+     "model_sha256": "d437f5318e2d8caec50a9b96ffd828ff4e2af5fbed64369e35260136569440a0",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=384000 transferred_frames=384000 playback_frames=384000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "pipewire-b256-q512-stress-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 384000,
+     "wall_s": 8.091,
+     "cpu_s": 0.262,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "pedalboard-echo",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "384000",
+      "playback_frames": "384000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 384000,
+     "markers": 7,
+     "in_to_out_frames": [
+      1464,
+      1464,
+      1464
+     ],
+     "in_to_out_ms": [
+      30.5,
+      30.5,
+      30.5
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 30.5,
+      "p95": 30.5,
+      "p99": 30.5
+     },
+     "in_to_out_fractional_frames": [
+      1464.008,
+      1464.01
+     ],
+     "out_to_in_frames": [
+      1464,
+      1464
+     ],
+     "interface_path_frames": 952,
+     "interface_path_ms": 19.8333,
+     "min_abs_marker_correlation": 0.9928,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      323,
+      98
+     ],
+     "service_ms": {
+      "blocks": 1500,
+      "p50": 0.088278,
+      "p95": 0.107415,
+      "p99": 0.11573547999999999,
+      "p999": 0.12913994699999987,
+      "max": 0.139122,
+      "block_period_ms": 5.333333333333333
+     },
+     "passed": true,
+     "model_sha256": "d437f5318e2d8caec50a9b96ffd828ff4e2af5fbed64369e35260136569440a0",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=384000 transferred_frames=384000 playback_frames=384000 emergency_output_frames=0 native_error=0"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4
+    },
+    "playback": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4,
+     "api.alsa.headroom": 256
+    },
+    "observed_alsa_period_frames": 256,
+    "observed_alsa_buffer_frames": 1024,
+    "driver_low_latency": "Y"
+   }
+  },
+  "au-effect-pedalboard-combined": {
+   "diagram": "education/mit-audio/AU12/pedalboard.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 8,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "pipewire-b256-q512-normal-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 384000,
+     "wall_s": 8.077,
+     "cpu_s": 0.577,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "pedalboard-combined",
+     "passed": false,
+     "failure": "marker 3 not found (normalized correlation -0.761, -0.517)",
+     "model_sha256": "51ce126ad4d6737acfb1a7517fd9de0f95b9fce3756312c623fd64bfd11943b7",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=384000 transferred_frames=384000 playback_frames=384000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "pipewire-b256-q512-stress-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 384000,
+     "wall_s": 0.097,
+     "cpu_s": 0.04,
+     "exit_code": 2,
+     "rtkit_priority": null,
+     "effect": "pedalboard-combined",
+     "passed": false,
+     "failure": "s7hw status continuity lost; 768 graph frames",
+     "model_sha256": "51ce126ad4d6737acfb1a7517fd9de0f95b9fce3756312c623fd64bfd11943b7",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=continuity lost graph_frames=768 transferred_frames=768 playback_frames=768 emergency_output_frames=0 native_error=11"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4
+    },
+    "playback": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4,
+     "api.alsa.headroom": 256
+    },
+    "observed_alsa_period_frames": 256,
+    "observed_alsa_buffer_frames": 1024,
+    "driver_low_latency": "Y"
+   }
+  },
+  "au-effect-retry-pedalboard-combined": {
+   "diagram": "education/mit-audio/AU12/pedalboard.s7diagram",
+   "device": "alsa_card.usb-C-Media_Electronics_Inc._BOMGE_USB_Audio_Device-00",
+   "seconds": 8,
+   "rr_priority": 0,
+   "rtkit_priority": 0,
+   "stress_workers": 16,
+   "stress_nice": 19,
+   "runs": [
+    {
+     "run": "pipewire-b256-q512-normal-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "normal",
+     "stress_workers": 0,
+     "stress_nice": null,
+     "frames": 384000,
+     "wall_s": 8.074,
+     "cpu_s": 0.619,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "pedalboard-combined",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "384000",
+      "playback_frames": "384000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 384000,
+     "markers": 7,
+     "in_to_out_frames": [
+      1464,
+      1464,
+      1464
+     ],
+     "in_to_out_ms": [
+      30.5,
+      30.5,
+      30.5
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 30.5,
+      "p95": 30.5,
+      "p99": 30.5
+     },
+     "in_to_out_fractional_frames": [
+      1464.006,
+      1464.007
+     ],
+     "out_to_in_frames": [
+      1464,
+      1464
+     ],
+     "interface_path_frames": 952,
+     "interface_path_ms": 19.8333,
+     "min_abs_marker_correlation": 0.9947,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      324,
+      195
+     ],
+     "service_ms": {
+      "blocks": 1500,
+      "p50": 0.196181,
+      "p95": 0.200372,
+      "p99": 0.20435509000000002,
+      "p999": 0.21766056199999992,
+      "max": 0.223349,
+      "block_period_ms": 5.333333333333333
+     },
+     "passed": true,
+     "model_sha256": "51ce126ad4d6737acfb1a7517fd9de0f95b9fce3756312c623fd64bfd11943b7",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=384000 transferred_frames=384000 playback_frames=384000 emergency_output_frames=0 native_error=0"
+     ]
+    },
+    {
+     "run": "pipewire-b256-q512-stress-1",
+     "block_frames": 256,
+     "queue_frames": 512,
+     "latency_frames": null,
+     "load": "stress",
+     "stress_workers": 16,
+     "stress_nice": 19,
+     "frames": 384000,
+     "wall_s": 8.098,
+     "cpu_s": 0.281,
+     "exit_code": 0,
+     "rtkit_priority": null,
+     "effect": "pedalboard-combined",
+     "s7hw": {
+      "status": "ok",
+      "graph_frames": "384000",
+      "playback_frames": "384000",
+      "emergency_output_frames": "0",
+      "startup_silence_frames": "512"
+     },
+     "deadlines": {
+      "start": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "capture": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "playback": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      },
+      "drain": {
+       "timeouts": 0,
+       "late_returns": 0,
+       "max_lateness_ms": 0.0
+      }
+     },
+     "processing_frames_checked": 384000,
+     "markers": 7,
+     "in_to_out_frames": [
+      1464,
+      1464,
+      1464
+     ],
+     "in_to_out_ms": [
+      30.5,
+      30.5,
+      30.5
+     ],
+     "in_to_out_percentiles_ms": {
+      "p50": 30.5,
+      "p95": 30.5,
+      "p99": 30.5
+     },
+     "in_to_out_fractional_frames": [
+      1464.006,
+      1464.007
+     ],
+     "out_to_in_frames": [
+      1464,
+      1464
+     ],
+     "interface_path_frames": 952,
+     "interface_path_ms": 19.8333,
+     "min_abs_marker_correlation": 0.9947,
+     "polarity": [
+      "inverted",
+      "inverted"
+     ],
+     "marker_peaks_lsb": [
+      323,
+      195
+     ],
+     "service_ms": {
+      "blocks": 1500,
+      "p50": 0.092539,
+      "p95": 0.11873245,
+      "p99": 0.13305926999999998,
+      "p999": 0.14575775699999996,
+      "max": 0.150716,
+      "block_period_ms": 5.333333333333333
+     },
+     "passed": true,
+     "model_sha256": "51ce126ad4d6737acfb1a7517fd9de0f95b9fce3756312c623fd64bfd11943b7",
+     "backend_log": [
+      "s7 realtime: hardware run owner thread: SCHED_FIFO priority 15",
+      "status=ok graph_frames=384000 transferred_frames=384000 playback_frames=384000 emergency_output_frames=0 native_error=0"
+     ]
+    }
+   ],
+   "settings": {
+    "capture": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4
+    },
+    "playback": {
+     "api.alsa.period-size": 256,
+     "api.alsa.period-num": 4,
+     "api.alsa.headroom": 256
+    },
+    "observed_alsa_period_frames": 256,
+    "observed_alsa_buffer_frames": 1024,
+    "driver_low_latency": "Y"
+   }
+  }
+ },
+ "usb_runtime_power_control": "on",
+ "gs_profiles": {
+  "screen": "block 64, reserve 512, both trained at node.latency 256/48000",
+  "buffered": "block 64, reserve 1024, both requested node.latency 256/48000",
+  "group": "Manually shared on the 20 s reruns. Assigned per live session by the provider on the later 120 s runs.",
+  "startup_reserve": "The original live host bypassed prepared writes and queued no reserve. The reserve and strict-reserve batches run the provider with 512 frames of explicit startup silence.",
+  "strict_reserve": "The final strict runs account for the estimated reserve still queued when the first graph buffer reaches the sink."
+ },
+ "au01": {
+  "frames": 144000,
+  "capture_frames": 240000,
+  "marker_separation_frames": 48000,
+  "channels": [
+   {
+    "channel": 0,
+    "marker_frame": 80080,
+    "normalized_correlation": -0.99472933493081,
+    "relative_wrong_channel_correlation": -0.0006223523479425394
+   },
+   {
+    "channel": 1,
+    "marker_frame": 128080,
+    "normalized_correlation": -0.9960109098015613,
+    "relative_wrong_channel_correlation": 0.00069848352727598
+   }
+  ],
+  "graph_sha256": "26274c4092bafbafd90a61ca18e4cd752d7f4a6a2234eb8b95cebc1022439406",
+  "recording_note": "pw-record reached the exact requested WAV length and returned a nonzero exit status",
+  "passed": true
+ },
+ "live_labs_initial": [
+  {
+   "lab": "AU03",
+   "profile": "tone_eq",
+   "adjusted_controls": {},
+   "source_sha256": "6c5a5e4db04f2abb9652a447e4c463dbd31571e1db5c82ec8535b0ee5a2713b2",
+   "live_model_sha256": "d759064dfa2fdde59b0d0b7fe12dad2e67c227975b324725100588a09c906f1e",
+   "matched_file_replay_frames": 288000,
+   "s7hw": {
+    "status": "ok",
+    "graph_frames": "288000",
+    "playback_frames": "288000",
+    "emergency_output_frames": "0",
+    "startup_silence_frames": "512"
+   },
+   "deadlines": {
+    "start": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "capture": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "playback": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "drain": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    }
+   },
+   "effect": "file-replay",
+   "processing_frames_checked": 288000,
+   "markers": 5,
+   "in_to_out_frames": [
+    1360,
+    1360,
+    1360
+   ],
+   "in_to_out_ms": [
+    28.3333,
+    28.3333,
+    28.3333
+   ],
+   "in_to_out_percentiles_ms": {
+    "p50": 28.3333,
+    "p95": 28.3333,
+    "p99": 28.3333
+   },
+   "in_to_out_fractional_frames": [
+    1360.009,
+    1360.015
+   ],
+   "out_to_in_frames": [
+    1360,
+    1360
+   ],
+   "interface_path_frames": 848,
+   "interface_path_ms": 17.6667,
+   "min_abs_marker_correlation": 0.9709,
+   "polarity": [
+    "inverted",
+    "inverted"
+   ],
+   "marker_peaks_lsb": [
+    324,
+    34
+   ],
+   "service_ms": {
+    "blocks": 1125,
+    "p50": 0.237527,
+    "p95": 0.25738939999999993,
+    "p99": 0.2918933999999999,
+    "p999": 0.47721149199999896,
+    "max": 0.514304,
+    "block_period_ms": 5.333333333333333
+   },
+   "passed": true
+  },
+  {
+   "lab": "AU04",
+   "profile": "echo",
+   "adjusted_controls": {},
+   "source_sha256": "c7d0cd27e741a7d75dd705cf0a5f968277dec52daeeb2dc38d2025b987cdb9fb",
+   "live_model_sha256": "0f13927f33f8668d0678ce8701f253c8634204f75771864f60483fe8ad805788",
+   "matched_file_replay_frames": 288000,
+   "passed": false,
+   "failure": "marker 1 not found (normalized correlation -0.995, -0.710)"
+  },
+  {
+   "lab": "AU05",
+   "profile": "reverb",
+   "adjusted_controls": {},
+   "source_sha256": "6bb7481bc6a917cfcc66bbc528b8ce53b4ac6a72f236c1b1c47cfd7fded87549",
+   "live_model_sha256": "b4efd3d82aad7e605418fb3d0a9efd30fc45dd421ef9d03c326f62be7c11356b",
+   "matched_file_replay_frames": 288000,
+   "passed": false,
+   "failure": "marker 1 not found (normalized correlation -0.995, -0.315)"
+  },
+  {
+   "lab": "AU07",
+   "profile": "noise_gate",
+   "adjusted_controls": {
+    "gate": {
+     "lower_threshold": 0.002,
+     "upper_threshold": 0.004
+    }
+   },
+   "source_sha256": "9b786048f6444ab5ea7a0305f05f453c3106edc0493557ef864394145a3c5a43",
+   "live_model_sha256": "c289d699e56fea742a6887e6c8148e0e0832b69de0927773cedf6796b8f6bbfc",
+   "matched_file_replay_frames": 288000,
+   "passed": false,
+   "failure": "marker 1 not found (normalized correlation -0.995, -0.004)"
+  },
+  {
+   "lab": "AU07",
+   "profile": "compressor",
+   "adjusted_controls": {
+    "normalize": {
+     "factor": 400
+    }
+   },
+   "source_sha256": "f8d7213e50088c90c0a236b25cbd76f1412d7b62cff6bac33f5e14411d912b5d",
+   "live_model_sha256": "c87819a1f564725fd4c49a6301e70d66316999af50ce1f3b5a1a7f112f1b61c0",
+   "matched_file_replay_frames": 288000,
+   "s7hw": {
+    "status": "ok",
+    "graph_frames": "288000",
+    "playback_frames": "288000",
+    "emergency_output_frames": "0",
+    "startup_silence_frames": "512"
+   },
+   "deadlines": {
+    "start": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "capture": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "playback": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "drain": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    }
+   },
+   "effect": "file-replay",
+   "processing_frames_checked": 288000,
+   "markers": 5,
+   "in_to_out_frames": [
+    1360,
+    1360,
+    1360
+   ],
+   "in_to_out_ms": [
+    28.3333,
+    28.3333,
+    28.3333
+   ],
+   "in_to_out_percentiles_ms": {
+    "p50": 28.3333,
+    "p95": 28.3333,
+    "p99": 28.3333
+   },
+   "in_to_out_fractional_frames": [
+    1360.01,
+    1360.013
+   ],
+   "out_to_in_frames": [
+    1360,
+    1360
+   ],
+   "interface_path_frames": 848,
+   "interface_path_ms": 17.6667,
+   "min_abs_marker_correlation": 0.9881,
+   "polarity": [
+    "inverted",
+    "inverted"
+   ],
+   "marker_peaks_lsb": [
+    325,
+    48
+   ],
+   "service_ms": {
+    "blocks": 1125,
+    "p50": 0.134583,
+    "p95": 0.15730819999999998,
+    "p99": 0.19036744,
+    "p999": 0.22869849199999986,
+    "max": 0.241996,
+    "block_period_ms": 5.333333333333333
+   },
+   "passed": true
+  },
+  {
+   "lab": "AU07",
+   "profile": "limiter",
+   "adjusted_controls": {
+    "ceiling": {
+     "value": 0.004
+    }
+   },
+   "source_sha256": "812490d934db69a59c89be9ca47c9404b9ad2972e370384a3c2bfb15c8a6a721",
+   "live_model_sha256": "789a38fc3e7945c048885743dc627bee4a7232bc88da4b84f5707b251b713d3c",
+   "matched_file_replay_frames": 288000,
+   "s7hw": {
+    "status": "ok",
+    "graph_frames": "288000",
+    "playback_frames": "288000",
+    "emergency_output_frames": "0",
+    "startup_silence_frames": "512"
+   },
+   "deadlines": {
+    "start": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "capture": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "playback": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "drain": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    }
+   },
+   "effect": "file-replay",
+   "processing_frames_checked": 288000,
+   "markers": 5,
+   "in_to_out_frames": [
+    1360,
+    1360,
+    1360
+   ],
+   "in_to_out_ms": [
+    28.3333,
+    28.3333,
+    28.3333
+   ],
+   "in_to_out_percentiles_ms": {
+    "p50": 28.3333,
+    "p95": 28.3333,
+    "p99": 28.3333
+   },
+   "in_to_out_fractional_frames": [
+    1360.01,
+    1360.013
+   ],
+   "out_to_in_frames": [
+    1360,
+    1360
+   ],
+   "interface_path_frames": 848,
+   "interface_path_ms": 17.6667,
+   "min_abs_marker_correlation": 0.9891,
+   "polarity": [
+    "inverted",
+    "inverted"
+   ],
+   "marker_peaks_lsb": [
+    323,
+    49
+   ],
+   "service_ms": {
+    "blocks": 1125,
+    "p50": 0.116354,
+    "p95": 0.1457992,
+    "p99": 0.15527992,
+    "p999": 0.19370507199999992,
+    "max": 0.21434,
+    "block_period_ms": 5.333333333333333
+   },
+   "passed": true
+  },
+  {
+   "lab": "AU08",
+   "profile": "effects",
+   "adjusted_controls": {},
+   "source_sha256": "bbf81b8d0b1e559374f77d71abb60e4b8a203b326bdf664ac15caf6272feb622",
+   "live_model_sha256": "8e26b7be1d0de764d25a4d0645236d938b0d31e9a54dc50d5abe1d4fa47217ab",
+   "matched_file_replay_frames": 288000,
+   "s7hw": {
+    "status": "ok",
+    "graph_frames": "288000",
+    "playback_frames": "288000",
+    "emergency_output_frames": "0",
+    "startup_silence_frames": "512"
+   },
+   "deadlines": {
+    "start": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "capture": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "playback": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "drain": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    }
+   },
+   "effect": "file-replay",
+   "processing_frames_checked": 288000,
+   "markers": 5,
+   "in_to_out_frames": [
+    1360,
+    1360,
+    1360
+   ],
+   "in_to_out_ms": [
+    28.3333,
+    28.3333,
+    28.3333
+   ],
+   "in_to_out_percentiles_ms": {
+    "p50": 28.3333,
+    "p95": 28.3333,
+    "p99": 28.3333
+   },
+   "in_to_out_fractional_frames": [
+    1360.008,
+    1360.011
+   ],
+   "out_to_in_frames": [
+    1360,
+    1360
+   ],
+   "interface_path_frames": 848,
+   "interface_path_ms": 17.6667,
+   "min_abs_marker_correlation": 0.9914,
+   "polarity": [
+    "inverted",
+    "inverted"
+   ],
+   "marker_peaks_lsb": [
+    323,
+    95
+   ],
+   "service_ms": {
+    "blocks": 1125,
+    "p50": 0.161751,
+    "p95": 0.1907752,
+    "p99": 0.20528288,
+    "p999": 0.2329085879999998,
+    "max": 0.272308,
+    "block_period_ms": 5.333333333333333
+   },
+   "passed": true
+  },
+  {
+   "lab": "AU09",
+   "profile": "effects",
+   "adjusted_controls": {},
+   "source_sha256": "486e6ca0af14cea4a390f83ff15e222264f60bb6882e9563fda387751b28d8b2",
+   "live_model_sha256": "03a07577052a09be8f46daf3a17e20ec1f2c79a2be9bee5376ab4ac6dbca4b79",
+   "matched_file_replay_frames": 288000,
+   "s7hw": {
+    "status": "ok",
+    "graph_frames": "288000",
+    "playback_frames": "288000",
+    "emergency_output_frames": "0",
+    "startup_silence_frames": "512"
+   },
+   "deadlines": {
+    "start": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "capture": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "playback": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "drain": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    }
+   },
+   "effect": "file-replay",
+   "processing_frames_checked": 288000,
+   "markers": 5,
+   "in_to_out_frames": [
+    1360,
+    1360,
+    1360
+   ],
+   "in_to_out_ms": [
+    28.3333,
+    28.3333,
+    28.3333
+   ],
+   "in_to_out_percentiles_ms": {
+    "p50": 28.3333,
+    "p95": 28.3333,
+    "p99": 28.3333
+   },
+   "in_to_out_fractional_frames": [
+    1360.008,
+    1360.01
+   ],
+   "out_to_in_frames": [
+    1360,
+    1360
+   ],
+   "interface_path_frames": 848,
+   "interface_path_ms": 17.6667,
+   "min_abs_marker_correlation": 0.9941,
+   "polarity": [
+    "inverted",
+    "inverted"
+   ],
+   "marker_peaks_lsb": [
+    325,
+    98
+   ],
+   "service_ms": {
+    "blocks": 1125,
+    "p50": 0.149039,
+    "p95": 0.17204419999999998,
+    "p99": 0.18130804,
+    "p999": 0.20570995199999992,
+    "max": 0.208683,
+    "block_period_ms": 5.333333333333333
+   },
+   "passed": true
+  }
+ ],
+ "live_labs": [
+  {
+   "lab": "AU03",
+   "profile": "tone_eq",
+   "adjusted_controls": {},
+   "source_sha256": "6c5a5e4db04f2abb9652a447e4c463dbd31571e1db5c82ec8535b0ee5a2713b2",
+   "live_model_sha256": "d759064dfa2fdde59b0d0b7fe12dad2e67c227975b324725100588a09c906f1e",
+   "matched_file_replay_frames": 288000,
+   "s7hw": {
+    "status": "ok",
+    "graph_frames": "288000",
+    "playback_frames": "288000",
+    "emergency_output_frames": "0",
+    "startup_silence_frames": "512"
+   },
+   "deadlines": {
+    "start": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "capture": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "playback": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "drain": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    }
+   },
+   "effect": "file-replay",
+   "processing_frames_checked": 288000,
+   "markers": 5,
+   "in_to_out_frames": [
+    1360,
+    1360,
+    1360
+   ],
+   "in_to_out_ms": [
+    28.3333,
+    28.3333,
+    28.3333
+   ],
+   "in_to_out_percentiles_ms": {
+    "p50": 28.3333,
+    "p95": 28.3333,
+    "p99": 28.3333
+   },
+   "in_to_out_fractional_frames": [
+    1360.009,
+    1360.015
+   ],
+   "out_to_in_frames": [
+    1360,
+    1360
+   ],
+   "interface_path_frames": 848,
+   "interface_path_ms": 17.6667,
+   "min_abs_marker_correlation": 0.9709,
+   "polarity": [
+    "inverted",
+    "inverted"
+   ],
+   "marker_peaks_lsb": [
+    324,
+    34
+   ],
+   "service_ms": {
+    "blocks": 1125,
+    "p50": 0.237527,
+    "p95": 0.25738939999999993,
+    "p99": 0.2918933999999999,
+    "p999": 0.47721149199999896,
+    "max": 0.514304,
+    "block_period_ms": 5.333333333333333
+   },
+   "passed": true
+  },
+  {
+   "lab": "AU04",
+   "profile": "echo",
+   "adjusted_controls": {},
+   "source_sha256": "c7d0cd27e741a7d75dd705cf0a5f968277dec52daeeb2dc38d2025b987cdb9fb",
+   "live_model_sha256": "0f13927f33f8668d0678ce8701f253c8634204f75771864f60483fe8ad805788",
+   "matched_file_replay_frames": 288000,
+   "passed": true,
+   "s7hw": {
+    "status": "ok",
+    "graph_frames": "288000",
+    "playback_frames": "288000",
+    "emergency_output_frames": "0",
+    "startup_silence_frames": "512"
+   },
+   "deadlines": {
+    "start": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "capture": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "playback": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "drain": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    }
+   },
+   "effect": "file-replay",
+   "processing_frames_checked": 288000,
+   "markers": 5,
+   "in_to_out_frames": [
+    1360,
+    1360,
+    1360
+   ],
+   "in_to_out_ms": [
+    28.3333,
+    28.3333,
+    28.3333
+   ],
+   "in_to_out_percentiles_ms": {
+    "p50": 28.3333,
+    "p95": 28.3333,
+    "p99": 28.3333
+   },
+   "in_to_out_fractional_frames": [
+    1360.009,
+    1360.01
+   ],
+   "out_to_in_frames": [
+    1360,
+    1360
+   ],
+   "interface_path_frames": 848,
+   "interface_path_ms": 17.6667,
+   "min_abs_marker_correlation": 0.9947,
+   "polarity": [
+    "inverted",
+    "inverted"
+   ],
+   "marker_peaks_lsb": [
+    325,
+    257
+   ],
+   "service_ms": {
+    "blocks": 1125,
+    "p50": 0.107414,
+    "p95": 0.1111158,
+    "p99": 0.1159882,
+    "p999": 0.14559301999999974,
+    "max": 0.159864,
+    "block_period_ms": 5.333333333333333
+   }
+  },
+  {
+   "lab": "AU05",
+   "profile": "reverb",
+   "adjusted_controls": {},
+   "source_sha256": "6bb7481bc6a917cfcc66bbc528b8ce53b4ac6a72f236c1b1c47cfd7fded87549",
+   "live_model_sha256": "b4efd3d82aad7e605418fb3d0a9efd30fc45dd421ef9d03c326f62be7c11356b",
+   "matched_file_replay_frames": 288000,
+   "passed": true,
+   "s7hw": {
+    "status": "ok",
+    "graph_frames": "288000",
+    "playback_frames": "288000",
+    "emergency_output_frames": "0",
+    "startup_silence_frames": "512"
+   },
+   "deadlines": {
+    "start": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "capture": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "playback": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "drain": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    }
+   },
+   "effect": "file-replay",
+   "processing_frames_checked": 288000,
+   "markers": 5,
+   "in_to_out_frames": [
+    1360,
+    1360,
+    1360
+   ],
+   "in_to_out_ms": [
+    28.3333,
+    28.3333,
+    28.3333
+   ],
+   "in_to_out_percentiles_ms": {
+    "p50": 28.3333,
+    "p95": 28.3333,
+    "p99": 28.3333
+   },
+   "in_to_out_fractional_frames": [
+    1360.009,
+    1360.01
+   ],
+   "out_to_in_frames": [
+    1360,
+    1360
+   ],
+   "interface_path_frames": 848,
+   "interface_path_ms": 17.6667,
+   "min_abs_marker_correlation": 0.9928,
+   "polarity": [
+    "inverted",
+    "inverted"
+   ],
+   "marker_peaks_lsb": [
+    324,
+    152
+   ],
+   "service_ms": {
+    "blocks": 1125,
+    "p50": 0.147084,
+    "p95": 0.1511902,
+    "p99": 0.15848172,
+    "p999": 0.174662128,
+    "max": 0.179909,
+    "block_period_ms": 5.333333333333333
+   }
+  },
+  {
+   "lab": "AU07",
+   "profile": "noise_gate",
+   "adjusted_controls": {
+    "gate": {
+     "lower_threshold": 0.002,
+     "upper_threshold": 0.004
+    }
+   },
+   "source_sha256": "9b786048f6444ab5ea7a0305f05f453c3106edc0493557ef864394145a3c5a43",
+   "live_model_sha256": "c289d699e56fea742a6887e6c8148e0e0832b69de0927773cedf6796b8f6bbfc",
+   "matched_file_replay_frames": 288000,
+   "passed": true,
+   "s7hw": {
+    "status": "ok",
+    "graph_frames": "288000",
+    "playback_frames": "288000",
+    "emergency_output_frames": "0",
+    "startup_silence_frames": "512"
+   },
+   "deadlines": {
+    "start": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "capture": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "playback": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "drain": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    }
+   },
+   "effect": "file-replay",
+   "processing_frames_checked": 288000,
+   "markers": 5,
+   "in_to_out_frames": [
+    1360,
+    1360,
+    1360
+   ],
+   "in_to_out_ms": [
+    28.3333,
+    28.3333,
+    28.3333
+   ],
+   "in_to_out_percentiles_ms": {
+    "p50": 28.3333,
+    "p95": 28.3333,
+    "p99": 28.3333
+   },
+   "in_to_out_fractional_frames": [
+    1360.01,
+    1360.011
+   ],
+   "out_to_in_frames": [
+    1360,
+    1360
+   ],
+   "interface_path_frames": 848,
+   "interface_path_ms": 17.6667,
+   "min_abs_marker_correlation": 0.9942,
+   "polarity": [
+    "inverted",
+    "inverted"
+   ],
+   "marker_peaks_lsb": [
+    325,
+    102
+   ],
+   "service_ms": {
+    "blocks": 1125,
+    "p50": 0.111186,
+    "p95": 0.12008319999999999,
+    "p99": 0.13234492,
+    "p999": 0.1721174439999999,
+    "max": 0.172785,
+    "block_period_ms": 5.333333333333333
+   }
+  },
+  {
+   "lab": "AU07",
+   "profile": "compressor",
+   "adjusted_controls": {
+    "normalize": {
+     "factor": 400
+    }
+   },
+   "source_sha256": "f8d7213e50088c90c0a236b25cbd76f1412d7b62cff6bac33f5e14411d912b5d",
+   "live_model_sha256": "c87819a1f564725fd4c49a6301e70d66316999af50ce1f3b5a1a7f112f1b61c0",
+   "matched_file_replay_frames": 288000,
+   "s7hw": {
+    "status": "ok",
+    "graph_frames": "288000",
+    "playback_frames": "288000",
+    "emergency_output_frames": "0",
+    "startup_silence_frames": "512"
+   },
+   "deadlines": {
+    "start": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "capture": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "playback": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "drain": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    }
+   },
+   "effect": "file-replay",
+   "processing_frames_checked": 288000,
+   "markers": 5,
+   "in_to_out_frames": [
+    1360,
+    1360,
+    1360
+   ],
+   "in_to_out_ms": [
+    28.3333,
+    28.3333,
+    28.3333
+   ],
+   "in_to_out_percentiles_ms": {
+    "p50": 28.3333,
+    "p95": 28.3333,
+    "p99": 28.3333
+   },
+   "in_to_out_fractional_frames": [
+    1360.01,
+    1360.013
+   ],
+   "out_to_in_frames": [
+    1360,
+    1360
+   ],
+   "interface_path_frames": 848,
+   "interface_path_ms": 17.6667,
+   "min_abs_marker_correlation": 0.9881,
+   "polarity": [
+    "inverted",
+    "inverted"
+   ],
+   "marker_peaks_lsb": [
+    325,
+    48
+   ],
+   "service_ms": {
+    "blocks": 1125,
+    "p50": 0.134583,
+    "p95": 0.15730819999999998,
+    "p99": 0.19036744,
+    "p999": 0.22869849199999986,
+    "max": 0.241996,
+    "block_period_ms": 5.333333333333333
+   },
+   "passed": true
+  },
+  {
+   "lab": "AU07",
+   "profile": "limiter",
+   "adjusted_controls": {
+    "ceiling": {
+     "value": 0.004
+    }
+   },
+   "source_sha256": "812490d934db69a59c89be9ca47c9404b9ad2972e370384a3c2bfb15c8a6a721",
+   "live_model_sha256": "789a38fc3e7945c048885743dc627bee4a7232bc88da4b84f5707b251b713d3c",
+   "matched_file_replay_frames": 288000,
+   "s7hw": {
+    "status": "ok",
+    "graph_frames": "288000",
+    "playback_frames": "288000",
+    "emergency_output_frames": "0",
+    "startup_silence_frames": "512"
+   },
+   "deadlines": {
+    "start": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "capture": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "playback": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "drain": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    }
+   },
+   "effect": "file-replay",
+   "processing_frames_checked": 288000,
+   "markers": 5,
+   "in_to_out_frames": [
+    1360,
+    1360,
+    1360
+   ],
+   "in_to_out_ms": [
+    28.3333,
+    28.3333,
+    28.3333
+   ],
+   "in_to_out_percentiles_ms": {
+    "p50": 28.3333,
+    "p95": 28.3333,
+    "p99": 28.3333
+   },
+   "in_to_out_fractional_frames": [
+    1360.01,
+    1360.013
+   ],
+   "out_to_in_frames": [
+    1360,
+    1360
+   ],
+   "interface_path_frames": 848,
+   "interface_path_ms": 17.6667,
+   "min_abs_marker_correlation": 0.9891,
+   "polarity": [
+    "inverted",
+    "inverted"
+   ],
+   "marker_peaks_lsb": [
+    323,
+    49
+   ],
+   "service_ms": {
+    "blocks": 1125,
+    "p50": 0.116354,
+    "p95": 0.1457992,
+    "p99": 0.15527992,
+    "p999": 0.19370507199999992,
+    "max": 0.21434,
+    "block_period_ms": 5.333333333333333
+   },
+   "passed": true
+  },
+  {
+   "lab": "AU08",
+   "profile": "effects",
+   "adjusted_controls": {},
+   "source_sha256": "bbf81b8d0b1e559374f77d71abb60e4b8a203b326bdf664ac15caf6272feb622",
+   "live_model_sha256": "8e26b7be1d0de764d25a4d0645236d938b0d31e9a54dc50d5abe1d4fa47217ab",
+   "matched_file_replay_frames": 288000,
+   "s7hw": {
+    "status": "ok",
+    "graph_frames": "288000",
+    "playback_frames": "288000",
+    "emergency_output_frames": "0",
+    "startup_silence_frames": "512"
+   },
+   "deadlines": {
+    "start": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "capture": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "playback": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "drain": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    }
+   },
+   "effect": "file-replay",
+   "processing_frames_checked": 288000,
+   "markers": 5,
+   "in_to_out_frames": [
+    1360,
+    1360,
+    1360
+   ],
+   "in_to_out_ms": [
+    28.3333,
+    28.3333,
+    28.3333
+   ],
+   "in_to_out_percentiles_ms": {
+    "p50": 28.3333,
+    "p95": 28.3333,
+    "p99": 28.3333
+   },
+   "in_to_out_fractional_frames": [
+    1360.008,
+    1360.011
+   ],
+   "out_to_in_frames": [
+    1360,
+    1360
+   ],
+   "interface_path_frames": 848,
+   "interface_path_ms": 17.6667,
+   "min_abs_marker_correlation": 0.9914,
+   "polarity": [
+    "inverted",
+    "inverted"
+   ],
+   "marker_peaks_lsb": [
+    323,
+    95
+   ],
+   "service_ms": {
+    "blocks": 1125,
+    "p50": 0.161751,
+    "p95": 0.1907752,
+    "p99": 0.20528288,
+    "p999": 0.2329085879999998,
+    "max": 0.272308,
+    "block_period_ms": 5.333333333333333
+   },
+   "passed": true
+  },
+  {
+   "lab": "AU09",
+   "profile": "effects",
+   "adjusted_controls": {},
+   "source_sha256": "486e6ca0af14cea4a390f83ff15e222264f60bb6882e9563fda387751b28d8b2",
+   "live_model_sha256": "03a07577052a09be8f46daf3a17e20ec1f2c79a2be9bee5376ab4ac6dbca4b79",
+   "matched_file_replay_frames": 288000,
+   "s7hw": {
+    "status": "ok",
+    "graph_frames": "288000",
+    "playback_frames": "288000",
+    "emergency_output_frames": "0",
+    "startup_silence_frames": "512"
+   },
+   "deadlines": {
+    "start": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "capture": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "playback": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "drain": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    }
+   },
+   "effect": "file-replay",
+   "processing_frames_checked": 288000,
+   "markers": 5,
+   "in_to_out_frames": [
+    1360,
+    1360,
+    1360
+   ],
+   "in_to_out_ms": [
+    28.3333,
+    28.3333,
+    28.3333
+   ],
+   "in_to_out_percentiles_ms": {
+    "p50": 28.3333,
+    "p95": 28.3333,
+    "p99": 28.3333
+   },
+   "in_to_out_fractional_frames": [
+    1360.008,
+    1360.01
+   ],
+   "out_to_in_frames": [
+    1360,
+    1360
+   ],
+   "interface_path_frames": 848,
+   "interface_path_ms": 17.6667,
+   "min_abs_marker_correlation": 0.9941,
+   "polarity": [
+    "inverted",
+    "inverted"
+   ],
+   "marker_peaks_lsb": [
+    325,
+    98
+   ],
+   "service_ms": {
+    "blocks": 1125,
+    "p50": 0.149039,
+    "p95": 0.17204419999999998,
+    "p99": 0.18130804,
+    "p999": 0.20570995199999992,
+    "max": 0.208683,
+    "block_period_ms": 5.333333333333333
+   },
+   "passed": true
+  }
+ ],
+ "live_labs_second_output": [
+  {
+   "output_channel": 1,
+   "lab": "AU05",
+   "profile": "reverb",
+   "adjusted_controls": {},
+   "source_sha256": "6bb7481bc6a917cfcc66bbc528b8ce53b4ac6a72f236c1b1c47cfd7fded87549",
+   "live_model_sha256": "eb15d2c3ec5f730eeddb55c8f0df0c1cc2abff38bb4294c917288b73c356298f",
+   "matched_file_replay_frames": 288000,
+   "s7hw": {
+    "status": "ok",
+    "graph_frames": "288000",
+    "playback_frames": "288000",
+    "emergency_output_frames": "0",
+    "startup_silence_frames": "512"
+   },
+   "deadlines": {
+    "start": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "capture": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "playback": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "drain": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    }
+   },
+   "effect": "file-replay",
+   "processing_frames_checked": 288000,
+   "markers": 5,
+   "in_to_out_frames": [
+    1358,
+    1358,
+    1358
+   ],
+   "in_to_out_ms": [
+    28.2917,
+    28.2917,
+    28.2917
+   ],
+   "in_to_out_percentiles_ms": {
+    "p50": 28.2917,
+    "p95": 28.2917,
+    "p99": 28.2917
+   },
+   "in_to_out_fractional_frames": [
+    1358.014,
+    1358.018
+   ],
+   "out_to_in_frames": [
+    1358,
+    1358
+   ],
+   "interface_path_frames": 846,
+   "interface_path_ms": 17.625,
+   "min_abs_marker_correlation": 0.8192,
+   "polarity": [
+    "inverted",
+    "inverted"
+   ],
+   "marker_peaks_lsb": [
+    323,
+    142
+   ],
+   "service_ms": {
+    "blocks": 1125,
+    "p50": 0.149388,
+    "p95": 0.15552,
+    "p99": 0.18397884,
+    "p999": 0.19139009199999996,
+    "max": 0.195134,
+    "block_period_ms": 5.333333333333333
+   },
+   "passed": true
+  },
+  {
+   "output_channel": 1,
+   "lab": "AU08",
+   "profile": "effects",
+   "adjusted_controls": {},
+   "source_sha256": "bbf81b8d0b1e559374f77d71abb60e4b8a203b326bdf664ac15caf6272feb622",
+   "live_model_sha256": "8fc940f220c94f6f9a49e72a708326d00b735b3ba30b132bd787fbf64ee1d9ec",
+   "matched_file_replay_frames": 288000,
+   "s7hw": {
+    "status": "ok",
+    "graph_frames": "288000",
+    "playback_frames": "288000",
+    "emergency_output_frames": "0",
+    "startup_silence_frames": "512"
+   },
+   "deadlines": {
+    "start": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "capture": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "playback": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "drain": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    }
+   },
+   "effect": "file-replay",
+   "processing_frames_checked": 288000,
+   "markers": 5,
+   "in_to_out_frames": [
+    1358,
+    1358,
+    1358
+   ],
+   "in_to_out_ms": [
+    28.2917,
+    28.2917,
+    28.2917
+   ],
+   "in_to_out_percentiles_ms": {
+    "p50": 28.2917,
+    "p95": 28.2917,
+    "p99": 28.2917
+   },
+   "in_to_out_fractional_frames": [
+    1358.013,
+    1358.017
+   ],
+   "out_to_in_frames": [
+    1358,
+    1358
+   ],
+   "interface_path_frames": 846,
+   "interface_path_ms": 17.625,
+   "min_abs_marker_correlation": 0.8236,
+   "polarity": [
+    "inverted",
+    "inverted"
+   ],
+   "marker_peaks_lsb": [
+    323,
+    108
+   ],
+   "service_ms": {
+    "blocks": 1125,
+    "p50": 0.159585,
+    "p95": 0.166429,
+    "p99": 0.18110388,
+    "p999": 0.21094193999999986,
+    "max": 0.356814,
+    "block_period_ms": 5.333333333333333
+   },
+   "passed": true
+  },
+  {
+   "output_channel": 1,
+   "lab": "AU09",
+   "profile": "effects",
+   "adjusted_controls": {},
+   "source_sha256": "486e6ca0af14cea4a390f83ff15e222264f60bb6882e9563fda387751b28d8b2",
+   "live_model_sha256": "e537182b9802dec08934d3c5e45273a097f6a8412f81db059fe962364ec1b0a6",
+   "passed": false,
+   "status": "status=continuity lost graph_frames=512 transferred_frames=512 playback_frames=512 emergency_output_frames=0 native_error=11"
+  }
+ ],
+ "live_labs_vibrato_retry": [
+  {
+   "output_channel": 1,
+   "lab": "AU09",
+   "profile": "effects",
+   "adjusted_controls": {},
+   "source_sha256": "486e6ca0af14cea4a390f83ff15e222264f60bb6882e9563fda387751b28d8b2",
+   "live_model_sha256": "e537182b9802dec08934d3c5e45273a097f6a8412f81db059fe962364ec1b0a6",
+   "matched_file_replay_frames": 288000,
+   "s7hw": {
+    "status": "ok",
+    "graph_frames": "288000",
+    "playback_frames": "288000",
+    "emergency_output_frames": "0",
+    "startup_silence_frames": "512"
+   },
+   "deadlines": {
+    "start": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "capture": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "playback": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "drain": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    }
+   },
+   "effect": "file-replay",
+   "processing_frames_checked": 288000,
+   "markers": 5,
+   "in_to_out_frames": [
+    1359,
+    1359,
+    1359
+   ],
+   "in_to_out_ms": [
+    28.3125,
+    28.3125,
+    28.3125
+   ],
+   "in_to_out_percentiles_ms": {
+    "p50": 28.3125,
+    "p95": 28.3125,
+    "p99": 28.3125
+   },
+   "in_to_out_fractional_frames": [
+    1359.009,
+    1359.011
+   ],
+   "out_to_in_frames": [
+    1359,
+    1359
+   ],
+   "interface_path_frames": 847,
+   "interface_path_ms": 17.6458,
+   "min_abs_marker_correlation": 0.9192,
+   "polarity": [
+    "inverted",
+    "inverted"
+   ],
+   "marker_peaks_lsb": [
+    324,
+    97
+   ],
+   "service_ms": {
+    "blocks": 1125,
+    "p50": 0.152461,
+    "p95": 0.1799648,
+    "p99": 0.18605475999999999,
+    "p999": 0.19107637199999994,
+    "max": 0.254288,
+    "block_period_ms": 5.333333333333333
+   },
+   "passed": true
+  }
+ ],
+ "live_labs_live_control": [
+  {
+   "lab": "AU03",
+   "profile": "tone_eq",
+   "adjusted_controls": {},
+   "source_sha256": "6c5a5e4db04f2abb9652a447e4c463dbd31571e1db5c82ec8535b0ee5a2713b2",
+   "live_model_sha256": "6dd220db9df9b9bdbdb1a03f84da1152d8ba577a107ce8802c7b2d395bc5ca30",
+   "matched_file_replay_frames": 288000,
+   "s7hw": {
+    "status": "ok",
+    "graph_frames": "288000",
+    "playback_frames": "288000",
+    "emergency_output_frames": "0",
+    "startup_silence_frames": "512"
+   },
+   "deadlines": {
+    "start": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "capture": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "playback": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    },
+    "drain": {
+     "timeouts": 0,
+     "late_returns": 0,
+     "max_lateness_ms": 0.0
+    }
+   },
+   "effect": "file-replay",
+   "processing_frames_checked": 288000,
+   "markers": 5,
+   "in_to_out_frames": [
+    1359,
+    1359,
+    1359
+   ],
+   "in_to_out_ms": [
+    28.3125,
+    28.3125,
+    28.3125
+   ],
+   "in_to_out_percentiles_ms": {
+    "p50": 28.3125,
+    "p95": 28.3125,
+    "p99": 28.3125
+   },
+   "in_to_out_fractional_frames": [
+    1359.008,
+    1359.014
+   ],
+   "out_to_in_frames": [
+    1359,
+    1359
+   ],
+   "interface_path_frames": 847,
+   "interface_path_ms": 17.6458,
+   "min_abs_marker_correlation": 0.9743,
+   "polarity": [
+    "inverted",
+    "inverted"
+   ],
+   "marker_peaks_lsb": [
+    326,
+    36
+   ],
+   "service_ms": {
+    "blocks": 1125,
+    "p50": 0.246885,
+    "p95": 0.2775032,
+    "p99": 0.2824872,
+    "p999": 0.36010939599999886,
+    "max": 0.600557,
+    "block_period_ms": 5.333333333333333
+   },
+   "passed": true,
+   "mid_band_control": {
+    "id": "mid_db",
+    "type": "PulseGenerator",
+    "params": {
+     "low": -9,
+     "high": 3,
+     "frequency_hz": 0.75,
+     "duty": 0.55
+    }
+   }
+  }
+ ],
+ "gs_a2_faults": {
+  "stall": {
+   "exit_code": 2,
+   "report": [
+    "s7gstreamer: stopping: playback buffer at frame 89856 arrived 13117 frames later than the steady lead (tolerance 64)",
+    "status=sink underflow graph_frames=90240 transferred_frames=90240 playback_frames=90176 emergency_output_frames=0 native_error=0"
+   ]
+  },
+  "cancel": {
+   "exit_code": 2,
+   "report": [
+    "s7gstreamer: stopping: playback buffer at frame 21248 arrived 82 frames later than the steady lead (tolerance 64)",
+    "status=sink underflow graph_frames=21568 transferred_frames=21568 playback_frames=21504 emergency_output_frames=0 native_error=0"
+   ]
+  }
+ },
+ "gs_a2_faults_warn_cancel": {
+  "stall": {
+   "exit_code": 2,
+   "report": [
+    "s7gstreamer: stopping: playback buffer at frame 89088 arrived 13101 frames later than the steady lead (tolerance 64)",
+    "status=sink underflow graph_frames=89408 transferred_frames=89408 playback_frames=89344 emergency_output_frames=0 native_error=0"
+   ]
+  },
+  "cancel": {
+   "exit_code": 2,
+   "report": [
+    "status=cancelled graph_frames=92736 transferred_frames=92736 playback_frames=92672 emergency_output_frames=0 native_error=0"
+   ]
+  }
+ },
+ "gs_a2_faults_final": {
+  "stall": {
+   "exit_code": 2,
+   "report": [
+    "s7gstreamer: stopping: playback buffer at frame 91392 arrived 12997 frames later than the steady lead (tolerance 756)",
+    "status=sink underflow graph_frames=91712 transferred_frames=91712 playback_frames=91648 emergency_output_frames=0 native_error=0"
+   ]
+  },
+  "cancel": {
+   "exit_code": 2,
+   "report": [
+    "status=cancelled graph_frames=91712 transferred_frames=91712 playback_frames=91648 emergency_output_frames=0 native_error=0"
+   ]
+  }
+ },
+ "gs_a2_disconnect": {
+  "disconnect_exit": 1,
+  "report": [
+   "s7gstreamer live capture: 363 buffers of 256..256 frames; 47992.3 frames/s by timestamps",
+   "s7gstreamer live playback: 363 pushes of 256..256 frames, 0 shorter than the cycle"
+  ],
+  "recovery_exit": 0,
+  "recovery_report": [
+   "status=ok graph_frames=48000 transferred_frames=48000 playback_frames=48000 emergency_output_frames=0 native_error=0"
+  ],
+  "removal_diagnostics": [
+   "(s7hw:259555): GStreamer-CRITICAL **: 14:51:13.403: gst_caps_is_equal: assertion 'GST_IS_CAPS (caps1)' failed",
+   "s7hw: GStreamer capture backend error: stream error: defined target not found [../src/gst/gstpipewiresrc.c(933): on_state_changed (): /GstPipeline:s7-gstreamer-capture/GstBin:bin0/GstPipeWireSrc:pipewiresrc0] from pipewiresrc0 graph_frames=92928 transferred_frames=92928 playback_frames=92928 emergency_output_frames=0"
+  ],
+  "restored_diagnostics": [
+   "(s7hw:259858): GStreamer-CRITICAL **: 14:51:16.489: gst_caps_is_equal: assertion 'GST_IS_CAPS (caps1)' failed",
+   "status=ok graph_frames=48000 transferred_frames=48000 playback_frames=48000 emergency_output_frames=0 native_error=0"
+  ]
+ }
+}

@@ -10,9 +10,34 @@ permission denial, unplug and recovery (2026-12-05). GS-A2 live duplex
 bypass, one-effect and native-comparison runs were done on the BOMGE
 (2026-12-13). GS-A2 is not qualified: GStreamer kept continuous audio in 5 of
 10 bypass runs against native PipeWire's 10 of 10, with every loss flagged
-([evidence](performance/gs_a2_native_comparison_bomge_2026-12-13.json)). H6
-remains open: GS-A2 continuity, the rest of GS-X and release-candidate
-qualification.
+([evidence](performance/gs_a2_native_comparison_bomge_2026-12-13.json)). At
+that point H6 still needed GS-A2 continuity, the installed GS-X checks and
+release-candidate qualification.
+
+On 2026-12-14, Studio ran the saved GS-A1 identity diagram through the
+installed provider on Fedora 45. All 480 signed stereo frames matched the
+input byte for byte. Opening the diagram with the provider disabled
+produced no output. An explicit run then reported how to enable the module.
+The SDK's six device-free checks passed. [Studio setup](../s7gstreamer/README.md#audio-saved-diagrams-with-backend-gstreamer)
+
+GS-X passed on the Fedora 45 and Ubuntu 26.04 development packages. The
+fresh, minimal and upgrade checks covered the installed media tools, Studio
+Run, missing optional dependencies and offline validation. The main build
+was also staged without the GStreamer adapters and reported that backend
+unavailable on an explicit run. Repeat GS-X on the pinned candidate.
+[Install evidence](NATIVE_LINUX_PACKAGES.md#gs-x-development-package-check-2026-12-14)
+
+The buffered BOMGE profile passed four 25-second GS-A2 analog tests, with
+bypass and a one-sample Delay under normal and stressed load. The live
+provider queues the requested 512 startup frames before sending graph
+samples. Bypass held at 41.1667 ms and Delay held at 41.1875 ms. An injected
+stall returned an explicit underflow, and SIGINT cancelled the active stream
+in strict mode. The final strict-mode bypass ran for 20 seconds per load
+at 38.9583 ms with a stable analog return and zero emergency output.
+Removing the BOMGE PipeWire profile ended the run with a target-loss error.
+GStreamer also printed a caps diagnostic during removal. Restoring Pro
+Audio let the same graph run again. Repeat the named profile
+on the release candidate. [Bench evidence](performance/bomge_audio_2026-12-14.json)
 
 The maintainer requires GStreamer as an **S7 production integration for
 both audio and video**, not merely as a helper in a video test harness.
@@ -128,7 +153,7 @@ and tests if implemented.
 
 | Boundary | Owner and first supported profile |
 | --- | --- |
-| GS-A1 | **Maintainer decision, 2026-12-04:** GStreamer lives in a separate plugin library, `s7gstreamer`, not in `s7audio`. Its external provider module (ABI v1, backend `gstreamer`) implements the existing `hardware::Provider`, `DuplexProvider` and `FinitePlayback` contracts. The execution host owns the two app endpoints and supplies the explicitly selected finite source and destination. Saved `AudioSource` and `AudioSink` elements share one session. Mono or stereo S16LE is interleaved at 48 kHz, with each signed code copied once per channel. |
+| GS-A1 | **Maintainer decision, 2026-12-04:** GStreamer lives in a separate plugin library, `s7gstreamer`. Its external provider module (ABI v2, backend `gstreamer`) implements the existing `hardware::Provider`, `DuplexProvider` and `FinitePlayback` contracts. The execution host owns the two app endpoints and supplies the explicitly selected finite source and destination. Saved `AudioSource` and `AudioSink` elements share one session. Mono or stereo S16LE is interleaved at 48 kHz, with each signed code copied once per channel. |
 | GS-V1 | A separate whole-frame host feeds one packed U8 buffer into the saved VID01 processing model per frame. The input bridge reads the actual plane offset and row stride. It copies complete rows into owned storage and checks the crop geometry against caps. Output uses the resulting compact Gray8 image, with any destination row padding filled explicitly. |
 | Packaging | `s7gstreamer` is built against an installed S7 SDK, like `s7video`. The main build never links GStreamer, so the disabled configuration is the default build. The provider installs to `lib/s7/providers`. The video host `s7gst-video` uses the header-only `s7video` frame-binding interface and loads the `s7video` element plugin at run time. |
 

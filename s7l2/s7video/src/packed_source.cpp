@@ -24,7 +24,7 @@ public:
     explicit RawReplay(const std::filesystem::path& path) {
         std::ifstream file(path, std::ios::binary);
         if (!file) throw std::runtime_error("Cannot open video capture manifest.");
-        constexpr std::size_t limit = 4*1024*1024;
+        constexpr auto limit = packed_capture_manifest_max_bytes;
         std::string text(limit+1, '\0');
         file.read(text.data(), text.size());
         if (file.bad() || file.gcount() > static_cast<std::streamsize>(limit))

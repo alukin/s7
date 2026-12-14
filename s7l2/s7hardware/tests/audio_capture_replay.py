@@ -41,8 +41,17 @@ def verify(command, lab, work):
         error="select distinct capture modes")
     run("--check", graph, "--replay-audio", source)
     assert not (work/"processed.dat").exists()
+    log = run("--run", graph, "--frames", 11, "--replay-audio", source)
+    assert "operation=capture calls=3 timeouts=0 " in log
+    output(11)
+
+    # Split the timestamped fixture chunk with a smaller read than the live profile uses.
+    small_model = copy.deepcopy(model)
+    small_model["schema"]["elements"][0]["params"].update(block_frames=4, queue_frames=16)
+    small_graph = work/"small-block.s7diagram"
+    small_graph.write_text(json.dumps(small_model))
     rec = work/"rec.json"
-    log = run("--run", graph, "--frames", 11, "--replay-audio", source, "--record-audio", rec)
+    log = run("--run", small_graph, "--frames", 11, "--replay-audio", source, "--record-audio", rec)
     assert "backend=audio-replay" in log and "recorded_segment=3 recorded_clock=synthetic-clock" in log
     assert "status=ok graph_frames=11 transferred_frames=11 playback_frames=0" in log
     assert "operation=capture calls=4 timeouts=0 " in log

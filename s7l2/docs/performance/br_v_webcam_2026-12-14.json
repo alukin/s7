@@ -1,0 +1,183 @@
+{
+  "date": "2026-12-14",
+  "host": "Fedora 45",
+  "camera": {
+    "device": "/dev/video0",
+    "usb_vendor_product": "13d3:56a2",
+    "model": "USB2.0 HD UVC WebCam"
+  },
+  "diagram": "s7gstreamer/examples/gs_v2_camera.s7diagram",
+  "diagram_sha256": "0caa09b8f2924fdfcbbafecb2a4811c3f10cd100cc535c02cb1a4e6ba7c56cf9",
+  "input": {
+    "format": "yuy2_limited",
+    "width": 640,
+    "height": 480,
+    "stride": 1280,
+    "frame_rate": [
+      30,
+      1
+    ],
+    "bytes": 14745600,
+    "manifest_sha256": "4bcbd2fbc01904d9becaad4bd583f7c4f84e787ced9fa2565f6ca54c082a3d4a",
+    "raw_sha256": "0ce9e29831d913f7cece29da42893bdb00f89e8fae1ed28599dd345ae5d50fcd",
+    "pts_domain": "gstreamer-buffer-pts",
+    "pts_ticks_per_second": [
+      1000000000,
+      1
+    ],
+    "source_sequence_frames": 24,
+    "frames": [
+      {
+        "sequence": 0,
+        "pts": 240660305,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 3,
+        "pts": 308653283,
+        "discontinuity_before": true
+      },
+      {
+        "sequence": 4,
+        "pts": 376677863,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 5,
+        "pts": 440675282,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 6,
+        "pts": 508651213,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 7,
+        "pts": 576661771,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 8,
+        "pts": 640693283,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 9,
+        "pts": 708702793,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 10,
+        "pts": 776688213,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 11,
+        "pts": 844674701,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 12,
+        "pts": 908672793,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 13,
+        "pts": 976659701,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 14,
+        "pts": 1044680863,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 15,
+        "pts": 1109180283,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 16,
+        "pts": 1176653793,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 17,
+        "pts": 1244639794,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 18,
+        "pts": 1312773864,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 19,
+        "pts": 1376640374,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 20,
+        "pts": 1444637282,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 21,
+        "pts": 1512667793,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 22,
+        "pts": 1576646213,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 23,
+        "pts": 1644674305,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 24,
+        "pts": 1712669213,
+        "discontinuity_before": false
+      },
+      {
+        "sequence": 25,
+        "pts": 1780648304,
+        "discontinuity_before": false
+      }
+    ],
+    "measured_fps": 14.935181322799385
+  },
+  "live_host": {
+    "gstreamer_version": "1.28.9",
+    "input_caps": "video/x-raw, format=(string)YUY2, width=(int)640, height=(int)480, framerate=(fraction)30/1, pixel-aspect-ratio=(fraction)1/1, interlace-mode=(string)progressive, colorimetry=(string)2:4:16:1",
+    "frames_admitted": "24",
+    "graph_steps": "24",
+    "frames_delivered": "24",
+    "discontinuities": "1",
+    "sequence_first": "0",
+    "sequence_last": "25",
+    "sequence_gaps_frames": "2",
+    "source_live": "true",
+    "reported_latency_ms": "33.333333",
+    "latency_admit_frames": "24",
+    "latency_admit_ms_min": "28.18",
+    "latency_admit_ms_p50": "28.44",
+    "latency_admit_ms_p95": "32.59",
+    "latency_admit_ms_max": "32.65",
+    "latency_output_frames": "24",
+    "latency_output_ms_min": "29.79",
+    "latency_output_ms_p50": "31.99",
+    "latency_output_ms_p95": "36.03",
+    "latency_output_ms_max": "36.12"
+  },
+  "comparison": {
+    "pixel_count": 1843200,
+    "live_sha256": "7f7afaff0d4e1844a237114f75dec3cd26105fe749dbc5ffde97e9698dd98bfd",
+    "replay_sha256": "7f7afaff0d4e1844a237114f75dec3cd26105fe749dbc5ffde97e9698dd98bfd",
+    "oracle": "YUY2 luma at (160,120) over 320x240, integer expansion of codes 16..235 to Gray8",
+    "equal": true
+  }
+}

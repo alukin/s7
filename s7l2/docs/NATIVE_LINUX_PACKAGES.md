@@ -152,11 +152,15 @@ python3 tools/linux/smoke_native_package.py /tmp/s7-native-full-check \
   --studio --sdk-source s7hardware/tests/sdk
 ```
 
-The `s7` checks run the hardware runner's offline checks, the analysis
-examples, BR-V through the installed video plugin (`s7video/tests/packed_replay.py`)
-and GS-A1 identity through the installed GStreamer provider: 28 known stereo
-frames from a file, through the saved graph, back to a file, compared byte for
-byte.
+The `s7` checks run hardware validation, the analysis examples, and BR-V
+through the installed video plugin. GS-A1 and GS-V1 run the installed
+GStreamer tools on the saved audio diagrams, BR-V and the GS-V2 camera
+diagram fed by generated raw frames. They check samples and pixels against
+independent calculations and exercise startup timeouts, cancellation and
+missing elements. The checks also verify diagnostics for missing S7 media
+plugins and that offline validation produces no media output. With
+`--without-recommends`, the media entry points must name the missing FFmpeg
+or GStreamer shared library.
 
 `tools/linux/check_native_install.sh` runs these checks in fresh containers:
 all packages (`fresh`), `s7` without recommended packages (`minimal`), and an
@@ -165,18 +169,22 @@ package names:
 
 ```sh
 tools/linux/check_native_install.sh ubuntu:26.04 dist/native/ubuntu26.04 /tmp/s7-install-checks \
-  --old-packages /path/to/v0.2.0-debs
+  --old-packages /path/to/v0.2.0-debs --studio-gstreamer
 S7_CONTAINER_ENGINE=podman tools/linux/check_native_install.sh fedora:45 dist/native/fedora45 \
   /tmp/s7-install-checks --old-packages /path/to/v0.2.0-rpms
 ```
 
-It mounts only the check script, `tools/teaching_assets.py`,
-`s7video/tests/packed_replay.py`, the small SDK fixture and the packages,
-read-only; not the source checkout or build tree. `--dry-run` prints the
-container commands.
+It mounts the smoke scripts, the small SDK fixture and the packages read-only.
+The supplied media diagrams and fixtures come from the packages.
+`--dry-run` prints the container commands.
 The full check compiles an external provider/consumer against `/usr`, exercises
 provider-module lifetime and cancellation, and confirms all three public
 backends were compiled in without opening them.
+
+With `--studio-gstreamer`, the fresh case also opens the installed GS-A1
+diagram in Studio on Xvfb and invokes Run.
+`studio-gstreamer.log` records the byte comparison of 480 synthetic stereo
+frames.
 
 Studio checks default to Qt's offscreen platform and null rendering backend.
 They test installed QML imports, local runs, save/reopen and observation behavior;
@@ -206,6 +214,33 @@ inventories include the QSchematic submodule; GPDS's pinned version is recorded
 separately. A working-tree build is not represented as an unchanged release tag.
 This inventory does not replace corresponding source distribution when packages
 are published. No packages are uploaded by these helpers.
+
+## GS-X development package check, 2026-12-14
+
+Fedora 45 RPMs and Ubuntu 26.04 DEBs were built from the development tree
+based on `c62932f0131d`, at the internal package version 0.2.1. Both builds
+recorded the same source inventory (`b4cd8dc711c6fea5d2e0bf834d70845eba61485fd839ef5c66fb2ea85a4d3023`)
+and all six package checksums verified. Each install case ran in a separate
+container with synthetic media.
+
+| Install case | Fedora 45 x86-64 | Ubuntu 26.04 amd64 |
+| --- | --- | --- |
+| Fresh, including installed GS-A1, GS-V1, BR-V and SDK | 33/33 passed | 33/33 passed |
+| Studio Run on Xvfb | 480 stereo frames matched byte for byte | 480 stereo frames matched byte for byte |
+| Minimal, without recommended media libraries | 20/20 passed | 20/20 passed |
+| Upgrade from v0.2.0, with superseded package names removed | 30/30 passed | 30/30 passed |
+
+The installed GS-V1 suite exercised the saved camera diagram with raw test
+frames, including metadata capture, replay and a pixel comparison. Offline
+validation created no output. The tests covered source stalls, cancellation,
+missing S7 plugins and missing GStreamer elements. The minimal packages
+reported missing GStreamer and FFmpeg libraries. A separately staged main
+build without the GStreamer adapters validated the audio diagram offline
+and reported `hardware backend unavailable: gstreamer` when run.
+
+The installed Studio smoke uses the Run menu with the older Ubuntu
+`xdotool` version, which sent Alt+F5 when asked to send F5. The 0.3.0 release
+candidate still needs its own package and hardware runs.
 
 ## Three-package check, 0.2.1, 2026-12-05
 

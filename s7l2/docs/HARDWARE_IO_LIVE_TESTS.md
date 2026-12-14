@@ -225,6 +225,28 @@ mode on, as PipeWire and PortAudio leave it, 3 of 3 5-minute runs stepped by
 ([evidence](performance/usb_lowlatency_ab_bomge_2026-12-14.json)). The
 fourth pair was lost when the card was moved and briefly disconnected.
 
+### BOMGE buffered PipeWire profile (2026-12-14)
+
+Fedora 45, PipeWire 1.6.12, GStreamer 1.28.9 and kernel 7.3.8. The BOMGE
+used Pro Audio, 48 kHz stereo and separate physical reference and return
+cables. USB low-latency playback stayed enabled. Four unmodified PipeWire
+trials stopped on server xruns. With 128 frames of playback headroom, two
+20-second `64:128` trials held 8.31–8.33 ms. The longer normal and stress
+trials at that setting stopped on server xruns.
+
+With a 256-frame ALSA period, four periods at both endpoints, 256 frames
+of ALSA playback headroom and S7 at `256:512`, AU02 delivered 14,400,000
+graph and playback frames in each five-minute trial. All 299 markers per
+trial held one sample offset. Normal load measured 30.4792 ms and 16
+nice-19 stress workers measured 28.3125 ms. Those values are the median,
+p95, p99 and worst within their respective trials. A sample is 20.83 µs at
+48 kHz. The p99 service times were 0.094 ms and 0.056 ms. Both runs reported
+zero emergency output and their analog traces stayed continuous. The
+under-10-ms target remains open for sustained use on this card.
+
+[Bench settings](../tools/hardware/README.md#bomge-buffered-pipewire-profile)
+and [run evidence](performance/bomge_audio_2026-12-14.json).
+
 ## MP3-Audio guitar equalizer screening
 
 On 2026-12-03 the five-band AudioEqualizer ran locally with the MP3-Audio

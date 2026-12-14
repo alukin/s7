@@ -1,15 +1,16 @@
 # AU12 · Guitar pedalboard
 
-Open [the pedalboard](pedalboard.s7diagram). Run the 100 ms profile and open **Dry and pedalboard**. Input channel 0 carries three signed markers and a synthetic plucked string. Input channel 1 carries a triangular expression-pedal sweep. The left output is the dry instrument for comparison. The right output is the pedalboard. A user-owned 48 kHz stereo PCM16 recording can replace the fixture. Adjust the profile duration and WAV sink frame count together for longer material.
+Open [the pedalboard](pedalboard.s7diagram). Run the 100 ms profile and open **Dry and pedalboard**. Input channel 0 carries three signed markers and a synthetic plucked string. Input channel 1 carries a synthetic control sweep for the fixture test. The left output is the dry instrument for comparison. The right output is the pedalboard. A user-owned 48 kHz stereo PCM16 recording can replace the fixture. Adjust the profile duration and WAV sink frame count together for longer material.
 
 ## Play the chain
 
 1. Set **Master mix** to zero, save a copy, reopen it and run. Both output channels now agree sample for sample. Return it to one. Each stage has its own mix between zero (bypass) and one (fully wet). Try drive alone, tone alone and echo alone before enabling all three.
 2. **Drive** applies 3× gain and clips at ±0.5 full scale. **Tone** averages the current and two previous samples with weights ¼, ½, ¼. **Echo** sums ¾ of the current signal and ¼ of the signal 480 samples earlier. Stage bypass keeps the filters running so their histories stay current.
 3. At the positive impulse at index 768, bypass and drive peak immediately. Tone moves the peak by one sample (20.83 µs). Echo alone adds a repeat at +480 samples (10 ms). The combined chain peaks at +1, with its repeat peak at +481. These offsets describe the effect itself.
-4. Set **Master mix** to zero and **Expression depth** to one. The second input now sweeps between bypass and processed sound during the run. The graph clamps the sum of the master setting and scaled expression input to [0, 1]. Each tick moves the crossfade 1/64 of the remaining distance toward that target. A new run starts dry. A step to fully wet reaches 99% after 293 samples (6.10 ms). The saved file profile has expression depth zero.
 
 ## Fixture measurements
+
+For the synthetic crossfade check, set **Master mix** to zero and **Expression depth** to one. The second WAV channel sweeps between bypass and processed sound during the run. The graph clamps the target mix to [0, 1] and moves 1/64 of the remaining distance each tick. A new run starts dry. A step to fully wet reaches 99% after 293 samples (6.10 ms). The saved profile has expression depth zero.
 
 Run the regression from the source directory. It compares every PCM sample with an independent model of the ten profiles, then repeats them through the same graph with fixture-device boundaries. Signed PCM16 covers both endpoints of the input range. Floating-point stress cases inject subnormal and extreme drive gains and a NaN inside the effect path. The saved saturating output converts the NaN to silence on the wet channel. Selecting fault-on-overflow instead reports the invalid conversion.
 
@@ -34,11 +35,11 @@ The combined fixture run took 1.27 ms of wall time at 96% process CPU. The stall
 
 ## Prepare a finite device run
 
-The same graph can use an explicitly selected duplex interface. Channel 0 is the instrument and channel 1 is the optional expression input. Choose a suitable instrument input and start with monitored output at a low level. Use the device selector reported by `s7hw --devices portaudio`. Generate a new diagram and check it offline. The default device profile is bypass.
+The same graph can use an explicitly selected duplex interface. Connect the guitar to a suitable instrument input on channel 0 and start with monitored output at a low level. Leave **Expression depth** at zero and set each effect mix in the diagram before running. Use the device selector reported by `s7hw --devices portaudio`. Generate a new diagram and check it offline. The default device profile is bypass.
 
 ```sh
 python3 check_pedalboard.py --device-diagram "$device_selector" bypass.s7diagram --period 128
 s7hw --check bypass.s7diagram
 ```
 
-For a physical trial, explicitly start a bounded run using `s7hw --run bypass.s7diagram --frames 48000`. Generate fresh diagrams with `--profile drive`, `tone`, `echo`, `combined` and `moving` for the other routes. Record bypass and each active route with the same independent analog reference. Retain the returned frame counts, emergency output, device-reported latencies, repeated physical lag distribution and service/load settings in the [audio verification matrix](../VERIFICATION_MATRIX.md). No physical trial is recorded for this lab yet.
+For a physical trial, explicitly start a bounded run using `s7hw --run bypass.s7diagram --frames 48000`. Generate fresh diagrams with `--profile drive`, `tone`, `echo` and `combined` for the other routes. Record bypass and each active route with the same independent analog reference. Retain the returned frame counts, emergency output, device-reported latencies, repeated physical lag distribution and service/load settings in the [audio verification matrix](../VERIFICATION_MATRIX.md). The BOMGE cable-loopback results are recorded there. The guitar-input trial is still open.

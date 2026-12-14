@@ -11,6 +11,8 @@
 
 namespace s7video {
 
+inline constexpr std::size_t packed_capture_manifest_max_bytes = 4 * 1024 * 1024;
+
 using PackedLayout = s7::PackedImageLayout;
 inline s7::PackedPixelFormat packed_format(std::string_view format) {
     if (format == "rgb24") return s7::PackedPixelFormat::RGB24;

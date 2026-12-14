@@ -107,8 +107,9 @@ the marker offset between them is the analog input → S7 → analog output
 latency at sample resolution. The script also requires every graph output
 sample to equal the captured input sample, zero emergency output, and a delay
 that changes by no more than one sample within a run. A step in the delay
-shows lost or repeated audio that the backend did not report. Only the Python
-standard library is needed.
+shows lost or repeated audio that the backend did not report. The Python
+standard library is sufficient. NumPy accelerates marker correlation when
+installed and uses the same integer calculation.
 
 ```sh
 cmake --build build-release --target s7hw s7audio_plugin s7audio_loopback_marker
@@ -165,18 +166,52 @@ interface is re-plugged or drops off the bus: re-enumeration resets the
 device to its own defaults, and the script does not touch the mixer. The
 returned marker on the second pass is only about 30 LSB through PipeWire, so a
 lower gain makes every run fail with "marker not found". The BOMGE bench
-settings (ALSA card 2) are capture +14 dB and headphone output −23 dB; the
-device's power-on defaults are 0 dB and −20 dB:
+settings are capture +14 dB and headphone output −23 dB. The device's power-on
+defaults are 0 dB and −20 dB. Use the ALSA card name from `/proc/asound/cards`
+so re-enumeration can change the card number without changing the command:
 
 ```sh
-amixer -c 2 sget Mic        # expect Capture 29 [14.00dB]
-amixer -c 2 sget Headphone  # expect 22 [-23.00dB]
+amixer -c Device sget Mic        # expect Capture 29 [14.00dB]
+amixer -c Device sget Headphone  # expect 22 [-23.00dB]
 ```
 
 `--effect delay` puts a one-sample `Delay` on each channel between capture and
 playback (the GS-A2 "one effect"); the oracle then checks that every output
 sample equals the input sample one frame earlier. Each run records `cpu_s`,
 the CPU time of `s7hw` alone.
+
+The same bench runs the saved base-rate AU06 and AU12 effects. Select
+`--effect hard-clip` or `soft-clip` for AU06. The analog chirp drives the
+clipper at gain 128 with an output level of 0.02. The verifier requires the
+input to cross the clipping threshold. For AU12 use `pedalboard-bypass`,
+`pedalboard-drive`, `pedalboard-tone`, `pedalboard-echo` or
+`pedalboard-combined`. File boundaries are replaced by duplex hardware
+boundaries, and the bench routes the selected output to the physical return
+channel. The independent lab references verify the submitted samples. The
+analog return measures transport latency from the rendered marker,
+excluding the effect's own phase and echo delays. These cable-loopback
+profiles check processing and continuity. An instrument plugged into a
+verified Hi-Z input or a buffered DI is a separate AU06 trial.
+
+### BOMGE buffered PipeWire profile
+
+Select the BOMGE Pro Audio profile and use `wpctl status -n` to get its
+current capture and playback node IDs. Apply the changes while the BOMGE
+streams are idle. These settings affect just the two selected nodes:
+
+```sh
+pw-cli set-param "$capture_id" Props '{ params = [ "api.alsa.period-size" 256 "api.alsa.period-num" 4 ] }'
+pw-cli set-param "$playback_id" Props '{ params = [ "api.alsa.period-size" 256 "api.alsa.period-num" 4 "api.alsa.headroom" 256 ] }'
+```
+
+Read the properties back with `pw-cli enum-params "$playback_id" Props`.
+On the Fedora bench, `/proc/asound/Device/pcm0p/sub0/hw_params` reported
+a 256-frame period and a 1,024-frame hardware buffer during playback.
+The native S7 run uses `--profile 256:512`. The GStreamer run uses
+`--profile 64:512` with `stream-properties="props,node.latency=256/48000"`
+on both elements. Record the actual GStreamer capture buffer size because
+the PipeWire server can choose a different quantum. Restore the previous
+settings with the same `set-param` commands after the bench run.
 
 ## USB low-latency playback A/B
 

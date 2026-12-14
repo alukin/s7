@@ -48,6 +48,12 @@ void rules() {
     require(big.calibrated() && big.tolerance() == 256.0, "quarter-cycle tolerance");
     require(big.observe(-140.0 - 250.0, 1024, 1024) == 0.0 && big.observe(-140.0 - 260.0, 1024, 1024) > 0.0,
             "dip beyond a quarter cycle reported");
+    LeadMonitor buffered(48000.0);
+    buffered.set_startup_slack(192.0);
+    for (int i = 0; i < 47; ++i) buffered.observe(-140.0, 256, 256);
+    require(buffered.calibrated() && buffered.tolerance() == 192.0, "estimated startup reserve is part of the tolerance");
+    require(buffered.observe(-222.0, 256, 256) == 0.0, "late arrival still within the reserve");
+    require(buffered.observe(-396.0, 256, 256) == 256.0, "late arrival beyond the reserve");
     WarningCounter w("test");
     for (int i = 0; i < 12; ++i) w.add(64, "detail");
     require(w.events() == 12 && w.frames() == 768, "warnings counted");

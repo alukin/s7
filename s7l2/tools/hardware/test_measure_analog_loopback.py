@@ -24,7 +24,7 @@ def marker():
     return out
 
 
-def synthesize(folder, delay, seconds=4, skip_at=None, corrupt_at=None, click_at=None, effect=None):
+def synthesize(folder, delay, seconds=4, skip_at=None, corrupt_at=None, click_at=None, effect=None, warning=""):
     """Simulate the provider's records for an analog loop of `delay` frames.
 
     Each output->input channel inverts polarity at -9 dB and adds noise.
@@ -50,7 +50,12 @@ def synthesize(folder, delay, seconds=4, skip_at=None, corrupt_at=None, click_at
     for i in range(n):
         cap0[i] = int(-0.35 * played(out0, i)) + rng.randint(-8, 8)
         # Graph identity (written index equals capture index), or one sample later.
-        out1[i] = (cap0[i - 1] if i else 0) if effect == "delay" else cap0[i]
+        if effect == "delay":
+            out1[i] = cap0[i - 1] if i else 0
+        elif effect == "hard-clip":
+            out1[i] = round(0.02 * max(-32768, min(32768, 128 * cap0[i])))
+        else:
+            out1[i] = cap0[i]
         cap1[i] = int(-0.35 * played(out1, i)) + rng.randint(-8, 8)
     if click_at is not None:
         for i in range(click_at, click_at + 300):
@@ -64,26 +69,31 @@ def synthesize(folder, delay, seconds=4, skip_at=None, corrupt_at=None, click_at
     (folder / "service.ns").write_bytes(array("q", [40000] * (n // 64)).tobytes())
     (folder / "s7hw.log").write_text(
         "startup_silence_frames=128\nstatus=ok graph_frames=%d transferred_frames=%d playback_frames=%d "
-        "emergency_output_frames=0 native_error=0\n" % (n, n, n))
-    if effect:
+        "emergency_output_frames=0 native_error=0\n%s" % (n, n, n, warning))
+    if effect in ("delay", "delay-missing"):
         (folder / "identity.s7diagram").write_text(json.dumps({"schema": {"elements": [
             {"id": "capture", "type": "AudioSource"}, {"id": "playback", "type": "AudioSink"},
             {"id": "delay0", "type": "Delay"}, {"id": "delay1", "type": "Delay"}]}}))
-    (folder / "analysis.json").write_text(json.dumps(
-        {"run": folder.name, "block_frames": 64, "queue_frames": 128, "latency_frames": 128, "load": "normal"}))
+    record = {"run": folder.name, "block_frames": 64, "queue_frames": 128, "latency_frames": 128, "load": "normal"}
+    if effect == "hard-clip":
+        record["effect"] = effect
+    (folder / "analysis.json").write_text(json.dumps(record))
 
 
 def main():
     cases = {"exact": dict(delay=477), "identity": dict(delay=477, corrupt_at=70000),
              "skip": dict(delay=477, skip_at=2 * RATE + 20000),
-             "click": dict(delay=477, click_at=2 * RATE + 2 * 477 + 12000),
-             "delay": dict(delay=477, effect="delay"), "delay_missing": dict(delay=477, effect="delay-missing")}
+             "click": dict(delay=477, click_at=RATE + 2 * 477 + 12000,
+                           warning="s7gstreamer warning: possible live playback gap: 1 events, 64 frames in this run\n"),
+             "delay": dict(delay=477, effect="delay"), "delay_missing": dict(delay=477, effect="delay-missing"),
+             "clip": dict(delay=477, effect="hard-clip"), "clip_mismatch": dict(delay=477, effect="hard-clip", corrupt_at=70000)}
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         for name, kwargs in cases.items():
             (work / name).mkdir()
             synthesize(work / name, **kwargs)
-        proc = subprocess.run([sys.executable, str(TOOL), "--analyse-only", str(work)], capture_output=True, text=True)
+        python = [sys.executable, "-S"] if sys.flags.no_site else [sys.executable]
+        proc = subprocess.run([*python, str(TOOL), "--analyse-only", str(work)], capture_output=True, text=True)
         results = {p.parent.name: json.loads(p.read_text()) for p in work.glob("*/analysis.json")}
     exact, identity, skip, click = results["exact"], results["identity"], results["skip"], results["click"]
     assert proc.returncode == 1, proc.stdout + proc.stderr
@@ -91,13 +101,17 @@ def main():
     assert exact["out_to_in_frames"] == [477, 477] and exact["interface_path_frames"] == 349, exact
     assert exact["polarity"] == ["inverted", "inverted"], exact
     assert not identity["passed"] and "differs from the captured input at frame 70000" in identity["failure"], identity
-    assert not skip["passed"] and "unreported discontinuity" in skip["failure"], skip
+    assert not skip["passed"] and "analog discontinuity" in skip["failure"], skip
     assert "marker 3: 413" in skip["failure"], skip
     assert click["passed"] and click["in_to_out_frames"] == [477, 477, 477], click
+    assert click["possible_playback_gaps"] == 1, click
     delay, missing = results["delay"], results["delay_missing"]
     assert delay["passed"] and delay["effect"] == "delay" and delay["in_to_out_frames"] == [478, 478, 478], delay
     assert not missing["passed"] and "differs from the delayed captured input" in missing["failure"], missing
-    print("measure_analog_loopback analysis: exact, identity-mismatch, playback-skip, click and delay-effect cases passed")
+    clip, mismatch = results["clip"], results["clip_mismatch"]
+    assert clip["passed"] and clip["in_to_out_frames"] == [477, 477, 477], clip
+    assert not mismatch["passed"] and "differs from the reference at frame 70000" in mismatch["failure"], mismatch
+    print("measure_analog_loopback analysis: identity, playback skips, clicks, delay and clipping cases passed")
 
 
 if __name__ == "__main__":

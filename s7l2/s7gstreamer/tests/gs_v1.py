@@ -7,6 +7,7 @@ Runs s7gst-video on the saved BR-V diagram (the same model the file replay
 uses) and on a derived limited-range YUY2 model. Every Gray8 output byte,
 including GStreamer row padding, is compared with an independent calculation.
 """
+import argparse
 import json
 import os
 import re
@@ -14,14 +15,24 @@ import shutil
 import signal
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 import time
 import math
 
-HOST, PLUGIN, EXAMPLES = (str(Path(a).resolve()) for a in sys.argv[1:4])
-DIAGRAM = Path(EXAMPLES) / "br_v.s7diagram"
-RGB = (Path(EXAMPLES) / "br_v.rgb").read_bytes()  # Five 5x3 RGB24 frames, 16-byte rows.
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("host", type=Path)
+parser.add_argument("plugin", type=Path)
+parser.add_argument("examples", type=Path)
+parser.add_argument("recorder", type=Path, nargs="?")
+parser.add_argument("--camera-diagram", type=Path,
+                    default=Path(__file__).resolve().parents[1] / "examples/gs_v2_camera.s7diagram")
+args = parser.parse_args()
+HOST, PLUGIN = (str(value.resolve()) for value in (args.host, args.plugin))
+EXAMPLES = args.examples.resolve()
+RECORDER = args.recorder.resolve() if args.recorder else None
+CAMERA_DIAGRAM = args.camera_diagram.resolve()
+DIAGRAM = EXAMPLES / "br_v.s7diagram"
+RGB = (EXAMPLES / "br_v.rgb").read_bytes()  # Five 5x3 RGB24 frames, 16-byte rows.
 W, H, STRIDE, FRAMES = 5, 3, 16, 5
 CROP = (1, 1, 3, 2)  # x, y, width, height of the saved PackedFrameGrayRoi.
 
@@ -131,6 +142,51 @@ def yuy2_case(work):
     print("yuy2: limited-range luma exact with padded input rows; full range refused")
 
 
+def camera_geometry_recording(work):
+    diagram = CAMERA_DIAGRAM
+    width, height, frames = 640, 480, 4
+    stride = 2 * width
+    raw = bytearray()
+    for n in range(frames):
+        for y in range(height):
+            for x in range(width):
+                raw.extend(((11*x + 17*y + 53*n) % 256, (29*x + 7*y + 3*n) % 256))
+    (work / "camera.yuy2").write_bytes(raw)
+    source = "filesrc location=camera.yuy2 ! rawvideoparse format=yuy2 width=640 height=480 framerate=30/1 colorimetry=bt601"
+    manifest = work / "camera-bound-by-host.json"  # The saved camera model's file input.
+    sink = "filesink location=camera.gray"
+    args = rgb_args(source, sink, frames=frames, diagram=diagram)
+    run(work, args + ["--record-input", manifest.name], 0)
+    record = json.loads(manifest.read_text())
+    if (record["width"], record["height"], record["stride"], record["format"], record["frame_rate"],
+            record["pts_ticks_per_second"], record["pts_domain"]) != (
+            width, height, stride, "yuy2_limited", [30, 1], [1_000_000_000, 1], "gstreamer-buffer-pts"):
+        fail(f"camera geometry or timing provenance differs: {record}")
+    positions = record["frames"]
+    if (len(positions) != frames or any(f["sequence"] != n or f["discontinuity_before"] or
+            abs(f["pts"] - n * 1_000_000_000 // 30) > n for n, f in enumerate(positions)) or
+            (work / record["payload"]).read_bytes() != raw):
+        fail("camera capture changed admitted bytes, sequence or PTS")
+    _, error = run(work, args + ["--record-input", manifest.name], 1)
+    if "already exists" not in error:
+        fail("camera capture did not refuse an existing recording")
+    short = rgb_args(source, sink, frames=frames + 1, diagram=diagram)
+    run(work, short + ["--record-input", "short-capture.json"], 1)
+    if list(work.glob("short-capture.json*")):
+        fail("short camera capture published files or left staging behind")
+    run(work, args, 0)
+    want = bytes(gray_yuy2(raw[(n * height + y) * stride + 2 * x])
+                 for n in range(frames) for y in range(120, 360) for x in range(160, 480))
+    if (work / "camera.gray").read_bytes() != want:
+        fail("saved camera diagram output differs from the independent luma crop")
+    if RECORDER:
+        command = [str(RECORDER), PLUGIN, str(diagram), "crop", str(frames), "camera-replay.gray", "--gray8"]
+        result = subprocess.run(command, cwd=work, capture_output=True, text=True, timeout=30)
+        if result.returncode or (work / "camera-replay.gray").read_bytes() != want:
+            fail(f"packed replay of the exact camera diagram differs:\n{result.stdout}{result.stderr}")
+    print("camera geometry: raw recording preserves YUY2 and per-frame timing; exact 320x240 crop")
+
+
 def negative(work):
     source = work / "in16.rgb"
     source.write_bytes(RGB)
@@ -153,10 +209,12 @@ def negative(work):
         if text not in err:
             fail(f"{name}: stderr lacks {text!r}:\n{err}")
     # Pipelines are built and linked without any state change.
-    check = rgb_args(rgb_source(work / "absent.rgb"), "videoconvert ! " + sink, extra=("--allow-conversion",))
+    check_output = work / "offline.gray"
+    check = rgb_args(rgb_source(work / "absent.rgb"), f"videoconvert ! filesink location={check_output}",
+                     extra=("--allow-conversion",))
     check[check.index("--frames"):check.index("--frames") + 2] = ["--check"]
     out, _ = run(work, check, 0)
-    if "no media activated" not in out:
+    if "no media activated" not in out or check_output.exists():
         fail("--check did not validate offline:\n" + out)
     print("negative: geometry, format, converter, unlisted element, nested bin, missing element/input, truncated and short input")
 
@@ -271,6 +329,7 @@ def main():
         work = Path(directory)
         rgb_cases(work)
         yuy2_case(work)
+        camera_geometry_recording(work)
         negative(work)
         live(work)
         display_sink(work)

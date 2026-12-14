@@ -127,7 +127,7 @@ found delay steps that no backend reported:
   lead as its baseline after each report, so one gap is one warning. A gap
   during the first quarter second, or a dip smaller than a quarter cycle, is
   not reported.
-- GS-A2 is not qualified: at the same 256-frame cycle and 512-frame reserve on
+- In the original GS-A2 run with a 256-frame cycle and 512-frame queue on
   the BOMGE (2026-12-13), native PipeWire duplex kept continuous audio in
   10 of 10 runs (5 under 16 nice-19 CPU workers), while GStreamer did in 5 of
   10. Every broken GStreamer run was flagged; 4 continuous runs were also
@@ -145,8 +145,11 @@ found delay steps that no backend reported:
   continuous audio in 9 of 10 runs instead of 5 of 10; the one loss (capture,
   under stress) was flagged. S7 now requests real-time priority itself for
   every hardware thread (`docs/HARDWARE_IO.md`, "Real-time priority"),
-  including GStreamer's streaming and PipeWire loop threads; GS-A2 needs a
-  repeat batch with that in place.
+  including GStreamer's streaming and PipeWire loop threads. The subsequent
+  [BOMGE trial](RELEASE_0.3.0_GSTREAMER.md) corrected how the provider queues
+  the requested startup silence and distinguishes estimated deadline misses
+  from measured output loss. Stock-device continuity and the estimator's
+  limited visibility into PipeWire remain open.
   Evidence: `docs/performance/gs_a2_native_comparison_bomge_2026-12-13.json`.
 
 Verification: repeated analog loopback runs with `pw-top` error counters,

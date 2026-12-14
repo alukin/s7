@@ -3268,6 +3268,55 @@ private slots:
             capture(scope, gain == .75 ? "AU05-reverb" : "AU05-short-decay", true);
         }
     }
+    void gstreamerAudioProvider() {
+        const auto provider = qgetenv("S7_GSTREAMER_PROVIDER_LIBRARY");
+        if (!QFileInfo(QString::fromLocal8Bit(provider)).isFile())
+            QSKIP("The optional GStreamer provider module is unavailable");
+        QTemporaryDir work;
+        QVERIFY(work.isValid());
+        const auto previous = QDir::currentPath();
+        const auto restore = qScopeGuard([&] {
+            qputenv("S7_GSTREAMER_PROVIDER_LIBRARY", provider);
+            QDir::setCurrent(previous);
+        });
+        QVERIFY(QDir::setCurrent(work.path()));
+        QFile fixture(QStringLiteral(S7_GUI_EXAMPLES_DIR "/../s7gstreamer/examples/gs_a1_identity.s7diagram"));
+        QVERIFY(fixture.open(QIODevice::ReadOnly));
+        auto diagram = QJsonDocument::fromJson(fixture.readAll()).object();
+        diagram["studio_run"] = QJsonObject{{"runtime_seconds", .01}};
+        const auto path = work.filePath("gstreamer.s7diagram");
+        QFile model(path);
+        QVERIFY(model.open(QIODevice::WriteOnly));
+        QVERIFY(model.write(QJsonDocument(diagram).toJson()) > 0);
+        model.close();
+        const auto pcm = QByteArray::fromHex("0080ff7f0100feff").repeated(240);
+        QFile input("gs_a1_input.s16");
+        QVERIFY(input.open(QIODevice::WriteOnly));
+        QCOMPARE(input.write(pcm), qint64(pcm.size()));
+        input.close();
+        qunsetenv("S7_GSTREAMER_PROVIDER_LIBRARY");
+        QVERIFY(fileAction("action.open", path));
+        QVERIFY(!QFile::exists("gs_a1_output.s16"));
+        auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>();
+        QVERIFY(runner);
+        QSignalSpy complete(runner, &s7studio::LocalSchemaRunner::runCompleted);
+        QVERIFY(dialogAction("action.run", [](QDialog* dialog) {
+            auto* buttons = dialog->findChild<QDialogButtonBox*>();
+            if (!buttons) return false;
+            QTest::mouseClick(buttons->button(QDialogButtonBox::Ok), Qt::LeftButton);
+            return true;
+        }));
+        QTRY_VERIFY_WITH_TIMEOUT(!complete.empty(), 10000);
+        QVERIFY(!complete.last()[0].toBool());
+        QVERIFY(complete.last()[1].toString().contains("S7_GSTREAMER_PROVIDER_LIBRARY"));
+        QVERIFY(!QFile::exists("gs_a1_output.s16"));
+        qputenv("S7_GSTREAMER_PROVIDER_LIBRARY", provider);
+        runTeachingProfile(.01, 48000);
+        QVERIFY(!QTest::currentTestFailed());
+        QFile output("gs_a1_output.s16");
+        QVERIFY(output.open(QIODevice::ReadOnly));
+        QCOMPARE(output.readAll(), pcm);
+    }
     // AU06: hard and soft clipping of the same driven tone; drive 4, then 16 through F4.
     void educationAudioOverdrive() {
         const QDir lab(QStringLiteral(S7_GUI_EDUCATION_DIR "/../mit-audio/AU06"));

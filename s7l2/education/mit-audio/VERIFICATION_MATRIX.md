@@ -63,18 +63,20 @@ does not replace objective correctness.
 
 | Labs | Status | Initial qualified milestone |
 | --- | --- | --- |
-| AU02 | Offline identity and delay passed. PortAudio duplex device checks passed | Analog identity loopback, latency and student workflow open |
-| AU01 | PCM16 identity and offscreen stereo spectrum passed. Listener confirmed clean, audible MP3-Audio playback at −24 dBFS. Native PipeWire and PortAudio (ALSA and JACK) preserved both channels and the final marker on a private PipeWire monitor | Perceived channel order and student workflow open |
-| AU03 | Offline three-band tone EQ and Studio edit/resume/rerun verified at 48 kHz | Live gain control and its audible transients remain open |
-| AU04 | Offline 480-sample echo and dry bypass passed. Studio edit and rerun matched both references | Live audio qualification open |
-| AU07 | Offline gate, compressor and sample-peak limiter verified at 48 kHz, including Studio parameter edits | Live behavior open |
-| AU06 | Hard and tanh clipping verified sample by sample in files, native Studio and fake duplex, with harmonics and folded aliases against the continuous waveform; 4× oversampled hard clip verified against an independent oracle and a twice-folded prediction in files and Studio | Oversampling between live devices refused (faster downstream domain); Hi-Z live profile and candidate qualification open |
-| AU05 | Stereo comb/all-pass impulse and decay verified in files, native Studio and fake duplex | Real-device behavior and candidate qualification open |
-| AU08 | Modulated chorus and feedback flanger verified with file, native Studio and fake duplex runs | Physical audio and candidate qualification open |
-| AU09 | Tremolo sidebands and vibrato pitch verified in finite files, Studio and fake duplex | Physical audio and candidate qualification open |
+| AU02 | Offline identity and delay passed. The buffered native PipeWire BOMGE profile completed two five-minute analog loopbacks, at 30.48 ms under normal load and 28.31 ms under CPU stress. | Sustained under-10-ms target, student workflow and candidate evidence open. |
+| AU01 | PCM16 identity and offscreen stereo spectrum passed. Standalone BOMGE playback and separate analog capture verified both channels and 48,000 frames between markers. Listener confirmed clean, audible MP3-Audio playback at −24 dBFS. | Candidate and remaining student checks open. |
+| AU03 | Three-band tone EQ and Studio edit/resume/rerun verified. Fixed gains and a graph-driven mid-band change from −9 to +3 dB matched file replay of the BOMGE input and held analog timing. | Interactive gain changes and their audible transients remain open. |
+| AU04 | Offline 480-sample echo and dry bypass passed. Studio edit and rerun matched both references. A finite BOMGE echo run matched file replay and held analog timing. | Candidate evidence open. |
+| AU07 | Gate, compressor and sample-peak limiter verified at 48 kHz, including Studio edits. At bench-adjusted thresholds all three BOMGE renders matched file replay and held analog timing. | Candidate evidence open. |
+| AU06 | Hard and tanh clipping verified sample by sample in files, native Studio, fake duplex and the buffered BOMGE analog cable loop at 48 kHz under normal and stressed load. The offline 4× hard clip also matches an independent oracle and a twice-folded prediction. | Hi-Z instrument input and candidate qualification open. Oversampling between live devices still requires support for a faster downstream domain. |
+| AU05 | Stereo comb/all-pass impulse and decay verified in files, native Studio and fake duplex. A finite BOMGE reverb run matched file replay and held analog timing. | Candidate evidence open. |
+| AU08 | Modulated chorus and feedback flanger verified with file, native Studio and fake duplex runs. Both BOMGE effect outputs matched file replay and held analog timing. | Candidate evidence open. |
+| AU09 | Tremolo sidebands and vibrato pitch verified in finite files, Studio and fake duplex. Both BOMGE effect outputs matched file replay and held analog timing. Vibrato passed on retry after a server xrun at startup. | Candidate evidence open. |
 | AU10 | Linear resampling and short-time overlap-add checked with tones, chirps and transients in files, Studio and fake duplex | Physical audio and candidate qualification open |
 | AU11 | Direct and overlap-save file renders checked against direct convolution and quadratic DFT | Optional live and release-candidate qualification open |
-| AU12 | Drive, tone and echo verified in files, native Studio and simulated duplex, including worker stalls and live expression input on the fixture | Physical loopback, real dropout/load measurements and candidate qualification open |
+| AU12 | Drive, tone and echo verified in files, native Studio and simulated duplex. The BOMGE bypass, tone, echo and combined profiles passed normal and stressed analog runs at `256:512`. The drive-only route passed both loads at `512:1024` after server xruns at the smaller profile. | Verify the live guitar input with bypass and effects, then repeat on the candidate. |
+
+[BOMGE measurements and settings](../../docs/performance/bomge_audio_2026-12-14.json).
 
 Log exact code commit, test command, machine/toolchain, tested backend,
 device, buffer size, effective sample rate, fixture, expected result,
@@ -308,6 +310,6 @@ Native Studio opened the saved graph, changed the block size from eight to four,
 
 ## AU12 · Guitar pedalboard
 
-The [lab and timing report](AU12/README.md) records the bypass, individual and combined routes, fractional wet/dry mix and a moving expression input. The independent reference checks 4,800 stereo PCM frames per profile. A complete bypass is bit-exact. Studio saved and reopened the master bypass edit and verified the output file against the same reference.
+The [lab and timing report](AU12/README.md) records the bypass, individual and combined routes, fractional wet/dry mix and a synthetic control sweep in the test fixture. The independent reference checks 4,800 stereo PCM frames per profile. A complete bypass is bit-exact. Studio saved and reopened the master bypass edit and verified the output file against the same reference.
 
 The fixture exercised three short capture chunk sizes and three worker periods. An injected two-period worker stall missed its service budget, an injected playback underflow returned terminal status, and cancellation closed both streams. The PortAudio graph passes offline profile validation. Physical input-to-output p50/p95/p99 and maximum lag, driver dropouts, sustained CPU load and release-candidate results remain open.

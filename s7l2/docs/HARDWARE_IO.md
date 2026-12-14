@@ -500,7 +500,17 @@ s7hw --run "$graph" --replay-audio captured.json --frames 4800
 
 The host accepts bounded JSON captures up to 4 MiB. Recording serializes on the worker and adds overhead. This profile is for finite numerical comparisons. Capture-only replay rejects additional hardware boundaries and external provider modules. Requesting frames past the recording raises an error after the valid prefix. A failed transfer preserves its valid prefix and native error. A malformed capture, an incompatible channel order/rate, or an unavailable input produces an explicit error.
 
-**Development evidence.** On native Fedora 45, the eleven-frame stereo fixture produced 0.375, 0.4375 and −1 for the first three model outputs and exactly zero for the last. All eleven matched the independent channel/delay calculation. The second regression used an independently built SDK provider, recorded its 3/3/3/2-frame transfers, then replayed them without loading the provider. Both exports were byte-identical and matched their independent sample oracle. The regressions cover disconnection, overflow, continuity loss, cancellation, timeout, rate/channel mismatch, finite stop, missing file and attempted playback. Both checks passed with a relocated native Linux install and with the Windows cross-build under Wine. The Windows path creates a new destination exclusively, including when the output is on a Wine-mapped filesystem. Reproduce the native checks with the command below. Physical BR-A and release-candidate qualification remain open.
+**Development evidence.** On native Fedora 45, the eleven-frame stereo fixture produced 0.375, 0.4375 and −1 for the first three model outputs and exactly zero for the last. All eleven matched the independent channel/delay calculation. The second regression used an independently built SDK provider, recorded its 3/3/3/2-frame transfers, then replayed them without loading the provider. Both exports were byte-identical and matched their independent sample oracle. The regressions cover disconnection, overflow, continuity loss, cancellation, timeout, rate/channel mismatch, finite stop, missing file and attempted playback. Both checks passed with a relocated native Linux install and with the Windows cross-build under Wine. The Windows path creates a new destination exclusively, including when the output is on a Wine-mapped filesystem. Reproduce the native checks with the command below.
+
+On 2026-12-14, native PipeWire captured 4,800 stereo F32 frames from the
+BOMGE Pro Audio source at 48 kHz, in 38 transfers. The saved diagram uses a
+128-frame block and a 1,024-frame capture queue. The 16-frame queue used
+for the original file fixture overflowed on the device. A separate replay
+regression still splits the file fixture's timestamped chunk into four-frame
+reads. The live and replay `processed.dat` exports matched byte for byte
+and agreed sample by sample with the independent calculation, including the
+initial delay state. The capture backend did not report a clock domain or
+hardware timestamp. Repeat this physical test on the release candidate.
 
 ```sh
 ctest --test-dir build-release -R '^s7hardware_audio_(capture_replay|sdk_capture)$' --output-on-failure

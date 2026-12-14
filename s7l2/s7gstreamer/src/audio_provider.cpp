@@ -315,9 +315,6 @@ public:
         live_->probe = gst_pad_add_probe(live_->pad.get(), GST_PAD_PROBE_TYPE_BUFFER, &PlaybackStream::on_sink_buffer,
                                          this, nullptr);
     }
-    std::uint64_t emergency_output_frames() const noexcept override {
-        return live_ ? live_->late_frames.load(std::memory_order_relaxed) : 0;
-    }
     void set_frame_limit(std::uint64_t frames) override {
         if (!frames || accepted_ > frames) throw std::invalid_argument("GStreamer playback frame limit precedes accepted frames");
         limit_ = frames;
@@ -343,7 +340,7 @@ public:
         // wait until its clock has passed the cycle that takes the last frame
         // (and a primer block, in case the primer was still queued).
         if (!live_->origin_set.load(std::memory_order_acquire)) return {}; // No S7 frame reached the sink.
-        const auto margin = live_quantum() + descriptor().actual.block_frames;
+        const auto margin = live_->startup_silence_frames + live_quantum() + descriptor().actual.block_frames;
         while (live_position() - live_->origin.load(std::memory_order_relaxed) < static_cast<double>(accepted_ + margin)) {
             if (live_->underflow.load(std::memory_order_acquire)) return {Status::Underflow};
             if (cancelled() || stop.stop_requested()) return {Status::Cancelled};
@@ -410,7 +407,6 @@ private:
         if (gst_app_src_push_buffer(src_, primer) != GST_FLOW_OK)
             throw std::runtime_error("GStreamer playback rejected the primer");
         stamp_base_ = frames;
-        live_->stamp_base.store(frames, std::memory_order_release);
         while (live_position() <= 0.0) {
             if (cancelled() || stop.stop_requested()) return Status::Cancelled;
             if (auto error = pending_error(pipeline_.get())) fail("playback", *error);
@@ -420,9 +416,16 @@ private:
         if (limit_ && accepted_ == *limit_ && !anchor_live()) throw std::runtime_error("GStreamer playback rejected prefill");
         return Status::Ok;
     }
-    // Queues the held prefill with the first block.
+    // The duplex host starts playback before it reads capture, so its first
+    // write arrives after activation. Queue the reserve at that first write.
     bool anchor_live() {
         live_->anchored = true;
+        live_->startup_silence_frames = (capacity_ - prefill_.size()) / frame_bytes_;
+        const auto first_graph_frame = stamp_base_ + live_->startup_silence_frames;
+        live_->stamp_base.store(first_graph_frame, std::memory_order_release);
+        if (live_->startup_silence_frames && push(nullptr, live_->startup_silence_frames, 0) != GST_FLOW_OK)
+            return false;
+        stamp_base_ = first_graph_frame;
         if (prefill_.empty()) return true;
         const auto ok = push(prefill_.data(), prefill_.size() / frame_bytes_, 0) == GST_FLOW_OK;
         prefill_.clear();
@@ -459,13 +462,31 @@ private:
     // reports a buffer whose lead dips below the steady lead.
     void check_deadline(GstBuffer* buffer) {
         const auto base = live_->stamp_base.load(std::memory_order_acquire);
-        if (!base || !GST_BUFFER_OFFSET_IS_VALID(buffer) || GST_BUFFER_OFFSET(buffer) < base) return; // The primer.
+        if (!base || !GST_BUFFER_OFFSET_IS_VALID(buffer)) return;
+        const auto offset = GST_BUFFER_OFFSET(buffer);
+        if (!offset) return; // The primer.
         if (!live_->probe_clock) live_->probe_clock.reset(gst_element_provide_clock(live_->sink));
         if (!live_->probe_clock) return;
-        const double position = static_cast<double>(gst_clock_get_internal_time(live_->probe_clock.get())) *
+        const auto time = gst_clock_get_internal_time(live_->probe_clock.get());
+        if (!GST_CLOCK_TIME_IS_VALID(time)) return;
+        const double position = static_cast<double>(time) *
                                 static_cast<double>(descriptor().actual.rate.numerator) / GST_SECOND;
-        const auto first = GST_BUFFER_OFFSET(buffer) - base;
+        if (offset < base) {
+            if (GST_BUFFER_OFFSET_END(buffer) == base) {
+                live_->reserve_position = position;
+                live_->reserve_frames = base - offset;
+            }
+            return;
+        }
+        const auto first = offset - base;
         if (!live_->origin_set.load(std::memory_order_relaxed)) {
+            if (live_->reserve_position) {
+                // Allow one whole cycle for the sink-to-device handoff in
+                // addition to the elapsed time between the two buffers.
+                const auto elapsed = std::max(0.0, position - *live_->reserve_position);
+                live_->monitor.set_startup_slack(static_cast<double>(live_->reserve_frames) - elapsed -
+                                                 static_cast<double>(live_quantum()));
+            }
             live_->origin.store(position - static_cast<double>(first), std::memory_order_relaxed);
             live_->origin_set.store(true, std::memory_order_release);
             return;
@@ -476,12 +497,15 @@ private:
         if (dip <= 0.0) return;
         if (live_->policy == XrunPolicy::Fault) {
             if (!live_->underflow.exchange(true, std::memory_order_acq_rel))
-                std::fprintf(stderr, "s7gstreamer: stopping: playback buffer arrived %.0f frames later than the "
-                                     "steady lead (tolerance %.0f)\n", dip, live_->monitor.tolerance());
+                std::fprintf(stderr, "s7gstreamer: stopping: playback buffer at frame %llu arrived %.0f frames "
+                                     "later than the steady lead (tolerance %.0f)\n",
+                             static_cast<unsigned long long>(first), dip, live_->monitor.tolerance());
             return;
         }
-        live_->late_frames.fetch_add(frames, std::memory_order_relaxed);
-        live_->warnings.add(frames, std::to_string(static_cast<long long>(dip)) + " frames later than the steady lead");
+        // The sink pad exposes arrival time, not whether PipeWire played
+        // silence. Report the affected buffers without claiming emergency output.
+        live_->warnings.add(frames, "position " + std::to_string(first) + ", " +
+                            std::to_string(static_cast<long long>(dip)) + " frames later than the steady lead");
     }
 
     Transfer do_write(std::span<const std::byte> in, std::size_t frames, Deadline deadline, std::stop_token stop) override {
@@ -489,12 +513,17 @@ private:
         if (!frames) return {0, Status::Overflow};
         if (state() == State::Prepared) {
             // Before activation the owned prefill holds frames; no pipeline state changes.
-            const auto room = (prefill_.capacity() - prefill_.size()) / frame_bytes_;
+            const auto room = descriptor().startup_prefill_frames - prefill_.size() / frame_bytes_;
             const auto count = std::min(frames, room);
             if (!count) return {0, Status::Overflow};
             prefill_.insert(prefill_.end(), in.begin(), in.begin() + static_cast<std::ptrdiff_t>(count * frame_bytes_));
             accepted_ += count;
             return {count, Status::Ok};
+        }
+        if (live_ && !live_->anchored) {
+            if (cancelled() || stop.stop_requested()) return {0, Status::Cancelled};
+            if (Clock::now() >= deadline) return {0, Status::Timeout};
+            if (!anchor_live()) return {0, Status::BackendError};
         }
         std::size_t room = 0;
         {
@@ -502,7 +531,8 @@ private:
             while (true) {
                 if (cancelled() || stop.stop_requested()) return {0, Status::Cancelled};
                 if (auto error = pending_error(pipeline_.get())) { lock.unlock(); fail("playback", *error); }
-                const auto queued = gst_app_src_get_current_level_bytes(src_);
+                const auto staged = live_ ? live_->stage.size() : 0;
+                const auto queued = gst_app_src_get_current_level_bytes(src_) + staged;
                 room = queued < capacity_ ? (capacity_ - queued) / frame_bytes_ : 0;
                 if (room) break;
                 if (Clock::now() >= deadline) return {0, Status::Timeout};
@@ -515,14 +545,14 @@ private:
             // Blocks of one capture cycle go out as one buffer, so that the
             // sink's few PipeWire buffers each carry a whole cycle.
             if (live_->underflow.load(std::memory_order_acquire)) return {0, Status::Underflow};
-            if (!live_->anchored && !anchor_live()) return {0, Status::BackendError};
             if (live_->stage.empty()) live_->stage_first = first;
             live_->stage.insert(live_->stage.end(), in.begin(), in.begin() + static_cast<std::ptrdiff_t>(count * frame_bytes_));
             accepted_ += count;
             const auto staged = live_->stage.size() / frame_bytes_;
             const bool cycle_done = live_->shared->capture_remaining.load(std::memory_order_relaxed) == 0;
             const bool last = limit_ && accepted_ == *limit_;
-            if ((cycle_done || last || staged >= live_quantum()) && !flush_stage()) return {count, Status::BackendError};
+            const auto target = std::min<std::uint64_t>(live_quantum(), descriptor().actual.queue_frames);
+            if ((cycle_done || last || staged >= target) && !flush_stage()) return {count, Status::BackendError};
             if (limit_ && accepted_ == *limit_ && !send_eos()) return {count, Status::BackendError};
             return {count, Status::Ok};
         }
@@ -539,7 +569,8 @@ private:
         const auto rate = descriptor().actual.rate.numerator;
         auto* buffer = gst_buffer_new_allocate(nullptr, frames * frame_bytes_, nullptr);
         if (!buffer) return GST_FLOW_ERROR;
-        gst_buffer_fill(buffer, 0, data, frames * frame_bytes_);
+        if (data) gst_buffer_fill(buffer, 0, data, frames * frame_bytes_);
+        else gst_buffer_memset(buffer, 0, 0, frames * frame_bytes_);
         GST_BUFFER_OFFSET(buffer) = first;
         GST_BUFFER_OFFSET_END(buffer) = first + frames;
         GST_BUFFER_PTS(buffer) = gst_util_uint64_scale_int(first, GST_SECOND, static_cast<int>(rate));
@@ -576,9 +607,11 @@ private:
         std::atomic<std::uint64_t> stamp_base{};
         std::atomic<double> origin{};
         std::atomic<bool> origin_set{}, underflow{};
-        std::atomic<std::uint64_t> late_frames{};
         LeadMonitor monitor;                                   // Streaming thread.
-        WarningCounter warnings{"live playback buffer late"}; // Streaming thread; summary after stop.
+        std::optional<double> reserve_position;                  // Streaming thread.
+        std::uint64_t reserve_frames{};                         // Streaming thread.
+        std::uint64_t startup_silence_frames{};                 // Run owner.
+        WarningCounter warnings{"possible live playback gap"}; // Streaming thread; summary after stop.
         bool anchored{};
         std::vector<std::byte> stage; // Frames of the current cycle, not yet queued.
         std::uint64_t stage_first{};
@@ -764,6 +797,19 @@ public:
         return playback().drain_playback(deadline, stop);
     }
 private:
+    static void bind_live_stream(GstElement* element, const std::string& group) {
+        GstStructure* properties = nullptr;
+        g_object_get(element, "stream-properties", &properties, nullptr);
+        if (!properties) properties = gst_structure_new_empty("props");
+        gst_structure_set(properties, "node.group", G_TYPE_STRING, group.c_str(),
+                          "node.dont-move", G_TYPE_BOOLEAN, TRUE,
+                          "node.dont-fallback", G_TYPE_BOOLEAN, TRUE,
+                          "node.dont-reconnect", G_TYPE_BOOLEAN, TRUE,
+                          "stream.dont-remix", G_TYPE_BOOLEAN, TRUE, nullptr);
+        g_object_set(element, "stream-properties", properties, nullptr);
+        gst_structure_free(properties);
+    }
+
     // GS-A2: the one live profile is pipewiresrc and pipewiresink on the two
     // nodes of one PipeWire device that share one clock. Every refusal comes
     // before any stream connects; only the registry is read.
@@ -790,6 +836,9 @@ private:
             throw std::invalid_argument("GStreamer live duplex playback queue must hold one capture block");
         const auto targets = resolve_live_targets(capture.device, string_property(src, "target-object"),
                                                   string_property(sink, "target-object"));
+        const auto group = "s7-gst-duplex-" + in.descriptor.session_id;
+        bind_live_stream(src, group);
+        bind_live_stream(sink, group);
         // Pacing comes from capture and the bounded queue; a clock-synced
         // sink would wait on sample-index timestamps instead.
         g_object_set(sink, "sync", FALSE, nullptr);
@@ -805,11 +854,12 @@ private:
             d->backend_details[std::string(s7::hardware::realtime::device_detail_key)] = "device";
         }
         in.descriptor.backend_details["xrun"] = policy_name(capture_policy);
+        in.descriptor.backend_details["startup_silence_frames"] = std::to_string(playback.queue_frames);
         in.descriptor.backend_details["continuity_check"] =
             "buffer flags, clock-lost, and buffer timestamps against the frame count (32-buffer median windows)";
         out.descriptor.backend_details["xrun"] = policy_name(playback_policy);
         out.descriptor.backend_details["continuity_check"] =
-            "each block must be queued before the sink clock reaches its first frame";
+            "sink-pad timing estimates possible playback gaps; actual device silence is unknown";
         auto shared = std::make_shared<LiveShared>();
         auto capture_stream = make_stream(std::move(in));
         static_cast<CaptureStream&>(*capture_stream).go_live(capture_policy, shared);

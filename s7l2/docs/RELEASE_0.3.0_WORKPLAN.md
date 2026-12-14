@@ -20,7 +20,7 @@ This plan owns the 0.3.0 **qualification matrix**, subject to the formal
 mark their tests passed. Completed 0.2.0 content is a regression baseline.
 The ongoing 0.3.0 feature/backlog research remains in RELEASE_0.3.0.md.
 
-## Remaining work as of 2026-12-10
+## Remaining work
 
 **Hold the release candidate.** At `2424189`, Linux headless CI passed
 216/216 tests. All 24 SDR and 12 audio lab IDs have saved diagrams and
@@ -49,28 +49,23 @@ Two features have independent backlog entries:
 
 | Gates | Work | Evidence needed to finish |
 | --- | --- | --- |
-| H6 · GStreamer live audio | The `pipewiresrc`/`pipewiresink` profile is implemented (2026-12-13): device and clock identity from the PipeWire registry, refusals before any stream connects, live continuity warnings by default or a stop with `"xrun":"fault"`. GS-A2 bypass, one effect and the native comparison ran on the BOMGE: not qualified (GStreamer kept continuous audio in 5 of 10 runs, native 10 of 10; every loss flagged). Next: the GStreamer continuity losses. | Device-free tests exercise admission, stalls, cancellation and disconnect. Physical GS-A2 then compares bypass and one effect with the native baseline on the same interface. [Provider](../s7gstreamer/src/audio_provider.cpp) · [GS-A2 contract](RELEASE_0.3.0_GSTREAMER.md#mandatory-acceptance-tests) |
-| H5/H8 · Camera replay | Use the qualified HP webcam geometry and one saved processing model for both live capture and file replay. GS-V2 used the camera diagram while GS-V1 used the small BR-V fixture diagram. Preserve the captured input, layout, sequence, timing provenance and diagram hash. | Replay the capture with identical initial state and compare the transformed pixels to an independent reference. Record live FPS and frame age at output handoff separately. Repeat VID01–VID04 on the candidate. [BR-V replay](VIDEO_IO_FRAME_DESIGN.md#br-v-packed-frame-replay) · [Camera evidence](RELEASE_0.3.0_GSTREAMER.md#implementation-status-2026-12-04) |
-| H1/H2/H6/H7 · Installed workflows | Map each lab to its existing oracle, required physical profile and outstanding student checks. Exercise the installed Studio GStreamer route, a backend-disabled build and missing optional elements. Reuse the 0.2.1 Fedora/Ubuntu fresh, minimal and upgrade checks. | Each lab's installed guide opens its editable diagram and fixtures, and its required run/edit/rerun and negative case have evidence. GS-X records the installed route, optional dependency diagnostics and absence of device activation during validation. [SDR ledger](../education/mit-sdr/VERIFICATION_MATRIX.md) · [Audio ledger](../education/mit-audio/VERIFICATION_MATRIX.md) · [Package checks](NATIVE_LINUX_PACKAGES.md) |
+| H6 · GStreamer live audio | The buffered BOMGE development profile passed GS-A2 bypass and one-effect trials under normal and stressed load after the startup reserve and reporting fixes. A deliberate stall and loss of the PipeWire device profile produced explicit errors. Studio exercised the installed module and the missing-provider diagnostic. | Repeat the audio, video and installed tests on one pinned candidate. [GS-A2 contract](RELEASE_0.3.0_GSTREAMER.md#mandatory-acceptance-tests) |
+| H5/H8 · Camera replay | The local UVC camera captured 24 raw YUY2 frames through the saved GS-V2 diagram. The recording preserved layout, sequence and PTS. Replay through the same diagram matched the live output and independent pixel reference. The measured rate was 14.94 frames/s and median output handoff was 31.99 ms. | Repeat VID01–VID04 and the live-to-file BR-V check on the candidate. [BR-V replay](VIDEO_IO_FRAME_DESIGN.md#br-v-packed-frame-replay) · [Capture evidence](performance/br_v_webcam_2026-12-14.json) |
+| H1/H2/H6/H7 · Installed workflows | GS-X passed on development RPMs and DEBs through fresh, minimal and upgrade installs. Installed Studio matched 480 stereo frames on each platform. The suite checked optional dependency diagnostics and offline validation. A staged build without GStreamer reported the missing backend. [Package checks](NATIVE_LINUX_PACKAGES.md#gs-x-development-package-check-2026-12-14) | Repeat GS-X on the pinned candidate. Complete the installed lab guide and diagram run/edit/rerun evidence. [SDR ledger](../education/mit-sdr/VERIFICATION_MATRIX.md) · [Audio ledger](../education/mit-audio/VERIFICATION_MATRIX.md) |
 
 ### Schedule the two physical benches independently
 
-1. **Audio — H2/H3/H6/H8.** Start with AU02 native 48 kHz identity on
-   one same-clock interface and an independent analog loopback reference.
-   Record actual periods, median/p95/p99/worst lag, uncertainty, queues,
-   CPU and xruns under normal and stressed loads. Evaluate the 10 ms
-   target. Status 2026-12-13: the 5-minute native PipeWire attempt on the
-   BOMGE was not qualified (silent USB device-path steps in 3 of 5 runs,
-   server xruns under stress). 2026-12-14: the steps are confirmed as the
-   kernel's USB low-latency playback mode (a raw ALSA A/B with the mode on
-   and off per stream). Qualify AU02 with `snd_usb_audio lowlatency=0` or on
-   a non-USB interface, and state the limit for stock USB setups
-   ([open problems](OPEN_PROBLEMS.md#audio-device-path-continuity)). Reuse that setup for the required lab profiles, in particular
-   AU06 Hi-Z and AU12 pedalboard, then GS-A2 and the network loop as each
-   becomes ready. AU06's 4× variant currently runs offline. Use its
-   supported base-rate graph for live clipping and record that limit.
-   Capture and replay BR-A F32 through the same saved model and compare
-   samples. [Device results](HARDWARE_IO_LIVE_TESTS.md) ·
+1. **Audio — H2/H3/H6/H8.** The buffered BOMGE profile passed five-minute
+   AU02 analog loopbacks under normal and stressed load at 30.48 ms and
+   28.31 ms. The shorter profile measured below 10 ms and faulted in longer
+   trials. Stock USB-device continuity remains an open issue. The 4,800-frame
+   physical BR-A capture and replay on the same saved diagram matched their
+   independent sample reference. Use the buffered setup for the remaining
+   live profiles, including AU06 with a verified instrument input and AU12
+   with guitar input, bypass, effects and load. The AU12 trial uses the
+   saved graph controls. Use AU06's base-rate graph live and
+   retain the 4× variant's offline checks. Repeat the required audio gates
+   on the candidate. [BOMGE evidence](HARDWARE_IO_LIVE_TESTS.md#bomge-buffered-pipewire-profile-2026-12-14) ·
    [Audio measurement profile](../education/mit-audio/REALTIME_PROFILE.md)
 2. **Radio — H1/H4/H8.** On Pluto Rev. B and the two LibreSDRs, record
    public-provider availability, settings readback, bounded RX, scaling,
@@ -368,13 +363,13 @@ Contract and exit criteria:
 | Item | Recorded status | Next test milestone |
 | --- | --- | --- |
 | SDR01–SDR24 | All 24 lab IDs have saved graphs, headless numerical checks and native Studio evidence. SDR24 measures sample-rate and carrier offsets, jitter and phase consistency on generated I/Q. [SDR verification matrix](../education/mit-sdr/VERIFICATION_MATRIX.md) | Qualify the required physical RF subset, two-radio clock measurements and pinned release artifacts |
-| AU01–AU12 | All 12 labs have lab-specific evidence. AU06 verifies hard and tanh clipping, their harmonics and folded aliases in files, Studio and simulated duplex, and a 4× oversampled hard clip offline (rate round trips, ADR-033). AU12 adds a selectable pedalboard with file, Studio and simulated duplex measurements. [Audio verification matrix](../education/mit-audio/VERIFICATION_MATRIX.md) | Physical AU02 latency, the AU06 Hi-Z profile and AU12 analog loopback await the sound card. Live and candidate qualification remain open |
+| AU01–AU12 | All 12 labs have lab-specific evidence. The BOMGE record adds standalone stereo playback, sustained native AU02, base-rate AU06 clipping and physical AU12 effects. [Audio verification matrix](../education/mit-audio/VERIFICATION_MATRIX.md) | Complete the remaining live input and control checks and repeat the required cases on the candidate. |
 | VID01 | Exact RGB24 and YUY2 grayscale crops verified on Fedora 45 with the installed plugin and saved schema. [Fixture and evidence](VIDEO_IO_FRAME_DESIGN.md#vid01-packed-frame-fidelity) | Repeat on release candidate |
 | VID02 | Finite replay, timestamps, bounded observation, early stop, final drain, truncation and rate conflict verified on Fedora 45. [Evidence](VIDEO_IO_FRAME_DESIGN.md#vid02-finite-frame-lifecycle) | Repeat on release candidate |
 | VID03 | HP 5MP UVC camera, YUY2 640×480 at 30/s, through `s7gst-video` and the saved [GS-V2 model](../s7gstreamer/examples/gs_v2_camera.s7diagram) on the Ubuntu host and the Fedora 45 VM. Negotiated caps, frame continuity, measured rate, frame age (34.2 ms median at output handoff), a `glimagesink` viewer, busy, missing and permission-denied devices, unplug and recovery recorded. [Evidence](RELEASE_0.3.0_GSTREAMER.md#implementation-status-2026-12-04) | Repeat on release candidate |
 | VID04 | Raw profile through GStreamer appsink/appsrc (GS-V1): exact RGB24 and YUY2 reconstruction against independent pixel math, padded GRAY8 output, converters refused unless explicitly allowed and then reported, end of stream, stall, SIGINT cancellation, missing element and missing input. No codec is permitted, so no lossy metric applies. [Evidence](RELEASE_0.3.0_GSTREAMER.md#implementation-status-2026-12-04) | Repeat on release candidate |
-| GStreamer audio and video | Separate [s7gstreamer](../s7gstreamer/README.md) library (maintainer decision 2026-12-04). [Synthetic GS-A1 and GS-V1](RELEASE_0.3.0_GSTREAMER.md#implementation-status-2026-12-04) pass through saved S7 graphs on the Ubuntu development host and the Fedora 45 VM. GS-V2 passed on both with the HP webcam, including frame age, a display sink, permission denial, unplug and recovery | GS-A2 (sound card), remaining GS-X package and Studio checks, candidate qualification |
-| H8 hardware/model boundary and replay | BR-A F32 stereo and BR-S C32 I/Q models verified against independent sample oracles with SDK-provider capture and file replay. [Audio/radio evidence](HARDWARE_IO.md#h8-br-a--single-model-f32-capture-and-replay). [BR-V packed-frame replay and SDK reader](VIDEO_IO_FRAME_DESIGN.md#br-v-packed-frame-replay) verified offline | Physical BR-A and BR-S inputs, GStreamer webcam BR-V profile and pinned candidate qualification |
+| GStreamer audio and video | [Installed GS-A1, GS-V1 and GS-X](NATIVE_LINUX_PACKAGES.md#gs-x-development-package-check-2026-12-14) passed on Fedora and Ubuntu development packages. GS-V2 passed on both with the HP webcam. The buffered BOMGE GS-A2 profile passed on Fedora 45. | Repeat the full H6 matrix on the pinned candidate. |
+| H8 hardware/model boundary and replay | BR-A F32 stereo passed on a physical BOMGE capture with byte-identical replay. BR-S C32 I/Q verified against independent sample oracles with SDK-provider capture and file replay. [Audio/radio evidence](HARDWARE_IO.md#h8-br-a--single-model-f32-capture-and-replay). [BR-V](VIDEO_IO_FRAME_DESIGN.md#br-v-packed-frame-replay) passed on the local UVC camera with the same saved diagram in live capture and file replay. | Physical BR-S input and pinned candidate qualification. |
 | Hardware-oriented runtime | [Proposed ADR-031](../../doc/S7_Architectural_Decisions.md#adr-031) records same-clock duplex and independent slower playback. Fake duplex tests cover clock/session admission and partial progress. [Capture block transport](LOCAL_AUDIO_LOOP_DESIGN.md#capture-blocks-spanning-network-packets) covers short tails and exhausted credit. [Loopback mTLS equalizer](LOCAL_AUDIO_LOOP_DESIGN.md#equalizer-peer-on-a-local-mtls-connection) verifies 513 drained PCM frames through the two-phase duplex host and receive-paced headless peer. The [capture block deadline](LOCAL_AUDIO_LOOP_DESIGN.md#strict-return-deadline) stops a blocked uplink or stalled return before playback | [Two-process host measurements and fresh-ID restart](LOCAL_AUDIO_LOOP_DESIGN.md#timing-investigation-and-deadline-recovery-2026-12-10) are available. Review L1, qualify VM and physical timing, coordinated frame recovery and explicit concealment |
 | Candidate release artifacts | Not prepared | Gate-specific evidence pinned to the same source and package revision |
 

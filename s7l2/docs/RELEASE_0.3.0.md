@@ -46,7 +46,9 @@ in [MIT-SDR](../education/mit-sdr/COURSE_MAP.md) and
    independent test oracles, with recorded I/Q and the specified opt-in
    RX and calibrated coax TX/RX qualification on available devices.
 3. **H2 — Audio teaching conformance:** all 12 audio diagrams, guides,
-   numerical oracles, file replay and live audio demonstrations.
+   numerical oracles, file replay and live audio demonstrations. The AU12
+   guitar trial uses the audio input and the graph's bypass and effect
+   controls. MIDI integration and expression-pedal hardware are outside scope.
 4. **H3/H4 — Physical hardware evidence:** genuinely measured local
    microphone/guitar-to-headphone latency, processing deadlines and
    dropouts; real SDR RX/TX readback, continuity and physical measurements.

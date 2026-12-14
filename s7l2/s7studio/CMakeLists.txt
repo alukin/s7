@@ -658,6 +658,18 @@ if(S7_BUILD_GUI_REGRESSION_TESTS)
     set_tests_properties(s7studio_gui_audio_fft PROPERTIES LABELS "gui;qt-regression"
         FIXTURES_REQUIRED s7spectral_plugin SKIP_RETURN_CODE 77 TIMEOUT 120
         ENVIRONMENT "S7_EDUCATION_SPECTRAL_PLUGIN=${PROJECT_BINARY_DIR}/s7runtime/plugin_sdk_test/build/libs7spectral${CMAKE_SHARED_MODULE_SUFFIX};S7_PLUGIN_PATH=${PROJECT_BINARY_DIR}/s7runtime/plugin_sdk_test/build")
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_CROSSCOMPILING)
+        set(gstreamer_sdk "${PROJECT_BINARY_DIR}/s7gstreamer-sdk-test/sdk/${CMAKE_INSTALL_LIBDIR}/s7")
+        add_test(NAME s7studio_gui_gstreamer_audio
+            COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/run_gui_test.py"
+                --artifacts "${CMAKE_CURRENT_BINARY_DIR}/gui-artifacts/gstreamer-audio"
+                --capture $<TARGET_FILE:s7studio_gui_capture> --timeout 40
+                -- $<TARGET_FILE:s7studio_gui_workflows_test> gstreamerAudioProvider)
+        set_tests_properties(s7studio_gui_gstreamer_audio PROPERTIES LABELS "gui;qt-regression"
+            FIXTURES_REQUIRED gstreamer_sdk SKIP_RETURN_CODE 77 TIMEOUT 60
+            SKIP_REGULAR_EXPRESSION "The optional GStreamer provider module is unavailable"
+            ENVIRONMENT "S7_GSTREAMER_PROVIDER_LIBRARY=${gstreamer_sdk}/providers/libs7gstreamer-provider.so;S7_PLUGIN_PATH=${gstreamer_sdk}/plugins")
+    endif()
     add_test(NAME s7studio_gui_sdr_ofdm
         COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/run_gui_test.py"
             --artifacts "${CMAKE_CURRENT_BINARY_DIR}/gui-artifacts/sdr-ofdm"
