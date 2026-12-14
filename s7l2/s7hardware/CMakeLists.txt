@@ -1,9 +1,16 @@
 # SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 # SPDX-License-Identifier: LGPL-3.0-or-later
-add_library(s7hardware SHARED src/hardware.cpp src/block_capture.cpp src/registry.cpp src/provider_module.cpp src/backend_call.cpp)
+add_library(s7hardware SHARED src/hardware.cpp src/block_capture.cpp src/registry.cpp src/provider_module.cpp src/backend_call.cpp
+    src/realtime.cpp)
 # A hardware boundary moves one frame per graph tick, even in Debug builds.
 set_property(SOURCE src/hardware.cpp APPEND PROPERTY COMPILE_OPTIONS "${S7_REALTIME_COMPILE_OPTIONS}")
 target_link_libraries(s7hardware PUBLIC s7core Threads::Threads)
+# Real-time requests: libdbus is loaded at run time on Linux; MMCSS on Windows.
+if(WIN32)
+    target_link_libraries(s7hardware PRIVATE avrt)
+else()
+    target_link_libraries(s7hardware PRIVATE ${CMAKE_DL_LIBS})
+endif()
 target_include_directories(s7hardware PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 set_target_properties(s7hardware PROPERTIES VERSION ${PROJECT_VERSION} SOVERSION 0)
 if(UNIX AND NOT APPLE)
@@ -32,3 +39,7 @@ add_test(NAME s7hardware_smoke COMMAND s7hardware_smoke)
 s7_add_test_executable(s7hardware_backend_signal_smoke tests/backend_signal_smoke.cpp)
 target_link_libraries(s7hardware_backend_signal_smoke PRIVATE s7hardware)
 add_test(NAME s7hardware_backend_signal_smoke COMMAND s7hardware_backend_signal_smoke)
+s7_add_test_executable(s7hardware_realtime_smoke tests/realtime_smoke.cpp)
+target_link_libraries(s7hardware_realtime_smoke PRIVATE s7hardware)
+s7_enable_project_warnings(s7hardware_realtime_smoke)
+add_test(NAME s7hardware_realtime_smoke COMMAND s7hardware_realtime_smoke)

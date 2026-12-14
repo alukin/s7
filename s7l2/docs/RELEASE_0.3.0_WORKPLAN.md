@@ -61,8 +61,10 @@ Two features have independent backlog entries:
    CPU and xruns under normal and stressed loads. Evaluate the 10 ms
    target. Status 2026-12-13: the 5-minute native PipeWire attempt on the
    BOMGE was not qualified (silent USB device-path steps in 3 of 5 runs,
-   server xruns under stress); the `snd_usb_audio lowlatency=0` check, or a
-   second interface, decides the next step
+   server xruns under stress). 2026-12-14: the steps are confirmed as the
+   kernel's USB low-latency playback mode (a raw ALSA A/B with the mode on
+   and off per stream). Qualify AU02 with `snd_usb_audio lowlatency=0` or on
+   a non-USB interface, and state the limit for stock USB setups
    ([open problems](OPEN_PROBLEMS.md#audio-device-path-continuity)). Reuse that setup for the required lab profiles, in particular
    AU06 Hi-Z and AU12 pedalboard, then GS-A2 and the network loop as each
    becomes ready. AU06's 4× variant currently runs offline. Use its

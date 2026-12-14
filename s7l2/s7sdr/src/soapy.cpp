@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 #include <s7/sdr.hpp>
 #include <s7/hardware_backend.hpp>
+#include <s7/realtime.hpp>
 #include <SoapySDR/Device.hpp>
 #include <SoapySDR/Formats.hpp>
 #include <SoapySDR/Constants.h>
@@ -351,6 +352,7 @@ public:
             std::vector<std::size_t> channels;
             Descriptor d; d.actual=r; d.amplitude=r.type==SignalType::C32?"explicit CF32 application I/Q conversion":"native signed I/Q, no normalization";
             d.timestamps=Support::Unknown;
+            d.backend_details[std::string(realtime::device_detail_key)]="device";
             const std::string format=r.type==SignalType::C32?SOAPY_SDR_CF32:SOAPY_SDR_CS16;
             for (const auto& text:r.channels) {
                 std::size_t channel=0; const auto p=std::from_chars(text.data(),text.data()+text.size(),channel);

@@ -26,7 +26,7 @@ target_include_directories(s7gst_common PUBLIC src)
 target_link_libraries(s7gst_common PUBLIC PkgConfig::GST)
 target_compile_options(s7gst_common PRIVATE ${s7gst_warnings})
 
-add_library(s7gstreamer_provider MODULE src/audio_provider.cpp)
+add_library(s7gstreamer_provider MODULE src/audio_provider.cpp src/realtime_threads.cpp)
 set_target_properties(s7gstreamer_provider PROPERTIES PREFIX "lib" OUTPUT_NAME "s7gstreamer-provider")
 target_link_libraries(s7gstreamer_provider PRIVATE s7gst_common s7::s7hardware)
 # Shared pure checks from s7audio (timestamp continuity, target selection).
@@ -55,10 +55,11 @@ endif()
 install(TARGETS s7gstreamer_provider LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/s7/providers)
 
 # The frame binding interface is header-only (s7video/packed_frame.hpp).
-add_executable(s7gst_video src/s7gst_video.cpp src/video_bridge.cpp ../s7runtime/src/plugin_loader.cpp)
+add_executable(s7gst_video src/s7gst_video.cpp src/video_bridge.cpp src/realtime_threads.cpp
+    ../s7runtime/src/plugin_loader.cpp)
 set_target_properties(s7gst_video PROPERTIES OUTPUT_NAME "s7gst-video")
 target_include_directories(s7gst_video PRIVATE ../s7runtime/include ../s7video/include)
-target_link_libraries(s7gst_video PRIVATE s7gst_common s7::s7core ${CMAKE_DL_LIBS})
+target_link_libraries(s7gst_video PRIVATE s7gst_common s7::s7core s7::s7hardware ${CMAKE_DL_LIBS})
 target_compile_options(s7gst_video PRIVATE ${s7gst_warnings})
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set_target_properties(s7gst_video PROPERTIES INSTALL_RPATH "$ORIGIN/../${CMAKE_INSTALL_LIBDIR}")
@@ -97,9 +98,9 @@ if(BUILD_TESTING)
     target_compile_options(s7gst_call_smoke PRIVATE ${s7gst_warnings} -UNDEBUG)
     add_test(NAME s7gst_call COMMAND s7gst_call_smoke)
 
-    add_executable(s7gst_video_bridge_smoke tests/video_bridge_smoke.cpp src/video_bridge.cpp)
+    add_executable(s7gst_video_bridge_smoke tests/video_bridge_smoke.cpp src/video_bridge.cpp src/realtime_threads.cpp)
     target_include_directories(s7gst_video_bridge_smoke PRIVATE ../s7video/include)
-    target_link_libraries(s7gst_video_bridge_smoke PRIVATE s7gst_common s7::s7core)
+    target_link_libraries(s7gst_video_bridge_smoke PRIVATE s7gst_common s7::s7core s7::s7hardware)
     target_compile_options(s7gst_video_bridge_smoke PRIVATE ${s7gst_warnings} -UNDEBUG)
     add_test(NAME s7gst_video_bridge COMMAND s7gst_video_bridge_smoke)
 

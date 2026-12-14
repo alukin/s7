@@ -3,21 +3,29 @@
 #include <s7/hardware.hpp>
 #include <s7/compiler.hpp>
 #include <s7/elements.hpp>
+#include <s7/realtime.hpp>
 #include <cassert>
 #include <cstring>
 #include <iostream>
 #include <thread>
+#if defined(__linux__)
+#include <sched.h>
+#endif
 using namespace s7;
 using namespace s7::hardware;
 namespace {
 template<class F> void rejects(F f) { bool threw=false; try { f(); } catch (const std::exception&) { threw=true; } assert(threw); }
-struct Trace { int prepare{},start{},stop{}; std::size_t limit=100,prefill{},accepted_at_start{}; Status last=Status::Ok, drain_status=Status::Ok, start_status=Status::Ok; std::uint64_t frame_limit{}; std::vector<float> accepted, presented; bool mismatch{}, late_drain{}, late_write{}; };
+struct Trace { int prepare{},start{},stop{}; std::size_t limit=100,prefill{},accepted_at_start{}; Status last=Status::Ok, drain_status=Status::Ok, start_status=Status::Ok; std::uint64_t frame_limit{}; std::vector<float> accepted, presented; bool mismatch{}, late_drain{}, late_write{}, device{}; };
 Request request(Direction d=Direction::Capture) {
     Request r; r.backend="mock"; r.direction=d; r.channels={"0","1"}; r.block_frames=7; r.queue_frames=32; return r;
 }
 class MockStream final : public Stream, public FinitePlayback {
 public:
-    MockStream(Request r,std::shared_ptr<Trace> t) : Stream([&] { Descriptor d; d.actual=r;d.startup_prefill_frames=t->prefill; if (t->mismatch) d.actual.rate={96000,1}; return d; }()),trace(t) {}
+    MockStream(Request r,std::shared_ptr<Trace> t) : Stream([&] { Descriptor d; d.actual=r;
+        d.startup_prefill_frames=t->prefill;
+        if (t->mismatch) d.actual.rate={96000,1};
+        if (t->device) d.backend_details[std::string(realtime::device_detail_key)]="device";
+        return d; }()),trace(t) {}
     ~MockStream() override { stop(); }
     void set_frame_limit(std::uint64_t frames) override { trace->frame_limit=frames; }
     DrainResult drain_playback(Deadline deadline, std::stop_token) override {
@@ -147,6 +155,26 @@ int main() {
         assert(result.status == Status::Cancelled && result.transferred_frames == 0);
         assert(trace->start == 0 && trace->accepted.empty());
     }
+#if defined(__linux__)
+    // A run asks for real-time priority on its owner thread only when a
+    // stream drives a device, and gives it back when execute() returns.
+    {
+        const auto policy = [] { return sched_getscheduler(0) & ~SCHED_RESET_ON_FORK; };
+        bool grantable = false;
+        std::thread([&] { grantable = realtime::ThreadScope(realtime::Role::RunOwner, "probe").result().granted(); }).join();
+        for (const bool device : {false, true}) {
+            auto trace = std::make_shared<Trace>();
+            trace->device = device;
+            Run run(graph(request(Direction::Playback)), resolve(trace));
+            int during = -1;
+            const auto result = run.execute(4, std::chrono::milliseconds(10), {}, [&](std::uint64_t) { during = policy(); });
+            assert(result.status == Status::Ok);
+            const bool realtime_during = during == SCHED_FIFO || during == SCHED_RR;
+            assert(realtime_during == (device && grantable));
+            assert(policy() == SCHED_OTHER);
+        }
+    }
+#endif
     for(const auto block:{1u,3u,7u,16u}) {
         auto t=std::make_shared<Trace>();auto cfg=r;cfg.block_frames=block;
         Schema s("delay scalar equivalence");s.add_element("io",[cfg]{return std::make_unique<Source>(cfg);});

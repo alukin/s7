@@ -85,6 +85,11 @@ s7hw --run gs_a1_identity.s7diagram --frames 17 --provider-library <prefix>/lib/
   the capture timestamps imply, and the playback push sizes; `fault` stops the run (ContinuityLost on capture, Underflow
   on playback). The playback check is a heuristic: see
   [open problems](../docs/OPEN_PROBLEMS.md#audio-device-path-continuity).
+- **Real-time priority.** Live pipelines (GS-A2 audio, live video input) ask
+  for real-time priority on each GStreamer streaming thread when it starts and
+  give it back when it leaves, and on the PipeWire loop thread that
+  `pipewiresrc` and `pipewiresink` use. Refusals print one line and the run
+  continues; see [Real-time priority](../docs/HARDWARE_IO.md#real-time-priority).
 - **Bounds and timing.** The appsink queues at most `queue_frames` frames
   and the appsrc at most `queue_frames` frames of bytes. A read retains at
   most one partially consumed buffer. Playback buffers are stamped from the

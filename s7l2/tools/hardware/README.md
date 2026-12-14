@@ -122,8 +122,11 @@ A profile is `block_frames:queue_frames[:latency_frames]`. The duplex
 session starts with `queue_frames` of silence. `latency_frames` is
 PortAudio's suggested device latency; native PipeWire takes no options.
 `--stress N` repeats each trial with N busy worker processes (`--stress-nice`
-sets their niceness), and `--rtkit-priority P` asks RealtimeKit to make the
-`s7hw` threads real-time. Use `--dry-run` to print the commands and
+sets their niceness), and `--rtkit-priority P` asks RealtimeKit to make every
+`s7hw` thread created in the first 3 s real-time. S7 now promotes its own
+hardware threads (`docs/HARDWARE_IO.md`, "Real-time priority"); the option
+remains for experiments, and `S7_REALTIME=off` in the environment gives the
+normal-priority baseline. Use `--dry-run` to print the commands and
 `--analyse-only <work>` to re-check recorded runs without devices. Each run
 folder keeps the raw capture and output PCM, block service times, the `s7hw`
 log and `analysis.json`.
@@ -161,3 +164,22 @@ python3 tools/hardware/measure_analog_loopback.py build-release/s7hw \
 playback (the GS-A2 "one effect"); the oracle then checks that every output
 sample equals the input sample one frame earlier. Each run records `cpu_s`,
 the CPU time of `s7hw` alone.
+
+## USB low-latency playback A/B
+
+`alsa_lowlatency_probe.c` runs a raw ALSA duplex loopback with the kernel's
+USB low-latency playback mode on (`ll`, stop threshold = buffer size, as
+PipeWire and PortAudio set it) or off (`free`, free-wheeling) for that stream
+only, so it needs no root. `alsa_lowlatency_onsets.py` reports each marker's
+delay and any step; it exits 1 on a step or a lost marker. The card must be
+idle (PipeWire suspends an unused card) and an output wired to an input.
+
+```sh
+cc -O2 -o build-release/alsa_lowlatency_probe tools/hardware/alsa_lowlatency_probe.c -lasound
+for i in 1 2 3; do for m in ll free; do
+  build-release/alsa_lowlatency_probe hw:2,0 $m 300 256 /tmp/$m-$i.raw
+  python3 tools/hardware/alsa_lowlatency_onsets.py /tmp/$m-$i.raw
+done; done
+```
+
+Results for the BOMGE: `docs/performance/usb_lowlatency_ab_bomge_2026-12-14.json`.

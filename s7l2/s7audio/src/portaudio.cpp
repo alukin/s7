@@ -3,6 +3,7 @@
 #include "callback_stream.hpp"
 #include "timestamp_continuity.hpp"
 #include <s7/hardware_live_run.hpp>
+#include <s7/realtime.hpp>
 #include <portaudio.h>
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
@@ -142,6 +143,7 @@ private:
     static int callback(const void* in,void* out,unsigned long frames,const PaStreamCallbackTimeInfo* time,
                         PaStreamCallbackFlags flags,void* self) noexcept {
         auto& s=*static_cast<PaStreamOwner*>(self);
+        s.promoter_.note_current_thread();
         const bool capture=s.descriptor().actual.direction==Direction::Capture;
         if (capture && (flags&paInputOverflow)) s.fault(Status::Overflow);
         if (capture && (flags&paInputUnderflow)) s.fault(Status::ContinuityLost);
@@ -176,6 +178,7 @@ private:
     PaHostApiTypeId host_{};
     std::optional<TimestampContinuity> input_clock_; // Capture on ALSA only; callback only.
     bool first_callback_{true};
+    realtime::Promoter promoter_{realtime::Role::DeviceIo, "PortAudio callback thread"};
     std::optional<PaTime> tail_end_;
     std::atomic<bool> completed_{};
     std::shared_ptr<Context> context_;
@@ -247,7 +250,9 @@ public:
 private:
     static int callback(const void* in, void* out, unsigned long frames, const PaStreamCallbackTimeInfo* time,
                         PaStreamCallbackFlags flags, void* self) noexcept {
-        return static_cast<DuplexSession*>(self)->process(in, out, frames, time, flags);
+        auto& s = *static_cast<DuplexSession*>(self);
+        s.promoter_.note_current_thread();
+        return s.process(in, out, frames, time, flags);
     }
     int process(const void* in, void* out, std::size_t frames, const PaStreamCallbackTimeInfo* time,
                 PaStreamCallbackFlags flags) noexcept {
@@ -303,6 +308,8 @@ private:
     std::uint64_t input_left_{}, output_left_{};
     std::atomic<bool> completed_{};
     bool armed_{};
+    // Linux: real-time priority for PortAudio's callback thread (Windows hosts set their own).
+    realtime::Promoter promoter_{realtime::Role::DeviceIo, "PortAudio duplex callback thread"};
 };
 
 Status DuplexEndpoint::do_start(Deadline, std::stop_token) {

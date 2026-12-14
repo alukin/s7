@@ -10,7 +10,9 @@
 #include "gst_common.hpp"
 #include "live_audio.hpp"
 #include "live_pipewire.hpp"
+#include "realtime_threads.hpp"
 #include "timestamp_continuity.hpp"
+#include <s7/realtime.hpp>
 
 #include <gst/app/gstappsink.h>
 #include <gst/app/gstappsrc.h>
@@ -129,6 +131,7 @@ public:
     // and report the graph quantum to the playback endpoint.
     void go_live(XrunPolicy policy, std::shared_ptr<LiveShared> shared) {
         live_ = std::make_unique<Live>(policy, std::move(shared), static_cast<double>(descriptor().actual.rate.numerator));
+        priority_ = std::make_unique<StreamingPriority>(pipeline_.get(), "GStreamer live capture");
     }
 
 private:
@@ -142,6 +145,7 @@ private:
             throw std::runtime_error("GStreamer capture pipeline failed to start");
         }
         started_live_ = started.result == GST_STATE_CHANGE_NO_PREROLL;
+        if (priority_) priority_->promote_pipewire_threads();
         return Status::Ok;
     }
     void do_stop() noexcept override {
@@ -269,6 +273,7 @@ private:
         }
     };
     std::unique_ptr<Live> live_;
+    std::unique_ptr<StreamingPriority> priority_; // Live pipelines only.
     ElementPtr pipeline_;
     GstAppSink* sink_; // Owned by pipeline_.
     AppSinkEos eos_;
@@ -304,6 +309,7 @@ public:
         live_ = std::make_unique<Live>(policy, std::move(shared), sink,
                                        static_cast<double>(descriptor().actual.rate.numerator));
         live_->stage.reserve(std::max<std::size_t>(max_quantum, descriptor().actual.queue_frames) * frame_bytes_);
+        priority_ = std::make_unique<StreamingPriority>(pipeline_.get(), "GStreamer live playback");
         live_->pad.reset(gst_element_get_static_pad(sink, "sink"));
         if (!live_->pad) throw std::runtime_error("pipewiresink has no sink pad");
         live_->probe = gst_pad_add_probe(live_->pad.get(), GST_PAD_PROBE_TYPE_BUFFER, &PlaybackStream::on_sink_buffer,
@@ -362,6 +368,7 @@ private:
             if (auto error = pending_error(pipeline_.get())) fail("playback", *error);
             throw std::runtime_error("GStreamer playback pipeline failed to start");
         }
+        if (priority_) priority_->promote_pipewire_threads();
         if (live_) {
             if (const auto status = start_live(deadline, stop); status != Status::Ok) return status;
         } else if (!prefill_.empty()) {
@@ -545,6 +552,7 @@ private:
         return eos_sent_;
     }
 
+    std::unique_ptr<StreamingPriority> priority_; // Live pipelines only.
     ElementPtr pipeline_;
     GstAppSrc* src_; // Owned by pipeline_.
     const std::size_t frame_bytes_, capacity_;
@@ -794,6 +802,7 @@ private:
             d->backend_details["pipewire_capture_node"] = targets.capture_node;
             d->backend_details["pipewire_playback_node"] = targets.playback_node;
             d->resampling = Support::Unsupported;
+            d->backend_details[std::string(s7::hardware::realtime::device_detail_key)] = "device";
         }
         in.descriptor.backend_details["xrun"] = policy_name(capture_policy);
         in.descriptor.backend_details["continuity_check"] =

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 #pragma once
 #include <s7/hardware.hpp>
+#include <s7/realtime.hpp>
 #include <algorithm>
 #include <cstring>
 #include <limits>
@@ -228,6 +229,8 @@ inline Descriptor audio_descriptor(const Request& r) {
     d.amplitude=r.type==SignalType::F32?"normalized application PCM, nominal [-1,1]":"signed full-scale application PCM";
     if (r.backend=="pipewire") d.backend_details["target_selection"]=r.device=="default"?
         "PipeWire policy-selected; physical target identity unobserved":"explicit PipeWire node/object selector; physical identity unverified";
+    if (r.backend=="pipewire" || r.backend=="portaudio")
+        d.backend_details[std::string(hardware::realtime::device_detail_key)]="device";
     // Neither API proves physical converter format, rate or identity here.
     return d;
 }

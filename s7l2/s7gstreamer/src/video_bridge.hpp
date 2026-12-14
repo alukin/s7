@@ -3,6 +3,7 @@
 #pragma once
 
 #include "gst_common.hpp"
+#include "realtime_threads.hpp"
 
 #include <s7video/packed_frame.hpp>
 
@@ -62,6 +63,7 @@ private:
     bool live_{};          // The fragment contains a live source.
     bool abandoned_{};     // A helper thread still starting or stopping the pipeline owns its state.
     std::unique_ptr<AppSinkEos> eos_;
+    std::unique_ptr<StreamingPriority> priority_; // Live input only.
     CapsPtr caps_, negotiated_;
     const s7video::PackedLayout model_;
     const s7::Rate rate_;

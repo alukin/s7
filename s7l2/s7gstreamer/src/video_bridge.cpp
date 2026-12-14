@@ -77,11 +77,15 @@ GstPackedFrameReader::GstPackedFrameReader(Fragment fragment, s7video::PackedLay
     live_ = fragment.live;
     eos_ = std::make_unique<AppSinkEos>(sink);
     pipeline_ = make_pipeline("s7-gstreamer-video-input", std::move(fragment), {filter, sink}, Role::Source);
+    // A live source is a device or a live stream: its threads ask for
+    // real-time priority, as every hardware path does (s7/realtime.hpp).
+    if (live_) priority_ = std::make_unique<StreamingPriority>(pipeline_.get(), "GStreamer live video input");
 }
 
 GstPackedFrameReader::~GstPackedFrameReader() { stop(); }
 void GstPackedFrameReader::start(Clock::time_point deadline) {
     start_checked(pipeline_.get(), "input", deadline, options_.cancel, abandoned_);
+    if (priority_) priority_->promote_pipewire_threads();
 }
 void GstPackedFrameReader::stop() noexcept {
     if (pipeline_ && !abandoned_ && !stop_pipeline(pipeline_.get())) abandoned_ = true;

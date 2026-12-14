@@ -3,10 +3,12 @@
 #include <s7/hardware.hpp>
 #include <s7/hardware_backend.hpp>
 #include <s7/packet_boundary.hpp>
+#include <s7/realtime.hpp>
 #include <algorithm>
 #include <cstring>
 #include <exception>
 #include <limits>
+#include <optional>
 #include <set>
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid_io.hpp>
@@ -337,6 +339,15 @@ Boundary& validate_graph(const ExecutableGraph& g) {
     return *config.primary;
 }
 
+namespace {
+bool drives_device(const Stream* stream) {
+    if (!stream) return false;
+    const auto& details = stream->descriptor().backend_details;
+    const auto it = details.find(std::string(realtime::device_detail_key));
+    return it != details.end() && it->second == "device";
+}
+} // namespace
+
 const Request& Run::request() const noexcept {
     if (auto* source=dynamic_cast<const CaptureBlockSource*>(boundary_)) return source->request();
     return static_cast<const Boundary&>(*boundary_).request();
@@ -541,6 +552,11 @@ RunStats Run::execute(std::uint64_t frames, std::chrono::milliseconds timeout, R
     if (executed_ || !frames || timeout.count()<=0) throw std::invalid_argument("hardware run is single-use and needs positive frames/timeout");
     timing = {};
     executed_=true;
+    // A run that drives a device asks for real-time priority on this thread
+    // for its duration; offline and fake providers never mark their streams.
+    std::optional<realtime::ThreadScope> owner_priority;
+    if (drives_device(stream_.get()) || drives_device(audio_stream_.get()))
+        owner_priority.emplace(realtime::Role::RunOwner, "hardware run owner thread");
     if (dynamic_cast<CaptureBlockSource*>(boundary_)) return execute_block_capture(frames,timeout,timing,st,observe);
     auto& boundary=static_cast<Boundary&>(*boundary_);
     RunStats stats;

@@ -54,7 +54,13 @@ found delay steps that no backend reported:
   - The profiler's playback-node delay does not identify steps: it changed
     by about 64 frames at three steps, but also in two runs without a step,
     and not at one step.
-- Later the same day all 16 runs at 32:64 and 64:256 returned the reference
+- On 2026-12-14 the BOMGE was moved during a free-wheeling raw ALSA run and
+  lost its USB connection for a moment (kernel: disconnect, re-enumeration,
+  `err -71`, "clock source is not valid"). Afterwards low-latency streams
+  were clean again (constant delay), but free-wheeling streams reported a
+  playback underrun almost every period and a delay wandering by up to 420
+  frames. The cause is open; the A/B above ran before the disconnect.
+- On 2026-12-12, later in the day, all 16 runs at 32:64 and 64:256 returned the reference
   marker distorted on the direct loop (correlation 0.04–0.44, delay
   wandering by up to 250 frames within a run). S7 reported `status=ok` for
   12 of them and code 11 for 4. The same profiles had worked that morning,
@@ -72,9 +78,28 @@ found delay steps that no backend reported:
   ([`sound/usb/pcm.c`](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/sound/usb/pcm.c)),
   the device plays silence, and nothing reports an xrun. PipeWire runs the
   card in IRQ mode with headroom 0 and a 3 × 64-frame ring, so the margin
-  is one cycle. This diagnosis is inferred from the recordings and sources;
-  the decisive test, reloading `snd_usb_audio` with `lowlatency=0`, needs
-  PipeWire stopped and has not been run.
+  is one cycle.
+- Confirmed on 2026-12-14 without root: the driver chooses low-latency
+  playback per stream (`lowlatency_playback_available`: off when the stop
+  threshold exceeds the buffer size), so a raw ALSA duplex loop on `hw:2,0`
+  can switch it alone ([`alsa_lowlatency_probe.c`](../tools/hardware/alsa_lowlatency_probe.c),
+  256-frame period, 512-frame buffer, alternating):
+  - low-latency on (stop threshold = buffer, as PipeWire and PortAudio set
+    it): 1 of 8 30 s runs and 3 of 3 5-minute runs stepped silently, by
+    +132 to +144 frames, 12-30 s after the start;
+  - low-latency off (free-wheeling): 0 of 8 and 0 of 3 stepped, and the
+    start delay was the same in every run (1180-1181 frames, one run 1133),
+    where low-latency on started anywhere from 957 to 1005.
+  The steps come from the kernel's low-latency playback mode, below PipeWire
+  and PortAudio. The mechanism in `sound/usb/pcm.c`: in that mode a URB
+  carries only frames already written; if a write arrives after every
+  in-flight URB has completed, the isochronous stream stops until the next
+  write, the device plays a gap, and ALSA's pointers never show an xrun.
+  [Evidence](performance/usb_lowlatency_ab_bomge_2026-12-14.json).
+  Remedies are outside S7: `options snd_usb_audio lowlatency=0` (system-wide,
+  needs root and a module reload), or a PipeWire change that sets the
+  free-wheeling stop threshold (the call is still `#if 0` on PipeWire
+  master, 2026-12-14). PortAudio has no API for it.
 - S7 cannot detect these gaps without a loopback cable. Two attempts
   failed on 2026-12-12: the profiler's playback-node delay (above), and the
   difference between the playback and capture `hw_ptr` in
@@ -86,9 +111,9 @@ found delay steps that no backend reported:
   first 2-13 s, in 3 of 5 normal-load runs, then held steady for the rest of
   the run. This blocks AU02 qualification on the BOMGE at stock settings
   ([evidence](performance/au02_native_qualification_bomge_2026-12-13.json)).
-  The `lowlatency=0` module test above is now the deciding check; until it
-  is run, a USB interface on PipeWire is a known device-path limitation, not
-  an S7 qualification.
+  The cause is now confirmed (above); a USB interface in the kernel's
+  low-latency playback mode is a known device-path limitation, not an S7
+  qualification.
 - In the same 5-minute runs under 16 nice-19 CPU workers, all 3 native runs
   stopped explicitly with code 11 (a PipeWire server xrun on the BOMGE
   nodes) after 30-180 s.
@@ -118,8 +143,10 @@ found delay steps that no backend reported:
   duplex works on PipeWire's real-time thread. With every `s7hw` thread
   promoted through RealtimeKit (`--rtkit-priority 10`), GStreamer kept
   continuous audio in 9 of 10 runs instead of 5 of 10; the one loss (capture,
-  under stress) was flagged. Open decision: whether S7 should request
-  real-time priority for its own GStreamer threads.
+  under stress) was flagged. S7 now requests real-time priority itself for
+  every hardware thread (`docs/HARDWARE_IO.md`, "Real-time priority"),
+  including GStreamer's streaming and PipeWire loop threads; GS-A2 needs a
+  repeat batch with that in place.
   Evidence: `docs/performance/gs_a2_native_comparison_bomge_2026-12-13.json`.
 
 Verification: repeated analog loopback runs with `pw-top` error counters,

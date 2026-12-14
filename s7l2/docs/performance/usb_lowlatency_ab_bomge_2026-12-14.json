@@ -1,0 +1,283 @@
+{
+ "experiment": "USB low-latency playback mode on/off per stream, raw ALSA duplex loopback",
+ "date": "2026-12-14",
+ "host": "Ubuntu, Linux 7.0.0-48-generic, snd_usb_audio lowlatency=Y",
+ "interface": "BOMGE USB Audio Device (C-Media 0d8c:0247), hw:2,0, analog loopback cable",
+ "tools": [
+  "tools/hardware/alsa_lowlatency_probe.c",
+  "tools/hardware/alsa_lowlatency_onsets.py"
+ ],
+ "settings": {
+  "rate": 48000,
+  "format": "S16_LE",
+  "channels": 2,
+  "period_frames": 256,
+  "buffer_frames": 512,
+  "ll": "stop_threshold = buffer_size (PipeWire 1.6.2 and PortAudio 19.7 behaviour)",
+  "free": "stop_threshold = boundary (free-wheeling; kernel disables low-latency playback)"
+ },
+ "order": "alternating ll/free; 8 pairs of 30 s, then 4 pairs of 300 s",
+ "notes": [
+  "onset = delay of the marker in frames from its write position; includes the 512-frame prefill",
+  "free-3-long ended at 134 s when the BOMGE was moved and briefly lost its USB connection (kernel: USB disconnect, re-enumeration, err -71); ll-4-long could not open the device and free-4-long failed after it; both are excluded",
+  "after the reconnect, ll runs were clean again (constant 998 frames) but free runs underran almost every period with a wandering delay; cause open"
+ ],
+ "runs": [
+  {
+   "run": "ll-1",
+   "mode": "ll",
+   "seconds": 30,
+   "markers": 29,
+   "missing": 0,
+   "onset_min": 1004,
+   "onset_max": 1004,
+   "steps": []
+  },
+  {
+   "run": "free-1",
+   "mode": "free",
+   "seconds": 30,
+   "markers": 29,
+   "missing": 0,
+   "onset_min": 1181,
+   "onset_max": 1181,
+   "steps": []
+  },
+  {
+   "run": "ll-2",
+   "mode": "ll",
+   "seconds": 30,
+   "markers": 29,
+   "missing": 0,
+   "onset_min": 1005,
+   "onset_max": 1005,
+   "steps": []
+  },
+  {
+   "run": "free-2",
+   "mode": "free",
+   "seconds": 30,
+   "markers": 29,
+   "missing": 0,
+   "onset_min": 1181,
+   "onset_max": 1181,
+   "steps": []
+  },
+  {
+   "run": "ll-3",
+   "mode": "ll",
+   "seconds": 30,
+   "markers": 29,
+   "missing": 0,
+   "onset_min": 987,
+   "onset_max": 987,
+   "steps": []
+  },
+  {
+   "run": "free-3",
+   "mode": "free",
+   "seconds": 30,
+   "markers": 29,
+   "missing": 0,
+   "onset_min": 1181,
+   "onset_max": 1181,
+   "steps": []
+  },
+  {
+   "run": "ll-4",
+   "mode": "ll",
+   "seconds": 30,
+   "markers": 29,
+   "missing": 0,
+   "onset_min": 957,
+   "onset_max": 957,
+   "steps": []
+  },
+  {
+   "run": "free-4",
+   "mode": "free",
+   "seconds": 30,
+   "markers": 29,
+   "missing": 0,
+   "onset_min": 1180,
+   "onset_max": 1180,
+   "steps": []
+  },
+  {
+   "run": "ll-5",
+   "mode": "ll",
+   "seconds": 30,
+   "markers": 29,
+   "missing": 0,
+   "onset_min": 1004,
+   "onset_max": 1004,
+   "steps": []
+  },
+  {
+   "run": "free-5",
+   "mode": "free",
+   "seconds": 30,
+   "markers": 29,
+   "missing": 0,
+   "onset_min": 1181,
+   "onset_max": 1181,
+   "steps": []
+  },
+  {
+   "run": "ll-6",
+   "mode": "ll",
+   "seconds": 30,
+   "markers": 29,
+   "missing": 0,
+   "onset_min": 1004,
+   "onset_max": 1004,
+   "steps": []
+  },
+  {
+   "run": "free-6",
+   "mode": "free",
+   "seconds": 30,
+   "markers": 29,
+   "missing": 0,
+   "onset_min": 1180,
+   "onset_max": 1180,
+   "steps": []
+  },
+  {
+   "run": "ll-7",
+   "mode": "ll",
+   "seconds": 30,
+   "markers": 29,
+   "missing": 0,
+   "onset_min": 1004,
+   "onset_max": 1136,
+   "steps": [
+    {
+     "second": 12,
+     "from": 1004,
+     "to": 1136
+    }
+   ]
+  },
+  {
+   "run": "free-7",
+   "mode": "free",
+   "seconds": 30,
+   "markers": 29,
+   "missing": 0,
+   "onset_min": 1133,
+   "onset_max": 1133,
+   "steps": []
+  },
+  {
+   "run": "ll-8",
+   "mode": "ll",
+   "seconds": 30,
+   "markers": 29,
+   "missing": 0,
+   "onset_min": 987,
+   "onset_max": 987,
+   "steps": []
+  },
+  {
+   "run": "free-8",
+   "mode": "free",
+   "seconds": 30,
+   "markers": 29,
+   "missing": 0,
+   "onset_min": 1181,
+   "onset_max": 1181,
+   "steps": []
+  },
+  {
+   "run": "ll-1-long",
+   "mode": "ll",
+   "seconds": 300,
+   "markers": 299,
+   "missing": 0,
+   "onset_min": 1005,
+   "onset_max": 1148,
+   "steps": [
+    {
+     "second": 13,
+     "from": 1005,
+     "to": 1148
+    }
+   ]
+  },
+  {
+   "run": "free-1-long",
+   "mode": "free",
+   "seconds": 300,
+   "markers": 299,
+   "missing": 0,
+   "onset_min": 1181,
+   "onset_max": 1181,
+   "steps": []
+  },
+  {
+   "run": "ll-2-long",
+   "mode": "ll",
+   "seconds": 300,
+   "markers": 299,
+   "missing": 0,
+   "onset_min": 1004,
+   "onset_max": 1148,
+   "steps": [
+    {
+     "second": 19,
+     "from": 1004,
+     "to": 1148
+    }
+   ]
+  },
+  {
+   "run": "free-2-long",
+   "mode": "free",
+   "seconds": 300,
+   "markers": 299,
+   "missing": 0,
+   "onset_min": 1180,
+   "onset_max": 1180,
+   "steps": []
+  },
+  {
+   "run": "ll-3-long",
+   "mode": "ll",
+   "seconds": 300,
+   "markers": 299,
+   "missing": 0,
+   "onset_min": 1005,
+   "onset_max": 1149,
+   "steps": [
+    {
+     "second": 30,
+     "from": 1005,
+     "to": 1149
+    },
+    {
+     "second": 108,
+     "from": 1149,
+     "to": 1143
+    }
+   ]
+  },
+  {
+   "run": "free-3-long",
+   "mode": "free",
+   "seconds": 300,
+   "markers": 134,
+   "missing": 0,
+   "onset_min": 1181,
+   "onset_max": 1181,
+   "steps": [],
+   "ended_early": "card moved; USB disconnect at 134 s"
+  }
+ ],
+ "summary": {
+  "ll_30s": "1 of 8 stepped",
+  "ll_300s": "3 of 3 stepped",
+  "free_30s": "0 of 8 stepped",
+  "free_300s": "0 of 3 stepped"
+ }
+}

@@ -217,6 +217,14 @@ stepped silently by +68 frames in their first 13 s, and all 3 stressed runs
 stopped with code 11 (server xrun). AU02 is not qualified on this interface
 ([evidence](performance/au02_native_qualification_bomge_2026-12-13.json)).
 
+On 2026-12-14 a raw ALSA loop on `hw:2,0`
+([`alsa_lowlatency_probe.c`](../tools/hardware/alsa_lowlatency_probe.c))
+switched the kernel's USB low-latency playback mode per stream. With the
+mode on, as PipeWire and PortAudio leave it, 3 of 3 5-minute runs stepped by
++143 frames 13-30 s in; with it off, 0 of 3
+([evidence](performance/usb_lowlatency_ab_bomge_2026-12-14.json)). The
+fourth pair was lost when the card was moved and briefly disconnected.
+
 ## MP3-Audio guitar equalizer screening
 
 On 2026-12-03 the five-band AudioEqualizer ran locally with the MP3-Audio

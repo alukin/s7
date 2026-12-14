@@ -195,6 +195,59 @@ already captured or emitted hardware samples. The boundary latches the existing
 `on_step_failure()` notification so ordinary graph retry cannot consume/emit
 replacement samples. Copying/moving a live boundary is disabled.
 
+## Real-time priority
+
+Hardware work asks for real-time scheduling; offline work never does. The
+helper is `s7/realtime.hpp` in `s7hardware`.
+
+| Thread | Asked for | Linux priority |
+|---|---|---|
+| Owner thread of a hardware run whose stream drives a device (audio, SDR), for the run's duration | `Run::execute` | 15 |
+| PortAudio callback thread (Linux; Windows host APIs set their own) | from the first callback, by a helper thread | 18 |
+| GStreamer streaming threads of live pipelines (GS-A2 audio, live video input) | on stream-status ENTER, restored on LEAVE | 18 |
+| GStreamer's PipeWire loop thread (`pipewire-main-loop`) in those pipelines | once the pipeline runs | 18 |
+| Native PipeWire data thread | by libpipewire itself (`libpipewire-module-rt`) | PipeWire's |
+
+Both S7 priorities stay below the PipeWire and JACK servers' threads. A
+provider marks a stream as device I/O with the backend detail
+`s7.realtime=device`; fake and file-backed providers don't, so their runs stay
+at normal scheduling.
+
+On Linux S7 tries `SCHED_FIFO` directly (allowed with `RLIMIT_RTPRIO` or
+`CAP_SYS_NICE`), then RealtimeKit on the system bus, then the desktop portal
+(Flatpak). libdbus is loaded at run time, so it is not a build dependency.
+RealtimeKit grants `SCHED_RR` and requires `RLIMIT_RTTIME`. S7 sets the hard
+limit to RealtimeKit's maximum (200 ms on Ubuntu) and the soft limit to half
+of that, and installs a `SIGXCPU` handler that drops every thread it promoted
+back to normal scheduling. A thread that stops blocking therefore loses its
+priority at the soft limit; without the handler the kernel would kill the
+process. A thread that already runs a real-time policy (JACK) is left
+unchanged. On Windows the calling thread joins MMCSS "Pro Audio" (`avrt`),
+falling back to a raised thread priority; other platforms run at normal
+priority.
+
+A refusal is never an error. The run continues at normal priority and stderr
+gets one line, for example `s7 realtime: PortAudio callback thread: not
+granted (...); running at normal priority`. Each grant is reported the same
+way. RealtimeKit limits each user to a burst of requests (25 per 20 s by
+default) and one run makes up to six, so many runs started in quick
+succession can be refused for a few seconds. `S7_REALTIME=off` disables
+every request.
+
+Measured effect on the BOMGE loopback:
+- PortAudio duplex on `hw:2,0` at `64:128:128` (2026-12-14, alternating
+  10 s runs): with S7's requests 3 of 3 runs passed at 9.92-9.94 ms; with
+  `S7_REALTIME=off` all 3 stopped in their first 12 ms with an overflow or
+  underflow fault. RealtimeKit granted priority 15 to the owner thread and 18
+  to the callback thread.
+- Native PipeWire: the owner thread ran at RealtimeKit priority 15 and
+  PipeWire's `data-loop.0` at 20 (granted by libpipewire).
+- GS-A2 (2026-12-13): with RealtimeKit priority applied from outside the
+  process, GStreamer live duplex kept continuous audio in 9 of 10 runs
+  instead of 5 of 10. With S7's own requests the owner, both streaming
+  threads and the PipeWire loop thread were granted; the continuity repeat
+  is pending.
+
 ## Elements and formats
 
 `AudioSource`, `AudioSink`, `SdrSource`, and `SdrSink` use the common parameters:
@@ -347,6 +400,19 @@ this repository. It uses generic public `SdrSource/SdrSink` elements, so private
 element metadata is unnecessary in public packages.
 
 ## Verification and current limits
+
+**USB interfaces.** Linux's `snd_usb_audio` plays a stream in low-latency
+mode unless the stream is free-wheeling, and PipeWire 1.6 and PortAudio 19.7
+never make it free-wheel. In that mode a late write leaves a gap on the USB
+stream that no xrun counter shows: the device's output delay steps up by a
+fraction of a period and stays there. On the BOMGE this happened within the
+first 30 s of every 5-minute run with the mode on and never with it off
+([evidence](performance/usb_lowlatency_ab_bomge_2026-12-14.json)). S7 cannot
+switch it for PipeWire or PortAudio streams and cannot detect the gap without
+a loopback cable. Where constant latency matters, set
+`options snd_usb_audio lowlatency=0` in `/etc/modprobe.d/` (system-wide, a
+module reload or reboot). With the mode off the probe's output delay was
+about 3.7 ms (177 frames at 48 kHz) longer on this interface.
 
 Automated tests exercise partial prefixes/writes, variable block sizes, scalar
 Delay equivalence, graph failures, cancellation, overflow, underflow, emergency
