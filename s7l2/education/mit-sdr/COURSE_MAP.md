@@ -21,6 +21,9 @@ what may be advertised as independently verified.
   label this **candidate gap**, not a proven missing feature).
 
 Modes after SIM are *targets*, not currently guaranteed to run.
+For SDR08–SDR21, 0.3.0 acceptance uses the saved graphs in simulation
+and I/Q replay, independent reference and failure checks, and Studio.
+The CABLE entries for these labs describe optional bench exercises.
 
 ## A. Physical signal and receiver foundations (SDR01–SDR07)
 

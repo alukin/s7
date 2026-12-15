@@ -60,25 +60,22 @@ Two features have independent backlog entries:
    28.31 ms. The shorter profile measured below 10 ms and faulted in longer
    trials. Stock USB-device continuity remains an open issue. The 4,800-frame
    physical BR-A capture and replay on the same saved diagram matched their
-   independent sample reference. Use the buffered setup for the remaining
-   live profiles, including AU06 with a verified instrument input and AU12
-   with guitar input, bypass, effects and load. The AU12 trial uses the
-   saved graph controls. Use AU06's base-rate graph live and
-   retain the 4× variant's offline checks. Repeat the required audio gates
-   on the candidate. [BOMGE evidence](HARDWARE_IO_LIVE_TESTS.md#bomge-buffered-pipewire-profile-2026-12-14) ·
+   independent sample reference. The maintainer accepted the AU06 and AU12
+   live guitar checks after hearing the guitar and overdrive in Studio.
+   Retain the offline 4× clipping check and run the remaining audio gates
+   on the candidate. [Guitar acceptance](HARDWARE_IO_LIVE_TESTS.md#bomge-live-guitar-acceptance-2026-12-15) ·
+   [BOMGE evidence](HARDWARE_IO_LIVE_TESTS.md#bomge-buffered-pipewire-profile-2026-12-14) ·
    [Audio measurement profile](../education/mit-audio/REALTIME_PROFILE.md)
-2. **Radio — H1/H4/H8.** On Pluto Rev. B and the two LibreSDRs, record
-   public-provider availability, settings readback, bounded RX, scaling,
-   continuity and cancellation per device. Capture BR-S C32 and verify
-   replay against the same graph. Use the course matrix to cover the
-   required RX and cable profiles, including SDR22 calibrated link and
-   stop, SDR23 independent recording and live RX, and SDR24 two-radio
-   clock measurements with uncertainty. Schedule the operator and
-   calibrated coax bench for the finite TX/RX cases. Earlier RX and tone
-   observations establish feasibility. Delivery at nominal rate and loss
-   counters still need explicit evidence wherever claimed.
+2. **Radio — H1/H4/H8.** All 38 SDR regressions passed on `36fdb9a`.
+   Both LibreSDRs and the USB ADALM-PLUTO passed public-provider sustained
+   RX, format, cancellation, restart and physical C32 BR-S capture/replay
+   checks. The shielded LibreSDR link delivered known pilots and QPSK in
+   both directions. SDR08–SDR21 qualify through the saved graphs and
+   independent offline checks. Repeat the required checks on the pinned
+   candidate.
    [RF profiles](../education/mit-sdr/HARDWARE_PROFILES.md) ·
-   [Existing radio measurements](HARDWARE_IO_LIVE_TESTS.md#radio-evidence-and-limits)
+   [Bench evidence](HARDWARE_IO_LIVE_TESTS.md#public-sdr-provider-and-br-s-bench-2026-12-15) ·
+   [Pluto–LibreSDR antenna results](HARDWARE_IO_LIVE_TESTS.md#pluto-and-libresdr-shielded-link-2026-12-15)
 
 ### Candidate and release decision — H7
 
@@ -147,18 +144,24 @@ for 0.2.1.
 A new lab is accepted only when its **actual saved S7 diagram** runs using
 the production execution path; an independent reference oracle, negative
 case, source attribution, Studio workflow and package links are verified.
-Separately qualify physical hardware where the lab specifies RX/TX/audio
-LIVE. Do not require live RF/physical audio hardware in normal CI.
+For SDR08–SDR21, simulation and I/Q replay establish correctness of
+the saved graph against its reference, including failure cases.
+Physical wiring and measured RF accuracy are optional exercises for
+those labs. Run the H4 physical profiles outside normal CI. The
+SDR22 calibrated RF link and shutdown tests,
+SDR23 independent Mode S RF recording and live antenna reception, and
+SDR24 measured two-radio timing are scheduled under
+[0.5.0 physical RF qualification](RELEASE_0.5.0.md#physical-rf-qualification).
 
 ## Gate matrix
 
 | ID | Mandatory 0.3.0 gate | Scope | Required evidence |
 | --- | --- | --- | --- |
 | **H0 — closed** | Device-paced causal execution | Single-clock duplex audio with bounded buffering and an explicit stop on a missed return deadline. | [Strict BOMGE qualification and scope](#h0-closed-on-the-strict-bomge-profile-2026-12-11) |
-| **H1** | MIT-SDR complete lab collection | **SDR01–SDR24** exactly; follow [course map](../education/mit-sdr/COURSE_MAP.md) | 24 individual canonical diagrams/guides, source-mapped oracles, recorded-IQ fixtures, headless and Studio checks, qualified RF subset |
+| **H1** | MIT-SDR complete lab collection | **SDR01–SDR24** exactly; follow [course map](../education/mit-sdr/COURSE_MAP.md) | 24 canonical diagrams/guides, source-mapped oracles, recorded-IQ fixtures, headless and Studio checks, and the physical RF profiles assigned to H4 |
 | **H2** | MIT-Audio complete lab collection | **AU01–AU12** exactly; follow [course map](../education/mit-audio/COURSE_MAP.md) | 12 canonical diagrams/guides, independent audio DSP math, synthetic/WAV samples, headless/Studio checks, live duplex and effect measurements |
 | **H3** | Physical low-latency audio | A named same-clock 48 kHz interface, microphone/Hi-Z instrument -> S7 -> headphones; bypass and selected effects | Analog loopback latency distribution, graph service time, FIFO state, dropout/underrun/overrun count, CPU and latency under load; **10 ms initial target is to be measured, not presumed** |
-| **H4** | Physical SDR verification | Maintainer's Pluto Rev. B and two LibreSDR; RX and safe attenuated coax TX/RX, optional legal OTA | Device-discovery/readback, accepted/actual frame/rate data, independent signal/constellation/error measurements, cancellation, continuity, per-device limits |
+| **H4** | Physical SDR verification | RX profiles on the ADALM-PLUTO and two LibreSDRs, plus the representative bounded two-radio link | Discovery, settings readback, signal checks, frame counts and delivery rate, cancellation, recovery and continuity limits |
 | **H5** | Preliminary whole-frame video | **VID01–VID04** below; bounded whole-frame pipeline and media adapter bridge | Exact synthetic frame oracles, real camera opt-in smoke, metadata/drop/EOS failures, package/Studio view where advertised |
 | **H6** | **Production GStreamer audio AND video** | Bounded, opt-in actual S7 audio and whole-frame video processing through GStreamer; [contract](RELEASE_0.3.0_GSTREAMER.md) | GS-A1/GS-A2, GS-V1/GS-V2 and GS-X; independent math, real audio latency/camera tests, caps, timestamps, lifecycle, error paths |
 | **H8** | **Backend-neutral model and capture/replay** | Separate provider/model/host boundaries and same-diagram replay/live audio, IQ/SDR and video | BR-A/BR-S/BR-V independent numerical checks, type/rate/sequence/timing provenance and explicit no-device/fault tests; no generated C++ required |
@@ -280,12 +283,13 @@ Contract and exit criteria:
 
 ### Phase C — hardware paths and complete effect/modem chains
 
-- **SDR08–SDR15**: original modulation, symbol decisions and BER labs;
-  **AU05–AU09**: reverb, waveshaping, dynamics, time-varying delays.
+- **SDR08–SDR15**: original modulation, symbol decisions and BER labs.
+  Verify the saved chains with simulation, I/Q replay and Studio.
+- **AU05–AU09**: reverb, waveshaping, dynamics, time-varying delays.
 - Qualify a real-time same-clock duplex audio session; test startup,
   late callbacks and end-of-stream. Qualify opt-in GStreamer live audio
-  input -> S7 processing -> output (GS-A2) with physical latency evidence. Implement coordinated, operator-
-  enabled RX/TX only with safe coax fixtures and bounded output.
+  input -> S7 processing -> output (GS-A2) with physical latency evidence.
+  Keep the representative RF link operator-enabled and bounded.
 - Check codec/format/sample conversions, clock drift and short transfer
   under real driver callbacks rather than equating mock success with RF.
 - Implement necessary bounded queues, parameter-update staging,
@@ -296,8 +300,9 @@ Contract and exit criteria:
 ### Phase D — synchronization, OFDM, capstones, video
 
 - **SDR16–SDR24**: CFO/timing recovery, frame synchronization,
-  equalization, OFDM, physical link, RX-only ADS-B and measured two-radio
-  clock comparison. Synthetic/recorded references precede hardware.
+  equalization, OFDM, finite-link replay, Mode S decoding and
+  synthetic two-radio clock comparison. Verify the saved graphs
+  against independent references and in Studio.
 - **AU10–AU12**: time/pitch transforms, FFT effects, interactive
   guitar-effects graph. Quantify additional effect latency and dropout
   under common tested devices and host loads.
@@ -362,14 +367,14 @@ Contract and exit criteria:
 
 | Item | Recorded status | Next test milestone |
 | --- | --- | --- |
-| SDR01–SDR24 | All 24 lab IDs have saved graphs, headless numerical checks and native Studio evidence. SDR24 measures sample-rate and carrier offsets, jitter and phase consistency on generated I/Q. [SDR verification matrix](../education/mit-sdr/VERIFICATION_MATRIX.md) | Qualify the required physical RF subset, two-radio clock measurements and pinned release artifacts |
-| AU01–AU12 | All 12 labs have lab-specific evidence. The BOMGE record adds standalone stereo playback, sustained native AU02, base-rate AU06 clipping and physical AU12 effects. [Audio verification matrix](../education/mit-audio/VERIFICATION_MATRIX.md) | Complete the remaining live input and control checks and repeat the required cases on the candidate. |
+| SDR01–SDR24 | All 24 lab IDs have saved graphs, headless numerical checks and native Studio evidence. The two LibreSDRs and USB Pluto passed the H4 receive checks. Both LibreSDRs passed shielded-link trials. [SDR verification matrix](../education/mit-sdr/VERIFICATION_MATRIX.md) | Repeat the offline lab checks and the H4 bench profiles on pinned release artifacts. |
+| AU01–AU12 | All 12 labs have lab-specific evidence. The BOMGE record adds standalone stereo playback, sustained native AU02, base-rate AU06 clipping and physical AU12 effects. The maintainer accepted the live guitar checks. [Audio verification matrix](../education/mit-audio/VERIFICATION_MATRIX.md) | Repeat the required audio regressions on the candidate. |
 | VID01 | Exact RGB24 and YUY2 grayscale crops verified on Fedora 45 with the installed plugin and saved schema. [Fixture and evidence](VIDEO_IO_FRAME_DESIGN.md#vid01-packed-frame-fidelity) | Repeat on release candidate |
 | VID02 | Finite replay, timestamps, bounded observation, early stop, final drain, truncation and rate conflict verified on Fedora 45. [Evidence](VIDEO_IO_FRAME_DESIGN.md#vid02-finite-frame-lifecycle) | Repeat on release candidate |
 | VID03 | HP 5MP UVC camera, YUY2 640×480 at 30/s, through `s7gst-video` and the saved [GS-V2 model](../s7gstreamer/examples/gs_v2_camera.s7diagram) on the Ubuntu host and the Fedora 45 VM. Negotiated caps, frame continuity, measured rate, frame age (34.2 ms median at output handoff), a `glimagesink` viewer, busy, missing and permission-denied devices, unplug and recovery recorded. [Evidence](RELEASE_0.3.0_GSTREAMER.md#implementation-status-2026-12-04) | Repeat on release candidate |
 | VID04 | Raw profile through GStreamer appsink/appsrc (GS-V1): exact RGB24 and YUY2 reconstruction against independent pixel math, padded GRAY8 output, converters refused unless explicitly allowed and then reported, end of stream, stall, SIGINT cancellation, missing element and missing input. No codec is permitted, so no lossy metric applies. [Evidence](RELEASE_0.3.0_GSTREAMER.md#implementation-status-2026-12-04) | Repeat on release candidate |
 | GStreamer audio and video | [Installed GS-A1, GS-V1 and GS-X](NATIVE_LINUX_PACKAGES.md#gs-x-development-package-check-2026-12-14) passed on Fedora and Ubuntu development packages. GS-V2 passed on both with the HP webcam. The buffered BOMGE GS-A2 profile passed on Fedora 45. | Repeat the full H6 matrix on the pinned candidate. |
-| H8 hardware/model boundary and replay | BR-A F32 stereo passed on a physical BOMGE capture with byte-identical replay. BR-S C32 I/Q verified against independent sample oracles with SDK-provider capture and file replay. [Audio/radio evidence](HARDWARE_IO.md#h8-br-a--single-model-f32-capture-and-replay). [BR-V](VIDEO_IO_FRAME_DESIGN.md#br-v-packed-frame-replay) passed on the local UVC camera with the same saved diagram in live capture and file replay. | Physical BR-S input and pinned candidate qualification. |
+| H8 hardware/model boundary and replay | BR-A F32 stereo passed on a physical BOMGE capture with byte-identical replay. BR-S C32 I/Q from both LibreSDRs and the USB Pluto matched byte-identical replay and the independent FIR oracle. [BR-S bench evidence](HARDWARE_IO_LIVE_TESTS.md#public-sdr-provider-and-br-s-bench-2026-12-15). [BR-V](VIDEO_IO_FRAME_DESIGN.md#br-v-packed-frame-replay) passed on the local UVC camera with the same saved diagram in live capture and file replay. | Pinned candidate qualification. |
 | Hardware-oriented runtime | [Proposed ADR-031](../../doc/S7_Architectural_Decisions.md#adr-031) records same-clock duplex and independent slower playback. Fake duplex tests cover clock/session admission and partial progress. [Capture block transport](LOCAL_AUDIO_LOOP_DESIGN.md#capture-blocks-spanning-network-packets) covers short tails and exhausted credit. [Loopback mTLS equalizer](LOCAL_AUDIO_LOOP_DESIGN.md#equalizer-peer-on-a-local-mtls-connection) verifies 513 drained PCM frames through the two-phase duplex host and receive-paced headless peer. The [capture block deadline](LOCAL_AUDIO_LOOP_DESIGN.md#strict-return-deadline) stops a blocked uplink or stalled return before playback | [Two-process host measurements and fresh-ID restart](LOCAL_AUDIO_LOOP_DESIGN.md#timing-investigation-and-deadline-recovery-2026-12-10) are available. Review L1, qualify VM and physical timing, coordinated frame recovery and explicit concealment |
 | Candidate release artifacts | Not prepared | Gate-specific evidence pinned to the same source and package revision |
 

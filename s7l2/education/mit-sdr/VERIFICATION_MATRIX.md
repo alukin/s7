@@ -41,9 +41,19 @@ claimed, not assume numerically recorded samples match rendering.
 | Batch | Lab IDs | Status | Next independently checkable milestone |
 | --- | --- | --- | --- |
 | A: I/Q and RF fundamentals | SDR01–SDR07 | Seven saved labs exercised headlessly and in Studio on Fedora 45 | Qualify advertised RX modes and repeat on pinned release packages |
-| B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR15 exercised headlessly and in native Studio, including matched-filter timing and aligned BER/SER counters | Operator-qualified CABLE profiles and release-candidate tests |
-| C: Synchronization and OFDM | SDR16–SDR21 | SDR16–SDR21 synchronization, channel estimation, equalization and pilot-aided OFDM exercised headlessly and in native Studio | Physical and release-candidate qualification |
-| D: Physical receiver and advanced bench | SDR22–SDR24 | Finite link, DF17 decoding and independent clock comparison verified offline and in native Studio | Calibrated cable measurements, independent RF recordings, live RX and measured two-radio timing |
+| B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR15 exercised headlessly and in native Studio, including matched-filter timing and aligned BER/SER counters | Repeat the simulation, I/Q replay and Studio checks on the 0.3.0 candidate |
+| C: Synchronization and OFDM | SDR16–SDR21 | SDR16–SDR21 synchronization, channel estimation, equalization and pilot-aided OFDM exercised headlessly and in native Studio | Repeat the simulation, I/Q replay and Studio checks on the 0.3.0 candidate |
+| D: Physical receiver and advanced bench | SDR22–SDR24 | Finite link, DF17 decoding and independent clock comparison verified offline and in native Studio | Repeat saved-diagram checks on the 0.3.0 candidate. Calibrated cable measurements, independent RF recordings, live RX and measured two-radio timing are scheduled for [0.5.0](../../docs/RELEASE_0.5.0.md#physical-rf-qualification). |
+
+On 2026-12-15, all 38 SDR development regressions passed. Both LibreSDRs
+and the USB ADALM-PLUTO delivered public-provider C32 and native CI12
+samples and passed physical BR-S capture/replay. The shielded LibreSDR
+antenna runs received known pilots and QPSK in both directions.
+SDR08–SDR21 coax exercises are optional for 0.3.0.
+[Bench results](../../docs/HARDWARE_IO_LIVE_TESTS.md#public-sdr-provider-and-br-s-bench-2026-12-15)
+
+The focused SDR08–SDR21 rerun on `36fdb9a` passed all 14 lab verifiers,
+both Studio cases and the spectral SDK fixture.
 
 There are **24 planned lab IDs**, and **zero new qualified SDR diagrams**
 as of creation. Existing MIT-EE and generic hardware examples are
@@ -227,7 +237,7 @@ The [finite modulator and two-branch receiver](SDR08/README.md) run at 48 kHz. T
 
 Studio ran the saved modulator and replayed its WAV in the receiver. The 0° and 60° scope traces matched the independent finite-window response at all 768 sample indices within 0.000025 FS. The 60° run used a saved and reopened phase edit.
 
-Both recordings and all six receiver profiles passed on Fedora 45 from the build tree and a relocated install containing the runtime, SDK and hardware plugin components. The modulator wrote a finite WAV. Coax qualification requires an operator-controlled physical run and remains open, as does release-candidate verification.
+Both recordings and all six receiver profiles passed on Fedora 45 from the build tree and a relocated install containing the runtime, SDK and hardware plugin components. The modulator wrote a finite WAV.
 
 ```sh
 ctest --test-dir build-release -R '^(s7radio_sdr_am_detectors|s7studio_gui_education_media)$' --output-on-failure
@@ -242,7 +252,7 @@ The [modulator, receiver, fixture and verifier](SDR09/README.md) exercise the pr
 | 12 kHz | 0.748197 |
 | 18 kHz | 0.498793 |
 
-Studio generated and replayed the finite FM recording, edited the receiver deviation, saved and reopened the diagram, and verified both scope traces and their units at all 768 positions. The raw phase channel in the exported WAV was byte-identical at the two calibrations. A modulator run with an ambiguous phase advance failed before publishing a recording. The same checks passed on Fedora 45 in the build tree and a relocated install with the runtime, SDK and hardware plugin components. Coax measurements and pinned release-candidate verification remain open.
+Studio generated and replayed the finite FM recording, edited the receiver deviation, saved and reopened the diagram, and verified both scope traces and their units at all 768 positions. The raw phase channel in the exported WAV was byte-identical at the two calibrations. A modulator run with an ambiguous phase advance failed before publishing a recording. The same checks passed on Fedora 45 in the build tree and a relocated install with the runtime, SDK and hardware plugin components.
 
 ```sh
 ctest --test-dir build-release -R '^(s7radio_sdr_fm_deviation|s7studio_gui_education_media)$' --output-on-failure
@@ -260,7 +270,7 @@ Each SNR profile exercised 16,384 equiprobable bits across eight seeded trials w
 | 4 dB | 916 | 0.05591 | 0.05029–0.06211 | 0.05650 |
 | 8 dB | 107 | 0.00653 | 0.00476–0.00895 | 0.00600 |
 
-Studio ran the saved modulator, replayed its output and compared all 768 displayed sample, threshold and marker values with the reference. The drift run used a saved and reopened edit. All headless profiles passed on Fedora 45 in the build tree and from a relocated runtime/SDK install. The model assumes known carrier phase and symbol cadence. The physical coax run and pinned release-candidate checks remain open.
+Studio ran the saved modulator, replayed its output and compared all 768 displayed sample, threshold and marker values with the reference. The drift run used a saved and reopened edit. All headless profiles passed on Fedora 45 in the build tree and from a relocated runtime/SDK install. The model assumes known carrier phase and symbol cadence.
 
 ```sh
 ctest --test-dir build-release -R '^(s7io_sdr_ook|s7studio_gui_education_media)$' --output-on-failure
@@ -276,7 +286,7 @@ The [saved modulator, correlator receiver and verifier](SDR11/README.md) ran at 
 | 7 dB | 710 / 16384 | 0.043335 | 0.038395–0.048878 | 0.040800 |
 | 10 dB | 47 / 16384 | 0.002869 | 0.001784–0.004610 | 0.003369 |
 
-On Fedora 45 the same cases passed from the build tree and a relocated runtime/SDK install. Studio generated and replayed the finite recording, changed the mark mixer tuning, saved and reopened it, and verified both displayed symbol-end correlations within 0.000025 FS. Coax and release-candidate qualification remain open.
+On Fedora 45 the same cases passed from the build tree and a relocated runtime/SDK install. Studio generated and replayed the finite recording, changed the mark mixer tuning, saved and reopened it, and verified both displayed symbol-end correlations within 0.000025 FS.
 
 ```sh
 ctest --test-dir build-release -R '^(s7io_sdr_fsk|s7studio_gui_education_media)$' --output-on-failure
@@ -287,84 +297,84 @@ ctest --test-dir build-release -R '^(s7io_sdr_fsk|s7studio_gui_education_media)$
 
 The [lab and verifier](SDR12/README.md) reproduced all 768 complex PCM samples from the signed symbols and quarter-rate carrier. The saved receiver matched the independent Euclidean decision for every clean symbol. A π receiver phase error reversed all 96 signed symbols. Studio ran the transmitter and receiver, then saved, reopened and reran the phase edit. The constellation showed four points on the I axis in FS. The final symbol moved from +3/16 to −3/16 FS.
 
-Each SNR used eight seeded trials of 2,048 symbols per alphabet. Measured bit-error rates at 2, 4 and 6 dB were 0.038879, 0.012207 and 0.002441 for BPSK and 0.101593, 0.058777 and 0.028168 for Gray four-level PAM. All six independent Gaussian-region predictions fell within the estimated 99.9% normal intervals computed from per-symbol bit-error fractions. A relocated native runtime/SDK install reproduced the results. Evidence covers simulation, finite I/Q playback and native Studio. Physical CABLE and release-candidate qualification remain open.
+Each SNR used eight seeded trials of 2,048 symbols per alphabet. Measured bit-error rates at 2, 4 and 6 dB were 0.038879, 0.012207 and 0.002441 for BPSK and 0.101593, 0.058777 and 0.028168 for Gray four-level PAM. All six independent Gaussian-region predictions fell within the estimated 99.9% normal intervals computed from per-symbol bit-error fractions. A relocated native runtime/SDK install reproduced the results. Evidence covers simulation, finite I/Q playback and native Studio.
 
 
 ## SDR13 · Gray QPSK and 16-QAM
 
 The [mapper, receiver and numeric checks](SDR13/README.md) reproduced all 768 complex PCM pairs for each alphabet. The test compares every axis decision with Euclidean distances and every 16-symbol RMS EVM output with a direct complex difference. A quarter turn changed every clean label and gave approximately 141.4% aggregate EVM. A half-gain error yielded approximately 50% EVM in both modes, preserving all QPSK signs and corrupting 75% of 16-QAM words. Native Studio ran the 16-QAM mapper, saved and reopened the phase edit, and verified ordered I/Q pairs and rolling EVM against the known symbols.
 
-At each operating point the headless receiver processed eight independent 2,048-symbol trials. All twelve Gaussian-region predictions fell inside approximate 99.9% intervals based on the sample variance of per-symbol loss. At 6 dB QPSK measured SER 0.004700 and BER 0.002350 (predicted 0.004771 and 0.002388). For 16-QAM the corresponding measurements were 0.108826 and 0.028015 (predicted 0.108378 and 0.027871). The relocated native runtime and SDK reproduced the results. Physical CABLE and release-candidate qualification remain open.
+At each operating point the headless receiver processed eight independent 2,048-symbol trials. All twelve Gaussian-region predictions fell inside approximate 99.9% intervals based on the sample variance of per-symbol loss. At 6 dB QPSK measured SER 0.004700 and BER 0.002350 (predicted 0.004771 and 0.002388). For 16-QAM the corresponding measurements were 0.108826 and 0.028015 (predicted 0.108378 and 0.027871). The relocated native runtime and SDK reproduced the results.
 
 
 ## SDR14 · Root-raised-cosine pulse shaping
 
 The [graphs and verifier](SDR14/README.md) reproduced the original stereo recording and matched direct convolution on both PCM axes for every sample. Two unit-energy 65-tap filters centered the isolated impulse at sample 64. For rolloffs 0.25 and 0.5 the finite symbol-spaced interference bounds were 0.017169 and 0.004031 per unit symbol amplitude. With the saved rolloff, sampling on time gave normalized RMS error 0.007073. Sampling four ticks late raised it to 0.886582. Native Studio saved and reopened the half-symbol clock edit and verified both held traces.
 
-Matched-filter BER at 2, 4 and 6 dB measured 0.037354, 0.013062 and 0.002075 over eight independent trials of 4,096 bits per setting. Each 99% interval for measured minus predicted BER included zero. The local verifier and relocated runtime/SDK exercised simulated symbols and finite I/Q replay. Physical CABLE and release-candidate qualification remain open.
+Matched-filter BER at 2, 4 and 6 dB measured 0.037354, 0.013062 and 0.002075 over eight independent trials of 4,096 bits per setting. Each 99% interval for measured minus predicted BER included zero. The local verifier and relocated runtime/SDK exercised simulated symbols and finite I/Q replay.
 
 
 ## SDR15 · Aligned bit and symbol error rates
 
 The [counter graph and independent verifier](SDR15/README.md) checked every running count and rate for BPSK and QPSK. The 768-symbol 2 dB QPSK recording produced 56 wrong bits and 54 wrong symbols. Delaying the reference by one symbol gave 788 wrong bits and 591 wrong symbols. A four-symbol fixture verified the two-bit error, single-bit error and decision tie. Studio ran both alignments, saved and reopened the edit, and checked the BER and SER traces at 256, 512 and 768 symbols.
 
-At each of 2, 4 and 6 dB, eight trials of 2,048 symbols per alphabet placed both theoretical rates inside their 99.9% Wilson intervals. At 4 dB QPSK measured BER 0.012848 and SER 0.025452 against predictions 0.012501 and 0.024845. BPSK measured 0.013367 for both rates. The relocated native install reproduced all cases. Evidence covers simulation and finite I/Q playback. Physical CABLE and release-candidate qualification remain open.
+At each of 2, 4 and 6 dB, eight trials of 2,048 symbols per alphabet placed both theoretical rates inside their 99.9% Wilson intervals. At 4 dB QPSK measured BER 0.012848 and SER 0.025452 against predictions 0.012501 and 0.024845. BPSK measured 0.013367 for both rates. The relocated native install reproduced all cases. Evidence covers simulation and finite I/Q playback.
 
 
 ## SDR16 · BPSK carrier recovery
 
 The [feedback graph and verifier](SDR16/README.md) exercised a phase-wrapped detector, frequency accumulator and numerically controlled oscillator on signed PCM I/Q. An independent complex recurrence matched every corrected sample, frequency estimate and phase-error output. Runs acquired −180, +180 and +900 Hz with less than 0.02 Hz absolute residual over the final 64 samples. A mid-record change from +180 to −180 Hz tracked both plateaus. A π input rotation left the final frequency estimate correct and inverted all 64 final sample signs. A known pilot resolved the ambiguity.
 
-At +2500 Hz the 16 ms run ended with an estimate of +83 Hz, a measured residual of +2412.987 Hz and 77 half-cycle slips. Native Studio saved and reopened the additional-offset edit and checked the frequency and phase traces for acquisition and failure. The relocated native installation reproduced all six cases. This evidence covers simulation and finite I/Q replay. Physical CABLE and release-candidate qualification remain open.
+At +2500 Hz the 16 ms run ended with an estimate of +83 Hz, a measured residual of +2412.987 Hz and 77 half-cycle slips. Native Studio saved and reopened the additional-offset edit and checked the frequency and phase traces for acquisition and failure. The relocated native installation reproduced all six cases. This evidence covers simulation and finite I/Q replay.
 
 
 ## SDR17 · Fractional symbol timing recovery
 
 The [receiver and verifier](SDR17/README.md) compared every symbol strobe with the causal input tick and fractional time from an independent interpolating receiver. Both held I/Q values matched linear interpolation at every decision. For a source period of 8.04 samples and initial center 1.8, the graph emitted 191 decisions, with 0.1087 sample RMS timing error and zero symbol errors over the final 48. Disabling feedback on the identical recording produced one slip, 3.4458 samples RMS error and eight wrong tail symbols. Separate source periods of 7.96 and 8.00 acquired with zero slips. At 8.50 the loop slipped eleven times in the finite run.
 
-Native Studio ran the graph, saved and reopened the feedback edit, and verified the period trace and symbol strobes in both modes. A relocated native runtime/SDK reproduced all five numeric cases. Evidence covers simulation and finite I/Q playback. Physical CABLE and release-candidate qualification remain open.
+Native Studio ran the graph, saved and reopened the feedback edit, and verified the period trace and symbol strobes in both modes. A relocated native runtime/SDK reproduced all five numeric cases. Evidence covers simulation and finite I/Q playback.
 
 
 ## SDR18 · Preamble correlation and frame acquisition
 
 The [acquisition graph and verifier](SDR18/README.md) checked every correlation score, preamble end, payload count, completion, abort, origin and decoded byte. The exact threshold decoded three complete packets. A payload gap at index 203 aborted the packet starting at 188, a preamble gap suppressed the candidate at 279 and EOF left four missing payload symbols for origin 751. Moving a gap through each of the 21 positions of a frame preserved acquisition of the immediately following intact packet.
 
-Lowering the threshold from 13 to 11 recovered the damaged packet at 103, accepted the decoy at 475 and admitted four background windows. Exhaustive isolated-word replay accepted exactly 1 and 14 of the 8,192 possible words respectively. Native Studio verified the score and event traces after saving and reopening the threshold edit. A relocated native runtime/SDK reproduced the numeric cases. Physical CABLE and release-candidate qualification remain open.
+Lowering the threshold from 13 to 11 recovered the damaged packet at 103, accepted the decoy at 475 and admitted four background windows. Exhaustive isolated-word replay accepted exactly 1 and 14 of the 8,192 possible words respectively. Native Studio verified the score and event traces after saving and reopening the threshold edit. A relocated native runtime/SDK reproduced the numeric cases.
 
 
 ## SDR19 · Two-path estimation and equalization
 
 The [training graph and verifier](SDR19/README.md) recovered both clean real two-tap channels from 64 observations. An independent orthogonalized fit checked both normal equations. An explicit convolution with the geometric inverse impulse response matched every exported I/Q sample, including training handoff. For the saved channel (1, 0.625), the RMS axis error on the final 512 samples was zero at PCM resolution and 0.625 of the symbol amplitude in bypass.
 
-With the same seeded noise, the saved channel produced normalized RMS error 0.010006. A deep-notch channel (1, −127/128) produced 0.117026. Rank-deficient training and a stronger delayed path both produced an invalid status and raw passthrough. Native Studio saved and reopened the bypass edit and verified both amplitude traces. A relocated native runtime/SDK reproduced all seven cases. Evidence covers simulation and finite I/Q playback. Physical CABLE and release-candidate qualification remain open.
+With the same seeded noise, the saved channel produced normalized RMS error 0.010006. A deep-notch channel (1, −127/128) produced 0.117026. Rank-deficient training and a stronger delayed path both produced an invalid status and raw passthrough. Native Studio saved and reopened the bypass edit and verified both amplitude traces. A relocated native runtime/SDK reproduced all seven cases. Evidence covers simulation and finite I/Q playback.
 
 
 ## SDR20 · OFDM orthogonality and cyclic prefix
 
 The [saved transmitter, receiver and verifier](SDR20/README.md) exercised the installed SDK plugin's C32[4] inverse and forward FFTs, explicit prefix serialization and a continuous two-path channel. Every transmitted PCM pair matched direct inverse DFT synthesis. Every received bin matched a direct forward DFT of its linear-convolution window. The frame strobe qualified 191 complete symbols at the predicted sample indices. A separate single-tone sweep exercised all four basis vectors.
 
-With a one-sample echo the one-sample prefix preserved the circular-convolution response and zero leakage into all empty bins. A two-sample echo produced peak null leakage of 1448.2 PCM codes in the QPSK fixture and 512 codes in the basis sweep. Native Studio ran both diagrams, saved and reopened the excess-delay edit and verified the held null and occupied-bin traces. The relocated runtime, SDK and separately installed s7spectral plugin reproduced both profiles. Physical CABLE and release-candidate qualification remain open.
+With a one-sample echo the one-sample prefix preserved the circular-convolution response and zero leakage into all empty bins. A two-sample echo produced peak null leakage of 1448.2 PCM codes in the QPSK fixture and 512 codes in the basis sweep. Native Studio ran both diagrams, saved and reopened the excess-delay edit and verified the held null and occupied-bin traces. The relocated runtime, SDK and separately installed s7spectral plugin reproduced both profiles.
 
 ## SDR21 · OFDM pilot tracking
 
 The [receiver and verifier](SDR21/README.md) recovered 158 complete frames at each of three imposed carrier offsets. Estimates for +725, −1150 and 0 Hz were +724.8855, −1150.3070 and 0 Hz. Both equalized data bins together had RMS EVM below 0.046% in each case.
 
-Swapping the pilot references raised EVM to 199.998%. A one-sample timing error raised it to 200.517%. Absent training suppressed every frame. A single-frame channel null suppressed only that frame, leaving 157 valid frames. A relocated native runtime, SDK and spectral plugin reproduced all seven cases. Native Studio exercised the saved receiver, swapped the references and reopened the edited diagram. Physical CABLE and release-candidate qualification remain open.
+Swapping the pilot references raised EVM to 199.998%. A one-sample timing error raised it to 200.517%. Absent training suppressed every frame. A single-frame channel null suppressed only that frame, leaving 157 valid frames. A relocated native runtime, SDK and spectral plugin reproduced all seven cases. Native Studio exercised the saved receiver, swapped the references and reopened the edited diagram.
 
 ## SDR22 · Finite link and cable comparison
 
 The [bench, TX fixture and comparison procedure](SDR22/README.md) exercised 1,536 I/Q pairs per run. For imposed offsets of +750 and −1,500 Hz the receiver estimated +750.0012 and −1,500.0011 Hz. Pilot gain was −12.0412 and −12.0406 dB. Held-out QPSK RMS EVM was 0.0180% and 0.0175%. Every received pair matched the complex rotation within final PCM rounding.
 
-The comparator read the same bursts from prefixed capture files using an independent sample index. It rejected an incomplete burst, a clipped capture, a missing pilot, insufficient path attenuation, a nonfinite calibration field and a pilot power discrepancy outside the stated uncertainty. Studio measured the two spectral peaks and reopened the edited diagram. A relocated native runtime/SDK reproduced the results. Physical power, waveform, normal shutdown and cancellation evidence remain pending, as does release-candidate qualification.
+The comparator read the same bursts from prefixed capture files using an independent sample index. It rejected an incomplete burst, a clipped capture, a missing pilot, insufficient path attenuation, a nonfinite calibration field and a pilot power discrepancy outside the stated uncertainty. Studio measured the two spectral peaks and reopened the edited diagram. A relocated native runtime/SDK reproduced the results. The offline and Studio checks await the 0.3.0 candidate. Physical power, waveform, normal shutdown and cancellation measurements are scheduled for 0.5.0.
 
 ## SDR23 · Mode S frame timing and DF17 parity
 
 The [receiver and oracle](SDR23/README.md) checked all 2,000 event and octet pairs of an original synthetic I/Q recording. The published DF17 example and an independently generated test frame passed at samples 247 and 487, with a third acceptance at 1719. A bit flip failed parity at 739. A 56-bit DF11 frame completed at 877 as unsupported. A malformed pulse pair and a discontinuity aborted their respective frames. A malformed preamble produced no start and a truncated tail produced no acceptance.
 
-A second record with a correctly checksummed 112-bit DF18 frame confirmed that long format and zero remainder alone do not qualify a frame as DF17. Noise-only input produced no events. The compiler rejected a 1 MHz graph against the decoder's 2 MHz requirement. A relocated runtime and radio plugin reproduced the offline results. Native Studio ran the saved receiver, reopened the edited threshold and verified the accepted and suppressed event traces. Independently recorded RF I/Q, live antenna RX and release-candidate qualification remain pending.
+A second record with a correctly checksummed 112-bit DF18 frame confirmed that long format and zero remainder alone do not qualify a frame as DF17. Noise-only input produced no events. The compiler rejected a 1 MHz graph against the decoder's 2 MHz requirement. A relocated runtime and radio plugin reproduced the offline results. Native Studio ran the saved receiver, reopened the edited threshold and verified the accepted and suppressed event traces. The offline and Studio checks await the 0.3.0 candidate. Independent RF I/Q and live antenna RX are scheduled for 0.5.0.
 
 ## SDR24 · Independent receiver clocks
 
 The [clock comparison](SDR24/README.md) exercised five pairs of independently sampled synthetic records. All 9,600 pairs of power and complex cross-product values per run matched direct I/Q arithmetic within one final PCM rounding. For injected rates of +400 and −650 ppm, the estimates were +397.7 ± 15.4 and −648.3 ± 11.0 ppm (one fit standard error). Carrier offsets were +24.992 and −47.995 Hz. The zero-offset control produced +0.025 ppm. The saved run had 0.1905 samples of residual timing jitter.
 
-Independent pilot envelopes failed the correlation gate. Independent per-block phase resets retained the envelope-based rate estimate while reducing corrected phase consistency from 0.99999 to 0.39707. With only frame indices, arrival-time difference remained unknown. Synthetic frame-zero epochs with a shared reference yielded 2,209.44 µs, with 1.78 µs fit standard error and a separate 0.50 µs epoch error bound. The comparator rejected unshared clock domains, host arrival provenance and incomplete continuity. Native Studio verified increased power error after editing and reopening the delay. The relocated runtime/SDK reproduced the estimates. Physical two-radio drift, RF phase, latency and release-candidate qualification remain open.
+Independent pilot envelopes failed the correlation gate. Independent per-block phase resets retained the envelope-based rate estimate while reducing corrected phase consistency from 0.99999 to 0.39707. With only frame indices, arrival-time difference remained unknown. Synthetic frame-zero epochs with a shared reference yielded 2,209.44 µs, with 1.78 µs fit standard error and a separate 0.50 µs epoch error bound. The comparator rejected unshared clock domains, host arrival provenance and incomplete continuity. Native Studio verified increased power error after editing and reopening the delay. The relocated runtime/SDK reproduced the estimates. The offline and Studio checks await the 0.3.0 candidate. Physical two-radio drift, RF phase and latency measurements are scheduled for 0.5.0.

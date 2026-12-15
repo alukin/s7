@@ -92,6 +92,54 @@ internal DAC clock chain. After reapplying saved settings, 95 selected checks
 matched on each radio, including FIR state and RX/TX path rates. AGC-controlled
 gain may naturally change after AGC is reenabled.
 
+### Public SDR provider and BR-S bench (2026-12-15)
+
+On `36fdb9a`, 38 SDR checks passed, including the saved lab verifiers,
+Studio and the spectral SDK checks. The public Soapy provider delivered
+72 million C32 frames on each of the two network radios in 30.04 s and
+30.33 s. Both cancelled, recovered after a scoped TCP disconnect, and
+passed fresh bounded reads. Each delivered 262,144 native CI12 frames
+in range and rejected the incompatible CI16 request. Hardware timestamps
+and hardware loss counters were unavailable.
+
+Both radios also supplied 4,096 C32 frames to the same saved BR-S graph.
+Live output and file replay matched byte for byte and agreed with the
+independent FIR oracle. The USB path to `analog.local` passed the same
+check during the initial LibreSDR run.
+
+The maintainer then swapped `analog.local` for the USB ADALM-PLUTO. The
+Pluto reported Rev. C and delivered 72 million C32 frames in 30.07 s at a
+2,399,999 Hz device readback. It passed cancellation, restart, native CI12
+capture, CI16 mismatch rejection and the 4,096-frame BR-S check. Its
+BR-S live output and replay matched byte for byte and agreed with the
+independent FIR oracle. A scoped disconnect on the Ethernet-over-USB
+interface returned a receive timeout, and a fresh direct USB capture
+passed. The Pluto TX oscillator and DDS were disabled before capture
+and left off afterward.
+
+Inside the shielded room, known pilots and the QPSK payload were received
+in both directions. At 2.440 GHz a 12 dB manual RX gain step changed the
+received pilot by 11.28 dB and 11.23 dB on the two paths. The pilot dropped
+28.5–40.2 dB after finite output or cancellation in the 2.431 GHz runs.
+Both LibreSDR TX oscillators were powered down at the end. These results
+cover the available antenna path. The SDR08–SDR21 coax exercises are
+optional for 0.3.0. [Run evidence](performance/sdr_h4_br_s_2026-12-15.json)
+
+### Pluto and LibreSDR shielded link (2026-12-15)
+
+At 2.440 GHz, the Pluto received both S7-streamed LibreSDR pilots.
+Combining 21 received QPSK repetitions recovered the exact payload
+with 14.59% RMS EVM on the combined symbols. In the reverse direction,
+the LibreSDR detected the Pluto's built-in DDS pilots at 18.1 dB and
+16.8 dB above the off-window levels. Their spacing was 210.06 kHz
+for a requested 210 kHz.
+
+The LibreSDR detected no qualifying pilots in the reverse S7-streamed
+trials with C32 or native CI16 input, even though S7 accepted the TX
+frames. The DDS run verifies the reverse antenna path. The Pluto's
+streamed TX remains unverified. Both transmitters and DDS outputs
+were off after the run. [Run evidence](performance/sdr_h4_br_s_2026-12-15.json)
+
 ## Reproduction and automated checks
 
 Build the opt-in `s7hardware_probe` and follow
@@ -246,6 +294,16 @@ under-10-ms target remains open for sustained use on this card.
 
 [Bench settings](../tools/hardware/README.md#bomge-buffered-pipewire-profile)
 and [run evidence](performance/bomge_audio_2026-12-14.json).
+
+### BOMGE live guitar acceptance (2026-12-15)
+
+The maintainer plugged the guitar into BOMGE input 1 and confirmed audible
+signal and overdrive in S7 Studio after correcting the interface's loopback
+switch. The maintainer accepted the AU06 and AU12 guitar checks as complete
+for 0.3.0. All four AU06 and AU12 offline and simulated-duplex regressions
+also passed on `36fdb9a`. The listening check supplies qualitative evidence. The
+[buffered BOMGE measurements](#bomge-buffered-pipewire-profile-2026-12-14)
+supply the separate cable-loopback latency and load evidence.
 
 ## MP3-Audio guitar equalizer screening
 

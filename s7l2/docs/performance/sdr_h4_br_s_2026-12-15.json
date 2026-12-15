@@ -1,0 +1,653 @@
+{
+  "date": "2026-12-15",
+  "revision": "36fdb9a8fe7e37cef9c666cbad36934f19c8ea78",
+  "stage": "development bench",
+  "sdr_regressions": {
+    "passed": 38,
+    "tests": [
+      "s7hardware_iq_capture_replay",
+      "s7hardware_iq_sdk_capture",
+      "s7hardware_offline_sdr_receive",
+      "s7hardware_sdk_smoke",
+      "s7io_sdr_carrier_recovery",
+      "s7io_sdr_channel_estimation",
+      "s7io_sdr_clocks",
+      "s7io_sdr_decimation",
+      "s7io_sdr_error_rates",
+      "s7io_sdr_frame_acquisition",
+      "s7io_sdr_fsk",
+      "s7io_sdr_gain_control",
+      "s7io_sdr_heterodyne",
+      "s7io_sdr_iq_rotation",
+      "s7io_sdr_link_bench",
+      "s7io_sdr_ofdm",
+      "s7io_sdr_ook",
+      "s7io_sdr_pam",
+      "s7io_sdr_pilots",
+      "s7io_sdr_qam",
+      "s7io_sdr_receiver",
+      "s7io_sdr_rrc",
+      "s7io_sdr_sampling",
+      "s7io_sdr_symbol_timing",
+      "s7radio_channel_select_smoke",
+      "s7radio_fm_channel_example_current",
+      "s7radio_modulation_smoke",
+      "s7radio_sdr_adsb",
+      "s7radio_sdr_am_detectors",
+      "s7radio_sdr_fm_deviation",
+      "s7sdr_block_smoke",
+      "s7sdr_smoke",
+      "s7sdr_soapy_smoke",
+      "s7spectral_sdk_smoke",
+      "s7studio_gui_education_media",
+      "s7studio_gui_sdr_ofdm",
+      "s7studio_gui_sdr_psd",
+      "s7tests_education_sdr_psd"
+    ]
+  },
+  "guitar_regressions": {
+    "passed": 4,
+    "tests": [
+      "s7audio_overdrive_duplex",
+      "s7audio_pedalboard_duplex",
+      "s7io_audio_overdrive",
+      "s7io_audio_pedalboard"
+    ]
+  },
+  "br_s": {
+    "graph": "examples/hardware/br-s/receive.s7diagram",
+    "graph_sha256": "5051144bab1bd9e82b374a3618144b29e9b6e86ea0d0cf6548f54dd9087b4f62",
+    "sample_type": "C32",
+    "ethernet": {
+      "analog.local": {
+        "frames": 4096,
+        "bitwise_replay": true,
+        "independent_fir_match": true,
+        "output_sha256": "05fecd3ce29c815ec66d2f5c0e565a602a8ec2207666a45bb5f1fcb88fc57d45",
+        "timestamped_chunks": 0,
+        "readbacks": {
+          "channel.0.bandwidth_hz": "1500000",
+          "channel.0.frequency_hz": "100000000",
+          "channel.0.native_format": "CS16 fullscale=2048",
+          "channel.0.requested_bandwidth_hz": "1500000",
+          "channel.0.requested_frequency_hz": "100000000",
+          "channel.0.requested_sample_rate_hz": "2400000",
+          "channel.0.sample_rate_deviation_ppm": "-0.8333333333333334",
+          "channel.0.sample_rate_hz": "2399998"
+        }
+      },
+      "analog1.local": {
+        "frames": 4096,
+        "bitwise_replay": true,
+        "independent_fir_match": true,
+        "output_sha256": "b70e1c001c98ef3b8736af824e74a5b9fd7cab5c534a9ab112d92f4ce4d09207",
+        "timestamped_chunks": 0,
+        "readbacks": {
+          "channel.0.bandwidth_hz": "1500000",
+          "channel.0.frequency_hz": "100000000",
+          "channel.0.native_format": "CS16 fullscale=2048",
+          "channel.0.requested_bandwidth_hz": "1500000",
+          "channel.0.requested_frequency_hz": "100000000",
+          "channel.0.requested_sample_rate_hz": "2400000",
+          "channel.0.sample_rate_deviation_ppm": "-0.8333333333333334",
+          "channel.0.sample_rate_hz": "2399998"
+        }
+      }
+    },
+    "usb": {
+      "analog.local": {
+        "frames": 4096,
+        "bitwise_replay": true,
+        "independent_fir_match": true,
+        "output_sha256": "0536d18bfd67f7e3e7a74905d2b1b6a8c5041da1f3b2c2d2e3da8b93150e08b2",
+        "timestamped_chunks": 0,
+        "readbacks": {
+          "channel.0.bandwidth_hz": "1500000",
+          "channel.0.frequency_hz": "100000000",
+          "channel.0.native_format": "CS16 fullscale=2048",
+          "channel.0.requested_bandwidth_hz": "1500000",
+          "channel.0.requested_frequency_hz": "100000000",
+          "channel.0.requested_sample_rate_hz": "2400000",
+          "channel.0.sample_rate_deviation_ppm": "-0.8333333333333334",
+          "channel.0.sample_rate_hz": "2399998"
+        }
+      },
+      "pluto": {
+        "frames": 4096,
+        "bitwise_replay": true,
+        "independent_fir_match": true,
+        "output_sha256": "824864a155ee46e41deb455c51ed843503e3cf608aed54aa398cb84541239c52",
+        "timestamped_chunks": 0,
+        "readbacks": {
+          "channel.0.bandwidth_hz": "1500000",
+          "channel.0.frequency_hz": "2431000000",
+          "channel.0.native_format": "CS16 fullscale=2048",
+          "channel.0.requested_bandwidth_hz": "1500000",
+          "channel.0.requested_frequency_hz": "100000000",
+          "channel.0.requested_sample_rate_hz": "2400000",
+          "channel.0.sample_rate_deviation_ppm": "-0.4166666666666667",
+          "channel.0.sample_rate_hz": "2399999"
+        }
+      }
+    }
+  },
+  "receiver_network": {
+    "analog.local": {
+      "sustained_frames": 72000000,
+      "elapsed_seconds": 30.038170059,
+      "host_frames_per_second": 2396950.2755520707,
+      "settings": {
+        "channel.0.bandwidth_hz": "1500000",
+        "channel.0.frequency_hz": "2430999998",
+        "channel.0.gain_db": "12",
+        "channel.0.gain_mode": "manual",
+        "channel.0.native_format": "CS16 fullscale=2048",
+        "channel.0.requested_bandwidth_hz": "1500000",
+        "channel.0.requested_frequency_hz": "2431000000",
+        "channel.0.requested_gain_db": "12",
+        "channel.0.requested_sample_rate_hz": "2400000",
+        "channel.0.sample_rate_deviation_ppm": "-0.8333333333333334",
+        "channel.0.sample_rate_hz": "2399998",
+        "s7.realtime": "device"
+      },
+      "native_error": 0,
+      "cancel_prefix_frames": 2359296,
+      "host_cancel_return_ms": 10.616624000000002,
+      "restart_frames": 262144
+    },
+    "analog1.local": {
+      "sustained_frames": 72000000,
+      "elapsed_seconds": 30.32522341,
+      "host_frames_per_second": 2374261.156350043,
+      "settings": {
+        "channel.0.bandwidth_hz": "1500000",
+        "channel.0.frequency_hz": "2430999998",
+        "channel.0.gain_db": "12",
+        "channel.0.gain_mode": "manual",
+        "channel.0.native_format": "CS16 fullscale=2048",
+        "channel.0.requested_bandwidth_hz": "1500000",
+        "channel.0.requested_frequency_hz": "2431000000",
+        "channel.0.requested_gain_db": "12",
+        "channel.0.requested_sample_rate_hz": "2400000",
+        "channel.0.sample_rate_deviation_ppm": "-0.8333333333333334",
+        "channel.0.sample_rate_hz": "2399998",
+        "s7.realtime": "device"
+      },
+      "native_error": 0,
+      "cancel_prefix_frames": 2031616,
+      "host_cancel_return_ms": 0.9783219999999346,
+      "restart_frames": 262144
+    }
+  },
+  "receiver_connection_fault": {
+    "analog.local": {
+      "prefix_frames": 589824,
+      "status": "timeout",
+      "native_error": 0,
+      "host_return_ms": 2048.98,
+      "direct_restart_frames": 262144
+    },
+    "analog1.local": {
+      "prefix_frames": 458752,
+      "status": "timeout",
+      "native_error": 0,
+      "host_return_ms": 2038.03,
+      "direct_restart_frames": 262144
+    }
+  },
+  "receive_formats": {
+    "analog.local": {
+      "CI12": {
+        "frames": 262144,
+        "component_min": -44,
+        "component_max": 36,
+        "native_format": "CS16 fullscale=2048"
+      },
+      "CI16": {
+        "rejected_native_format_mismatch": true
+      }
+    },
+    "analog1.local": {
+      "CI12": {
+        "frames": 262144,
+        "component_min": -9,
+        "component_max": 9,
+        "native_format": "CS16 fullscale=2048"
+      },
+      "CI16": {
+        "rejected_native_format_mismatch": true
+      }
+    }
+  },
+  "ota": {
+    "centre_hz": 2431000000,
+    "enclosure": "operator-confirmed shielded",
+    "antenna_spacing_m": 0.5,
+    "tone_pairs": [
+      {
+        "tx": "analog.local",
+        "rx": "analog1.local",
+        "sent_pilot_offsets_hz": [
+          120000,
+          330000
+        ],
+        "observed_pilots": [
+          {
+            "frequency_hz": 74707.0,
+            "delta_hz": -45293.031005859375,
+            "first_window": 54,
+            "windows": 8,
+            "margin_db": 12.5
+          },
+          {
+            "frequency_hz": 284765.4,
+            "delta_hz": -45234.6123046875,
+            "first_window": 118,
+            "windows": 8,
+            "margin_db": 14.2
+          }
+        ],
+        "spacing_hz": 210058.4
+      },
+      {
+        "tx": "analog1.local",
+        "rx": "analog.local",
+        "sent_pilot_offsets_hz": [
+          120000,
+          330000
+        ],
+        "observed_pilots": [
+          {
+            "frequency_hz": 164941.3,
+            "delta_hz": 44941.268798828125,
+            "first_window": 61,
+            "windows": 8,
+            "margin_db": 12.9
+          },
+          {
+            "frequency_hz": 374706.7,
+            "delta_hz": 44706.718994140625,
+            "first_window": 216,
+            "windows": 4,
+            "margin_db": 12.3
+          }
+        ],
+        "spacing_hz": 209765.4
+      }
+    ],
+    "qpsk": [
+      {
+        "tx": "analog.local",
+        "rx": "analog1.local",
+        "exactly_decoded": 13,
+        "detected_preambles": 21,
+        "matched_packet_evm_median_percent": 10.41,
+        "peak_input_component": 0.0322265625
+      },
+      {
+        "tx": "analog1.local",
+        "rx": "analog.local",
+        "exactly_decoded": 11,
+        "detected_preambles": 21,
+        "matched_packet_evm_median_percent": 14.25,
+        "peak_input_component": 0.07373046875
+      }
+    ],
+    "finite_and_cancelled_stop": [
+      {
+        "peak_frequency_hz": 74999.9,
+        "window_frames": 8192,
+        "strong_pilot_windows": 109,
+        "last_confirmed_pilot_window": 204,
+        "final_windows": 80,
+        "pilot_on_vs_final_db": 38.1,
+        "peak_rx_component": 0.0341796875,
+        "tx": "analog.local",
+        "rx": "analog1.local",
+        "mode": "finite",
+        "tx_shutdown_confirmed": true,
+        "accepted_tx_frames": 983040,
+        "status": "ok",
+        "rx_frames": 6553600,
+        "cancel_return_ms": null
+      },
+      {
+        "peak_frequency_hz": 74999.9,
+        "window_frames": 8192,
+        "strong_pilot_windows": 95,
+        "last_confirmed_pilot_window": 255,
+        "final_windows": 80,
+        "pilot_on_vs_final_db": 40.2,
+        "peak_rx_component": 0.03369140625,
+        "tx": "analog.local",
+        "rx": "analog1.local",
+        "mode": "cancel",
+        "tx_shutdown_confirmed": true,
+        "accepted_tx_frames": 851968,
+        "status": "cancelled",
+        "rx_frames": 6553600,
+        "cancel_return_ms": 53.49992499999996
+      },
+      {
+        "peak_frequency_hz": 164941.3,
+        "window_frames": 8192,
+        "strong_pilot_windows": 111,
+        "last_confirmed_pilot_window": 325,
+        "final_windows": 80,
+        "pilot_on_vs_final_db": 33.1,
+        "peak_rx_component": 0.0751953125,
+        "tx": "analog1.local",
+        "rx": "analog.local",
+        "mode": "finite",
+        "tx_shutdown_confirmed": true,
+        "accepted_tx_frames": 983040,
+        "status": "ok",
+        "rx_frames": 6553600,
+        "cancel_return_ms": null
+      },
+      {
+        "peak_frequency_hz": 164941.3,
+        "window_frames": 8192,
+        "strong_pilot_windows": 28,
+        "last_confirmed_pilot_window": 157,
+        "final_windows": 80,
+        "pilot_on_vs_final_db": 28.5,
+        "peak_rx_component": 0.06884765625,
+        "tx": "analog1.local",
+        "rx": "analog.local",
+        "mode": "cancel",
+        "tx_shutdown_confirmed": true,
+        "accepted_tx_frames": 262144,
+        "status": "cancelled",
+        "rx_frames": 6553600,
+        "cancel_return_ms": 177.74444500000004
+      }
+    ],
+    "rx_gain_step": {
+      "centre_hz": 2440000000,
+      "runs": [
+        {
+          "tx": "analog.local",
+          "rx": "analog1.local",
+          "rx_gain_step_db": 12,
+          "observed_pilot_level_step_db": 11.282,
+          "runs": [
+            {
+              "rx_gain_readback_db": 12.0,
+              "pilot_level_dbfs": -63.839,
+              "peak_frequency_hz": 74999.9,
+              "window_frames": 8192,
+              "strong_pilot_windows": 111,
+              "last_confirmed_pilot_window": 273,
+              "final_windows": 80,
+              "pilot_on_vs_final_db": 34.5,
+              "peak_rx_component": 0.0234375,
+              "tx": "analog.local",
+              "rx": "analog1.local",
+              "mode": "finite",
+              "tx_shutdown_confirmed": true,
+              "accepted_tx_frames": 983040,
+              "status": "ok",
+              "rx_frames": 6553600,
+              "cancel_return_ms": null
+            },
+            {
+              "rx_gain_readback_db": 24.0,
+              "pilot_level_dbfs": -52.557,
+              "peak_frequency_hz": 74999.9,
+              "window_frames": 8192,
+              "strong_pilot_windows": 116,
+              "last_confirmed_pilot_window": 232,
+              "final_windows": 80,
+              "pilot_on_vs_final_db": 39.6,
+              "peak_rx_component": 0.04638671875,
+              "tx": "analog.local",
+              "rx": "analog1.local",
+              "mode": "finite",
+              "tx_shutdown_confirmed": true,
+              "accepted_tx_frames": 983040,
+              "status": "ok",
+              "rx_frames": 6553600,
+              "cancel_return_ms": null
+            }
+          ]
+        },
+        {
+          "tx": "analog1.local",
+          "rx": "analog.local",
+          "rx_gain_step_db": 12,
+          "observed_pilot_level_step_db": 11.228,
+          "runs": [
+            {
+              "rx_gain_readback_db": 12.0,
+              "pilot_level_dbfs": -66.435,
+              "peak_frequency_hz": 164941.3,
+              "window_frames": 8192,
+              "strong_pilot_windows": 116,
+              "last_confirmed_pilot_window": 285,
+              "final_windows": 80,
+              "pilot_on_vs_final_db": 29.6,
+              "peak_rx_component": 0.05078125,
+              "tx": "analog1.local",
+              "rx": "analog.local",
+              "mode": "finite",
+              "tx_shutdown_confirmed": true,
+              "accepted_tx_frames": 983040,
+              "status": "ok",
+              "rx_frames": 6553600,
+              "cancel_return_ms": null
+            },
+            {
+              "rx_gain_readback_db": 24.0,
+              "pilot_level_dbfs": -55.207,
+              "peak_frequency_hz": 164941.3,
+              "window_frames": 8192,
+              "strong_pilot_windows": 120,
+              "last_confirmed_pilot_window": 305,
+              "final_windows": 80,
+              "pilot_on_vs_final_db": 34.1,
+              "peak_rx_component": 0.21240234375,
+              "tx": "analog1.local",
+              "rx": "analog.local",
+              "mode": "finite",
+              "tx_shutdown_confirmed": true,
+              "accepted_tx_frames": 983040,
+              "status": "ok",
+              "rx_frames": 6553600,
+              "cancel_return_ms": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "limitations": [
+    "Host frame position and delivery rate. No hardware timestamps or device-level loss counters.",
+    "Shielded antenna-path output level is relative. No calibrated coax qualification.",
+    "The initial USB run used analog.local (a LibreSDR). The distinct Pluto was tested over USB after the swap.",
+    "One inactive DDS frequency setting was rejected during restore. DDS output remained disabled."
+  ],
+  "end_state": {
+    "analog.local": {
+      "hardware": "LibreSDR Rev.5 (AD9363)",
+      "tx_oscillator_powered_down": true,
+      "ensm_mode": "alert"
+    },
+    "analog1.local": {
+      "hardware": "ADRV9364-Z7020 (AD9364)",
+      "tx_oscillator_powered_down": true,
+      "ensm_mode": "alert"
+    }
+  },
+  "pluto_usb_followup": {
+    "model_readback": "Analog Devices PlutoSDR Rev.C (Z7010-AD9363A)",
+    "usb_vid_pid": "0456:b673",
+    "replaced": "analog.local in the current two-device setup",
+    "sustained_frames": 72000000,
+    "host_delivery_seconds": 30.066653494,
+    "host_frames_per_second": 2394679.541385212,
+    "readbacks": {
+      "channel.0.bandwidth_hz": "1500000",
+      "channel.0.frequency_hz": "2431000000",
+      "channel.0.gain_db": "12",
+      "channel.0.gain_mode": "manual",
+      "channel.0.native_format": "CS16 fullscale=2048",
+      "channel.0.requested_bandwidth_hz": "1500000",
+      "channel.0.requested_frequency_hz": "2431000000",
+      "channel.0.requested_gain_db": "12",
+      "channel.0.requested_sample_rate_hz": "2400000",
+      "channel.0.sample_rate_deviation_ppm": "-0.4166666666666667",
+      "channel.0.sample_rate_hz": "2399999",
+      "s7.realtime": "device"
+    },
+    "native_error": 0,
+    "cancellation_prefix_frames": 2293760,
+    "host_cancel_return_ms": 18.81826000000001,
+    "restart_frames": 262144,
+    "receive_formats": {
+      "CI12": {
+        "frames": 262144,
+        "minimum": -22,
+        "maximum": 21,
+        "native_format": "CS16 fullscale=2048"
+      },
+      "CI16": {
+        "rejected_native_format_mismatch": true
+      }
+    },
+    "tx_oscillator_was_enabled": true,
+    "dds_was_enabled": true,
+    "end_state": {
+      "tx_oscillator_powered_down": true,
+      "dds_enabled": false,
+      "ensm_mode": "alert"
+    },
+    "ethernet_over_usb_connection_fault": {
+      "prefix_frames": 524288,
+      "status": "timeout",
+      "native_error": 0,
+      "host_return_ms": 1989.14,
+      "direct_restart_frames": 262144
+    }
+  },
+  "ota_pluto_libresdr": {
+    "centre_hz": 2440000000,
+    "nominal_rate_hz": 2400000,
+    "enclosure": "operator-confirmed shielded antennas",
+    "libresdr_to_pluto": {
+      "pilots": [
+        {
+          "frequency_hz": -159667.9,
+          "delta_hz": 20332.097778320312,
+          "first_window": 42,
+          "windows": 8,
+          "margin_db": 16.8
+        },
+        {
+          "frequency_hz": 320507.7,
+          "delta_hz": 20507.678955078125,
+          "first_window": 102,
+          "windows": 35,
+          "margin_db": 16.1
+        }
+      ],
+      "qpsk": {
+        "repetitions_used": 21,
+        "combined_payload_hex": "5337204f5441205445535420302e332e30",
+        "expected": "S7 OTA TEST 0.3.0",
+        "exact_payload": true,
+        "combined_payload_evm_percent": 14.59
+      },
+      "individual_exact_packets": 0
+    },
+    "pluto_to_libresdr": {
+      "dds_tones": {
+        "pilots": [
+          {
+            "expected_offset_hz": -120000,
+            "observed_offset_hz": -141796.8,
+            "offset_error_hz": -21796.7568359375,
+            "first_window": 45,
+            "windows": 22,
+            "median_on_vs_off_db": 18.1
+          },
+          {
+            "expected_offset_hz": -330000,
+            "observed_offset_hz": -351855.2,
+            "offset_error_hz": -21855.175537109375,
+            "first_window": 137,
+            "windows": 42,
+            "median_on_vs_off_db": 16.8
+          }
+        ],
+        "separation_hz": 210058.4,
+        "window_size": 16384,
+        "peak_input_component": 0.21484375
+      },
+      "dds_tx_gain_db": -26,
+      "dds_tx_scale_per_quadrature": 0.25,
+      "s7_stream_trials": [
+        {
+          "format": "C32",
+          "transport": "direct USB",
+          "tx_gain_db": -34.0,
+          "tx_complex_peak": 0.25,
+          "pilots_sent_hz": [
+            -180000,
+            300000
+          ],
+          "frames_accepted_by_tx": 1441792,
+          "detected_at_rx": false
+        },
+        {
+          "format": "C32",
+          "transport": "Ethernet over USB",
+          "tx_gain_db": -34.0,
+          "tx_complex_peak": 0.25,
+          "pilots_sent_hz": [
+            120000,
+            330000
+          ],
+          "frames_accepted_by_tx": 1441792,
+          "detected_at_rx": false
+        },
+        {
+          "format": "CI16",
+          "transport": "direct USB",
+          "tx_gain_db": -28.0,
+          "tx_complex_peak": 0.25,
+          "pilots_sent_hz": [
+            120000,
+            330000
+          ],
+          "frames_accepted_by_tx": 1703936,
+          "detected_at_rx": false
+        },
+        {
+          "format": "CI16",
+          "transport": "direct USB",
+          "tx_gain_db": -26.0,
+          "tx_complex_peak": 0.5,
+          "pilots_sent_hz": [
+            -120000,
+            -330000
+          ],
+          "frames_accepted_by_tx": 1703936,
+          "detected_at_rx": false
+        }
+      ]
+    },
+    "end_state": {
+      "analog1.local": {
+        "tx_oscillator_powered_down": true,
+        "dds_enabled": false,
+        "ensm_mode": "alert"
+      },
+      "pluto.local": {
+        "tx_oscillator_powered_down": true,
+        "dds_enabled": false,
+        "ensm_mode": "alert"
+      }
+    }
+  }
+}

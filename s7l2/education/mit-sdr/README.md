@@ -60,9 +60,10 @@ repeatability criteria. See [HARDWARE_PROFILES.md](HARDWARE_PROFILES.md) and
 
 ## Available hardware and planned development
 
-Maintainer's test equipment: one **ADALM-PLUTO Rev. B** and **two LibreSDR
-(Zynq-7020/AD936x-family)** devices. The S7 public SoapySDR hardware
-implementation already exists. **This does not establish** that all three
+Maintainer's test equipment: one **ADALM-PLUTO** (the USB bench unit
+reports **Rev. C**) and **two LibreSDR (Zynq-7020/AD936x-family)** devices.
+The S7 public SoapySDR hardware implementation already exists.
+**This does not establish** that all three
 devices or their possible RX/TX channels support every setting, streaming
 mode, simultaneous session or synchronized capture.
 
@@ -94,7 +95,10 @@ Each lab has its own directory under this track, from [SDR01](SDR01/README.md) t
 This track is **separate from the already agreed 0.2.0 core educational
 release gate**. No automatic addition to 0.2.0 or implementation count.
 The **2026-11-20 maintainer decision** makes all 24 SDR labs mandatory
-0.3.0 targets (see the [release work plan](../../docs/RELEASE_0.3.0_WORKPLAN.md)).
-They remain independent of the already agreed 0.2.0 MIT-EE core; every
-numerical, Studio and advertised RF mode still needs evidence before
-counting a lab as release-qualified.
+0.3.0 targets. Each lab needs numerical and Studio evidence, and the
+physical RF profiles assigned to H4 need opt-in hardware evidence.
+SDR08–SDR21 qualify on saved-graph correctness and I/Q replay.
+Their coax experiments are optional.
+The SDR22–SDR24 physical RF tests are scheduled for 0.5.0.
+[0.3.0 work plan](../../docs/RELEASE_0.3.0_WORKPLAN.md) ·
+[0.5.0 RF qualification](../../docs/RELEASE_0.5.0.md#physical-rf-qualification)

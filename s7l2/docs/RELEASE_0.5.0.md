@@ -29,8 +29,17 @@ shared callback timing or a common UTC label alone.
 5. **Flagship experiment:** a two-node acoustic array with known
    geometry and independently checked inter-microphone/inter-node
    delay estimates, then additional nodes for better localization.
-   A smaller dual-SDR phase/time experiment is useful but needs
-   qualified clock/reference hardware before claiming RF coherence.
+
+## Physical RF qualification
+
+The equipment needed for these three tests is unavailable on the current
+bench, so their qualification moves from 0.3.0 to 0.5.0.
+
+| Lab | Physical evidence required |
+| --- | --- |
+| [SDR22](../education/mit-sdr/SDR22/README.md) | Finite TX/RX over a characterized attenuated coax path. Measure RF power and waveform, account for path loss and uncertainty, and verify RF shutdown after normal completion and cancellation. |
+| [SDR23](../education/mit-sdr/SDR23/README.md) | Replay an independently recorded Mode S RF I/Q capture and verify the decoder with live receive-only 1090 MHz antenna input. Record sample continuity and timing provenance. |
+| [SDR24](../education/mit-sdr/SDR24/README.md) | Split a characterized RF source across two receivers. Measure relative drift, phase and timing with stated uncertainty, verified sample continuity and independently established first-sample timestamp mappings. Run independent-clock and common-reference cases. |
 
 ## Preliminary qualification
 

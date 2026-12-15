@@ -66,7 +66,7 @@ Replace the tanh soft clip with the cubic x − x³/3, clamped beyond |x| = 1 an
 
 - The tone is synthetic. A real guitar has many partials, and they also intermodulate in the clipper. The verifier runs three seeded multi-tone inputs to confirm that the diagram follows the formula for any input. For those inputs the harmonic tables do not apply.
 - The levels assume 48 kHz, so changing the run rate moves every alias.
-- The live profile is not qualified yet: it needs a Hi-Z instrument input and bounded output level on a named sound card. The fake duplex test runs the same graph through the device path at three capture chunk sizes.
+- The maintainer accepted the [BOMGE live guitar check](../../../docs/HARDWARE_IO_LIVE_TESTS.md#bomge-live-guitar-acceptance-2026-12-15) for 0.3.0. Use a suitable instrument input and bounded output level. The fake duplex test runs the same graph through the device path at three capture chunk sizes.
 - The oversampled diagram runs offline only. A live run between audio devices refuses a domain faster than the capture.
 
 This original S7 lab applies the quantization and multirate topics of MIT 6.341, Fall 2005, lectures 6 and 10–11. It is an S7-original effect, not an MIT assignment. [MIT lecture notes](https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/pages/lecture-notes/), checked 2026-12-08. The guide uses CC-BY-4.0. The diagram, recording and verifier use GPL-3.0-or-later, Oleksiy Lukin and S7 contributors.

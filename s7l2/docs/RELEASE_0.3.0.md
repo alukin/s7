@@ -43,15 +43,20 @@ in [MIT-SDR](../education/mit-sdr/COURSE_MAP.md) and
    and device metadata; no hidden model-time changes.
    Closed on the [qualified strict BOMGE profile](RELEASE_0.3.0_WORKPLAN.md#h0-closed-on-the-strict-bomge-profile-2026-12-11).
 2. **H1 — SDR teaching conformance:** all 24 SDR diagrams, guides and
-   independent test oracles, with recorded I/Q and the specified opt-in
-   RX and calibrated coax TX/RX qualification on available devices.
+   independent test oracles, with recorded I/Q and Studio checks.
+   SDR08–SDR21 qualify through their saved graphs, simulation and I/Q
+   replay, including failure cases. Their hardware exercises are optional.
+   SDR22–SDR24 qualify through their saved graphs and fixtures. Their
+   physical RF qualification moves to
+   [0.5.0](RELEASE_0.5.0.md#physical-rf-qualification).
 3. **H2 — Audio teaching conformance:** all 12 audio diagrams, guides,
    numerical oracles, file replay and live audio demonstrations. The AU12
    guitar trial uses the audio input and the graph's bypass and effect
    controls. MIDI integration and expression-pedal hardware are outside scope.
 4. **H3/H4 — Physical hardware evidence:** genuinely measured local
    microphone/guitar-to-headphone latency, processing deadlines and
-   dropouts; real SDR RX/TX readback, continuity and physical measurements.
+   dropouts. SDR hardware evidence covers the named receiver profiles
+   and the bounded two-radio link in the [work plan](RELEASE_0.3.0_WORKPLAN.md).
    The under-10-ms local audio goal is a **measurement target** on a
    named qualified profile, not a claim of existing capability.
 5. **H5 — Preliminary video:** VID01 frame fidelity/stride/colors,
@@ -75,9 +80,9 @@ the target or substitute plots and tool-only experiments for actual
 S7 execution. An explicit later maintainer scope change is required to
 revise a gate.
 
-**Safety/architecture:** OTA transmission is optional and always subject
-to local radio regulations and measured emission constraints; safe,
-attenuated coax experiments are the baseline for TX/RX. Audio callback
+**Safety/architecture:** OTA transmission is always subject to local
+radio regulations and measured emission constraints. Coax experiments
+use a characterized attenuated fixture. Audio callback
 threads must not run unconstrained S7 graph code. Video frame processing
 uses bounded whole frames, not a graph step per pixel. No FPGA programming
 is in this release. The approved serial causal schedule remains the

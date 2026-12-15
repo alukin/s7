@@ -140,6 +140,9 @@ limitations, not merely a plausible constellation.
 
 ## Phase 4 — demonstration/engineering research (SDR22–SDR24)
 
+The saved-graph, headless and Studio checks target 0.3.0. The physical
+experiments below target [0.5.0 RF qualification](../../docs/RELEASE_0.5.0.md#physical-rf-qualification).
+
 - **SDR22**: a safe end-to-end physical link. Separate exact simulated
   oracle from cable/RF measurements, state accepted output and actual
   receiver input, obtain waveform/power measurements, and verify TX
@@ -157,8 +160,6 @@ limitations, not merely a plausible constellation.
 
 Exit: one end-to-end radio demonstration with reproducible data, a
 verified ADS-B decoder, and an honest bounded multi-radio clock report.
-The advanced hardware experiment may be marked blocked with explicit
-capability gaps until measurements permit it.
 
 ## S7 capability candidate backlog (inspect before implementing)
 
@@ -191,10 +192,12 @@ Do not fix a physics-vs-code discrepancy by weakening the reference.
 5. Qualify the installed Linux course and independently review Studio
    rendering/axes/viewers. Do not advertise Windows SDR capability if
    that platform profile disables `S7_BUILD_SDR`.
-6. Qualify **all SDR01–SDR24 as mandatory 0.3.0 release targets**
-   under the [0.3.0 work plan](../../docs/RELEASE_0.3.0_WORKPLAN.md),
-   while keeping the 0.2.0 MIT-EE gates independent. Hardware-required
-   modes must have actual opt-in evidence rather than simulated substitutes.
+6. Qualify **all SDR01–SDR24 teaching labs for 0.3.0** under the
+   [0.3.0 work plan](../../docs/RELEASE_0.3.0_WORKPLAN.md). For SDR08–SDR21
+   use the saved graphs, independent simulation and I/Q checks, and
+   Studio. Their coax exercises are optional. The physical
+   experiments for SDR22–SDR24 are scheduled for
+   [0.5.0](../../docs/RELEASE_0.5.0.md#physical-rf-qualification).
 
 ## Ordered first handoff for Codex
 

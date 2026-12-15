@@ -8,7 +8,7 @@ measure*, not manufacturer specifications or S7 conformance claims.
 
 | Profile | Equipment | Intended role | Must measure / qualify |
 | --- | --- | --- | --- |
-| P1 | ADALM-PLUTO **Rev. B** | Reference student RX, optional controlled TX, cross-check with AD teaching examples | Actual RFIC/firmware, SoapyPlutoSDR/libiio, RX/TX channel count, tune range, gain, per-mode rates, clock and timestamps |
+| P1 | ADALM-PLUTO (USB bench unit reports **Rev. C**) | Reference student RX, optional controlled TX, cross-check with AD teaching examples | Actual RFIC/firmware, SoapyPlutoSDR/libiio, RX/TX channel count, tune range, gain, per-mode rates, clock and timestamps |
 | L1 | LibreSDR #1 (Zynq-7020 / AD936x-family) | Independent RX/TX, comparison with P1 | Actual chip ID (reported model need not prove physical chip), Soapy device enumeration, connected RF channels, full-scale representation, available IIO interfaces |
 | L2 | LibreSDR #2 (Zynq-7020 / AD936x-family) | Repeatability, clock-offset, future two-device experiments | Same as L1, plus measured clock drift and independent gain/phase stability |
 | REF | S7 synthetic and recorded-IQ fixtures | Always-available non-transmitting reference | Sample generation/provenance, sample rate, normalization, signal power, time base and gap annotations |
@@ -88,6 +88,11 @@ sample fixture, **not** an unverifiable screenshot.
   public artifacts where appropriate.
 
 ## RF test phases and acceptance
+
+The 0.3.0 release uses the receiver checks and a representative bounded
+two-radio link for physical SDR evidence. For SDR08–SDR21 the bench
+procedures below are optional. The saved-diagram checks govern lab
+acceptance. [0.3.0 work plan](../../docs/RELEASE_0.3.0_WORKPLAN.md#gate-matrix)
 
 1. **Discovery (no RF transmit)**: enumerate each Soapy device,
    capabilities, rate/bandwidth/gain choices, bounded RX read. Verify

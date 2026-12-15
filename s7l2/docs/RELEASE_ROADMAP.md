@@ -41,8 +41,10 @@ to the reference `NodeRuntime`. See
 
 **0.5.0 — Distributed coherence.** Explicit physical time and clock
 relationships, uncertainty, drifting streams and distributed
-acoustic/SDR sensing experiments. See
-[coherence notes](RELEASE_0.5.0.md).
+acoustic/SDR sensing experiments. Includes the calibrated SDR22 link
+and shutdown tests, independent SDR23 RF capture and live reception,
+and SDR24 measured two-radio timing.
+[0.5.0 RF qualification](RELEASE_0.5.0.md#physical-rf-qualification)
 
 **0.6.0 — Deployment beta.** Deploy compiled, verified DSP on at
 least one real ARM Linux device, preferably Raspberry Pi with
