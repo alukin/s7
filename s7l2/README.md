@@ -8,11 +8,13 @@ Siebert's *Circuits, Signals, and Systems*. The
 epigraph and acknowledgments with original book and paper references.
 This page covers the C++ reference implementation, building and running it.
 
-**S7 0.2.0 was released on December 2, 2026.** The [release downloads](https://github.com/alukin/s7/releases/tag/v0.2.0)
-include a Linux x86-64 tarball, Fedora 45 RPMs, Ubuntu 26.04 DEBs and a Windows
-x86-64 ZIP. The Windows build was tested under Wine. Native Windows testing is
-scheduled for 0.2.1. See the [release notes](docs/RELEASE_0.2.0_NOTES.md) for
-upgrade instructions, verification results and known limits.
+**S7 0.3.0 is in pre-release verification.** The
+[0.3.0 release notes](docs/RELEASE_0.3.0_NOTES.md) describe the hardware
+and media workflows, new teaching labs and known limits. The latest
+published downloads are the [v0.2.0 Linux and Windows packages](https://github.com/alukin/s7/releases/tag/v0.2.0).
+
+Use the [installation guide](docs/INSTALL.md) to choose a package, install
+or extract it, and run a first diagram.
 
 See the [complete examples index](examples/README.md) for all bundled diagrams
 and their experiment guides. See [Studio screenshots](../screenshots/README.md)
@@ -29,10 +31,10 @@ The project is in pre-MVP development. Backward compatibility of APIs, file form
 Local experiments run on **Studio's embedded node**, built from the headless
 node's code (ADR-030): draw a model, choose initial conditions and a rate, run
 it, and inspect plots or recordings. A separate service is unnecessary for
-local runs. Headless execution, device-paced sound
-and SDR workflows, and distributed graphs have their own explicit owners and
-qualification records. The [0.2.0 release notes](docs/RELEASE_0.2.0_NOTES.md#verification)
-summarize the checks performed for the release.
+local runs. Headless execution, device-paced sound and SDR workflows, and
+distributed graphs have their own explicit owners and qualification
+records. The [0.3.0 work plan](docs/RELEASE_0.3.0_WORKPLAN.md) records the
+development evidence and candidate checks.
 
 Documentation map: `docs/INDEX.md`; the language-neutral documentation (model, architecture, protocols) is in `../doc/README.md`. Unsolved problems and open design decisions: `docs/OPEN_PROBLEMS.md`.
 
@@ -45,6 +47,8 @@ Documentation map: `docs/INDEX.md`; the language-neutral documentation (model, a
 | `s7hardware/` | Public hardware I/O SDK, explicit device-paced run owner, external providers and `s7hw` runner |
 | `s7audio/` | Independent PortAudio and native PipeWire sound sources/sinks |
 | `s7sdr/` | Common SDR sources/sinks and optional public SoapySDR provider |
+| `s7gstreamer/` | Separately built GStreamer audio and whole-frame video adapters for saved graphs |
+| `s7video/` | Separately built packed-frame processing, FFmpeg codec elements and frame recording tools |
 | `s7transport/` | Transport abstraction: in-memory backend and Boost.Beast WebSocket/TLS backend, wire format v1 and lossless stream protocol |
 | `s7net/` | `NetSink` / `NetSource` elements bound to the runtime transport endpoint |
 | `s7observe/` | Read-only output sampling (`ObservationService`) |
@@ -100,8 +104,9 @@ Linux retains sound and SDR. The [packaging workflow](tools/release/README.md)
 describes how the release artifacts are assembled.
 
 For native Fedora RPMs and Ubuntu DEBs, see the
-[native Linux packaging guide](docs/NATIVE_LINUX_PACKAGES.md). Runtime, hardware,
-Studio, analysis plugins and the development SDK are separate packages.
+[native Linux packaging guide](docs/NATIVE_LINUX_PACKAGES.md). The
+headless `s7` package includes runtime, hardware and media tools, and
+analysis plugins. Studio and the development SDK are separate packages.
 
 ```bash
 cmake -S . -B build                       # add -DS7_BUILD_STUDIO=OFF to skip Qt
@@ -124,10 +129,11 @@ target and test).
 Sound and SDR integration has a separate [hardware I/O guide](docs/HARDWARE_IO.md).
 Backend switches `S7_PORTAUDIO`, `S7_PIPEWIRE`, `S7_SOAPYSDR` accept `AUTO` (default),
 `ON` (required), or `OFF` (no dependency). `build_for_linux` explicitly enables
-all three; use `--no-hardware` for a simulation-only build. Loading element
-plugins and checking schemas never activates hardware. Initial device-paced
-runs use `s7hw` or the C++ SDK, with one hardware boundary and one rate domain;
-Studio and the network deployment service do not yet own hardware runs.
+all three. Use `--no-hardware` for a simulation-only build. Loading element
+plugins and checking schemas do not activate hardware. Use an explicit
+`s7hw --run` or **Run** in Studio for its supported local device profiles.
+The [hardware I/O guide](docs/HARDWARE_IO.md) describes rate domains, device
+ownership and the separate SDR transmit entry point.
 
 Or use the scripts in the project root (`--help` on each): `./build_for_linux [--release] [--no-studio] [--no-hardware] [--test]` and `./run_on_linux [<program> [args...]]` (program `s7studio`, `s7runtime` or `s7ctl`).
 

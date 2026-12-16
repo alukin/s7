@@ -1,6 +1,7 @@
 # S7 Documentation Index (C++ implementation)
 
-S7 0.2.0 was released on December 2, 2026. S7 is still pre-MVP. Backward
+S7 0.3.0 is in pre-release verification.
+The latest published release is 0.2.0. S7 is still pre-MVP. Backward
 compatibility of APIs, file formats and protocols is not a goal yet: saved
 diagrams are updated with the format (`tools/update_diagrams.py`). Documents
 describe the current design and say explicitly where the code differs.
@@ -14,6 +15,7 @@ implementation and Studio.
 
 ## Start here
 
+- [Install S7](INSTALL.md) using Fedora RPMs, Ubuntu DEBs, the Linux tarball or the Windows ZIP.
 - [`../README.md`](../README.md): what this implementation contains, how to build, test and run it.
 - [Studio user guide](STUDIO_USER_GUIDE.md) and [bundled example descriptions](STUDIO_EXAMPLES.md), also offline in Studio (**Help → S7 Studio Help**, F1). The [examples index](../examples/README.md) links every bundled diagram and guide.
 - [Education curriculum](../education/README.md) and the [learning route](../education/index.md), starting with [FN01 — one sample of memory](../education/labs/FN01-unit-delay/README.md).
@@ -29,6 +31,7 @@ implementation and Studio.
 | [RELEASE_0.2.0_NOTES.md](RELEASE_0.2.0_NOTES.md) | 0.2.0 release notes, downloads, upgrade instructions, verification and limits |
 | [RELEASE_0.1.2_NOTES.md](RELEASE_0.1.2_NOTES.md) | Earlier 0.1.2 preview, checks and limits |
 | [RELEASE_ROADMAP.md](RELEASE_ROADMAP.md) | Hardware, native compilation, coherence, ARM deployment beta, GA |
+| [RELEASE_0.3.0_NOTES.md](RELEASE_0.3.0_NOTES.md) | Current pre-release source, features, development evidence and known limits |
 | [RELEASE_0.3.0.md](RELEASE_0.3.0.md), [work plan](RELEASE_0.3.0_WORKPLAN.md), [GStreamer](RELEASE_0.3.0_GSTREAMER.md) | Hardware, SDR/audio/video labs, GStreamer and H8 capture/replay |
 | [RELEASE_0.3.0_RUNTIME_PARALLELISM.md](RELEASE_0.3.0_RUNTIME_PARALLELISM.md) | Facts, candidate approaches and open decisions for within-node parallel execution |
 | [RELEASE_0.4.0.md](RELEASE_0.4.0.md), [0.5.0](RELEASE_0.5.0.md), [0.6.0](RELEASE_0.6.0.md) | Native C++ generation, distributed coherence, ARM Linux deployment beta |

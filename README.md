@@ -51,10 +51,11 @@ a three-dimensional Lorenz attractor. More examples in the
 [screenshot tour](screenshots/README.md), including a buck converter,
 an AM detector and spectrum analysis.*
 
-> **S7 0.2.0 was released on December 2, 2026.** Download the Linux or Windows
-> build from the [v0.2.0 release](https://github.com/alukin/s7/releases/tag/v0.2.0).
-> The [release notes](s7l2/docs/RELEASE_0.2.0_NOTES.md) cover upgrades, package
-> checks and known limits. S7 is still pre-MVP. APIs, saved formats and protocols can change.
+> **S7 0.3.0 is in pre-release verification.**
+> See the [0.3.0 release notes](s7l2/docs/RELEASE_0.3.0_NOTES.md) for the changes,
+> bench results and known limits. Download the latest published Linux or
+> Windows build from the [v0.2.0 release](https://github.com/alukin/s7/releases/tag/v0.2.0).
+> S7 is pre-MVP. APIs, saved formats and protocols can change.
 
 ## Why S7?
 
@@ -87,9 +88,9 @@ meaning of the original model.
 | --- | --- |
 | **Visual modeling** | Draw and edit causal block diagrams in Qt6 Studio, use nested schemas and element libraries, and run local models with Studio's embedded runtime. |
 | **Simulation and analysis** | Model dynamics, integrators, oscillators, filters, nonlinear systems, and feedback; inspect recorded Scope traces, live oscilloscope views, phase portraits, and 3D trajectories. |
-| **Learning and numerical verification** | Explore 48 MIT-aligned labs with saved diagrams, guides and independent numerical checks. All 48 passed the Studio workflow on Linux. |
+| **Learning and numerical verification** | Explore 48 MIT-EE labs, 24 SDR labs and 12 audio DSP labs with saved diagrams and independent numerical checks. Use the course verification records for the Studio and hardware profiles. |
 | **Headless and distributed execution** | Run the C++ runtime without Studio. Deploy a supported static, single-rate causal graph across nodes with explicit network streams and authenticated control. Python and Java implement documented, different subsets of node and protocol functionality. |
-| **Physical signal I/O experiments** | Connect selected audio and SDR sources/sinks via PortAudio, native PipeWire, and SoapySDR. The current device-paced runner has [specific ownership, rate, and boundary limits](s7l2/docs/HARDWARE_IO.md); this is not yet a general low-latency media processing product. |
+| **Physical signal I/O experiments** | Connect selected audio and SDR devices via PortAudio, native PipeWire, and SoapySDR. Use [GStreamer adapters](s7l2/s7gstreamer/README.md) for supported Linux audio and whole-frame video paths. Run the same processing models with live or recorded input. |
 
 See the [C++ implementation guide](s7l2/README.md) for exact features,
 build profiles and known limitations. The
@@ -101,12 +102,11 @@ execution envelopes.
 
 S7 supports hands-on learning with original, executable diagrams and guided
 experiments aligned with freely available [MIT OpenCourseWare](https://ocw.mit.edu/)
-materials in signals and systems, signal processing, and control. S7 0.2.0
-includes **48 teaching labs** (24 core and 24 later labs in foundations,
-signal processing, control and inference), each with independent numerical
-checks and a tested Studio workflow; additional SDR and audio laboratory
-tracks are planned. These are independent
-S7 exercises, not official or MIT-endorsed course materials. See the
+materials in signals and systems, signal processing, and control. The 0.3.0
+tree includes the **48 MIT-EE labs** published in 0.2.0, plus
+[24 SDR labs](s7l2/education/mit-sdr/README.md) and
+[12 audio DSP labs](s7l2/education/mit-audio/README.md).
+S7 develops these exercises independently of MIT. See the
 [education overview and MIT-aligned curriculum](s7l2/education/README.md)
 for course references, lab guides, verification criteria and current status,
 or go directly to the [hands-on labs](s7l2/education/index.md).
@@ -118,8 +118,9 @@ The easiest entry point is the original teaching laboratory
 It illustrates a fundamental S7 idea: feedback is meaningful when the model
 specifies where information from a previous step is retained.
 
-1. Download Studio from the [0.2.0 release](https://github.com/alukin/s7/releases/tag/v0.2.0) or
-   follow the [build instructions](s7l2/README.md#build).
+1. Follow the [installation guide](s7l2/docs/INSTALL.md) to choose a download,
+   install it and start Studio. To build from source, see the
+   [build instructions](s7l2/README.md#build).
 2. In Studio, open **File → Open Labs…** or
    **Help → Education: start here**, then select the FN01 diagram.
 3. Predict the output samples, run the diagram, inspect the signals in Scope,
@@ -168,7 +169,7 @@ feature is not a released or qualified capability.
 
 | Milestone | Scope |
 | --- | --- |
-| [**0.3.0 — Bridge to hardware**](s7l2/docs/RELEASE_0.3.0_WORKPLAN.md) | 24 SDR labs, 12 audio labs and four preliminary video checks; device timing and low-latency experiments; **GStreamer audio/video** integration; separation of device, model and host with deterministic capture/replay. |
+| [**0.3.0 — Bridge to hardware**](s7l2/docs/RELEASE_0.3.0_NOTES.md) | Current source version. Manual verification covers 24 SDR labs, 12 audio labs, four video checks, GStreamer audio and video, and live capture and replay through the same models. |
 | [**0.4.0 — Compile the diagram**](s7l2/docs/RELEASE_0.4.0.md) | Generate efficient, readable native C++ from an explicitly supported local model subset and compare its results with the dynamic reference runtime. |
 | [**0.5.0 — Distributed coherence**](s7l2/docs/RELEASE_0.5.0.md) | Relate physically acquired signals across independent clocks, with explicit drift, alignment and uncertainty; validate distributed acoustic and SDR sensing experiments. |
 | [**0.6.0 — Real-device beta**](s7l2/docs/RELEASE_0.6.0.md) | Compile and deploy a verified DSP model to **ARM Linux**, with real microphone or SDR input; measure latency, resources, data loss and recovery on named hardware. This is **pre-GA beta**, not 1.0. |
@@ -176,11 +177,8 @@ feature is not a released or qualified capability.
 
 The [complete roadmap](s7l2/docs/RELEASE_ROADMAP.md) explains the
 dependencies between these goals and their acceptance criteria.
-For example, the current diagram compiler builds an *executable graph*;
-it does **not** generate C++ source code. Native compilation belongs to
-the planned 0.4.0 milestone. Likewise, the current audio/SDR adapters
-must not be confused with the broader hardware and GStreamer goals of
-0.3.0.
+The current diagram compiler builds an executable graph for the
+reference runtime. Native C++ generation is planned for 0.4.0.
 
 ## Repository and documentation
 
