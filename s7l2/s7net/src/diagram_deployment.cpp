@@ -332,27 +332,16 @@ auto to_json(const StreamDescriptor& stream) -> json::object
 
 auto model_time_step_ns(const json::object& diagram) -> std::optional<std::int64_t>
 {
-    const auto* dt = diagram.if_contains("dt");
-    if (!dt || dt->is_null()) {
-        return std::nullopt;
-    }
-    const double seconds = dt->is_double() ? dt->as_double() : dt->is_int64() ? static_cast<double>(dt->as_int64())
-                                                         : dt->is_uint64() ? static_cast<double>(dt->as_uint64())
-                                                                           : -1.0;
-    const auto ns = seconds * 1e9;
-    if (!(ns >= 1.0) || ns > 9e18) {
-        throw std::invalid_argument("'dt' must be a positive number of seconds (at least 1 ns).");
-    }
-    return std::llround(ns);
+    const auto rate = model_time_rate(diagram);
+    return rate ? std::optional{rate->step_time_ns(1)} : std::nullopt;
 }
 
 auto model_time_rate(const json::object& diagram) -> std::optional<Rate>
 {
-    if (!model_time_step_ns(diagram)) { // validates dt as model_time_step_ns does
-        return std::nullopt;
-    }
-    const auto& dt = diagram.at("dt");
-    return Rate::from_seconds(dt.is_double() ? dt.as_double() : dt.to_number<double>());
+    const auto* dt = diagram.if_contains("dt");
+    if (!dt || dt->is_null()) return std::nullopt;
+    if (!dt->is_number()) throw std::invalid_argument("'dt' must be a positive number of seconds.");
+    return Rate::from_seconds(dt->to_number<double>());
 }
 
 
@@ -366,6 +355,18 @@ auto diagram_schema(const json::object& diagram) -> const json::object&
     }
     return diagram;
 }
+
+namespace {
+
+void copy_model_time_step(const json::object& diagram, const json::object& schema, json::object& target)
+{
+    const auto* step = diagram.if_contains("dt");
+    if (!step || step->is_null()) step = schema.if_contains("dt");
+    if (step && !step->is_null()) target["dt"] = *step;
+    else target.erase("dt");
+}
+
+} // namespace
 
 auto placed_nodes(const json::object& diagram) -> std::vector<std::string>
 {
@@ -400,7 +401,7 @@ auto check_network_boundaries(const json::object& diagram) -> std::vector<std::s
 {
     std::vector<std::string> errors;
     try {
-        static_cast<void>(model_time_step_ns(diagram));
+        static_cast<void>(model_time_rate(diagram));
     } catch (const std::exception& ex) {
         return {ex.what()};
     }
@@ -613,6 +614,7 @@ auto extract_node_schema(const json::object& diagram, const std::string_view nod
     const auto* name = schema.if_contains("name");
     fragment["name"] = (name && name->is_string() ? std::string(name->as_string()) : std::string("diagram")) + "@" +
                        std::string(node_uuid);
+    copy_model_time_step(diagram, schema, fragment);
     // Explicit boundaries on this node: the pairing names their peers
     // (producer_node / consumer_nodes are set by deployment, never inserted elements).
     std::unordered_map<std::string, json::value> sink_consumers, source_producer;
@@ -713,16 +715,23 @@ auto effective_parameter(const std::string& element_type, const json::object& pa
 
 } // namespace
 
+auto plan_deployment(json::object& diagram, const ElementRegistry& registry) -> std::vector<std::string>
+{
+    auto errors = check_network_boundaries(diagram);
+    if (!errors.empty()) return errors;
+    return plan_causal_schedule(diagram, registry);
+}
+
 auto plan_causal_schedule(json::object& diagram, const ElementRegistry& registry) -> std::vector<std::string>
 {
     try {
         auto candidate = diagram;
         candidate.erase("causal_schedule"); // derive afresh, never trust a stale caller-supplied plan
-        auto definition = diagram_schema(candidate);
-        if (!definition.contains("connections")) definition["connections"] = json::array{};
-        auto schema = SchemaLibraryLoader::build_schema(definition, registry);
-        const auto rate = model_time_rate(candidate);
-        if (rate) schema.set_rate(*rate);
+        const auto& graph = diagram_schema(candidate);
+        auto definition = graph;
+        copy_model_time_step(candidate, graph, definition);
+        const auto schema = SchemaLibraryLoader::build_schema(definition, registry);
+        const auto rate = schema.rate();
         // Registered array elements are admitted, as each node's compiler admits them.
         auto whole = rate ? detail::check_local_schema(schema) : detail::check_local_schema_structure(schema);
         if (!whole.errors.empty()) {
@@ -758,8 +767,7 @@ auto plan_causal_schedule(json::object& diagram, const ElementRegistry& registry
         std::map<std::pair<std::string, std::string>, std::size_t> indices;
         std::map<std::string, detail::CheckedSchema> parts;
         for (const auto& node : placed_nodes(candidate)) {
-            auto part = SchemaLibraryLoader::build_schema(extract_node_schema(candidate, node), registry);
-            if (rate) part.set_rate(*rate);
+            const auto part = SchemaLibraryLoader::build_schema(extract_node_schema(candidate, node), registry);
             auto checked = rate ? detail::check_local_schema(part) : detail::check_local_schema_structure(part);
             if (!checked.errors.empty()) return {"Node " + node + ": " + checked.errors.front()};
             for (std::size_t i = 0; i < checked.elements.size(); ++i) {

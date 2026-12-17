@@ -153,8 +153,7 @@ int check(const Arguments& args)
         throw std::invalid_argument("check needs one diagram file.");
     }
     auto diagram = read_json_file(args.positional[0]);
-    auto errors = s7::deployment::check_network_boundaries(diagram);
-    if (errors.empty()) errors = s7::deployment::plan_causal_schedule(diagram);
+    const auto errors = s7::deployment::plan_deployment(diagram);
     for (const auto& error : errors) {
         std::cerr << "error: " << error << '\n';
     }

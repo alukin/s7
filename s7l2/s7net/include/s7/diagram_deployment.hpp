@@ -137,9 +137,13 @@ using ConnectionFilter = std::function<bool(const std::string& from_element, std
 [[nodiscard]] auto plan_causal_schedule(boost::json::object& diagram,
     const ElementRegistry& registry = ElementRegistry::instance()) -> std::vector<std::string>;
 
+// Validate placement and explicit boundaries before preparing the causal schedule.
+[[nodiscard]] auto plan_deployment(boost::json::object& diagram,
+    const ElementRegistry& registry = ElementRegistry::instance()) -> std::vector<std::string>;
+
 // A node: its part of the diagram as a runtime schema: the elements placed on
 // the node and the connections between them, with its explicit boundaries'
-// producer_node / consumer_nodes set from their pairing. Nothing is added.
+// producer_node / consumer_nodes set from their pairing and its model-time seed.
 // Throws std::invalid_argument if a connection crosses nodes, the diagram has
 // a `streams` list, or it is otherwise inconsistent.
 [[nodiscard]] auto extract_node_schema(const boost::json::object& diagram, std::string_view node_uuid) -> boost::json::object;

@@ -79,22 +79,8 @@ json::object make_diagram()
 
 s7::Schema build(const json::object& schema_json)
 {
-    auto& registry = s7::ElementRegistry::instance();
-    s7::Schema schema{std::string(schema_json.at("name").as_string())};
-    schema.set_rate(s7::Rate::from_hz(1));
-    for (const auto& value : schema_json.at("elements").as_array()) {
-        const auto& element = value.as_object();
-        const auto* descriptor = registry.find(std::string(element.at("type").as_string()));
-        expect(descriptor != nullptr, "registered type");
-        const auto* params = element.if_contains("params");
-        schema.add_element(s7::make_element_spec(std::string(element.at("id").as_string()), *descriptor,
-                                                 params ? params->as_object() : json::object{}));
-    }
-    for (const auto& value : schema_json.at("connections").as_array()) {
-        const auto& c = value.as_object();
-        schema.connect(std::string(c.at("from_element").as_string()), c.at("from_port").to_number<std::size_t>(),
-                       std::string(c.at("to_element").as_string()), c.at("to_port").to_number<std::size_t>());
-    }
+    auto schema = s7::SchemaLibraryLoader::build_schema(schema_json);
+    if (!schema.rate()) schema.set_rate(s7::Rate::from_hz(1));
     return schema;
 }
 
@@ -374,6 +360,14 @@ void test_timing()
     diagram["dt"] = 1.0 / 44100;
     expect(deployment::model_time_rate(diagram) == s7::Rate{44100, 1}, "44.1 kHz is exact, not 1e9 / 22676 ns");
     expect(deployment::model_time_step_ns(diagram) == 22676, "the ns step only paces real time");
+    diagram.at("schema").as_object()["dt"] = 0.0005;
+    expect(s7::SchemaLibraryLoader::build_schema(deployment::extract_node_schema(diagram, kA)).rate() == s7::Rate{44100, 1},
+           "a standalone node fragment inherits the diagram's exact model-time seed");
+    diagram["dt"] = nullptr;
+    expect(!deployment::model_time_rate(diagram) && !deployment::model_time_step_ns(diagram),
+           "an embedded schema seed alone does not schedule a deployment on a UTC grid");
+    expect(s7::SchemaLibraryLoader::build_schema(deployment::extract_node_schema(diagram, kA)).rate() == s7::Rate{2000, 1},
+           "the node fragment keeps the inner schema's seed without a diagram-level step");
 
     // A NetSink cannot stamp model time by itself.
     bool rejected = false;

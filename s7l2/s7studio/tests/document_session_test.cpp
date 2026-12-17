@@ -6,8 +6,10 @@
 int main()
 {
     s7studio::DocumentSession session;
-    session.openSchema(boost::json::object{{"name", "plant"}}, QStringLiteral("plant.json"));
-    if (session.path() != QString{} || session.runtimeSeconds() != 60.0 || !session.clearScopesBeforeRun()) return 1;
+    const auto plant = s7studio::diagram::DiagramDocument::fromJson(boost::json::object{{"name", "plant"}, {"dt", 0.004}});
+    session.openDiagram(plant, QStringLiteral("plant.json"));
+    if (session.path() != QString{} || session.runtimeSeconds() != 60.0 || !session.clearScopesBeforeRun() ||
+        session.frequencyHz() != 250.0) return 1;
 
     s7studio::diagram::DiagramDocument diagram;
     diagram.runtimeSchema = boost::json::object{{"name", "network"}};
@@ -23,6 +25,10 @@ int main()
     const auto savePoint = boost::json::object{{"revision", 1}};
     session.markSaved(savePoint);
     if (session.modified(savePoint) || !session.modified(boost::json::object{{"revision", 2}})) return 4;
+    auto replacement = session;
+    replacement.openDiagram(s7studio::diagram::DiagramDocument::fromJson(boost::json::object{{"name", "another"}}), {});
+    if (replacement.frequencyHz() != 1000.0 || replacement.runtimeSeconds() != 60.0 ||
+        !replacement.runtimeNodes().empty() || replacement.modified(savePoint)) return 8;
     session.setDeployment({boost::json::object{{"node_uuid", "node-b"}}});
     if (session.complete({}).runtimeNodes == diagram.runtimeNodes) return 5;
     session.reset();

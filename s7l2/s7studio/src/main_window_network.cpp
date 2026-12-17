@@ -108,8 +108,7 @@ auto MainWindow::embeddedRunPart(QString& problem) -> std::optional<EmbeddedRunP
                                      "choose “this Studio” as an element's deployment node to run that part here.");
             return std::nullopt;
         }
-        auto errors = s7::deployment::check_network_boundaries(deployment);
-        if (errors.empty()) errors = s7::deployment::plan_causal_schedule(deployment);
+        const auto errors = s7::deployment::plan_deployment(deployment);
         if (!errors.empty()) {
             problem = QString::fromStdString(errors.front());
             return std::nullopt;

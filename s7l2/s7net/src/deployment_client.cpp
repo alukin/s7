@@ -229,11 +229,7 @@ auto deploy_diagram(json::object diagram, const OutputTypeLookup& output_types, 
 {
     DeployResult result;
     static_cast<void>(output_types); // types come from the explicit boundary elements; kept for API compatibility
-    result.errors = check_network_boundaries(diagram);
-    if (!result.errors.empty()) {
-        return result;
-    }
-    result.errors = plan_causal_schedule(diagram, registry);
+    result.errors = plan_deployment(diagram, registry);
     if (!result.errors.empty()) return result;
     result.diagram = diagram;
 

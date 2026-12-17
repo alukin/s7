@@ -19,7 +19,6 @@ class DocumentSession final
 public:
     DocumentSession();
 
-    void openSchema(boost::json::value schema, QString sourceLabel);
     void openDiagram(const diagram::DiagramDocument& document, QString sourceLabel);
     void reset();
     void setDeployment(boost::json::array runtimeNodes);

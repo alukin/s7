@@ -12,9 +12,18 @@ run() { if [ -n "${S7_RUN:-}" ]; then "$S7_RUN" "$@" | tr -d '\r'; else "$@"; fi
 STUDIO="$1" TESTS="$2"
 export QT_QPA_PLATFORM=offscreen
 OUT="$(mktemp)"
-trap 'rm -f "$OUT" "$OUT.2"' EXIT
+trap 'rm -f "$OUT" "$OUT.1" "$OUT.2"' EXIT
 
-run "$STUDIO" --deployment-diagram "$TESTS/deployment_diagram.json" "$OUT"
+python3 - "$TESTS/deployment_diagram.json" "$OUT.1" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+d["dt"] = 1 / 44100
+d["schema"]["dt"] = 0.001
+d["description"] = "44.1 kHz deployment"
+d["sheet"] = {"orientation": "portrait", "width_mm": 210, "height_mm": 297}
+json.dump(d, open(sys.argv[2], "w"))
+PY
+run "$STUDIO" --deployment-diagram "$OUT.1" "$OUT"
 python3 - "$OUT" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))
@@ -25,6 +34,8 @@ assert [n["name"] for n in d["runtime_nodes"]] == ["a", "b"], d["runtime_nodes"]
 assert "streams" not in d, "nothing generated"
 assert d["causal_schedule"]["nodes"] == {A: ["src", "send"], B: ["receive", "gain"]}, d["causal_schedule"]
 assert "nodes" in d["diagram"], "layout kept"
+assert d["dt"] == 1 / 44100 and d["schema"]["dt"] == 0.001, "model-time settings kept"
+assert d["description"] == "44.1 kHz deployment" and d["sheet"]["orientation"] == "portrait", "document metadata kept"
 PY
 
 # A second pass plans the same schedule.

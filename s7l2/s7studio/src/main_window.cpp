@@ -2550,14 +2550,13 @@ auto MainWindow::updateSchemaDiscretizationParams(boost::json::value& schema,
 bool MainWindow::loadSchemaJson(const boost::json::value& schemaJson, const QString& sourceLabel)
 {
     diagramPrintPaper_.reset();
-    auto candidateSession = document_;
-    candidateSession.openSchema(schemaJson, sourceLabel);
+    const auto candidate = diagram::DiagramDocument::fromJson(schemaJson);
+    DocumentSession candidateSession;
+    candidateSession.openDiagram(candidate, sourceLabel);
     const auto elementCheck = prepareElementTypes(schemaJson);
     // Deserialization may reject a schema after clearing its destination.
     // Check it before retiring the open document and its run.
     diagram::DiagramScene staged;
-    diagram::DiagramDocument candidate;
-    candidate.runtimeSchema = schemaJson;
     diagram::SceneSerializer{}.deserialize(candidate, staged);
 
     if (runner_) resetLocalRun();
@@ -2570,7 +2569,7 @@ bool MainWindow::loadSchemaJson(const boost::json::value& schemaJson, const QStr
     if (overlayScopeTracesAction_) overlayScopeTracesAction_->setChecked(false);
 
     if (diagramEditor_) {
-        diagramEditor_->loadRuntimeSchema(document_.schema());
+        diagramEditor_->loadDocument(candidate);
         syncPageActions();
         syncTextFrameStyleControls();
         refreshPlacementLabels();
@@ -2589,7 +2588,7 @@ bool MainWindow::loadDiagramJson(const boost::json::value& diagramJson, const QS
 {
     diagramPrintPaper_.reset();
     const auto document = diagram::DiagramDocument::fromJson(diagramJson);
-    auto candidateSession = document_;
+    DocumentSession candidateSession;
     candidateSession.openDiagram(document, sourceLabel);
     const auto elementCheck = prepareElementTypes(document.runtimeSchema);
     // Keep the current editor and run intact when the layout or wire model is

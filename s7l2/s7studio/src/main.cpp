@@ -416,36 +416,34 @@ int runWireTypes(int argc, char** argv)
     return 0;
 }
 
+auto serializeLoadedDiagram(const s7studio::diagram::DiagramScene& scene, s7studio::diagram::DiagramDocument loaded)
+    -> s7studio::diagram::DiagramDocument
+{
+    s7studio::diagram::SerializationOptions options;
+    options.schemaName = loaded.id;
+    auto edited = s7studio::diagram::SceneSerializer{}.serialize(scene, options);
+    loaded.diagram = std::move(edited.diagram);
+    loaded.probes = std::move(edited.probes);
+    if (!loaded.runtimeSchema.is_object()) loaded.runtimeSchema = std::move(edited.runtimeSchema);
+    else {
+        auto& schema = loaded.runtimeSchema.as_object();
+        auto& graph = edited.runtimeSchema.as_object();
+        schema["elements"] = std::move(graph.at("elements"));
+        schema["connections"] = std::move(graph.at("connections"));
+    }
+    return loaded;
+}
+
 // --normalize <in> <out>: loads a diagram (or lays a schema out) and writes
 // it as Studio saves it.
 int runNormalize(int argc, char** argv)
 {
     QApplication app(argc, argv);
     registerElements();
-    const auto json = readJson(argv[2]);
+    auto loaded = s7studio::diagram::DiagramDocument::fromJson(readJson(argv[2]));
     s7studio::diagram::DiagramEditor editor;
-    loadInto(editor, json);
-    const auto loaded = s7studio::diagram::DiagramDocument::fromJson(json);
-    s7studio::diagram::SerializationOptions options;
-    options.schemaName = loaded.runtimeSchema.is_object() && loaded.runtimeSchema.as_object().contains("name")
-        ? QString::fromStdString(std::string(loaded.runtimeSchema.as_object().at("name").as_string()))
-        : loaded.id;
-    options.dt = loaded.dt;
-    options.sheetOrientation = loaded.pageLayout.orientation;
-    options.sheetWidthMm = loaded.pageLayout.widthMm;
-    options.sheetHeightMm = loaded.pageLayout.heightMm;
-    auto document = s7studio::diagram::SceneSerializer{}.serialize(*editor.scene(), options);
-    document.id = loaded.id;
-    document.description = loaded.description;
-    document.runConfiguration = loaded.runConfiguration;
-    document.runtimeNodes = loaded.runtimeNodes;
-    // Root keys of the schema other than its elements and connections stay.
-    if (loaded.runtimeSchema.is_object()) {
-        auto schema = loaded.runtimeSchema.as_object();
-        schema["elements"] = document.runtimeSchema.as_object().at("elements");
-        schema["connections"] = document.runtimeSchema.as_object().at("connections");
-        document.runtimeSchema = std::move(schema);
-    }
+    editor.loadDocument(loaded);
+    const auto document = serializeLoadedDiagram(*editor.scene(), std::move(loaded));
     std::ofstream(argv[3]) << boost::json::serialize(document.toJson()) << '\n';
     if (const char* png = std::getenv("S7_NORMALIZE_PNG")) {
         renderScene(*editor.scene(), QString::fromLocal8Bit(png));
@@ -462,16 +460,11 @@ int runDeploymentDiagram(int argc, char** argv)
 {
     QApplication app(argc, argv);
     registerElements();
-    const auto loaded = s7studio::diagram::DiagramDocument::fromJson(readJson(argv[2]));
+    auto loaded = s7studio::diagram::DiagramDocument::fromJson(readJson(argv[2]));
 
     s7studio::diagram::DiagramEditor editor;
     editor.loadDocument(loaded);
-    s7studio::diagram::SerializationOptions options;
-    options.schemaName = loaded.id;
-    auto document = s7studio::diagram::SceneSerializer{}.serialize(*editor.scene(), options);
-    document.runtimeNodes = loaded.runtimeNodes;
-
-    auto diagram = s7studio::diagram::deploymentDiagram(document, {});
+    auto diagram = s7studio::diagram::deploymentDiagram(serializeLoadedDiagram(*editor.scene(), std::move(loaded)), {});
     // Optional picture with the placement labels, for checking the rendering.
     if (const char* png = std::getenv("S7_DEPLOYMENT_PNG")) {
         QMap<QString, QString> names;
@@ -481,8 +474,7 @@ int runDeploymentDiagram(int argc, char** argv)
         s7studio::diagram::updatePlacementLabels(*editor.scene(), names);
         renderScene(*editor.scene(), QString::fromLocal8Bit(png));
     }
-    auto errors = s7::deployment::check_network_boundaries(diagram);
-    if (errors.empty()) errors = s7::deployment::plan_causal_schedule(diagram);
+    const auto errors = s7::deployment::plan_deployment(diagram);
     for (const auto& error : errors) {
         std::cout << "error: " << error << '\n';
     }

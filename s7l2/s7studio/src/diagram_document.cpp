@@ -113,12 +113,6 @@ auto DiagramDocument::fromJson(const boost::json::value& json) -> DiagramDocumen
         doc.id = QString::fromStdString(it->value().as_string().c_str());
     }
     
-    if (auto it = root.find("dt"); it != root.end() && it->value().is_double()) {
-        doc.dt = it->value().as_double();
-    } else if (auto it = root.find("dt"); it != root.end() && it->value().is_int64()) {
-        doc.dt = static_cast<double>(it->value().as_int64());
-    }
-    
     if (auto it = root.find("sheet"); it != root.end() && it->value().is_object()) {
         doc.pageLayout = DiagramPageLayout::fromJson(it->value().as_object());
     }
@@ -174,6 +168,13 @@ auto DiagramDocument::fromJson(const boost::json::value& json) -> DiagramDocumen
     } else {
         // If no explicit schema field, treat the document itself as containing runtime data
         doc.runtimeSchema = json;
+    }
+    const auto* step = root.if_contains("dt");
+    if ((!step || step->is_null()) && doc.runtimeSchema.is_object()) step = doc.runtimeSchema.as_object().if_contains("dt");
+    if (step && !step->is_null()) {
+        if (!step->is_number()) throw std::invalid_argument("'dt' must be a positive number of seconds.");
+        doc.dt = step->to_number<double>();
+        static_cast<void>(s7::Rate::from_seconds(doc.dt));
     }
     if (doc.runtimeSchema.is_object()) validateExposedPorts(doc.runtimeSchema.as_object());
     return doc;
