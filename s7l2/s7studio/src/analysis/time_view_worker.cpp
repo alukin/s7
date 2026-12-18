@@ -1,13 +1,10 @@
 // SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 // SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
 #include "analysis/time_view_worker.hpp"
-#include "analysis/worker_pool.hpp"
-#include <QThreadPool>
+#include "analysis/latest_worker.hpp"
 #include <algorithm>
-#include <atomic>
 #include <chrono>
 #include <cmath>
-#include <mutex>
 
 namespace s7studio::analysis {
 using Clock = std::chrono::steady_clock;
@@ -42,9 +39,7 @@ void prepareTimeResult(TimeViewResult& result, const TimeViewSettings& settings)
     // Keep the history separately so zooming back out restores the wider trace.
     const auto& raw = result.rawFrame;
     if (history.timeEnvelope && !history.times.empty() && raw && raw->runId == history.runId && raw->times.size() >= 2) {
-        // Raw and display-history snapshots are taken separately while the
-        // producer advances. Follow the coherent raw snapshot's own endpoint
-        // when fitting a window that it can fully supply.
+        // Follow the raw snapshot's own endpoint when it covers the window.
         const double rawEnd = raw->plottedTime(raw->times.size()-1);
         const double rawLower = settings.fitX && settings.timeSpan > 0 ? rawEnd-settings.timeSpan : lower;
         const double rawUpper = settings.fitX && settings.timeSpan > 0 ? rawEnd : upper;
@@ -90,94 +85,59 @@ void prepareTimeResult(TimeViewResult& result, const TimeViewSettings& settings)
 }
 }
 
-struct TimeViewWorker::State : std::enable_shared_from_this<State> {
-    struct Request {
-        std::shared_ptr<observation::LiveAcquisition> source;
-        std::shared_ptr<const observation::LiveFrame> frame;
-        std::shared_ptr<const observation::LiveFrame> rawFrame;
-        TimeViewSettings settings;
-        std::uint64_t revision = 0, epoch = 0;
-        bool triggered = false;
-    };
-    mutable std::mutex mutex;
-    std::atomic<std::uint64_t> epoch{1};
-    std::optional<Request> pending;
-    std::optional<TimeViewResult> ready;
-    bool running = false;
-    std::uint64_t replaced = 0;
+struct TimeViewRequest {
+    std::shared_ptr<observation::LiveAcquisition> source;
+    std::shared_ptr<const observation::LiveFrame> frame;
+    std::shared_ptr<const observation::LiveFrame> rawFrame;
+    TimeViewSettings settings;
+    std::uint64_t revision = 0;
+    bool triggered = false;
+};
 
-    void enqueue(Request request)
+struct TimeViewWorker::State : LatestWorker<State, TimeViewRequest, TimeViewResult> {
+    TimeViewResult process(const TimeViewRequest& request, std::uint64_t)
     {
-        bool start = false;
-        {
-            std::lock_guard lock(mutex);
-            if (pending) ++replaced;
-            pending = std::move(request);
-            if (!running) { running = true; start = true; }
+        TimeViewResult result; result.revision = request.revision;
+        const auto snapshotStart = Clock::now();
+        try {
+            if (request.source) {
+                result.sourceSnapshot = true;
+                std::optional<observation::LiveFrame> snapshot;
+                if (request.settings.prepareTime && !request.triggered && request.settings.timeSpan > 0)
+                    result.frame = std::make_shared<observation::LiveFrame>(request.source->timeSnapshot(&snapshot));
+                else
+                    snapshot = request.triggered ? request.source->triggerSnapshot() : request.source->snapshot();
+                if (snapshot) result.rawFrame = std::make_shared<observation::LiveFrame>(std::move(*snapshot));
+                if (!result.frame) result.frame = result.rawFrame;
+                result.snapshotMs = std::chrono::duration<double, std::milli>(Clock::now()-snapshotStart).count();
+            } else { result.frame = request.frame; result.rawFrame = request.rawFrame; }
+            prepareTimeResult(result, request.settings);
+        } catch (const std::exception& error) {
+            result.frame.reset(); result.warning = QStringLiteral("Time-view preparation failed: %1").arg(QString::fromUtf8(error.what()));
+        } catch (...) {
+            result.frame.reset(); result.warning = "Time-view preparation failed.";
         }
-        if (start) {
-            auto self = shared_from_this();
-            analysisPool().start([self] { self->run(); });
-        }
-    }
-    void run()
-    {
-        for (;;) {
-            std::optional<Request> request;
-            {
-                std::lock_guard lock(mutex);
-                if (!pending) { running = false; return; }
-                request = std::move(pending); pending.reset();
-            }
-            TimeViewResult result; result.revision = request->revision;
-            const auto snapshotStart = Clock::now();
-            try {
-                if (request->source) {
-                    result.sourceSnapshot = true;
-                    auto snapshot = request->triggered ? request->source->triggerSnapshot() : request->source->snapshot();
-                    if (snapshot) result.rawFrame = std::make_shared<observation::LiveFrame>(std::move(*snapshot));
-                    if (request->settings.prepareTime && !request->triggered && request->settings.timeSpan > 0)
-                        result.frame = std::make_shared<observation::LiveFrame>(request->source->timeSnapshot());
-                    else result.frame = result.rawFrame;
-                    result.snapshotMs = std::chrono::duration<double, std::milli>(Clock::now()-snapshotStart).count();
-                } else { result.frame = request->frame; result.rawFrame = request->rawFrame; }
-                prepareTimeResult(result, request->settings);
-            } catch (const std::exception& error) {
-                result.frame.reset(); result.warning = QStringLiteral("Time-view preparation failed: %1").arg(QString::fromUtf8(error.what()));
-            } catch (...) {
-                result.frame.reset(); result.warning = "Time-view preparation failed.";
-            }
-            std::lock_guard lock(mutex);
-            if (epoch.load() == request->epoch) ready = std::move(result);
-        }
+        return result;
     }
 };
 
 TimeViewWorker::TimeViewWorker() : state_(std::make_shared<State>()) { (void)analysisPool(); }
 TimeViewWorker::~TimeViewWorker() { cancel(); }
-void TimeViewWorker::cancel()
-{
-    std::lock_guard lock(state_->mutex);
-    ++state_->epoch; state_->pending.reset(); state_->ready.reset(); state_->replaced = 0;
-}
+void TimeViewWorker::cancel() { state_->cancel(); }
+bool TimeViewWorker::busy() const { return state_->busy(); }
+std::uint64_t TimeViewWorker::replacedRequests() const { return state_->replaced(); }
+std::optional<TimeViewResult> TimeViewWorker::takeResult() { return state_->take(); }
 void TimeViewWorker::submitSource(std::shared_ptr<observation::LiveAcquisition> source, bool triggered,
                                   TimeViewSettings settings, std::uint64_t revision)
 {
     if (!source) return;
-    state_->enqueue(State::Request{std::move(source), {}, {}, settings, revision, state_->epoch.load(), triggered});
+    state_->submit(TimeViewRequest{std::move(source), {}, {}, settings, revision, triggered});
 }
 void TimeViewWorker::submitFrame(std::shared_ptr<const observation::LiveFrame> frame,
                                  TimeViewSettings settings, std::uint64_t revision,
                                  std::shared_ptr<const observation::LiveFrame> rawFrame)
 {
     if (!frame) return;
-    state_->enqueue(State::Request{{}, std::move(frame), std::move(rawFrame), settings, revision, state_->epoch.load(), false});
+    state_->submit(TimeViewRequest{{}, std::move(frame), std::move(rawFrame), settings, revision, false});
 }
-std::optional<TimeViewResult> TimeViewWorker::takeResult()
-{
-    std::lock_guard lock(state_->mutex);
-    auto result = std::move(state_->ready); state_->ready.reset(); return result;
-}
-bool TimeViewWorker::busy() const { std::lock_guard lock(state_->mutex); return state_->running || state_->pending.has_value(); }
-std::uint64_t TimeViewWorker::replacedRequests() const { std::lock_guard lock(state_->mutex); return state_->replaced; }
 }

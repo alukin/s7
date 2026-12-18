@@ -1,15 +1,12 @@
 // SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 // SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
 #pragma once
-#include "worker_pool.hpp"
+#include "latest_worker.hpp"
 #include <QString>
-#include <QThreadPool>
-#include <atomic>
 #include <cstdint>
 #include <exception>
 #include <functional>
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <utility>
 
@@ -29,75 +26,30 @@ template <class Result> class DisplayWorker {
     DisplayWorker(const DisplayWorker &) = delete;
     DisplayWorker &operator=(const DisplayWorker &) = delete;
     void submit(Job job) {
-        const auto state = state_;
-        std::lock_guard lock(state->mutex);
-        ++state->epoch;
-        state->ready.reset();
-        state->pending = std::move(job);
-        if (state->running)
-            return;
-        state->running = true;
-        launch(state);
+        // Each display update supersedes even a running render.
+        state_->cancel();
+        state_->submit(std::move(job));
     }
-
-    void cancel() {
-        std::lock_guard lock(state_->mutex);
-        ++state_->epoch;
-        state_->pending.reset();
-        state_->ready.reset();
-    }
-    std::optional<Completion> take() {
-        std::lock_guard lock(state_->mutex);
-        return std::exchange(state_->ready, {});
-    }
-    bool busy() const {
-        std::lock_guard lock(state_->mutex);
-        return state_->running || state_->pending.has_value();
-    }
+    void cancel() { state_->cancel(); }
+    std::optional<Completion> take() { return state_->take(); }
+    bool busy() const { return state_->busy(); }
 
   private:
-    struct State {
-        std::mutex mutex;
-        std::atomic<std::uint64_t> epoch{0};
-        bool running = false;
-        std::optional<Job> pending;
-        std::optional<Completion> ready;
-    };
-    static void launch(const std::shared_ptr<State> &state) {
-        analysisPool().start(
-            [state] {
-                Job job;
-                std::uint64_t epoch;
-                {
-                    std::lock_guard lock(state->mutex);
-                    if (!state->pending) {
-                        state->running = false;
-                        return;
-                    }
-                    job = std::move(*state->pending);
-                    state->pending.reset();
-                    epoch = state->epoch;
-                }
-                Completion ready;
-                const Cancel canceled = [state, epoch] { return state->epoch != epoch; };
-                try {
-                    if (!canceled())
-                        ready.value = std::make_shared<const Result>(job(canceled));
-                } catch (const std::exception &error) {
-                    ready.error = QString::fromUtf8(error.what());
-                }
-                std::lock_guard lock(state->mutex);
+    struct State : LatestWorker<State, Job, Completion> {
+        Completion process(const Job &job, std::uint64_t epoch) {
+            Completion ready;
+            const Cancel canceled = [this, epoch] { return this->cancelled(epoch); };
+            try {
                 if (!canceled())
-                    state->ready = std::move(ready);
-                // Yield the pool between frames. Continuously changing displays
-                // cannot monopolize its threads or outrank transform requests.
-                if (state->pending)
-                    launch(state);
-                else
-                    state->running = false;
-            },
-            -1);
-    }
+                    ready.value = std::make_shared<const Result>(job(canceled));
+            } catch (const std::exception &error) {
+                ready.error = QString::fromUtf8(error.what());
+            } catch (...) {
+                ready.error = QStringLiteral("Unknown display preparation error.");
+            }
+            return ready;
+        }
+    };
     std::shared_ptr<State> state_;
 };
 } // namespace s7studio::analysis

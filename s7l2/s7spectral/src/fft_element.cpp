@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 // SPDX-License-Identifier: MIT-0
 
+#include "fftw_planner.hpp"
 #include "s7spectral/fft_element.hpp"
 
 #include <cmath>
@@ -34,6 +35,7 @@ WindowedFFT::WindowedFFT(const std::uint32_t fft_size,
     fft_in_ = fftwf_alloc_real(fft_size);
     fft_out_ = fftwf_alloc_complex(fft_size / 2 + 1);
     if (fft_in_ && fft_out_) {
+        std::lock_guard lock(detail::planner_mutex);
         plan_ = fftwf_plan_dft_r2c_1d(static_cast<int>(fft_size), fft_in_, fft_out_, FFTW_ESTIMATE);
     }
     if (!plan_) {
@@ -49,6 +51,7 @@ WindowedFFT::WindowedFFT(const std::uint32_t fft_size,
 
 WindowedFFT::~WindowedFFT()
 {
+    std::lock_guard lock(detail::planner_mutex);
     fftwf_destroy_plan(plan_);
     fftwf_free(fft_in_);
     fftwf_free(fft_out_);

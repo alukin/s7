@@ -17,6 +17,7 @@
 #include <cmath>
 #include <complex>
 #include <numbers>
+#include <limits>
 
 using namespace s7studio;
 
@@ -51,6 +52,27 @@ std::size_t loudest(const std::vector<double>& values)
 class LiveSpectrumTest : public QObject {
     Q_OBJECT
 private slots:
+    void validatesOnlySelectedInterval()
+    {
+        analysis::LiveSpectrum analyzer;
+        analysis::LiveSpectrumSettings settings;
+        settings.fftSize = 1024;
+        settings.iq = true;
+        auto frame = toneFrame(48000, 2048, true, .125);
+        ++frame.steps[400];
+        frame.values[31] = std::numeric_limits<double>::quiet_NaN();
+        QVERIFY(analyzer.compute(frame, settings));
+        ++frame.steps[1400];
+        QVERIFY(!analyzer.compute(frame, settings));
+        --frame.steps[1400];
+        frame.values[2801] = std::numeric_limits<double>::infinity();
+        QVERIFY(!analyzer.compute(frame, settings));
+        settings.iq = false;
+        QVERIFY(analyzer.compute(frame, settings));
+        frame.values[2800] = std::numeric_limits<double>::quiet_NaN();
+        QVERIFY(!analyzer.compute(frame, settings));
+    }
+
     void realToneReadsFullScaleInItsBinAndBar()
     {
         // 100 cycles per 4096 samples: exactly bin 100 = 1171.875 Hz at 48 kHz.

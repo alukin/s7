@@ -150,6 +150,7 @@ class ControlPlane {
 public:
     explicit ControlPlane(ControlNodeDescriptor descriptor, ControlPlaneOptions options = {});
 
+    [[nodiscard]] const ControlNodeDescriptor& descriptor() const noexcept { return descriptor_; }
     void add_seed_peer(const std::string& endpoint);
 
     // The active deployment survives restarts: a commit writes it to
@@ -235,9 +236,8 @@ private:
     void expire_prepared_locked(std::chrono::steady_clock::time_point now);
     void record_outcome_locked(const PreparedDeployment& prepared, const std::string& outcome);
     void record_history_locked(DeploymentOutcome outcome);
-    // Writes active_ to deployment.json (atomically); false on failure (logged).
-    // The error of a failed write, empty on success.
-    [[nodiscard]] std::string persist_active_locked() const;
+    // The deployment writer keeps this snapshot stable during disk I/O.
+    [[nodiscard]] std::string persist_active(const ActiveDeployment& active) const;
     [[nodiscard]] auto state_name_locked() const -> std::string;
     [[nodiscard]] auto handle_hello(const boost::json::object& request) const -> boost::json::object;
     [[nodiscard]] auto handle_get_node_info(const boost::json::object& request) const -> boost::json::object;
@@ -261,6 +261,9 @@ private:
 
     ControlNodeDescriptor descriptor_;
     ControlPlaneOptions options_;
+    // Acquire the deployment writer before mutex_ when changing prepared_
+    // or active_. Readers need only mutex_, including during host activation.
+    std::mutex deployment_writer_;
     mutable std::mutex mutex_;
     std::unordered_map<std::string, PeerEntry> peers_;
     std::unordered_map<std::string, PreparedDeployment> prepared_; // key: deployment_id#revision

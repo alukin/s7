@@ -322,6 +322,7 @@ void test_producer_restart_is_a_gap()
             Link link{first, consumer};
             link.connect();
             const double v = 1;
+            sequences.await(first.config().stream_id, stream::kSequenceReservation);
             first.append(&v, 1, now);
             link.pump(now);
         }
@@ -332,6 +333,7 @@ void test_producer_restart_is_a_gap()
         expect(restarted.fault_code() == stream::FaultCode::None, "a lost resume position does not fault the producer");
         expect(restarted.stats().lost_resumes == 1, "the lost position is counted");
         const double v = 2;
+        sequences.await(restarted.config().stream_id, 2 * stream::kSequenceReservation);
         restarted.append(&v, 1, now);
         link.pump(now);
         expect(consumer.fault_code() == stream::FaultCode::SequenceGap, "the consumer faults on the gap");
@@ -367,6 +369,17 @@ void test_reservation_ahead()
             return durable;
         }
     } delayed;
+    {
+        auto c = config(SignalType::F64, 1, 2);
+        stream::StreamProducer producer(c, delayed);
+        const auto now = stream::Clock::now();
+        const double values[]{1., 2.};
+        expect(producer.append(values, 2, now) == 1, "one bounded pending packet during reservation");
+        expect(producer.next_sequence() == 0 && !producer.flush(now, true), "no unreserved packet");
+        delayed.durable = delayed.requested;
+        expect(producer.flush(now) && producer.next_sequence() == 1, "full pending packet resumes without latency");
+    }
+    delayed.durable = delayed.requested = 0;
     stream::SequenceReservation pending(delayed, wire::random_stream_id());
     expect(!pending.ready(0), "hold the first packet until its range is durable");
     delayed.durable = delayed.requested;
@@ -595,13 +608,20 @@ void test_latency()
     expect(stats.p99_ns >= 256'000'000 && stats.p99_ns <= 512'000'000, "p99 among the slow ones: " + std::to_string(stats.p99_ns));
     expect(stats.mean_ns == (1023 + 100) * 1'000'000 / 110, "mean");
 
+    auto tighter = c;
+    tighter.max_latency = milliseconds(1);
+    consumer.reconfigure(tighter);
+    expect(producer.append(&value, 1, t0) == 1, "appended after reconfiguration");
+    const auto next = wire::decode_data_packet(*producer.next_message("k"));
+    expect(consumer.on_packet(next, t0, *next.send_time_ns + 2'000'000), "consumer uses the updated latency limit");
+
     // A duplicate adds no sample.
     const auto duplicate = wire::decode_data_packet(*[&] {
         producer.resume("k", resume.stream_alias, 0); // replays everything
         return producer.next_message("k");
     }());
     consumer.on_packet(duplicate, t0, *duplicate.send_time_ns);
-    expect(consumer.latency().samples == 110, "duplicates are not measured");
+    expect(consumer.latency().samples == 111, "duplicates are not measured");
 
     // Without a synchronized clock the producer sends no SEND_TIME.
     stream::StreamProducer unsynced(c, sequences);

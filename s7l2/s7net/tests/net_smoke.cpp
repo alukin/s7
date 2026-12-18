@@ -95,6 +95,24 @@ try {
     auto& registry = s7::ElementRegistry::instance();
     s7::register_builtin_elements(registry);
     s7::register_net_elements(registry);
+    for (auto field : {"max_elements_per_packet", "send_log_max_packets"}) {
+        const auto compile_limit = [field](std::int64_t value) {
+            s7::Schema schema("packet_limits");
+            schema.set_rate(s7::Rate::from_hz(1000));
+            add(schema, "in", "NetSource", {{"stream_id", kStream}, {"type", "F64"}, {field, value}});
+            static_cast<void>(s7::Compiler::compile(schema));
+        };
+        compile_limit(4294967295LL);
+        for (auto value : {-1LL, 0LL, 4294967296LL, 4294967297LL, 4294967298LL}) {
+            bool rejected = false;
+            try {
+                compile_limit(value);
+            } catch (const std::exception& ex) {
+                rejected = std::string(ex.what()).find(field) != std::string::npos;
+            }
+            expect(rejected, "out-of-range stream limit rejected before narrowing");
+        }
+    }
     expect(registry.find("NetSink")->metadata().category == "network", "network category");
     expect(!registry.find("NetSource")->metadata().type_variables.empty(), "network elements are generic");
 

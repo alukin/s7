@@ -12,16 +12,13 @@
 #include <optional>
 #include <unordered_set>
 
+#include "causal_prototype.hpp"
+
 namespace s7 {
 namespace {
 
-struct PrototypeInfo {
-    std::size_t input_count{};
-    std::size_t output_count{};
-    bool has_causal_memory{};
-};
-
-using PrototypeMap = std::unordered_map<std::string, PrototypeInfo>;
+using detail::PrototypeInfo;
+using detail::PrototypeMap;
 using AdjacencyMap = std::unordered_map<std::string, std::vector<std::string>>;
 
 // Elements by id, each created once for the whole check.
@@ -143,7 +140,7 @@ std::unordered_map<std::string, std::unordered_set<std::string>> memory_dependen
 PrototypeMap prototypes_of(const InstanceMap& instances) {
     PrototypeMap prototypes;
     for (const auto& [id, element] : instances) {
-        prototypes.emplace(id, PrototypeInfo{element->input_count(), element->output_count(), element->has_causal_memory()});
+        prototypes.emplace(id, PrototypeInfo{*element});
     }
     return prototypes;
 }
@@ -162,7 +159,8 @@ public:
         }
 
         for (const auto& connection : schema.connections()) {
-            if (adjacency.contains(connection.from_element) && adjacency.contains(connection.to_element)) {
+            if (prototypes.contains(connection.from_element) && prototypes.contains(connection.to_element) &&
+                feedthrough_edge(prototypes.at(connection.from_element), prototypes.at(connection.to_element))) {
                 adjacency[connection.from_element].push_back(connection.to_element);
             }
         }
@@ -577,6 +575,7 @@ static CheckedSchema check_schema_impl(const Schema& nested_schema, bool resolve
             AdjacencyMap adjacency;
             for (const auto& spec : schema.elements()) adjacency[spec.id];
             for (const auto& connection : schema.connections()) {
+                // Cross-rate feedback includes edges through memory.
                 if (adjacency.contains(connection.from_element) && adjacency.contains(connection.to_element))
                     adjacency[connection.from_element].push_back(connection.to_element);
             }

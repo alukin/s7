@@ -198,8 +198,19 @@ auto BeastControlRequester::operator()(const RuntimeNode& node, const json::obje
 auto deploy_diagram(json::object diagram, const ControlRequester& request,
                     const DeployOptions& options, const ElementRegistry& registry) -> DeployResult
 {
+    return DeploymentPlan(std::move(diagram), registry).execute(request, options);
+}
+
+DeploymentPlan::DeploymentPlan(json::object diagram, const ElementRegistry& registry)
+    : diagram_(std::move(diagram)), errors_(plan_deployment(diagram_, registry))
+{
+}
+
+DeployResult DeploymentPlan::execute(const ControlRequester& request, const DeployOptions& options) const
+{
+    const auto& diagram = diagram_;
     DeployResult result;
-    result.errors = plan_deployment(diagram, registry);
+    result.errors = errors_;
     if (!result.errors.empty()) return result;
     result.diagram = diagram;
 

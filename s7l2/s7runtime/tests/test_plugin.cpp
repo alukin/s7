@@ -58,8 +58,11 @@ void s7_register_elements(void* registry_ptr)
 #endif
         }, metadata));
 #ifdef S7_TEST_PLUGIN_FAIL
-    registry->register_element(s7::ElementDescriptor(
-        "Constant", [](const s7::ElementCreationContext&) { return std::make_unique<s7::Constant>(0.0); }, metadata));
+    // Both the vtable and exception destructor belong to this module.
+    struct RegistrationError final : std::exception {
+        const char* what() const noexcept override { return "test registration failed"; }
+    };
+    throw RegistrationError{};
 #endif
 }
 

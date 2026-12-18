@@ -19,6 +19,7 @@
 #include <boost/json.hpp>
 
 #include "s7/core.hpp"
+#include "s7/buffered_output.hpp"
 
 namespace {
 
@@ -251,6 +252,29 @@ void test_variadic_input_bounds()
 
 int main() try
 {
+    {
+        struct Output final : s7::Element, s7::BufferedOutput {
+            explicit Output(int& calls) : Element("Output", true), calls_(calls) {}
+            void step() override {}
+            void flush() override {
+                if (++calls_ == 1) throw std::runtime_error("flush failed");
+            }
+            int& calls_;
+        };
+        int calls = 0;
+        s7::Schema schema{"buffered_outputs"};
+        schema.set_rate(s7::Rate::from_hz(1));
+        for (const auto* id : {"a", "b"})
+            schema.add_element(id, [&] { return std::make_unique<Output>(calls); });
+        s7::NodeRuntime runtime{s7::Compiler::compile(schema)};
+        try {
+            runtime.flush_outputs();
+            assert(false && "flush failure must reach caller");
+        } catch (const std::runtime_error& error) {
+            assert(std::string_view(error.what()) == "flush failed");
+        }
+        assert(calls == 2); // A failed output must not prevent flushing the next.
+    }
     test_cycles_inside_memory_scc();
     test_variadic_input_bounds();
     {

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 // SPDX-License-Identifier: MIT-0
 
+#include "fftw_planner.hpp"
 #include "s7spectral/image2d.hpp"
 
 #include <fftw3.h>
@@ -169,8 +170,11 @@ FFT2D::FFT2D(std::size_t rows, std::size_t cols, s7::SignalType input_type, FFT2
         fftwf_free(out);
         throw std::bad_alloc();
     }
-    // Planned once, on the constructing thread (FFTW's planner is not thread-safe).
-    auto plan = fftwf_plan_dft_2d(static_cast<int>(rows), static_cast<int>(cols), in, out, FFTW_FORWARD, FFTW_ESTIMATE);
+    fftwf_plan plan;
+    {
+        std::lock_guard lock(detail::planner_mutex);
+        plan = fftwf_plan_dft_2d(static_cast<int>(rows), static_cast<int>(cols), in, out, FFTW_FORWARD, FFTW_ESTIMATE);
+    }
     if (!plan) {
         fftwf_free(in);
         fftwf_free(out);
@@ -183,6 +187,7 @@ FFT2D::FFT2D(std::size_t rows, std::size_t cols, s7::SignalType input_type, FFT2
 
 FFT2D::~FFT2D()
 {
+    std::lock_guard lock(detail::planner_mutex);
     fftwf_destroy_plan(static_cast<fftwf_plan>(plan_));
     fftwf_free(in_);
     fftwf_free(out_);

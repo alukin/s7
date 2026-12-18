@@ -6,7 +6,7 @@
 #include "trajectory_plot.hpp"
 #include "surface_plot.hpp"
 #include "surface_window.hpp"
-#include "analysis/worker_pool.hpp"
+#include "analysis/latest_worker.hpp"
 #include <QtGraphs/QLineSeries>
 #include <QtGraphs/QScatterSeries>
 #include <QThreadPool>
@@ -201,31 +201,24 @@ PreviewData preparePreview(const PreviewRequest& request)
     return result;
 }
 
-struct PreviewWorker::State {
-    std::mutex mutex;
-    std::optional<PreviewRequest> pending;
-    std::optional<PreviewData> ready;
-    bool running = false;
-    std::uint64_t epoch = 0;
+struct PreviewWorker::State : analysis::LatestWorker<State, PreviewRequest, PreviewData> {
+    PreviewData process(const PreviewRequest& request, std::uint64_t)
+    {
+        try { return preparePreview(request); }
+        catch (const std::exception& error) {
+            PreviewData data;
+            data.revision = request.revision;
+            data.status = QString::fromUtf8(error.what());
+            return data;
+        }
+    }
 };
 PreviewWorker::PreviewWorker() : state_(std::make_shared<State>()) {}
 PreviewWorker::~PreviewWorker() { cancel(); }
-void PreviewWorker::cancel() { std::lock_guard lock(state_->mutex); ++state_->epoch; state_->pending.reset(); state_->ready.reset(); }
-void PreviewWorker::submit(PreviewRequest request) {
-    std::lock_guard lock(state_->mutex); state_->pending = std::move(request); if (state_->running) return;
-    state_->running = true;
-    analysis::analysisPool().start([state = state_] {
-        for (;;) {
-            PreviewRequest next; std::uint64_t epoch;
-            { std::lock_guard guard(state->mutex); if (!state->pending) { state->running = false; return; } next = std::move(*state->pending); state->pending.reset(); epoch = state->epoch; }
-            PreviewData data;
-            try { data = preparePreview(next); } catch (const std::exception& ex) { data.revision = next.revision; data.status = QString::fromUtf8(ex.what()); }
-            { std::lock_guard guard(state->mutex); if (epoch == state->epoch) state->ready = std::move(data); }
-        }
-    });
-}
-std::optional<PreviewData> PreviewWorker::takeResult() { std::lock_guard lock(state_->mutex); auto result = std::move(state_->ready); state_->ready.reset(); return result; }
-bool PreviewWorker::busy() const { std::lock_guard lock(state_->mutex); return state_->running; }
+void PreviewWorker::cancel() { state_->cancel(); }
+void PreviewWorker::submit(PreviewRequest request) { state_->submit(std::move(request)); }
+std::optional<PreviewData> PreviewWorker::takeResult() { return state_->take(); }
+bool PreviewWorker::busy() const { return state_->busy(); }
 
 ObserverPresentation::ObserverPresentation(const QString& type, QWidget* parent) : QWidget(parent), type_(type) {
     setObjectName("observer.presentation"); auto* root = new QVBoxLayout(this); root->setContentsMargins(0, 0, 0, 0);

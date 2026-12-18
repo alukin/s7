@@ -48,6 +48,7 @@
           "default": 1024,
           "required": false,
           "min": 1.0,
+          "max": 4294967295.0,
           "enum_values": []
         },
         {
@@ -66,6 +67,7 @@
           "default": 4096,
           "required": false,
           "min": 1.0,
+          "max": 4294967295.0,
           "enum_values": []
         },
         {
@@ -228,6 +230,7 @@
           "default": 1024,
           "required": false,
           "min": 1.0,
+          "max": 4294967295.0,
           "enum_values": []
         },
         {
@@ -246,6 +249,7 @@
           "default": 4096,
           "required": false,
           "min": 1.0,
+          "max": 4294967295.0,
           "enum_values": []
         },
         {
@@ -832,6 +836,7 @@
           "default": 4096,
           "required": false,
           "min": 1.0,
+          "max": 4294967295.0,
           "enum_values": []
         },
         {
@@ -974,6 +979,7 @@
           "default": 4096,
           "required": false,
           "min": 1.0,
+          "max": 4294967295.0,
           "enum_values": []
         },
         {

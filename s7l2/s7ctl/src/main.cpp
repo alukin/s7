@@ -31,6 +31,7 @@
 #include "s7/net.hpp"
 #include "s7/io.hpp"
 #include "s7/plugin_loader.hpp"
+#include "s7/platform.hpp"
 #include "s7/schema_library.hpp"
 
 namespace {
@@ -144,9 +145,14 @@ void load_element_types(const Arguments& args, s7::PluginLoader& loader)
     }
 }
 
-// Checks the diagram's explicit network boundaries, plans its causal
-// schedule and extracts each node's part without contacting any node: what
-// deploy would send.
+void write_diagram(const Arguments& args, const json::object& diagram)
+{
+    if (args.write_to.empty()) return;
+    s7::platform::write_file_atomically(args.write_to, json::serialize(diagram) + '\n');
+}
+
+// Check the explicit boundaries, plan the causal schedule and extract
+// each node's part without contacting any node.
 int check(const Arguments& args)
 {
     if (args.positional.size() != 1) {
@@ -173,9 +179,7 @@ int check(const Arguments& args)
         const auto part = s7::deployment::extract_node_schema(diagram, node);
         std::cout << "node " << node << " " << part.at("elements").as_array().size() << " elements\n";
     }
-    if (!args.write_to.empty()) {
-        std::ofstream(args.write_to) << json::serialize(diagram) << '\n';
-    }
+    write_diagram(args, diagram);
     return 0;
 }
 
@@ -205,11 +209,10 @@ int insert_boundaries(const Arguments& args)
     for (const auto& id : result.inserted) {
         std::cerr << "inserted " << id << '\n';
     }
-    const auto text = json::serialize(diagram);
     if (args.write_to.empty()) {
-        std::cout << text << '\n';
+        std::cout << json::serialize(diagram) << '\n';
     } else {
-        std::ofstream(args.write_to) << text << '\n';
+        write_diagram(args, diagram);
     }
     return 0;
 }
@@ -231,10 +234,6 @@ int deploy(const Arguments& args)
     for (const auto& error : result.errors) {
         std::cerr << "error: " << error << '\n';
     }
-    if (!args.write_to.empty() && !result.diagram.empty()) {
-        // The deployed diagram, with its causal schedule.
-        std::ofstream(args.write_to) << json::serialize(result.diagram) << '\n';
-    }
     if (result.committed) {
         std::cout << "deployed " << result.deployment_id << " revision " << result.revision << " " << result.configuration_digest
                   << '\n';
@@ -242,6 +241,8 @@ int deploy(const Arguments& args)
             std::cout << "activate_at_ns " << *result.activate_at_ns << '\n';
         }
     }
+    // Report a successful remote commit even if the requested local save fails.
+    if (!result.diagram.empty()) write_diagram(args, result.diagram);
     return result.committed ? 0 : 1;
 }
 

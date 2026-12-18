@@ -558,6 +558,27 @@ void test_pending_handshakes_count_against_limit()
 
 // A redeployed graph closes its stream and the new graph opens it again: the
 // stream continues where it was, on both ends.
+void test_failed_scalar_reservation()
+{
+    const auto c = config("6a5b9e2d-3c7f-4d1a-8f0b-0e6d7c8b9a0f");
+    const auto dir = std::filesystem::temp_directory_path() / ("s7-write-failure-" + wire::to_string(wire::random_stream_id()));
+    const auto blocked = dir / "streams" / (wire::to_string(c.stream_id) + ".seq.tmp");
+    std::filesystem::create_directories(blocked);
+    {
+        transport::BeastRuntimeNetEndpoint endpoint({}, dir.string());
+        const auto producer = endpoint.open_producer(c);
+        const double sample = 1.;
+        endpoint.publish(producer, &sample, 1);
+        expect(wait_for([&] { return endpoint.stream_statuses().front().fault == stream::FaultCode::StreamStateLost; }),
+               "timer reports a failed scalar reservation without killing the I/O thread");
+        std::filesystem::remove(blocked);
+        expect(endpoint.recover_stream(c.stream_id), "stream recovery accepted");
+        expect(wait_for([&] { return endpoint.stream_statuses().front().next_sequence == 1; }),
+               "pending data waits for a fresh durable reservation");
+    }
+    std::filesystem::remove_all(dir);
+}
+
 void test_reopen_continues_stream()
 {
     transport::BeastRuntimeNetEndpoint server;
@@ -581,6 +602,20 @@ void test_reopen_continues_stream()
     client.close_stream(consumer);
     expect(server.stream_statuses().front().state == "closed", "a closed stream is reported");
     const auto previous = producer;
+    for (auto change : {0, 1, 2, 3, 4}) {
+        auto different = c;
+        switch (change) {
+        case 0: different.type = s7::SignalType::F32; break;
+        case 1: different.timestamp_roles = {wire::TimestampRole::ModelTime}; break;
+        case 2: ++different.max_elements_per_packet; break;
+        case 3: ++different.send_log_max_packets; break;
+        case 4: different.max_block += milliseconds(1); break;
+        }
+        bool rejected = false;
+        try { (void)server.open_producer(different); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        expect(rejected, "incompatible reopen must leave replay history intact");
+    }
     producer = server.open_producer(c);
     expect(producer.value == previous.value, "reopening continues the same stream");
     bool opened_twice = false;
@@ -1267,6 +1302,7 @@ try {
     test_inbound_limit();
     test_silent_peer_handshake_times_out();
     test_pending_handshakes_count_against_limit();
+    test_failed_scalar_reservation();
     test_reopen_continues_stream();
     test_reopen_drops_removed_consumer();
     test_mutual_streams_over_two_connections();

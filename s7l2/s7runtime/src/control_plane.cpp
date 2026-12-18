@@ -649,18 +649,18 @@ auto ControlPlane::handle_end_transfer(const boost::json::object& request) -> bo
     return out;
 }
 
-std::string ControlPlane::persist_active_locked() const
+std::string ControlPlane::persist_active(const ActiveDeployment& active) const
 {
-    if (options_.storage_dir.empty() || !active_) {
+    if (options_.storage_dir.empty()) {
         return {};
     }
     const boost::json::object record{
         {"format", 1},
-        {"deployment_id", active_->deployment_id},
-        {"revision", active_->revision},
-        {"committed_at", active_->committed_at},
-        {"configuration", active_->configuration},
-        {"activate_at_ns", active_->activate_at_ns ? boost::json::value(*active_->activate_at_ns) : boost::json::value(nullptr)},
+        {"deployment_id", active.deployment_id},
+        {"revision", active.revision},
+        {"committed_at", active.committed_at},
+        {"configuration", active.configuration},
+        {"activate_at_ns", active.activate_at_ns ? boost::json::value(*active.activate_at_ns) : boost::json::value(nullptr)},
     };
     try {
         platform::write_file_atomically(options_.storage_dir / kDeploymentFile, boost::json::serialize(record));
@@ -675,6 +675,7 @@ std::string ControlPlane::persist_active_locked() const
 
 auto ControlPlane::restore_deployment() -> RestoreOutcome
 {
+    std::lock_guard writer(deployment_writer_);
     const auto path = options_.storage_dir / kDeploymentFile;
     if (options_.storage_dir.empty() || !options_.deployment_host || !std::filesystem::exists(path)) {
         return RestoreOutcome::NothingPersisted;
@@ -730,7 +731,7 @@ auto ControlPlane::restore_deployment() -> RestoreOutcome
         }
         options_.deployment_host->activate(*staged, activation);
 
-        std::lock_guard<std::mutex> lock(mutex_);
+        std::unique_lock lock(mutex_);
         active_ = ActiveDeployment{
             .deployment_id = deployment_id,
             .revision = revision,
@@ -747,6 +748,7 @@ auto ControlPlane::restore_deployment() -> RestoreOutcome
                                   : std::nullopt,
         };
         record_history_locked(DeploymentOutcome{deployment_id, revision, "restored", {}});
+        lock.unlock();
         if (options_.log) {
             options_.log("deployment.restored deployment_id=" + deployment_id + " revision=" + std::to_string(revision));
         }
@@ -1305,8 +1307,7 @@ auto ControlPlane::handle_prepare_deployment(const boost::json::object& request)
     };
 
     const auto key = deployment_key(deployment_id, *revision);
-    {
-        std::lock_guard<std::mutex> lock(mutex_);
+    auto check_locked = [&]() -> std::optional<boost::json::object> {
         expire_prepared_locked(std::chrono::steady_clock::now());
         const auto active_revision = active_ ? active_->revision : 0;
         if (*base_revision != active_revision) {
@@ -1321,6 +1322,12 @@ auto ControlPlane::handle_prepare_deployment(const boost::json::object& request)
             }
             return ready(existing->second);
         }
+        return std::nullopt;
+    };
+    {
+        std::lock_guard writer(deployment_writer_);
+        std::lock_guard lock(mutex_);
+        if (auto result = check_locked()) return *result;
     }
 
     if (!incompatibilities.empty()) {
@@ -1353,16 +1360,19 @@ auto ControlPlane::handle_prepare_deployment(const boost::json::object& request)
     prepared.project_revision = project_revision;
     prepared.configuration_digest = digest;
     prepared.prepare_token = make_prepare_token();
-    prepared.prepared_at = now_utc_iso8601();
-    prepared.expires = std::chrono::steady_clock::now() + options_.prepare_ttl;
-    prepared.expires_at = plus_seconds_iso8601(options_.prepare_ttl);
     prepared.staged = std::move(staged);
     prepared.configuration = configuration;
     prepared.diagram = diagram;
     prepared.node_schema = std::move(node_schema);
 
-    std::lock_guard<std::mutex> lock(mutex_);
-    // A concurrent identical prepare may have won; keep the first token.
+    std::lock_guard writer(deployment_writer_);
+    std::lock_guard lock(mutex_);
+    // Staging ran without the lock. Recheck the digest and base revision
+    // before publishing a token, including when another prepare won.
+    if (auto result = check_locked()) return *result;
+    prepared.prepared_at = now_utc_iso8601();
+    prepared.expires = std::chrono::steady_clock::now() + options_.prepare_ttl;
+    prepared.expires_at = plus_seconds_iso8601(options_.prepare_ttl);
     const auto [it, inserted] = prepared_.try_emplace(key, std::move(prepared));
     return ready(it->second);
 }
@@ -1407,10 +1417,12 @@ auto ControlPlane::handle_commit_deployment(const boost::json::object& request) 
     };
 
     const auto key = deployment_key(deployment_id, *revision);
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::lock_guard writer(deployment_writer_);
+    std::unique_lock lock(mutex_);
 
     if (active_ && active_->deployment_id == deployment_id && active_->revision == *revision &&
         tokens_equal(active_->prepare_token, token)) {
+        lock.unlock();
         return committed(*active_);
     }
 
@@ -1438,16 +1450,22 @@ auto ControlPlane::handle_commit_deployment(const boost::json::object& request) 
                                    "Another deployment became active after this one was prepared.");
     }
 
+    // Reserve this transition with the writer gate. Status readers can see
+    // the previous revision until the host succeeds. No abort, expiration or
+    // competing commit can invalidate the prepared entry meanwhile.
+    lock.unlock();
     try {
         options_.deployment_host->activate(*prepared.staged, {.at_utc_ns = activate_at});
     } catch (const std::exception& ex) {
+        lock.lock();
         record_outcome_locked(prepared, "failed");
         prepared_.erase(prepared_it);
         return make_error_response(request_id, "INTERNAL_ERROR",
                                    std::string{"Activation failed; the previous configuration remains active: "} + ex.what());
     }
 
-    active_ = ActiveDeployment{
+    lock.lock();
+    const auto& activated = active_.emplace(ActiveDeployment{
         .deployment_id = prepared.deployment_id,
         .revision = prepared.revision,
         .project_revision = prepared.project_revision,
@@ -1459,15 +1477,18 @@ auto ControlPlane::handle_commit_deployment(const boost::json::object& request) 
         .node_schema = std::move(prepared.node_schema),
         .restored = false,
         .activate_at_ns = activate_at,
-    };
+    });
     // The deployment is active either way; a failed write is reported in the
     // history (SECURITY_TODO S4): it will not be restored after a restart.
-    const auto persist_error = persist_active_locked();
-    record_history_locked(DeploymentOutcome{prepared.deployment_id, prepared.revision, "committed",
+    prepared_.erase(prepared_it);
+    lock.unlock();
+    const auto persist_error = persist_active(activated);
+    lock.lock();
+    record_history_locked(DeploymentOutcome{deployment_id, *revision, "committed",
                                             persist_error.empty() ? std::string{}
                                                                   : "not persisted, so not restored after a restart: " + persist_error});
-    prepared_.erase(prepared_it);
-    return committed(*active_);
+    lock.unlock();
+    return committed(activated);
 }
 
 auto ControlPlane::handle_abort_deployment(const boost::json::object& request) -> boost::json::object
@@ -1482,7 +1503,8 @@ auto ControlPlane::handle_abort_deployment(const boost::json::object& request) -
     }
 
     const auto key = deployment_key(deployment_id, *revision);
-    std::lock_guard<std::mutex> lock(mutex_);
+    std::lock_guard writer(deployment_writer_);
+    std::unique_lock lock(mutex_);
 
     auto aborted = [&] {
         boost::json::object out;

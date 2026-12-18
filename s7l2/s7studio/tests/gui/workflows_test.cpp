@@ -2312,7 +2312,10 @@ private slots:
         for (const auto* id : {"preview_Scope", "preview_PhasePortrait", "preview_PhaseTrajectory3D", "iq_scope"}) {
             auto* card = panel->findChild<QWidget*>(QString("observer.card.%1").arg(id)); QVERIFY(card); scroll->ensureWidgetVisible(card);
             QTRY_VERIFY(card->findChild<viewers::ObserverPresentation*>());
-            auto* status = card->findChild<QLabel*>(QString("observer.status.%1").arg(id)); QTRY_VERIFY(status->toolTip().contains("Recent"));
+            auto* status = card->findChild<QLabel*>(QString("observer.status.%1").arg(id));
+            QVERIFY(status);
+            const auto expected = QString(id) == "preview_Scope" ? "Model-time overview" : "Recent";
+            QTRY_VERIFY(status->toolTip().contains(expected));
             QVERIFY(panel->activePresentations() <= 4); capture(card, QString("observers-preview-")+id,true);
         }
         // Deletion keeps the active binding/card; undo restores the selection.
@@ -2425,7 +2428,6 @@ private slots:
         auto* active = panel->findChild<ui::ChoiceButtons*>("inspection.active"); QVERIFY(active);
         QTRY_VERIFY(!viewer->displayedFrame().steps.empty() && viewer->displayedFrame().steps.size() <= 4096);
         viewer->findChild<QDoubleSpinBox*>("live.timeScale")->setValue(.8);
-        const auto selectedCount = viewer->displayedFrame().steps.size();
         auto* quick = viewer->plotView()->quickWidget(); QVERIFY(quick);
         QTRY_COMPARE(quick->status(), QQuickWidget::Ready);
         auto* graph = quick->rootObject()->findChild<QQuickItem*>("viewer.graphs"); QVERIFY(graph);
@@ -2447,6 +2449,9 @@ private slots:
         QTest::mouseClick(panel->findChild<QPushButton*>("inspection.copy"), Qt::LeftButton);
         QCOMPARE(QApplication::clipboard()->text(), panel->readout());
         capture(viewer, "live-time-cursors-measurements");
+        const auto selectedCount = panel->snapshot()->steps.size();
+        const auto acquisition = runner->liveSources()["iq_scope"]->snapshot();
+        QVERIFY(acquisition && acquisition->steps.size() > selectedCount);
         const auto saved = temporary_.filePath("frozen-window.s7window");
         QSignalSpy exported(panel, &viewers::WindowInspectionPanel::exportFinished);
         viewer->findChild<QSpinBox*>("live.samples")->setValue(128);
@@ -2459,8 +2464,13 @@ private slots:
         exportButton->menu()->actions()[2]->trigger(); QVERIFY(exportButton->text().contains("Displayed data CSV"));
         exportButton->menu()->actions()[0]->trigger(); QVERIFY(exportButton->text().contains("Window JSON"));
         QFile file(saved); QVERIFY(file.open(QIODevice::ReadOnly)); const auto document = QJsonDocument::fromJson(file.readAll());
-        QCOMPARE(document["raw_samples"].toArray().size(), static_cast<qsizetype>(selectedCount));
-        QVERIFY(document["metadata"].toObject()["raw"].toObject()["time_envelope_selection"].toBool());
+        const auto rawRows = document["raw_samples"].toArray();
+        QCOMPARE(rawRows.size(), static_cast<qsizetype>(acquisition->steps.size()));
+        for (qsizetype i = 0; i < rawRows.size(); ++i)
+            QCOMPARE(rawRows.at(i).toObject()["step"].toString(), QString::number(acquisition->steps[std::size_t(i)]));
+        QCOMPARE(document["displayed_rows"].toArray().size(), static_cast<qsizetype>(selectedCount));
+        QVERIFY(!document["metadata"].toObject()["raw"].toObject()["time_envelope_selection"].toBool(true));
+        QVERIFY(document["metadata"].toObject()["analysis"].toObject()["time_envelope_selection"].toBool());
         QVERIFY(!document["metadata"].toObject()["complete_run"].toBool());
         QCOMPARE(document["metadata"].toObject()["raw"].toObject()["channels"].toArray()[0].toObject()["unit"].toString(), QString("V"));
         viewer->findChild<QPushButton*>("live.follow")->click(); QVERIFY(!panel->snapshot());
@@ -6347,15 +6357,16 @@ private slots:
                             QVERIFY(std::abs(error)<(q==2 ? 1e-6 : 1e-9));
                         }
                         if(!edited && it.key()=="burst_map" && n==64 && h==32 && q==2) {
-                            // At 19% of the numeric time extent, nearest center
-                            // is column 3. Check the coordinate-rasterized color
+                            // Use column 3's center on the full four-second model axis.
+                            // Check the coordinate-rasterized color
                             // and cursor agree, rather than trusting matrix indices.
                             auto* heat=map->findChild<QWidget*>("surface.heatmap");QVERIFY(heat);
                             map->raise();map->activateWindow();QVERIFY(QTest::qWaitForWindowActive(map));
                             QPoint position;
                             QVERIFY(hoverUntil(heat,[&] {
                                 const auto area=QRectF(heat->rect()).adjusted(62,16,-18,-52);
-                                position=QPointF(area.left()+.19*area.width(),area.bottom()-area.height()*4/64).toPoint();
+                                const auto duration = double(input.size()) / 128.;
+                                position=QPointF(area.left()+expected.times.at(3)/duration*area.width(),area.bottom()-area.height()*4/64).toPoint();
                                 return position;
                             },[&] {return column->value()==3 && row->value()==2;}));
                             const auto image=heat->grab().toImage();const auto color=image.pixelColor((position.x())*image.devicePixelRatio(),(position.y()+3)*image.devicePixelRatio());
@@ -7915,6 +7926,14 @@ private slots:
                 {"from_element":"receive","from_port":0,"to_element":"out","to_port":0})",
             R"({"name":"out","element":"out","port":0})");
         QVERIFY(!path.isEmpty()); QVERIFY(fileAction("action.open", path));
+        // Replace the document before the queued network completion can run.
+        QVERIFY(action("action.run") && action("action.run")->isEnabled());
+        QVERIFY(action("action.newDiagram") && action("action.newDiagram")->isEnabled());
+        action("action.run")->trigger();
+        action("action.newDiagram")->trigger();
+        QTRY_VERIFY_WITH_TIMEOUT(window_->statusBar()->currentMessage().contains("changed during producer checks"), 15000);
+        QVERIFY(!studio.runner->isRunning()); QVERIFY(completed.empty());
+        QVERIFY(fileAction("action.open", path));
         QVERIFY(configureAndRun(0.5, 100));
         QTRY_VERIFY2_WITH_TIMEOUT(studio.log->toPlainText().contains("Cannot start run: NetSink 'send' on node 11111111"),
                                   qPrintable(studio.log->toPlainText()), 15000);

@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <mutex>
+#include <semaphore>
 #include <string>
 #include <utility>
 #include <vector>
@@ -35,8 +36,8 @@ struct ProbeBlock {
 // distributor thread (single consumer) (performance plan WP3, D1, D3).
 // Every block is allocated up front. The producer fills its own block and
 // publishes it by swapping it with a free slot, so publication copies nothing
-// and frames never take a lock. The mutex and condition variables are
-// touched once per block, only to wake a waiting thread.
+// and frames never take a lock. A semaphore counts published blocks and
+// one final close notification. Only lossless waits need the consumer mutex.
 class ProbeBlockRing {
 public:
     ProbeBlockRing(std::size_t slotCount, std::size_t frames, std::size_t width)
@@ -61,8 +62,7 @@ public:
         std::swap(current_, slots_[write % slots_.size()]);
         current_.frames = 0;
         write_.store(write + 1, std::memory_order_release);
-        { std::lock_guard lock(mutex_); }
-        readable_.notify_one();
+        readable_.release();
         return true;
     }
     // Waits for a free slot and publishes (lossless). Returns the time spent
@@ -90,16 +90,14 @@ public:
     // No more blocks will be published.
     void close()
     {
-        { std::lock_guard lock(mutex_); closed_ = true; }
-        readable_.notify_all();
+        readable_.release(); // One extra permit after the last block.
     }
 
     // ---- consumer ------------------------------------------------------------
     // The next published block, or nullptr once closed and drained.
     ProbeBlock* waitReadable()
     {
-        std::unique_lock lock(mutex_);
-        readable_.wait(lock, [this] { return read_.load() < write_.load() || closed_; });
+        readable_.acquire();
         if (read_.load() == write_.load()) return nullptr;
         return &slots_[read_.load() % slots_.size()];
     }
@@ -134,8 +132,8 @@ private:
     std::atomic<std::uint64_t> write_{0}, read_{0};
     std::atomic<bool> failed_{false};
     mutable std::mutex mutex_;
-    std::condition_variable readable_, writable_;
-    bool closed_ = false;
+    std::counting_semaphore<> readable_{0};
+    std::condition_variable writable_;
     std::string error_;
 };
 

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 // SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
 #include "analysis/pair_analysis.hpp"
+#include "analysis/sample_validation.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -98,10 +99,9 @@ PairResult PairAnalyzer::analyze(PairKind kind, const observation::LiveFrame& fr
     double scaleA = 0, scaleB = 0;
     for (std::size_t i = 0; i < n; ++i) {
         if ((i % 1024 == 0) && stop()) return fail(PairResult::State::Cancelled, "Cancelled");
-        if (frame.steps[offset+i] != r.firstStep+static_cast<std::int64_t>(i))
-            return fail(PairResult::State::Unavailable, "Correlation requires consecutive steps; gaps are not zero-filled.");
         const double a = frame.values[(offset+i)*width+s.first], b = frame.values[(offset+i)*width+second];
-        if (!std::isfinite(a) || !std::isfinite(b)) return fail(PairResult::State::Unavailable, "Correlation interval contains nonfinite samples.");
+        if (const auto* problem = sampleProblem(frame, offset, offset+i, a, b))
+            return fail(PairResult::State::Unavailable, QString::fromLatin1(problem));
         scaleA = std::max(scaleA, std::abs(a)); scaleB = std::max(scaleB, std::abs(b));
     }
     if (scaleA == 0) scaleA = 1;

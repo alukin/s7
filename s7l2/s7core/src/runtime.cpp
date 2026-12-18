@@ -11,6 +11,8 @@
 #include <limits>
 #include <unordered_map>
 
+#include "s7/buffered_output.hpp"
+
 namespace s7 {
 namespace {
 // Signal storage is 1, 2, 4, 8, 16 or 32 bytes. Fixed-size copies inline to a
@@ -60,6 +62,18 @@ void NodeRuntime::CoupledStage::prepare_storage() {
     delta.resize(d); row_scale.resize(d);
     diagnostics.scratch_payload_bytes = sizeof(double)*(9*n + 8*d + d*d) +
         trial.outputs.size()*sizeof(TrialRegion::Output) + stage_inputs.size()*sizeof(StageInput);
+}
+
+void NodeRuntime::flush_outputs()
+{
+    std::exception_ptr failure;
+    for (const auto& [id, element] : graph_.elements) {
+        if (auto* output = dynamic_cast<BufferedOutput*>(element.get())) {
+            try { output->flush(); }
+            catch (...) { if (!failure) failure = std::current_exception(); }
+        }
+    }
+    if (failure) std::rethrow_exception(failure);
 }
 
 NodeRuntime::NodeRuntime(ExecutableGraph executable_graph) : graph_(std::move(executable_graph))

@@ -18,7 +18,8 @@ struct WindowSnapshot {
     QJsonObject settings;
     std::int64_t inputFirstStep = 0, inputLastStep = 0;
 };
-WindowSnapshot timeWindow(std::shared_ptr<const observation::LiveFrame> frame);
+WindowSnapshot timeWindow(std::shared_ptr<const observation::LiveFrame> frame,
+                          std::shared_ptr<const observation::LiveFrame> raw = {});
 WindowSnapshot spectrumWindowSnapshot(const SpectrumResult& result);
 WindowSnapshot pairWindowSnapshot(const PairResult& result);
 QString exactNumber(double value); // C locale, round-trip f64; explicit nonfinite tokens.

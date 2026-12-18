@@ -138,17 +138,27 @@ std::size_t LiveAcquisition::allocatedBytes() const
     for (const auto& bank : triggerBanks_) bytes += bank.steps.capacity()*sizeof(std::int64_t)+(bank.times.capacity()+bank.values.capacity())*sizeof(double);
     return bytes;
 }
-std::optional<LiveFrame> LiveAcquisition::snapshot() const
+LiveFrame LiveAcquisition::snapshotHeaderLocked() const
 {
     LiveFrame result;
-    std::size_t count;
-    std::uint64_t first;
-    {
-        std::lock_guard lock(mutex_);
-        result.runId = runId_; result.generation = generation_; result.received = received_;
-        result.evicted = received_ - count_; result.gaps = gaps_; result.capacity = capacity_;
-        result.finished = finished_; result.error = error_; count = count_; first = received_ - count_;
-    }
+    result.runId = runId_; result.generation = generation_; result.received = received_;
+    result.evicted = received_ - count_; result.gaps = gaps_; result.capacity = capacity_;
+    result.finished = finished_; result.error = error_;
+    return result;
+}
+
+std::optional<LiveFrame> LiveAcquisition::snapshot() const
+{
+    std::unique_lock lock(mutex_);
+    auto header = snapshotHeaderLocked();
+    lock.unlock();
+    return copyRaw(std::move(header));
+}
+
+std::optional<LiveFrame> LiveAcquisition::copyRaw(LiveFrame result) const
+{
+    const auto first = result.evicted;
+    const auto count = static_cast<std::size_t>(result.received - first);
     result.dt = dt_; result.rateNumerator = rateNumerator_; result.rateDenominator = rateDenominator_;
     result.channels = channels_; result.provenance = provenance_;
     result.steps.resize(count); result.times.resize(count);
@@ -275,38 +285,48 @@ void LiveAcquisition::appendTimeLocked(std::int64_t step, double time, std::span
     std::copy(values.begin(), values.end(), sample.values.begin());
     storeTimeSample(timeBuckets_, timeStride_, sample, gap, {}); timeReceived_ = received_;
 }
-LiveFrame LiveAcquisition::timeSnapshot() const
+LiveFrame LiveAcquisition::timeSnapshot(std::optional<LiveFrame>* raw) const
 {
-    std::lock_guard lock(mutex_);
-    LiveFrame frame; frame.runId = runId_; frame.generation = timeGeneration_; frame.received = received_;
-    frame.capacity = timePositionBudget; frame.finished = finished_; frame.error = error_; frame.gaps = gaps_;
+    const auto width = static_cast<std::size_t>(channels_.size());
+    std::vector<TimeSample> positions;
+    positions.reserve(timePositionBudget);
+    LiveFrame frame, header;
+    {
+        std::lock_guard lock(mutex_);
+        if (raw) header = snapshotHeaderLocked();
+        frame.runId = runId_; frame.generation = timeGeneration_; frame.received = received_;
+        frame.capacity = timePositionBudget; frame.finished = finished_; frame.error = error_; frame.gaps = gaps_;
+        if (timeReceived_) {
+            const auto count = (timeReceived_-1)/timeStride_+1;
+            const auto first = count > timeBuckets_.size() ? count-timeBuckets_.size() : 0;
+            const double cutoff = timeBuckets_[(count-1)%timeBuckets_.size()].last.time-retainedTimeSpan_;
+            for (auto b = first; b < count; ++b) {
+                const auto& bucket = timeBuckets_[b%timeBuckets_.size()];
+                if (bucket.index != b || bucket.last.time < cutoff) continue;
+                frame.envelopeGaps |= bucket.gaps;
+                positions.push_back(bucket.first);
+                positions.push_back(bucket.last);
+                for (std::size_t c = 0; c < width; ++c) {
+                    frame.envelopeInvalid[c] = frame.envelopeInvalid[c] || bucket.invalid[c];
+                    positions.push_back(bucket.low[c]);
+                    positions.push_back(bucket.high[c]);
+                }
+            }
+        }
+    }
+    if (raw) *raw = copyRaw(std::move(header));
     frame.dt = dt_; frame.rateNumerator = rateNumerator_; frame.rateDenominator = rateDenominator_;
     frame.channels = channels_; frame.provenance = provenance_; frame.timeEnvelope = true;
-    if (!timeReceived_) return frame;
-    const auto bucketCount = (timeReceived_-1)/timeStride_+1;
-    const auto first = bucketCount > timeBuckets_.size() ? bucketCount-timeBuckets_.size() : 0;
-    const auto& newest = timeBuckets_[static_cast<std::size_t>((bucketCount-1)%timeBuckets_.size())].last;
-    const double cutoff = newest.time-retainedTimeSpan_;
-    const auto width = static_cast<std::size_t>(channels_.size());
-    frame.steps.reserve(timePositionBudget); frame.times.reserve(timePositionBudget); frame.values.reserve(timePositionBudget*width);
-    for (auto b = first; b < bucketCount; ++b) {
-        const auto& bucket = timeBuckets_[static_cast<std::size_t>(b%timeBuckets_.size())];
-        if (bucket.index != b || bucket.last.time < cutoff) continue;
-        frame.envelopeGaps |= bucket.gaps;
-        std::array<const TimeSample*, 2*maxChannels+2> positions{};
-        std::size_t count = 0; positions[count++] = &bucket.first; positions[count++] = &bucket.last;
-        for (std::size_t c = 0; c < width; ++c) {
-            frame.envelopeInvalid[c] = frame.envelopeInvalid[c] || bucket.invalid[c];
-            positions[count++] = &bucket.low[c]; positions[count++] = &bucket.high[c];
-        }
-        std::sort(positions.begin(), positions.begin()+static_cast<std::ptrdiff_t>(count), [](const auto* a, const auto* z) { return a->step < z->step; });
-        for (std::size_t i = 0; i < count; ++i) {
-            const auto& sample = *positions[i];
-            if (!frame.steps.empty() && sample.step == frame.steps.back()) continue;
-            if (frame.steps.empty()) frame.evicted = sample.sequence;
-            frame.steps.push_back(sample.step); frame.times.push_back(sample.time);
-            frame.values.insert(frame.values.end(), sample.values.begin(), sample.values.begin()+static_cast<std::ptrdiff_t>(width));
-        }
+    // Buckets are chronological. Order their extrema outside the acquisition lock.
+    const auto group = 2*width+2;
+    for (std::size_t i = 0; i < positions.size(); i += group)
+        std::ranges::sort(std::span(positions).subspan(i, group), {}, &TimeSample::step);
+    frame.steps.reserve(positions.size()); frame.times.reserve(positions.size()); frame.values.reserve(positions.size()*width);
+    for (const auto& sample : positions) {
+        if (!frame.steps.empty() && sample.step == frame.steps.back()) continue;
+        if (frame.steps.empty()) frame.evicted = sample.sequence;
+        frame.steps.push_back(sample.step); frame.times.push_back(sample.time);
+        frame.values.insert(frame.values.end(), sample.values.begin(), sample.values.begin()+static_cast<std::ptrdiff_t>(width));
     }
     return frame;
 }

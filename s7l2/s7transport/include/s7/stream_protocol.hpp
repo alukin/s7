@@ -51,6 +51,7 @@ enum class FaultCode : std::uint8_t {
     ClockUnsynchronized,  // the node's clock lost synchronization: its UTC times are not comparable
     Late,                 // a packet arrived later than the stream's max_latency
     DeadlineMissed,    // the capture block expired before its return sample could be consumed
+    Closed,            // local operation cancelled by close, never a wire fault
 };
 
 [[nodiscard]] std::string to_string(FaultCode code);
@@ -240,6 +241,11 @@ public:
 
     [[nodiscard]] const StreamConfig& config() const { return config_; }
 
+    void reconfigure(const StreamConfig& config);
+    [[nodiscard]] bool pending_full() const {
+        return pending_elements_ >= (config_.explicit_timestamps() ? 1u : config_.max_elements_per_packet);
+    }
+
     // Appends elements (host storage of config().type). Sealed packets go to
     // the send log. Returns how many elements were taken: fewer than `count`
     // when the send log is full (backpressure); the caller waits for acks and
@@ -296,7 +302,7 @@ private:
         bool attached{};
     };
 
-    void seal();
+    bool seal();
     void trim();
 
     StreamConfig config_;
@@ -330,6 +336,7 @@ class StreamConsumer {
 public:
     StreamConsumer(StreamConfig config, std::uint32_t alias);
 
+    void reconfigure(const StreamConfig& config);
     [[nodiscard]] const StreamConfig& config() const { return config_; }
     [[nodiscard]] std::uint32_t alias() const { return alias_; }
 

@@ -484,7 +484,7 @@ void write_node_uuid_file(const std::filesystem::path& path, const std::string& 
     return std::nullopt;
 }
 
-[[nodiscard]] auto certificate_common_name(const std::filesystem::path& certificate_path) -> std::string
+[[nodiscard]] auto read_certificate(const std::filesystem::path& certificate_path) -> std::unique_ptr<X509, decltype(&X509_free)>
 {
     const auto certificate_path_string = certificate_path.string();
     BIO* bio = BIO_new_file(certificate_path_string.c_str(), R"(r)");
@@ -501,7 +501,12 @@ void write_node_uuid_file(const std::filesystem::path& path, const std::string& 
         throw std::runtime_error{message};
     }
 
-    const X509_NAME* subject = X509_get_subject_name(certificate.get());
+    return certificate;
+}
+
+[[nodiscard]] auto certificate_common_name(X509* certificate, const std::string& certificate_path_string) -> std::string
+{
+    const X509_NAME* subject = X509_get_subject_name(certificate);
     if (!subject) {
         throw std::runtime_error("Certificate subject is missing in '" + certificate_path_string + "'.");
     }
@@ -534,26 +539,12 @@ void write_node_uuid_file(const std::filesystem::path& path, const std::string& 
 
 // Extracts node_uuid from the SAN URI spiffe://s7/node/<node_uuid>. The certificate
 // must carry exactly one such identity.
-[[nodiscard]] auto certificate_node_uuid(const std::filesystem::path& certificate_path) -> std::string
+[[nodiscard]] auto certificate_node_uuid(X509* certificate, const std::string& certificate_path_string) -> std::string
 {
     constexpr std::string_view prefix = "spiffe://s7/node/";
-    const auto certificate_path_string = certificate_path.string();
-    BIO* bio = BIO_new_file(certificate_path_string.c_str(), "r");
-    if (!bio) {
-        throw std::runtime_error("Could not open node certificate: '" + certificate_path_string + "'.");
-    }
-
-    std::unique_ptr<BIO, decltype(&BIO_free)> bio_guard(bio, BIO_free);
-    std::unique_ptr<X509, decltype(&X509_free)> certificate(
-        PEM_read_bio_X509(bio_guard.get(), nullptr, nullptr, nullptr),
-        X509_free);
-    if (!certificate) {
-        throw std::runtime_error("Could not parse PEM certificate: '" + certificate_path_string + "'.");
-    }
-
     const auto names_deleter = [](GENERAL_NAMES* names) { GENERAL_NAMES_free(names); };
     std::unique_ptr<GENERAL_NAMES, decltype(names_deleter)> names(
-        static_cast<GENERAL_NAMES*>(X509_get_ext_d2i(certificate.get(), NID_subject_alt_name, nullptr, nullptr)),
+        static_cast<GENERAL_NAMES*>(X509_get_ext_d2i(certificate, NID_subject_alt_name, nullptr, nullptr)),
         names_deleter);
 
     std::set<std::string> node_uuids;
@@ -587,25 +578,11 @@ void write_node_uuid_file(const std::filesystem::path& path, const std::string& 
     return *node_uuids.begin();
 }
 
-[[nodiscard]] auto certificate_fingerprint_sha256(const std::filesystem::path& certificate_path) -> std::string
+[[nodiscard]] auto certificate_fingerprint_sha256(X509* certificate, const std::string& certificate_path_string) -> std::string
 {
-    const auto certificate_path_string = certificate_path.string();
-    BIO* bio = BIO_new_file(certificate_path_string.c_str(), R"(r)");
-    if (!bio) {
-        throw std::runtime_error("Could not open node certificate: '" + certificate_path_string + "'.");
-    }
-
-    std::unique_ptr<BIO, decltype(&BIO_free)> bio_guard(bio, BIO_free);
-    std::unique_ptr<X509, decltype(&X509_free)> certificate(
-        PEM_read_bio_X509(bio_guard.get(), nullptr, nullptr, nullptr),
-        X509_free);
-    if (!certificate) {
-        throw std::runtime_error("Could not parse PEM certificate: '" + certificate_path_string + "'.");
-    }
-
     unsigned int digest_len = 0;
     unsigned char digest[EVP_MAX_MD_SIZE];
-    if (X509_digest(certificate.get(), EVP_sha256(), digest, &digest_len) != 1 || digest_len == 0) {
+    if (X509_digest(certificate, EVP_sha256(), digest, &digest_len) != 1 || digest_len == 0) {
         throw std::runtime_error("Failed to compute certificate fingerprint: '" + certificate_path_string + "'.");
     }
 
@@ -632,18 +609,12 @@ void write_node_uuid_file(const std::filesystem::path& path, const std::string& 
 [[nodiscard]] auto build_control_descriptor(const std::string& node_uuid,
                                             const transport::RuntimeNetEndpointPtr& endpoint,
                                             const RuntimeSchemaDefinition& definition,
-                                            const std::optional<std::filesystem::path>& identity_cert = std::nullopt) -> ControlNodeDescriptor
+                                            ControlNodeDescriptor descriptor) -> ControlNodeDescriptor
 {
-    ControlNodeDescriptor descriptor;
     descriptor.node_uuid = node_uuid;
     descriptor.node_name = "node-" + node_uuid.substr(0, 8);
     descriptor.display_name = descriptor.node_name;
     descriptor.instance_id = boost::uuids::to_string(boost::uuids::random_generator()());
-    if (identity_cert) {
-        descriptor.identity_certificate_file = identity_cert->string();
-        descriptor.identity_certificate_common_name = certificate_common_name(*identity_cert);
-        descriptor.identity_certificate_fingerprint_sha256 = certificate_fingerprint_sha256(*identity_cert);
-    }
     {
         const auto now = std::chrono::system_clock::now();
         const std::time_t now_time = std::chrono::system_clock::to_time_t(now);
@@ -860,6 +831,13 @@ RuntimeSchemaDefinition JsonSchemaLoader::load_from_file(const std::string& file
     return parse_schema_definition(parsed);
 }
 
+// A queued handler can outlive the endpoint registration. Serialize entry
+// and teardown independently of the graph and control-plane state locks.
+struct RuntimeService::ControlDispatch {
+    std::mutex mutex;
+    ControlPlane* target{};
+};
+
 RuntimeService::RuntimeService(RuntimeSchemaDefinition definition, std::filesystem::path state_dir, transport::TransportLimits limits)
     : definition_(std::move(definition))
     , state_dir_(std::move(state_dir))
@@ -881,17 +859,24 @@ RuntimeService::RuntimeService(RuntimeSchemaDefinition definition, std::filesyst
         network_endpoint_ = std::make_shared<s7::transport::InMemoryRuntimeNetEndpoint>();
     }
 
-    const auto identity_cert = select_identity_certificate(definition_);
-    runtime_instance_uuid_ = load_or_create_node_uuid(
-        state_dir_,
-        identity_cert ? std::optional<std::string>{certificate_node_uuid(*identity_cert)} : std::nullopt);
+    ControlNodeDescriptor descriptor;
+    std::optional<std::string> certificate_uuid;
+    if (const auto path = select_identity_certificate(definition_)) {
+        const auto certificate = read_certificate(*path);
+        const auto file = path->string();
+        certificate_uuid = certificate_node_uuid(certificate.get(), file);
+        descriptor.identity_certificate_file = file;
+        descriptor.identity_certificate_common_name = certificate_common_name(certificate.get(), file);
+        descriptor.identity_certificate_fingerprint_sha256 = certificate_fingerprint_sha256(certificate.get(), file);
+    }
+    runtime_instance_uuid_ = load_or_create_node_uuid(state_dir_, certificate_uuid);
 
     if (const auto beast = std::dynamic_pointer_cast<transport::BeastRuntimeNetEndpoint>(network_endpoint_)) {
         beast->set_node_uuid(runtime_instance_uuid_); // the identity plain WebSocket peers know this node by
     }
     graph_host_ = std::make_shared<GraphHost>(*this);
-    control_plane_ = std::make_shared<ControlPlane>(
-        build_control_descriptor(runtime_instance_uuid_, network_endpoint_, definition_, identity_cert),
+    control_plane_ = std::make_unique<ControlPlane>(
+        build_control_descriptor(runtime_instance_uuid_, network_endpoint_, definition_, std::move(descriptor)),
         ControlPlaneOptions{
             .storage_dir = state_dir_,
             .authorization = definition_.control,
@@ -930,20 +915,27 @@ RuntimeService::RuntimeService(RuntimeSchemaDefinition definition, std::filesyst
         });
 
     if (const auto beast_endpoint = std::dynamic_pointer_cast<s7::transport::BeastRuntimeNetEndpoint>(network_endpoint_)) {
-        std::weak_ptr<ControlPlane> weak_control = control_plane_;
-        beast_endpoint->set_control_request_handler([weak_control](const transport::ControlPeer& peer,
-                                                                   const std::string& request_json) {
-            const auto locked = weak_control.lock();
-            if (!locked) {
+        dispatch_ = std::make_shared<ControlDispatch>();
+        dispatch_->target = control_plane_.get();
+        beast_endpoint->set_control_request_handler([dispatch = dispatch_](const transport::ControlPeer& peer,
+                                                                          const std::string& request_json) {
+            std::lock_guard lock(dispatch->mutex);
+            if (!dispatch->target) {
                 return std::string{"{\"type\":\"ERROR\",\"protocol_version\":1,\"code\":\"INTERNAL_ERROR\",\"message\":\"Control service unavailable\"}"};
             }
-            return locked->handle_request_json(peer, request_json);
+            return dispatch->target->handle_request_json(peer, request_json);
         });
     }
 }
 
 RuntimeService::~RuntimeService()
 {
+    if (dispatch_) {
+        std::static_pointer_cast<transport::BeastRuntimeNetEndpoint>(network_endpoint_)->set_control_request_handler({});
+        // Drain an admitted call before destroying anything it can access.
+        std::lock_guard lock(dispatch_->mutex);
+        dispatch_->target = nullptr;
+    }
     {
         // The graph's network elements close their streams before the endpoint goes.
         std::lock_guard<std::mutex> lock(graph_mutex_);
@@ -996,6 +988,8 @@ auto RuntimeService::execution_timing() const -> boost::json::object
 void RuntimeService::install_graph(ActiveGraph runtime, const std::vector<transport::DataPeer>& data_peers,
                                    const GraphPacing pacing)
 {
+    // The writer gate excludes steps. Device runs flush on their owner thread.
+    if (graph_.owned) graph_.owned->flush_outputs();
     // URI and TLS setup can fail. Finish it before replacing the active graph.
     // The writer gate keeps the new graph from stepping until both are installed.
     if (const auto beast = std::dynamic_pointer_cast<transport::BeastRuntimeNetEndpoint>(network_endpoint_)) {
@@ -1062,7 +1056,7 @@ bool RuntimeService::step_generation(std::uint64_t generation, ServeStats& stats
             *input = graph_.pacing_input->pacing_handle();
         }
         step = published_steps_.load();
-        available = network_endpoint_->await_frame_batch(*input, wake, interrupted);
+        available = transport::require_frame_streams(network_endpoint_)->await_frame_batch(*input, wake, interrupted);
         if (!available) return false;
     }
     std::lock_guard write(graph_write_mutex_);
@@ -1309,6 +1303,10 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
         }
     }
     set_stepping(false);
+    {
+        std::lock_guard write(graph_write_mutex_);
+        if (graph_.owned) graph_.owned->flush_outputs();
+    }
     stats.elapsed_seconds = std::chrono::duration<double>(steady::now() - started).count();
     return stats;
 }
@@ -1363,6 +1361,7 @@ void RuntimeService::serve_device(const std::uint64_t generation, const std::ato
                 ++stats.steps;
                 if (!publish_step_state_if_current(generation)) stop.request_stop();
             });
+            live->runtime().flush_outputs();
             if (!stop.stop_requested()) out << "runtime.execution=device_ended\n";
         }
     } catch (const std::exception& ex) {
@@ -1487,6 +1486,7 @@ auto RuntimeService::run_active_graph(NodeRunOptions options, const std::stop_to
             static_cast<void>(publish_step_state_if_current(generation));
             throw;
         }
+        live.runtime().flush_outputs();
         result.steps = live.runtime().step_count() - started_at;
         static_cast<void>(publish_step_state_if_current(generation));
         return result;
@@ -1497,12 +1497,12 @@ auto RuntimeService::run_active_graph(NodeRunOptions options, const std::stop_to
             // Give graph inspectors and replacements a boundary even in a long
             // uninterrupted run with neither probes nor a pause request.
             constexpr std::uint64_t control_interval = 256;
-            if (options.proceed && (!options.needs_proceed || options.needs_proceed() ||
-                                    result.steps % control_interval == 0)) {
+            if (result.steps % control_interval == 0 ||
+                (options.proceed && (!options.needs_proceed || options.needs_proceed()))) {
                 // A pause allows readers and graph replacement.
                 lock.unlock();
                 write.unlock();
-                const bool go = options.proceed();
+                const bool go = !options.proceed || options.proceed();
                 write.lock();
                 lock.lock();
                 if (!go || stop.stop_requested() || generation != pacing_generation_) break;
@@ -1527,6 +1527,7 @@ auto RuntimeService::run_active_graph(NodeRunOptions options, const std::stop_to
         throw;
     }
     set_stepping(false);
+    if (generation == pacing_generation_) graph_->flush_outputs();
     return result;
 }
 
@@ -1608,15 +1609,15 @@ s7::Schema RuntimeService::build_schema() const {
 }
 
 void RuntimeService::print_summary(std::ostream& out) const {
-    const auto identity_cert = select_identity_certificate(definition_);
+    const auto& identity = control_plane_->descriptor();
     out << "runtime.schema=" << definition_.name << '\n';
     out << "runtime.instance_uuid=" << runtime_instance_uuid_ << '\n';
     out << "runtime.state_dir=" << state_dir_.string() << '\n';
-    out << "runtime.node_identity.source=" << (identity_cert ? "certificate" : "persistent_storage") << '\n';
-    if (identity_cert) {
-        out << "runtime.node_identity.certificate_file=" << identity_cert->string() << '\n';
-        out << "runtime.node_identity.certificate_common_name=" << certificate_common_name(*identity_cert) << '\n';
-        out << "runtime.node_identity.certificate_fingerprint_sha256=" << certificate_fingerprint_sha256(*identity_cert) << '\n';
+    out << "runtime.node_identity.source=" << (!identity.identity_certificate_file.empty() ? "certificate" : "persistent_storage") << '\n';
+    if (!identity.identity_certificate_file.empty()) {
+        out << "runtime.node_identity.certificate_file=" << identity.identity_certificate_file << '\n';
+        out << "runtime.node_identity.certificate_common_name=" << identity.identity_certificate_common_name << '\n';
+        out << "runtime.node_identity.certificate_fingerprint_sha256=" << identity.identity_certificate_fingerprint_sha256 << '\n';
     }
     out << "runtime.transport.backend=" << (network_endpoint_ ? network_endpoint_->backend_name() : std::string{"none"}) << '\n';
     out << "runtime.elements=" << definition_.elements.size() << '\n';

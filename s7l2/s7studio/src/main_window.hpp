@@ -232,6 +232,8 @@ protected:
 
 private:
     DocumentSession document_;
+    std::uint64_t documentGeneration_ = 0;
+    [[nodiscard]] auto documentGuard() const -> std::function<bool()>;
     std::uint64_t runGeneration_ = 0;
     QHash<QString, QString> runObserverTypes_;
     bool observersFrozen_ = false;

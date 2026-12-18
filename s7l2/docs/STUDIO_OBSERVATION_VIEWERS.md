@@ -20,9 +20,9 @@ Display workers keep at most one executing request and one replaceable pending
 request. Live Oscilloscope polling waits for the current preparation to finish
 and skips redraws while the capture is unchanged. New settings invalidate
 obsolete results. Hiding or clearing cancels outstanding preparation, and
-the last valid plot remains visible until a replacement is ready. Display jobs yield between
-frames at lower queue priority than transform jobs, keeping concurrency bounded
-without introducing a thread per viewer. Response and slice curve reduction
+the last valid plot remains visible until a replacement is ready. Transform, preview and display workers
+yield after each job. Each worker queues its next request behind jobs already
+waiting in the pool, so a busy viewer cannot occupy a thread indefinitely. Response and slice curve reduction
 preserves endpoints and both coordinate extrema in source order, with at most
 4,096 drawing points per continuous curve; full results remain available for
 numeric inspection and export.
@@ -170,7 +170,9 @@ Triples of the same step go through `StepAligner<3>`. The trajectory is drawn as
 `analysis/live_spectrum.*`) is a simple live spectrum analyzer. It reads the
 newest samples of its live source (no recording), runs a Hann-windowed FFT in
 place every 50 ms and shows amplitude in dBFS (a unit-amplitude sine reads
-0 dBFS). One channel is a real signal: one-sided, log (default) or linear
+0 dBFS). A gap or nonfinite value in the selected interval clears the spectrum
+and its peak history. Analysis resumes once the latest FFT window contains
+consecutive, finite samples. One channel is a real signal: one-sided, log (default) or linear
 frequency. Two channels are I and Q: two-sided around 0 Hz, linear, for an SDR
 through `ComplexToReIm`. Radio buttons choose **Bars** (LED columns in green,
 yellow and red with falling peak caps, default 32 bars, the strongest bin per

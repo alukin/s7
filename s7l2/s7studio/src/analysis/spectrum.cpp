@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 // SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
 #include "analysis/spectrum.hpp"
+#include "analysis/sample_validation.hpp"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -114,12 +115,10 @@ SpectrumResult SpectrumAnalyzer::analyze(const observation::LiveFrame& frame, co
     Sum meanI, meanQ;
     for (std::size_t i = 0; i < n; ++i) {
         if ((i % 1024 == 0) && stop()) return fail(SpectrumResult::State::Cancelled, "Cancelled");
-        if (frame.steps[offset+i] != first+static_cast<std::int64_t>(i))
-            return fail(SpectrumResult::State::Unavailable, "FFT window contains a gap; no resampling or zero filling is applied.");
         const double real = frame.values[(offset+i)*width+settings.channel];
         const double imag = settings.iq ? frame.values[(offset+i)*width+settings.quadrature] : 0;
-        if (!std::isfinite(real) || !std::isfinite(imag))
-            return fail(SpectrumResult::State::Unavailable, "FFT window contains nonfinite samples.");
+        if (const auto* problem = sampleProblem(frame, offset, offset+i, real, imag))
+            return fail(SpectrumResult::State::Unavailable, QString::fromLatin1(problem));
         input[i] = {real, imag};
         meanI.add(real/static_cast<double>(n)); meanQ.add(imag/static_cast<double>(n));
     }

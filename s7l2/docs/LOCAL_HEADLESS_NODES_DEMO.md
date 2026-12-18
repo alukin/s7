@@ -87,7 +87,16 @@ TLS="--cert s7runtime/examples/certs/s7_studio.cert.pem --key s7runtime/examples
 ./build/s7ctl/s7ctl info    wss://127.0.0.1:9003 $TLS     # NODE_INFO: clock synchronization, pacing (state.timing)
 ```
 
-In the diagram every schema element has `"node": "<node_uuid>"`, and `runtime_nodes` gives each node's endpoint. Network boundaries are explicit: a `NetSink` on the producing node and a `NetSource` with the same `stream_id` on each consuming node; a wire between elements on different nodes is refused. `s7ctl insert-boundaries` (and Studio's Insert Network Boundary on a wire) places such a pair, typed from the element types `s7ctl` knows: the built-in ones, plugins found where `s7runtime` looks for them, and those given with `--plugin <file>`, `--plugin-dir <dir>` or `--library <file>`. A redeployment keeps a stream when its boundary elements keep their `stream_id`. In Studio: place elements with the Node field of the element properties (nodes from the Headless Nodes tool window, Alt+2), set the Studio certificate there, then use Run > Deploy to Nodes...; Run > Open Deployed Diagram... shows what a node runs.
+The `--write` option replaces the local file atomically. If the file cannot
+be saved, `s7ctl` exits with an error. A reported remote commit remains in
+effect. Use `s7ctl config` to check the deployed diagram before retrying.
+
+Studio checks that the original diagram and run settings are still current
+when a network request finishes. Changing diagrams while a producer check
+runs cancels the local start. A completed remote deployment still appears
+in the log, and Studio leaves the new document's placement unchanged.
+
+In the diagram every schema element has `"node": "<node_uuid>"`, and `runtime_nodes` gives each node's endpoint. Network boundaries are explicit: a `NetSink` on the producing node and a `NetSource` with the same `stream_id` on each consuming node; a wire between elements on different nodes is refused. `s7ctl insert-boundaries` (and Studio's Insert Network Boundary on a wire) places such a pair, typed from the element types `s7ctl` knows: the built-in ones, plugins found where `s7runtime` looks for them, and those given with `--plugin <file>`, `--plugin-dir <dir>` or `--library <file>`. A redeployment can reuse an ID only for a [compatible stream](../s7transport/README.md#stream-ownership-and-recovery). In Studio: place elements with the Node field of the element properties (nodes from the Headless Nodes tool window, Alt+2), set the Studio certificate there, then use Run > Deploy to Nodes...; Run > Open Deployed Diagram... shows what a node runs.
 
 ## 6) Stop nodes
 

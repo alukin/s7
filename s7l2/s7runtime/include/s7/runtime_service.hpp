@@ -253,7 +253,8 @@ public:
     [[nodiscard]] bool device_paced() const;
     // Destroys the active graph (and graphs a device run left behind) on the calling thread.
     void release_graph();
-    // Calls `use` with the active graph (e.g. to resolve observation probes).
+    // Calls `use` under the graph lock. Do not reenter the node or retain
+    // the graph beyond the callback without independent lifetime guarantees.
     void with_graph(const std::function<void(const NodeRuntime&)>& use) const;
     // The loaded hardware plugin's live-run entry (hardware::live_run_symbol):
     // a graph with hardware elements runs paced by its device. Configure the
@@ -271,7 +272,9 @@ private:
     std::filesystem::path state_dir_;
     std::optional<platform::FileLock> state_dir_lock_; // released after every later member is destroyed
     std::string runtime_instance_uuid_;
-    std::shared_ptr<ControlPlane> control_plane_;
+    struct ControlDispatch;
+    std::shared_ptr<ControlDispatch> dispatch_;
+    std::unique_ptr<ControlPlane> control_plane_;
     transport::RuntimeNetEndpointPtr network_endpoint_;
     mutable std::atomic<std::uint16_t> control_port_{0};
     mutable std::atomic<std::uint16_t> data_port_{0};

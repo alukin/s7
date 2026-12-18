@@ -6,6 +6,8 @@
 #include <array>
 #include <chrono>
 #include <iostream>
+#include <future>
+#include <thread>
 #include <stdexcept>
 
 using namespace s7;
@@ -124,8 +126,69 @@ void test_stereo_capture_block(std::uint32_t window_packets)
     }
 }
 
+void test_scalar_reopen()
+{
+    using namespace std::chrono_literals;
+    transport::InMemoryRuntimeNetEndpoint endpoint;
+    stream::StreamConfig config;
+    config.max_elements_per_packet = config.send_log_max_packets = 1;
+    config.max_block = config.max_wait = 5s;
+    config.sample_rate = stream::SampleRate{1000, 1};
+    config.timestamp_roles = {wire::TimestampRole::ModelTime};
+    auto producer = endpoint.open_producer(config);
+    auto consumer = endpoint.open_consumer(config);
+    const double sample = 42.;
+    auto wait_for = [&](auto condition) {
+        const auto deadline = stream::Clock::now()+2s;
+        while (!condition() && stream::Clock::now() < deadline) std::this_thread::yield();
+        check(condition(), "scalar operation did not reach its wait");
+    };
+    auto read = std::async(std::launch::async, [&endpoint, consumer] {
+        double data[2]{};
+        return endpoint.receive(consumer, data, 2);
+    });
+    endpoint.publish(producer, &sample, 1);
+    wait_for([&] {
+        for (const auto& s : endpoint.stream_statuses())
+            if (s.role == transport::StreamRole::Producer) return s.send_log_depth == 0;
+        return false;
+    });
+    endpoint.close_stream(consumer);
+    auto changed = config;
+    changed.sample_rate = stream::SampleRate{10000, 1};
+    bool rejected = false;
+    try { (void)endpoint.open_consumer(changed); } catch (const std::invalid_argument&) { rejected = true; }
+    check(rejected, "changed sample rate silently resumed");
+    const auto next = endpoint.open_consumer(config);
+    endpoint.close_stream(consumer); // stale close cannot release a new owner's handle
+    auto write = std::async(std::launch::async, [&endpoint, producer] {
+        const double data[]{43., 44.};
+        return endpoint.publish(producer, data, 2);
+    });
+    wait_for([&] {
+        for (const auto& s : endpoint.stream_statuses())
+            if (s.role == transport::StreamRole::Producer) return s.send_log_depth == 1;
+        return false;
+    });
+    endpoint.close_stream(producer);
+    rejected = false;
+    try { (void)endpoint.open_producer(changed); } catch (const std::invalid_argument&) { rejected = true; }
+    check(rejected, "changed producer timing silently resumed");
+    const auto resumed = endpoint.open_producer(config);
+    auto r = read.get();
+    check(r.fault == stream::FaultCode::Closed && r.received == 1, "old waiter consumed a new owner's sample");
+    auto w = write.get();
+    check(w.fault == stream::FaultCode::Closed && w.accepted == 1, "closed producer kept sending");
+    double output{};
+    r = endpoint.receive(next, &output, 1);
+    check(r.received == 1 && output == 43. && r.timestamps.at(0).nanoseconds == 1000000, "compatible replay changed");
+    endpoint.publish(resumed, &sample, 1);
+    check(endpoint.receive(next, &output, 1).received == 1 && output == sample, "resume after cancellation");
+}
+
 int main()
 try {
+    test_scalar_reopen();
     test_ack_policy();
     test_stereo_capture_block(3);
     // Wide LAN windows fit the default node budget at the declared packet size.

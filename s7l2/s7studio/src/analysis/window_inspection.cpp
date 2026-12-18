@@ -91,7 +91,8 @@ QJsonObject rawMetadata(const observation::LiveFrame& f)
 QByteArray json(const QJsonObject& value) { return QJsonDocument(value).toJson(QJsonDocument::Compact); }
 QByteArray csv(QString value) { value.replace('"', "\"\""); return ('"'+value+'"').toUtf8(); }
 }
-WindowSnapshot timeWindow(std::shared_ptr<const observation::LiveFrame> frame)
+WindowSnapshot timeWindow(std::shared_ptr<const observation::LiveFrame> frame,
+                          std::shared_ptr<const observation::LiveFrame> raw)
 {
     WindowSnapshot d; d.raw = std::move(frame); d.axisName = "model_time"; d.axisUnit = "s";
     if (!d.raw || d.raw->steps.empty()) return d;
@@ -109,7 +110,14 @@ WindowSnapshot timeWindow(std::shared_ptr<const observation::LiveFrame> frame)
         d.displayAxisName = "trigger_time"; d.displayAxisUnit = "s";
         d.settings.insert("trigger", observation::triggerMetadata(f));
     }
-    interval(d, f.steps.front(), f.steps.back()); return d;
+    interval(d, f.steps.front(), f.steps.back());
+    if (f.timeEnvelope && raw && !raw->timeEnvelope && raw->runId == f.runId &&
+        raw->received == f.received && !raw->steps.empty() && raw->steps.back() == f.steps.back()) {
+        d.settings.insert("raw_first_step", QString::number(raw->steps.front()));
+        d.settings.insert("raw_last_step", QString::number(raw->steps.back()));
+        d.raw = std::move(raw);
+    }
+    return d;
 }
 WindowSnapshot spectrumWindowSnapshot(const SpectrumResult& r)
 {
@@ -215,7 +223,7 @@ QString measurementReadout(const WindowSnapshot& d, std::size_t a, std::size_t b
     if (b >= d.axis.size()) throw std::out_of_range("Measurement outside pinned window.");
     const bool raw = !d.steps.empty();
     QStringList lines{raw ? "A–B inclusive raw samples/pairs (display gain/offset ignored)" : "A–B inclusive derived bins/lags in linear units (not time-domain signal RMS)"};
-    if (raw && d.raw->timeEnvelope) {
+    if (raw && d.settings.value("time_envelope_selection").toBool()) {
         lines[0] = "Selected Time-envelope samples (display gain/offset ignored); statistics are not full-rate signal measurements";
         lines << "Endpoints and channel extrema are retained; skipped model steps are display reduction, not interpolated samples.";
     } else if (raw) {
@@ -251,6 +259,8 @@ WindowExportResult exportWindow(const QString& path, const WindowSnapshot& d, st
     WindowExportResult result;
     try {
         const auto metadata = windowMetadata(d, a, b);
+        if (d.raw->timeEnvelope && format != WindowExportFormat::DisplayedCsv)
+            throw std::invalid_argument("No matching raw acquisition is retained. Export displayed data instead.");
         QSaveFile file(path); file.setDirectWriteFallback(false);
         if (!file.open(QIODevice::WriteOnly)) { result.error = file.errorString(); return result; }
         auto write = [&](const QByteArray& bytes) { if (file.write(bytes) != bytes.size()) throw std::runtime_error(file.errorString().toStdString()); };

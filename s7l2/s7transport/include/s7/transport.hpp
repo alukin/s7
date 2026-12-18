@@ -102,6 +102,7 @@ inline constexpr std::size_t kMaxControlMessageBytes = 4 * 1024 * 1024;
 
 struct StreamHandle {
     std::uint64_t value{};
+    std::uint64_t generation{}; // local ownership, independent of the wire alias
 
     [[nodiscard]] bool valid() const noexcept { return value != 0; }
 };
@@ -202,6 +203,29 @@ public:
     virtual frames::Status read(void* values, frames::Info& info, stream::Clock::time_point due) = 0;
 };
 
+// Optional capability. Scalar-only endpoints need no placeholder frame operations.
+class IFrameStreams {
+public:
+    virtual ~IFrameStreams() = default;
+    virtual void close_stream(StreamHandle handle) = 0;
+    virtual auto open_frame_producer(const FrameStreamConfig&) -> StreamHandle = 0;
+    virtual auto open_frame_consumer(const FrameStreamConfig&) -> StreamHandle = 0;
+    virtual auto publish_frames(StreamHandle, const void*, std::size_t,
+                             stream::Clock::time_point = stream::Clock::time_point::max()) -> frames::PublishResult = 0;
+    virtual frames::PublishResult publish_frame_packet(StreamHandle handle, const void* values, std::size_t count,
+                                                       stream::Clock::time_point due) {
+        return publish_frames(handle, values, count, due);
+    }
+    virtual auto receive_frames(StreamHandle, void*, std::size_t,
+                             stream::Clock::time_point = stream::Clock::time_point::max()) -> frames::ReceiveResult = 0;
+    // A scheduling hint. Wait without consuming or acknowledging input.
+    // Zero means the caller's wake deadline elapsed; a terminal wakes a step
+    // so that its ordinary failure/rollback path observes the fault.
+    virtual std::size_t await_frame_batch(StreamHandle, stream::Clock::time_point, const std::function<bool()>&) = 0;
+    virtual std::unique_ptr<FrameReader> make_frame_reader(StreamHandle) = 0;
+    virtual void fault_frames(StreamHandle) = 0;
+};
+
 class IRuntimeNetEndpoint {
 public:
     virtual ~IRuntimeNetEndpoint() = default;
@@ -210,32 +234,13 @@ public:
 
     // A stream id may have one producer and one consumer per endpoint, each
     // open at most once at a time. A closed stream keeps its state: opening
-    // it again with the same type continues it without loss (a redeployed
-    // graph takes over the stream); another type starts it anew.
+    // a compatible redeployment continues it without loss. A different producer,
+    // sample rate, timestamp profile, type, packet size, array shape or send-log
+    // limit requires a new stream ID (wire protocol v1, stream identity).
+    // Closing cancels outstanding scalar waits and invalidates that handle.
     virtual auto open_producer(const stream::StreamConfig& config) -> StreamHandle = 0;
     virtual auto open_consumer(const stream::StreamConfig& config) -> StreamHandle = 0;
     virtual void close_stream(StreamHandle handle) = 0;
-
-    virtual auto open_frame_producer(const FrameStreamConfig&) -> StreamHandle
-        { throw std::invalid_argument("Endpoint does not support frame streams"); }
-    virtual auto open_frame_consumer(const FrameStreamConfig&) -> StreamHandle
-        { throw std::invalid_argument("Endpoint does not support frame streams"); }
-    virtual auto publish_frames(StreamHandle, const void*, std::size_t,
-                             stream::Clock::time_point = stream::Clock::time_point::max()) -> frames::PublishResult
-        { throw std::invalid_argument("Endpoint does not support frame streams"); }
-    virtual frames::PublishResult publish_frame_packet(StreamHandle handle, const void* values, std::size_t count,
-                                                       stream::Clock::time_point due) {
-        return publish_frames(handle, values, count, due);
-    }
-    virtual auto receive_frames(StreamHandle, void*, std::size_t,
-                             stream::Clock::time_point = stream::Clock::time_point::max()) -> frames::ReceiveResult
-        { throw std::invalid_argument("Endpoint does not support frame streams"); }
-    // A scheduling hint. Wait without consuming or acknowledging input.
-    // Zero means the caller's wake deadline elapsed; a terminal wakes a step
-    // so that its ordinary failure/rollback path observes the fault.
-    virtual std::size_t await_frame_batch(StreamHandle, stream::Clock::time_point, const std::function<bool()>&) { return 1; }
-    virtual std::unique_ptr<FrameReader> make_frame_reader(StreamHandle) { return {}; }
-    virtual void fault_frames(StreamHandle) {}
 
     // Elements are host storage of the stream's type. Blocks while the send
     // log is full; after max_block the stream faults (SEND_LOG_OVERFLOW).
@@ -276,8 +281,16 @@ public:
 
 using RuntimeNetEndpointPtr = std::shared_ptr<IRuntimeNetEndpoint>;
 
+[[nodiscard]] inline auto require_frame_streams(const RuntimeNetEndpointPtr& endpoint)
+    -> std::shared_ptr<IFrameStreams>
+{
+    auto frames = std::dynamic_pointer_cast<IFrameStreams>(endpoint);
+    if (!frames) throw std::invalid_argument("Endpoint does not support frame streams");
+    return frames;
+}
+
 // Producer and consumer streams of one process, connected directly.
-class InMemoryRuntimeNetEndpoint final : public IRuntimeNetEndpoint {
+class InMemoryRuntimeNetEndpoint final : public IRuntimeNetEndpoint, public IFrameStreams {
 public:
     InMemoryRuntimeNetEndpoint();
     ~InMemoryRuntimeNetEndpoint() override;
@@ -311,7 +324,7 @@ private:
     std::shared_ptr<Impl> impl_;
 };
 
-class BeastRuntimeNetEndpoint final : public IRuntimeNetEndpoint {
+class BeastRuntimeNetEndpoint final : public IRuntimeNetEndpoint, public IFrameStreams {
 public:
     using ControlRequestHandler = std::function<std::string(const ControlPeer& peer, const std::string& request_json)>;
 

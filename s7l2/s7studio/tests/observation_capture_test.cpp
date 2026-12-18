@@ -3,6 +3,7 @@
 
 #include "lifecycle_test_support.hpp"
 #include "observation/scope_results.hpp"
+#include "observation/probe_block_ring.hpp"
 #include <QBuffer>
 #include <QDataStream>
 #include <QJsonDocument>
@@ -95,6 +96,34 @@ private slots:
             [](const s7::ElementCreationContext&) { return std::make_unique<ComplexElement>(); }, metadata));
     }
     void init() { gate_ = currentGate = std::make_shared<Gate>(); gate_->releaseAll(); }
+    void ringWakesAndDrainsInOrder() {
+        observation::ProbeBlockRing ring(2, 1, 1);
+        auto publish = [&](int step) {
+            ring.current().steps[0] = step;
+            ring.current().frames = 1;
+            return ring.tryPublish();
+        };
+        QVERIFY(publish(0));
+        QVERIFY(publish(1));
+        QVERIFY(!publish(2));
+        std::vector<std::int64_t> received;
+        std::jthread reader([&] {
+            while (auto* block = ring.waitReadable()) {
+                received.push_back(block->steps[0]);
+                ring.release();
+            }
+        });
+        for (int step = 2; step < 4096; ++step) {
+            ring.current().steps[0] = step;
+            ring.current().frames = 1;
+            bool published{};
+            ring.publishWaiting(published);
+        }
+        ring.close();
+        reader.join();
+        QCOMPARE(received.size(), std::size_t(4096));
+        for (int i = 0; i < 4096; ++i) QCOMPARE(received[i], i);
+    }
     void slowModelPublishesPartialBlockDuringRun() {
         gate_ = currentGate = std::make_shared<Gate>();
         LocalSchemaRunner runner;

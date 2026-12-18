@@ -33,7 +33,8 @@ struct LiveSpectrumResult {
 class LiveSpectrum {
 public:
     // Uses the newest samples of channel 0 (and 1 for I/Q). Empty when the
-    // frame has no rate, too few samples (< 64) or a time envelope.
+    // frame has no rate, too few samples (< 64), a time envelope, or
+    // the selected FFT interval contains gaps or nonfinite values.
     std::optional<LiveSpectrumResult> compute(const observation::LiveFrame& frame, const LiveSpectrumSettings& settings);
 
     // Bar band edges: a real spectrum is log spaced from minimumHz to Nyquist

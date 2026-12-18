@@ -44,8 +44,10 @@ and cursor details. It updates when either endpoint moves. Reversed endpoints ar
 accepted: statistics use the inclusive interval between them, while deltas remain
 signed B−A.
 
-- **Time:** every acquired channel's raw samples between the two selected steps,
-  including channels hidden in the plot. Display gain/offset is ignored.
+- **Time** includes all channels, even hidden ones, and ignores display gain and
+  offset. A full-rate view measures every sample between the selected steps.
+  An envelope view labels its statistics as a selection of endpoints and
+  extrema. Those statistics describe only the retained display samples.
 - **XY:** raw X and Y pairs between the two selected steps, including retained
   persistence points. Invalid pairs omitted from the XY plot remain visible as
   missing-step coverage; they are not reconstructed or interpolated.
@@ -74,6 +76,13 @@ before opening the destination dialog. A/B annotate the exported measurements;
 | **Window JSON (.s7window)** | Raw acquisition samples, displayed samples/pairs or computed bins/lags, cursor selection, measurements, channel units/source and stored types, rational model rate, retention/loss status, provenance and analysis/display settings captured at pinning |
 | **Raw acquisition CSV** | Every raw row and channel in the result's retained input frame; older acquisition history can extend beyond the latest transform's input interval |
 | **Displayed data CSV** | Every displayed raw sample/XY pair or full computed bin/lag array, including linear peak hold when present; plot reduction and dB display flooring do not replace these values |
+
+For a **Time** envelope, the raw acquisition and displayed rows can cover
+different intervals. Raw CSV and the JSON raw section contain the retained
+full-rate samples ending at the same step as the displayed frame. The settings
+record their first and last steps. If the matching samples are unavailable,
+only **Displayed data CSV** can be exported. Use a recording Scope to keep
+every sample from a longer run.
 
 The JSON format has root fields `metadata`, `raw_samples` and `displayed_rows`.
 `metadata.format` is `s7.window`, version 1. Step/run/generation identities use

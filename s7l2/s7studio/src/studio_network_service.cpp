@@ -27,13 +27,13 @@ class DefaultStudioNetworkService final : public StudioNetworkService {
 public:
     explicit DefaultStudioNetworkService(StudioControlRequest request) : request_(std::move(request)) {}
 
-    auto deploy(boost::json::object diagram,
+    auto deploy(const s7::deployment::DeploymentPlan& plan,
                 const s7::transport::TlsConfig& tls, const std::atomic_bool& cancelled,
                 const s7::deployment::DeployOptions& options) -> s7::deployment::DeployResult override
     {
         bool committing = false;
         const std::atomic_bool finishTransaction = false;
-        auto result = s7::deployment::deploy_diagram(std::move(diagram), [&](const auto& node, const auto& message) {
+        auto result = plan.execute([&](const auto& node, const auto& message) {
             const auto type = message.at("type").as_string();
             const bool aborting = type == "ABORT_DEPLOYMENT";
             if (cancelled.load() && !committing && !aborting) throw std::runtime_error("Deployment cancelled");

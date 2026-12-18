@@ -5,6 +5,7 @@
 #define S7IO_INCLUDE_S7_FILE_IO_HPP
 
 #include "s7/element.hpp"
+#include "s7/buffered_output.hpp"
 #include <boost/json.hpp>
 
 #include <array>
@@ -298,7 +299,7 @@ template <typename T>
 }
 
 template <typename T>
-class FileSinkElement : public Element {
+class FileSinkElement : public Element, public BufferedOutput {
 public:
     FileSinkElement(std::string_view type_name,
                     std::filesystem::path file_path,
@@ -338,10 +339,13 @@ public:
         if (sample_index_ % 1024 == 0) flush();
     }
     void on_step_repeats() noexcept override { faulted_ = write_attempted_; }
-    void flush() {
-        if (!stream_.is_open()) return;
+    void flush() override {
+        if (!stream_.is_open() || faulted_) return;
         stream_.flush();
-        if (!stream_) throw std::runtime_error("Failed to flush recording: '"+file_path_.string()+"'.");
+        if (!stream_) {
+            faulted_ = true;
+            throw std::runtime_error("Failed to flush recording: '"+file_path_.string()+"'.");
+        }
     }
     [[nodiscard]] std::optional<Rate> declared_rate() const override { return format_->rate(); }
 

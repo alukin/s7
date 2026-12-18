@@ -32,6 +32,7 @@ std::string to_string(const FaultCode code)
         case FaultCode::UnauthorizedConsumer: return "UNAUTHORIZED_CONSUMER";
         case FaultCode::ClockUnsynchronized: return "CLOCK_UNSYNCHRONIZED";
         case FaultCode::DeadlineMissed: return "DEADLINE_MISSED";
+        case FaultCode::Closed: return "CLOSED";
         case FaultCode::Late: return "LATE";
     }
     return "UNKNOWN";
@@ -158,7 +159,9 @@ void FileSequenceStore::reserve_ahead(const wire::StreamId& stream, const std::u
 {
     {
         std::lock_guard lock(mutex_);
-        auto& pending = pending_[wire::to_string(stream)];
+        const auto key = wire::to_string(stream);
+        failed_.erase(key);
+        auto& pending = pending_[key];
         pending = std::max(pending, end);
         if (!writer_.joinable()) {
             writer_ = std::thread([this] { run(); });
@@ -188,7 +191,6 @@ std::uint64_t FileSequenceStore::await(const wire::StreamId& stream, const std::
     });
     if (const auto it = failed_.find(key); it != failed_.end()) {
         const auto error = it->second;
-        failed_.erase(it);
         throw std::runtime_error("Sequence reservation for stream " + key + " failed: " + error);
     }
     if (const auto it = written_.find(key); it != written_.end() && it->second >= end) {
@@ -241,13 +243,21 @@ SequenceReservation::SequenceReservation(SequenceStore& store, const wire::Strea
 
 bool SequenceReservation::ready(std::uint64_t sequence)
 {
-    if (sequence < durable_end_) return true;
+    if (sequence < durable_end_) {
+        cover(sequence); // start the next write at the half-range boundary
+        return true;
+    }
     if (requested_end_ <= sequence) {
         if (sequence > UINT64_MAX - kSequenceReservation) throw std::overflow_error("Sequence reservation overflow");
         requested_end_ = sequence + kSequenceReservation;
         store_.reserve_ahead(stream_, requested_end_);
     }
-    if (!store_.reservation_ready(stream_, requested_end_)) return false;
+    try {
+        if (!store_.reservation_ready(stream_, requested_end_)) return false;
+    } catch (...) {
+        requested_end_ = 0; // RECOVER_STREAM must issue a fresh reservation
+        throw;
+    }
     cover(sequence);
     return true;
 }
@@ -298,6 +308,32 @@ StreamProducer::StreamProducer(StreamConfig config, SequenceStore& sequences)
     next_sequence_ = reservation_.first();
 }
 
+namespace {
+void check_continuation(const StreamConfig& previous, const StreamConfig& next)
+{
+    // Buffered packets and replay history keep their original wire interpretation.
+    if (previous.stream_id != next.stream_id || previous.type != next.type ||
+        previous.sample_rate != next.sample_rate || previous.timestamp_roles != next.timestamp_roles ||
+        previous.array_elements != next.array_elements ||
+        previous.max_elements_per_packet != next.max_elements_per_packet ||
+        previous.producer_node != next.producer_node || previous.send_log_max_packets != next.send_log_max_packets ||
+        previous.max_block != next.max_block)
+        throw std::invalid_argument("Changing a stream's producer, timing, format, packet size or send-log limits requires a new stream_id.");
+}
+}
+
+void StreamProducer::reconfigure(const StreamConfig& config)
+{
+    check_continuation(config_, config);
+    config_ = config;
+}
+
+void StreamConsumer::reconfigure(const StreamConfig& config)
+{
+    check_continuation(config_, config);
+    config_ = config;
+}
+
 bool StreamProducer::log_full() const
 {
     return log_.size() >= config_.send_log_max_packets;
@@ -319,7 +355,7 @@ std::size_t StreamProducer::append(const void* elements, const std::size_t count
     }
     if (config_.explicit_timestamps()) {
         // One element per packet: the packet's records are its element's times.
-        if (count == 0 || log_full()) {
+        if (count == 0 || log_full() || pending_full()) {
             return 0;
         }
         const auto element_bytes = signal_type_info(config_.type).storage_bytes;
@@ -335,12 +371,7 @@ std::size_t StreamProducer::append(const void* elements, const std::size_t count
     const auto* bytes = static_cast<const std::uint8_t*>(elements);
     std::size_t taken = 0;
     while (taken < count) {
-        if (pending_elements_ == config_.max_elements_per_packet) {
-            if (log_full()) {
-                break;
-            }
-            seal();
-        }
+        if (pending_full() && (log_full() || !seal())) return taken;
         if (pending_elements_ == 0 && log_full()) {
             break;
         }
@@ -363,14 +394,13 @@ bool StreamProducer::flush(const Clock::time_point now, const bool force)
     if (pending_elements_ == 0 || log_full() || fault_ != FaultCode::None) {
         return false;
     }
-    if (!force && now - *pending_since_ < config_.max_batch_latency) {
+    if (!force && !pending_full() && now - *pending_since_ < config_.max_batch_latency) {
         return false;
     }
     if (config_.array_elements && pending_elements_ % config_.array_elements) {
         return false; // an array stream seals whole values only; the rest follows
     }
-    seal();
-    return true;
+    return seal();
 }
 
 std::optional<Clock::time_point> StreamProducer::flush_deadline() const
@@ -381,9 +411,14 @@ std::optional<Clock::time_point> StreamProducer::flush_deadline() const
     return *pending_since_ + config_.max_batch_latency;
 }
 
-void StreamProducer::seal()
+bool StreamProducer::seal()
 {
-    reservation_.cover(next_sequence_);
+    try {
+        if (!reservation_.ready(next_sequence_)) return false;
+    } catch (const std::runtime_error&) {
+        fault(FaultCode::StreamStateLost);
+        return false;
+    }
     LoggedPacket packet;
     packet.sequence = next_sequence_++;
     if (stamp_send_time_) {
@@ -398,6 +433,7 @@ void StreamProducer::seal()
     pending_.clear();
     pending_elements_ = 0;
     pending_since_.reset();
+    return true;
 }
 
 void StreamProducer::resume(const ConsumerKey& consumer, const std::uint32_t alias, const std::uint64_t next_expected)

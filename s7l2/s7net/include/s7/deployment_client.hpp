@@ -86,6 +86,18 @@ struct DeployResult {
     std::vector<std::string> errors;
 };
 
+// Build on the registry owner thread. Only self-contained values cross to
+// the RPC worker, including validation diagnostics for an invalid plan.
+class DeploymentPlan {
+public:
+    explicit DeploymentPlan(boost::json::object diagram,
+                            const ElementRegistry& registry = ElementRegistry::instance());
+    [[nodiscard]] DeployResult execute(const ControlRequester& request, const DeployOptions& options = {}) const;
+private:
+    boost::json::object diagram_;
+    std::vector<std::string> errors_;
+};
+
 [[nodiscard]] auto deploy_diagram(boost::json::object diagram,
                                   const ControlRequester& request,
                                   const DeployOptions& options = {},

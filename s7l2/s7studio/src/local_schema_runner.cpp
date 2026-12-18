@@ -483,7 +483,7 @@ void LocalSchemaRunner::publishBlock(const bool midRun)
     if (ring_->failed()) throw std::runtime_error("Observation capture failed: " + ring_->error());
     if (ring_->tryPublish()) return;
     if (midRun && activeOverflow_ == RecordingOverflow::Drop) {
-        // Never wait: count the loss; live views see the step gap.
+        // Drop on a full ring and count the loss. Live views see the step gap.
         auto& block = ring_->current();
         droppedFrames_ += block.frames;
         if (recording_ && !recordedProbes_.empty()) recording_->addCaptureLoss(block.frames * recordedProbes_.size());

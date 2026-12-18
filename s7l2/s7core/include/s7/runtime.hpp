@@ -52,6 +52,8 @@ public:
     };
 
     explicit NodeRuntime(ExecutableGraph executable_graph);
+    // Finish buffered output at a run boundary without resetting the graph.
+    void flush_outputs();
     ~NodeRuntime();
 
     void step();

@@ -24,7 +24,7 @@ class StudioNetworkService {
 public:
     virtual ~StudioNetworkService() = default;
     // options.local_node: Studio's embedded node, paired and planned but not sent the deployment.
-    [[nodiscard]] virtual auto deploy(boost::json::object diagram,
+    [[nodiscard]] virtual auto deploy(const s7::deployment::DeploymentPlan& plan,
         const s7::transport::TlsConfig& tls, const std::atomic_bool& cancelled,
         const s7::deployment::DeployOptions& options = {}) -> s7::deployment::DeployResult = 0;
     [[nodiscard]] virtual auto fetchDeployedDiagram(const s7::deployment::RuntimeNode& node,

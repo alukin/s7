@@ -18,7 +18,9 @@ public:
     [[nodiscard]] const transport::FrameStreamConfig& frame_config() const { return config_; }
     // The node's endpoint, bound before the first step (bind_network_endpoint);
     // an unbound element uses RuntimeNetContext's at its first step.
-    void bind_endpoint(transport::RuntimeNetEndpointPtr endpoint) { if (!handle_.valid()) endpoint_ = std::move(endpoint); }
+    void bind_endpoint(transport::RuntimeNetEndpointPtr endpoint) {
+        if (!handle_.valid()) endpoint_ = endpoint ? transport::require_frame_streams(endpoint) : nullptr;
+    }
     void prepare_stream() override { ensure_stream(); }
     void on_step_failure() noexcept override;
 protected:
@@ -27,7 +29,7 @@ protected:
     [[noreturn]] void fail(frames::Status status);
     transport::FrameStreamConfig config_;
     transport::StreamRole role_;
-    transport::RuntimeNetEndpointPtr endpoint_;
+    std::shared_ptr<transport::IFrameStreams> endpoint_;
     transport::StreamHandle handle_;
     std::shared_ptr<void> storage_; // actual initialized objects of the channel type
     bool failed_{};

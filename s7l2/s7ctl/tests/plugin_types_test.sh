@@ -68,4 +68,13 @@ mkdir plugins-dir && cp "$PLUGIN" plugins-dir/
 S7_PLUGIN_PATH= HOME="$WORK" run "$CTL" insert-boundaries diagram.json --plugin-dir plugins-dir --write dir.json > dir.log 2>/dev/null \
   || { echo "FAIL: insert-boundaries with --plugin-dir"; cat dir.log; exit 1; }
 grep -q '"type":"F64"' dir.json || { echo "FAIL: boundary not typed through --plugin-dir"; cat dir.json; exit 1; }
+# A failed local save must fail the command, even after successful planning.
+for command in check insert-boundaries; do
+  input=explicit.json
+  if [ "$command" = insert-boundaries ]; then input=diagram.json; fi
+  if run "$CTL" "$command" "$input" --plugin "$PLUGIN" --write missing/result.json > save.log 2>&1; then
+    echo "FAIL: $command reported a successful write in a missing directory"; exit 1
+  fi
+  grep -q 'result.json' save.log || { cat save.log; exit 1; }
+done
 echo "s7ctl plugin types: OK"

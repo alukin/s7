@@ -24,6 +24,17 @@
 
 namespace s7studio {
 
+// Compare the serialized edit state as well as the session. A second open of
+// the same file is a different document, and Save As changes relative paths.
+auto MainWindow::documentGuard() const -> std::function<bool()>
+{
+    return [this, generation = documentGeneration_, path = document_.path(),
+            keepActive = document_.keepSdrActiveForNextRun(), snapshot = currentDocument()] {
+        return generation == documentGeneration_ && path == document_.path() &&
+               keepActive == document_.keepSdrActiveForNextRun() && snapshot == currentDocument();
+    };
+}
+
 auto MainWindow::startNetworkTask(ui::NetworkTaskRunner::Work work, std::function<void()> completed) -> bool
 {
     if (networkTask_.busy()) {
@@ -220,7 +231,11 @@ void MainWindow::checkProducersThenRun(EmbeddedRunPart part)
                 }
             }
         },
-        [this, problems, shared] {
+        [this, problems, shared, current = documentGuard()] {
+            if (!current()) {
+                appendLog(QStringLiteral("[run] Diagram or run settings changed during producer checks. Run again."));
+                return;
+            }
             if (!problems->isEmpty()) {
                 for (const auto& problem : *problems) runPanel_->append(QStringLiteral("Cannot start run: ") + problem);
                 toolWindows_->show(runDock_);
@@ -285,15 +300,15 @@ void MainWindow::deployToNodes()
     toolWindows_->show(deployDock_);
     auto result = std::make_shared<s7::deployment::DeployResult>();
     startNetworkTask(
-        [result, service = networkService_, deployment, tls, options](const std::atomic_bool& cancelled) {
+        [result, service = networkService_, plan = s7::deployment::DeploymentPlan(std::move(deployment)), tls, options](const std::atomic_bool& cancelled) {
             try {
-                *result = service->deploy(deployment, tls, cancelled, options);
+                *result = service->deploy(plan, tls, cancelled, options);
             } catch (const std::exception& ex) {
                 if (cancelled.load()) throw;
                 result->errors.push_back(ex.what());
             }
         },
-        [this, result] {
+        [this, result, current = documentGuard()] {
             const auto& resultValue = *result;
             QStringList lines;
             for (const auto& node : resultValue.nodes) {
@@ -308,7 +323,9 @@ void MainWindow::deployToNodes()
             for (const auto& line : lines) {
                 appendLog(QStringLiteral("[deploy] ") + line);
             }
-            if (!resultValue.diagram.empty()) {
+            if (!current()) {
+                appendLog(QStringLiteral("[deploy] Diagram changed during deployment. Placement left unchanged."));
+            } else if (!resultValue.diagram.empty()) {
                 // Keep the placement; streams are explicit boundary elements of the diagram.
                 document_.setDeployment(resultValue.diagram.at("runtime_nodes").as_array());
                 refreshPlacementLabels();
@@ -386,7 +403,11 @@ void MainWindow::openDeployedDiagram()
                 reply->error = QString::fromUtf8(ex.what());
             }
         },
-        [this, node, reply] {
+        [this, node, reply, current = documentGuard()] {
+            if (!current()) {
+                appendLog(QStringLiteral("[network] Diagram changed while fetching the deployed diagram. Open it again."));
+                return;
+            }
             const auto& response = reply->response;
             const auto& error = reply->error;
             if (error.isEmpty() && !response.found) {

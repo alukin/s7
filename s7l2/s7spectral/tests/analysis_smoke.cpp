@@ -2,10 +2,13 @@
 // SPDX-License-Identifier: MIT-0
 #include "direct_dft.hpp"
 
+#include <barrier>
 #include <cstdlib>
+#include <future>
 #include <iostream>
 #include <new>
 #include <s7spectral/fft_element.hpp>
+#include <s7spectral/image2d.hpp>
 #include <limits>
 #include <s7/core.hpp>
 #include <s7spectral/analysis.hpp>
@@ -146,8 +149,30 @@ void check_vector_fft()
     rejects([] { s7spectral::VectorFFT fft(15, false, 2); });
     rejects([] { s7spectral::VectorFFT fft(16, false, 1); });
 }
+
+void check_concurrent_planning()
+{
+    using namespace s7spectral;
+    std::barrier start(2);
+    auto images = std::async(std::launch::async, [&] {
+        start.arrive_and_wait();
+        for (int i = 0; i < 100; ++i)
+            FFT2D image(16, 16, s7::SignalType::U8, FFT2DNorm::Backward, false, FFT2DOutput::Magnitude);
+    });
+    start.arrive_and_wait();
+    double sample = 0;
+    const s7::InputBinding binding = &sample;
+    for (int i = 0; i < 100; ++i) {
+        WindowedFFT fft(64, 64, 48000.);
+        fft.bind_inputs({&binding, 1});
+        for (int j = 0; j < 64; ++j) fft.step();
+    }
+    images.get();
+}
 } // namespace
+
 int main() try {
+    check_concurrent_planning();
     {
         constexpr std::array taps{.5, -.25};
         s7spectral::FFTBlockConvolver fir(8, 4, taps);

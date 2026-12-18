@@ -96,7 +96,9 @@ public:
     [[nodiscard]] std::optional<LiveFrame> snapshot() const;
     bool setTimeSpan(double seconds);
     [[nodiscard]] double timeSpan() const;
-    [[nodiscard]] LiveFrame timeSnapshot() const;
+    // Optional raw data is pinned to the same endpoint as the envelope.
+    // An overwritten ring during the chunked copy leaves the raw frame empty.
+    [[nodiscard]] LiveFrame timeSnapshot(std::optional<LiveFrame>* raw = nullptr) const;
     bool configureTrigger(const TriggerSettings& settings, QString* error = nullptr);
     void rearmTrigger();
     [[nodiscard]] TriggerStatus triggerStatus() const;
@@ -158,6 +160,8 @@ private:
     std::uint64_t timeStride_ = 1, timeReceived_ = 0, timeGeneration_ = 1;
     double timeSpan_ = defaultLiveTimeSpan;
     double retainedTimeSpan_ = defaultLiveTimeSpan;
+    LiveFrame snapshotHeaderLocked() const;
+    std::optional<LiveFrame> copyRaw(LiveFrame result) const;
     void appendLocked(std::int64_t step, double time, std::span<const double> values);
     void appendTimeLocked(std::int64_t step, double time, std::span<const double> values, bool gap);
     void storeTimeSample(std::vector<TimeBucket>& buckets, std::uint64_t stride, const TimeSample& sample, bool gap, const std::array<bool, maxChannels>& invalid);

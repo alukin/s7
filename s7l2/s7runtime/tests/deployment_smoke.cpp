@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 #include <array>
+#include <barrier>
+#include <future>
 #include <cassert>
 #include <atomic>
 #include <chrono>
@@ -185,6 +187,7 @@ public:
 
     auto stage(const s7::NodePart& part) -> std::unique_ptr<s7::StagedConfiguration> override
     {
+        if (stage_gate) stage_gate->arrive_and_wait();
         const auto& fragment = part.schema;
         if (fragment.at("elements").as_array()[0].as_object().at("params").as_object().contains("broken")) {
             throw std::invalid_argument("fragment is broken");
@@ -196,6 +199,7 @@ public:
 
     void activate(s7::StagedConfiguration& staged, s7::DeploymentActivation) override
     {
+        if (on_activate) on_activate();
         if (fail_next_activation) {
             fail_next_activation = false;
             throw std::runtime_error("device unavailable");
@@ -207,6 +211,8 @@ public:
 
     std::optional<double> active_value;
     bool fail_next_activation{false};
+    std::barrier<>* stage_gate{};
+    std::function<void()> on_activate;
 };
 
 class Client {
@@ -222,6 +228,121 @@ private:
     s7::ControlPlane& control_;
     ControlPeer peer_;
 };
+
+void test_concurrent_prepare()
+{
+    std::barrier both_staged(2);
+    auto host = std::make_shared<FakeHost>();
+    host->stage_gate = &both_staged;
+    s7::ControlPlane control({.node_uuid = kNodeUuid}, {.authorization = studio_authorization(), .deployment_host = host});
+    Client studio(control, verified_peer("s7_studio.cert.pem"));
+    auto prepare = [&](double value) {
+        auto request = prepare_request("concurrent", 1, 0, constant_gain_fragment(value));
+        request["request_id"] = std::to_string(value);
+        return studio.send(request);
+    };
+    auto first = std::async(std::launch::async, prepare, 1.);
+    auto second = prepare(2.);
+    auto other = first.get();
+    if (other.contains("code")) std::swap(second, other); // Either staging call can win.
+    expect(other.at("prepare_status") == "READY", "one prepare wins");
+    expect_error(second, "INVALID_REQUEST", "concurrent conflicting prepare cannot borrow a token");
+
+    using namespace std::chrono_literals;
+    std::binary_semaphore activating{0}, finish{0};
+    host->on_activate = [&] { activating.release(); finish.try_acquire_for(5s); };
+    auto commit = std::async(std::launch::async, [&] {
+        return studio.send(token_request("COMMIT_DEPLOYMENT", "concurrent", 1, other.at("prepare_token").as_string().c_str()));
+    });
+    expect(activating.try_acquire_for(3s), "commit reached activation");
+    auto status = std::async(std::launch::async, [&] {
+        return studio.send(json::object{{"type","LIST_DEPLOYMENTS"},{"protocol_version",1},{"request_id","status"}});
+    });
+    const bool responsive = status.wait_for(2s) == std::future_status::ready;
+    finish.release();
+    expect(responsive && status.get().at("active_revision") == 0, "status reads the previous revision during activation");
+    expect(commit.get().at("committed").as_bool(), "winning deployment committed");
+}
+
+void test_shutdown_drains_control()
+{
+    using namespace std::chrono_literals;
+    const auto dir = make_temp_state_dir("drain");
+    {
+        std::promise<void> entered, release;
+        auto gate = release.get_future().share();
+        auto cfg = s7::JsonSchemaLoader::load_from_json(json::parse(
+            R"({"name":"drain","dt":0.001,"elements":[],"websocket":{"server":{"enabled":true,"port":0}}})"));
+        auto node = std::make_unique<s7::RuntimeService>(cfg, dir);
+        auto endpoint = node->network_endpoint();
+        const auto port = node->start_websocket_server();
+        node->set_clock_source([&] {
+            entered.set_value();
+            gate.wait_for(10s);
+            return assumed_clock();
+        });
+        s7::transport::BeastRuntimeNetEndpoint client;
+        client.configure_client("ws://127.0.0.1:" + std::to_string(port), {}, false);
+        auto call = [&] {
+            return client.request_control_json(R"({"type":"GET_NODE_INFO","protocol_version":1,"request_id":"drain"})");
+        };
+        auto request = std::async(std::launch::async, call);
+        expect(entered.get_future().wait_for(5s) == std::future_status::ready, "clock callback reached");
+        auto destruction = std::async(std::launch::async, [&] { node.reset(); });
+        const bool waited = destruction.wait_for(100ms) == std::future_status::timeout;
+        release.set_value();
+        destruction.get();
+        expect(waited && json::parse(request.get()).at("type") == "NODE_INFO", "shutdown drains admitted requests");
+        expect(json::parse(call()).at("type") == "ERROR", "retained endpoint cannot access destroyed node");
+    }
+    std::filesystem::remove_all(dir);
+}
+
+void test_run_boundaries()
+{
+    using namespace std::chrono_literals;
+    const auto dir = make_temp_state_dir("run-boundary");
+    {
+        auto cfg = s7::JsonSchemaLoader::load_from_json(json::parse(
+            R"({"name":"boundary","dt":0.001,"elements":[{"id":"source","type":"Constant","params":{"value":1}}]})"));
+        s7::RuntimeService node(cfg, dir);
+        for (bool observe : {false, true}) {
+            node.initialize_graph();
+            s7::NodeRunOptions options;
+            if (observe) options.committed = [](const auto&, auto) {};
+            std::jthread run([&](std::stop_token stop) { node.run(options, stop); });
+            const auto deadline = std::chrono::steady_clock::now() + 3s;
+            while (node.step_count() < 1024 && std::chrono::steady_clock::now() < deadline)
+                std::this_thread::yield();
+            expect(node.step_count() >= 1024, "run started");
+            auto replace = std::async(std::launch::async, [&] {
+                const auto sample = node.active_real_output("source");
+                node.initialize_graph();
+                return sample;
+            });
+            const bool replaced = replace.wait_for(3s) == std::future_status::ready;
+            run.request_stop();
+            run.join();
+            expect(replaced && replace.get() == 1 && node.step_count() == 0, "callback-free boundary allows replacement");
+        }
+        const auto recording = dir / "result.bin";
+        auto schema = json::parse(R"({"name":"output","dt":0.001,"elements":[
+            {"id":"source","type":"Constant","params":{"value":1}},
+            {"id":"sink","type":"RecordingSink","params":{"sample_rate_hz":1000,"type":"F64"}}],
+            "connections":[{"from_element":"source","from_port":0,"to_element":"sink","to_port":0}]})");
+        schema.at("elements").at(1).at("params").as_object()["file_path"] = recording.string();
+        s7::RuntimeService writer(s7::JsonSchemaLoader::load_from_json(schema), dir / "writer");
+        writer.initialize_graph();
+        std::uintmax_t last = 0;
+        for (auto count : {1u, 1022u, 2u}) {
+            writer.run({.max_steps = count}, {});
+            const auto size = std::filesystem::file_size(recording);
+            expect(size >= last + count * sizeof(double), "run flushed the buffered recording before graph release");
+            last = size;
+        }
+    }
+    std::filesystem::remove_all(dir);
+}
 
 void test_canonical_json()
 {
@@ -1308,14 +1429,15 @@ void test_receive_pacing()
         descriptor.max_frames_per_packet = 1;
         descriptor.window_packets = descriptor.window_frames = 8;
         const auto endpoint = peer.network_endpoint();
-        const auto tx = endpoint->open_frame_producer(config);
+        const auto frames = s7::transport::require_frame_streams(endpoint);
+        const auto tx = frames->open_frame_producer(config);
         std::atomic<bool> stop{false};
         std::ostringstream out, err;
         const auto idle = peer.serve(stop, std::chrono::steady_clock::now() + std::chrono::milliseconds(10), out, err);
         expect(idle.steps == 0 && peer.step_count() == 0 && !out.str().contains("stopped=error"),
                "a service deadline interrupts the empty receive without consuming or faulting the stream");
         const std::int16_t samples[]{123,456,789};
-        expect(endpoint->publish_frames(tx, samples, 3).frames == 3, "queue three received frames");
+        expect(frames->publish_frames(tx, samples, 3).frames == 3, "queue three received frames");
         const auto stats = peer.serve(stop, std::chrono::steady_clock::now() + std::chrono::milliseconds(650), out, err);
         expect(stats.steps == 3 && peer.step_count() == 3 && out.str().contains("runtime.execution.stopped=error"),
                "consume all available frames before the second clock slot and fault on empty input: " + out.str() + err.str());
@@ -1375,11 +1497,12 @@ void test_receive_paced_resampling(unsigned output_hz)
                 json::object{{"from_element","convert"},{"from_port",0},{"to_element","tx"},{"to_port",0}}}}};
         node.deploy(part);
         const auto endpoint = node.network_endpoint();
-        const auto sender = endpoint->open_frame_producer(input);
-        const auto receiver = endpoint->open_frame_consumer(output);
+        const auto frames = s7::transport::require_frame_streams(endpoint);
+        const auto sender = frames->open_frame_producer(input);
+        const auto receiver = frames->open_frame_consumer(output);
         std::vector<double> samples(equal_rate ? 256 : 17);
         for (std::size_t i = 0; i < samples.size(); ++i) samples[i] = static_cast<double>((7 * i + 1) % 11);
-        expect(endpoint->publish_frames(sender, samples.data(), samples.size()).frames == samples.size(), "queue resampler input");
+        expect(frames->publish_frames(sender, samples.data(), samples.size()).frames == samples.size(), "queue resampler input");
         std::atomic<bool> stop{false};
         std::ostringstream out, err;
         const auto stats = node.serve(stop, std::chrono::steady_clock::now() + std::chrono::milliseconds(100), out, err);
@@ -1404,7 +1527,7 @@ void test_receive_paced_resampling(unsigned output_hz)
             while (taken < need) { value = samples.at(taken++); reference.capture_input(); }
             reference.step();
             double actual{};
-            expect(endpoint->receive_frames(receiver, &actual, 1).frames == 1 &&
+            expect(frames->receive_frames(receiver, &actual, 1).frames == 1 &&
                    actual == *static_cast<const double*>(reference.outputs()[0]), "transport batching changed resampler output");
         }
     }
@@ -1934,6 +2057,9 @@ try {
     test_receive_paced_resampling(96000);
     test_grid_pacing();
     test_control_answers_while_a_step_waits();
+    test_concurrent_prepare();
+    test_shutdown_drains_control();
+    test_run_boundaries();
     test_node_core_api();
     test_served_device_replacement();
     test_failed_transport_setup_keeps_active_graph();

@@ -11,6 +11,7 @@
 #include <boost/json.hpp>
 
 #include <iostream>
+#include <memory>
 #include <cstring>
 #include <cstdlib>
 #include <unordered_set>
@@ -259,56 +260,9 @@ bool PluginLoader::load_plugin(
         return false;
     }
 
-    const auto query_symbol = resolve_symbol(handle, "s7_plugin_query");
-    if (!query_symbol) {
-        std::cerr << "Plugin " << plugin_path << " missing s7_plugin_query\n";
-        platform::close_library(handle);
-        return false;
-    }
-    auto query_func = reinterpret_cast<S7PluginQueryFunc>(query_symbol);
-    const auto* query_info = query_func();
-    if (!query_info) {
-        std::cerr << "Plugin " << plugin_path << " returned null info\n";
-        platform::close_library(handle);
-        return false;
-    }
-    if (query_info->api_version != S7_PLUGIN_API_VERSION) {
-        std::cerr << "Plugin " << plugin_path << " API version mismatch: expected "
-                  << S7_PLUGIN_API_VERSION << ", got " << query_info->api_version << "\n";
-        platform::close_library(handle);
-        return false;
-    }
-    LoadedPluginInfo info;
-
-    if (const auto manifest_symbol = resolve_symbol(handle, "s7_plugin_manifest_json")) {
-        auto manifest_func = reinterpret_cast<S7PluginManifestJsonFunc>(manifest_symbol);
-        try {
-            const char* manifest_json = manifest_func();
-            if (manifest_json) {
-                info = read_manifest_info(manifest_json, plugin_path);
-            }
-        } catch (const std::exception& e) {
-            std::cerr << "Plugin " << plugin_path << " manifest error: " << e.what() << "\n";
-            platform::close_library(handle);
-            return false;
-        }
-    }
-
-    if (info.name.empty()) info = read_query_info(query_info, plugin_path);
-
-    log_ << "  Plugin: " << info.name
-              << " v" << info.version
-              << (info.author.empty() ? "" : (" by " + info.author))
-              << " (" << info.elements.size() << " elements)\n";
-
-    const auto register_symbol = resolve_symbol(handle, "s7_register_elements");
-    if (!register_symbol) {
-        std::cerr << "Plugin " << plugin_path << " missing s7_register_elements\n";
-        platform::close_library(handle);
-        return false;
-    }
-    auto register_func = reinterpret_cast<S7RegisterElementsFunc>(register_symbol);
-
+    // The exception itself can own code in this module. Keep the handle
+    // outside the handlers so even its destructor runs before dlclose.
+    std::unique_ptr<void, decltype(&platform::close_library)> library(handle, platform::close_library);
     // Register elements. Registration is all or nothing: on failure, the
     // types it added are removed before the library is unloaded, so no
     // descriptor keeps code from an unloaded library.
@@ -323,32 +277,44 @@ bool PluginLoader::load_plugin(
         return added;
     };
     try {
-        register_func(&registry);
-    } catch (...) {
-        std::string reason = "unknown exception";
-        try {
-            throw;
-        } catch (const std::exception& e) {
-            reason = e.what();
-        } catch (...) {
+        const auto query = reinterpret_cast<S7PluginQueryFunc>(resolve_symbol(handle, "s7_plugin_query"));
+        if (!query) throw std::runtime_error("missing s7_plugin_query");
+        const auto* query_info = query();
+        if (!query_info) throw std::runtime_error("returned null info");
+        if (query_info->api_version != S7_PLUGIN_API_VERSION)
+            throw std::runtime_error("API version mismatch: expected " + std::to_string(S7_PLUGIN_API_VERSION) +
+                                     ", got " + std::to_string(query_info->api_version));
+
+        LoadedPlugin loaded;
+        if (auto manifest = reinterpret_cast<S7PluginManifestJsonFunc>(resolve_symbol(handle, "s7_plugin_manifest_json"))) {
+            if (const auto* json = manifest()) loaded.info = read_manifest_info(json, plugin_path);
         }
+        if (loaded.info.name.empty()) loaded.info = read_query_info(query_info, plugin_path);
+        const auto& info = loaded.info;
+        log_ << "  Plugin: " << info.name << " v" << info.version
+             << (info.author.empty() ? "" : (" by " + info.author))
+             << " (" << info.elements.size() << " elements)\n";
+
+        const auto register_func = reinterpret_cast<S7RegisterElementsFunc>(resolve_symbol(handle, "s7_register_elements"));
+        if (!register_func) throw std::runtime_error("missing s7_register_elements");
+        register_func(&registry);
+        loaded.info.path = plugin_path;
+        loaded.registry = &registry;
+        loaded.registered_types = added_types();
+        loaded_paths_.insert(normalized_path);
+        loaded_plugins_.push_back(std::move(loaded));
+        loaded_plugins_.back().handle = library.release();
+    } catch (...) {
+        loaded_paths_.erase(normalized_path);
         const auto added = added_types();
         registry.unregister(added);
-        std::cerr << "Plugin " << plugin_path << " registration failed: " << reason << " (" << added.size()
-                  << " partial registrations removed)\n";
-        platform::close_library(handle);
+        std::cerr << "Plugin " << plugin_path << " failed: ";
+        try { throw; }
+        catch (const std::exception& error) { std::cerr << error.what(); }
+        catch (...) { std::cerr << "unknown exception"; }
+        std::cerr << " (" << added.size() << " partial registrations removed)\n";
         return false;
     }
-
-    // Track loaded plugin
-    info.path = plugin_path;
-    loaded_paths_.insert(normalized_path);
-    LoadedPlugin loaded;
-    loaded.info = std::move(info);
-    loaded.handle = handle;
-    loaded.registry = &registry;
-    loaded.registered_types = added_types();
-    loaded_plugins_.push_back(std::move(loaded));
 
     log_ << "  Successfully loaded " << loaded_plugins_.back().info.elements.size() << " elements\n";
     return true;

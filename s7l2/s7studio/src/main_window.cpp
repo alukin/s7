@@ -2553,6 +2553,7 @@ bool MainWindow::loadSchemaJson(const boost::json::value& schemaJson, const QStr
     closeViewers();
     clearViewerSamples();
 
+    ++documentGeneration_;
     document_ = std::move(candidateSession);
     if (overlayScopeTracesAction_) overlayScopeTracesAction_->setChecked(false);
 
@@ -2608,6 +2609,7 @@ bool MainWindow::loadDiagramJson(const boost::json::value& diagramJson, const QS
     };
     updateProgress(0);
 
+    ++documentGeneration_;
     document_ = std::move(candidateSession);
     if (overlayScopeTracesAction_) overlayScopeTracesAction_->setChecked(!document_.clearScopesBeforeRun());
 
@@ -2720,6 +2722,7 @@ void MainWindow::newDiagram()
 {
     if (!confirmDocumentReplacement()) return;
 
+    ++documentGeneration_;
     document_ = DocumentSession{};
     loadSchemaJson(document_.schema(), {});
     statusBar()->showMessage(QStringLiteral("New diagram created"), 4000);
@@ -2744,6 +2747,7 @@ void MainWindow::closeCurrentDiagram()
     closeViewers();
     clearViewerSamples();
 
+    ++documentGeneration_;
     document_.reset();
     if (overlayScopeTracesAction_) overlayScopeTracesAction_->setChecked(false);
 

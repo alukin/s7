@@ -29,11 +29,11 @@ int main()
     s7::register_builtin_elements(s7::ElementRegistry::instance());
     s7::register_net_elements(s7::ElementRegistry::instance());
     auto invalid = boost::json::parse(R"({"dt":0.001,"runtime_nodes":[{"node_uuid":"a","endpoint":"wss://a"},{"node_uuid":"b","endpoint":"wss://b"}],"schema":{"name":"invalid_loop","elements":[{"id":"first","type":"Gain","node":"a"},{"id":"second","type":"Gain","node":"b"}],"connections":[{"from_element":"first","from_port":0,"to_element":"second","to_port":0},{"from_element":"second","from_port":0,"to_element":"first","to_port":0}]}})").as_object();
-    const auto crossing = service->deploy(invalid, {}, cancelled);
+    const auto crossing = service->deploy(s7::deployment::DeploymentPlan(invalid), {}, cancelled);
     if (crossing.committed || crossing.errors.empty() || crossing.errors.front().find("crosses nodes") == std::string::npos || requests != 1) return 7;
     // With explicit boundaries, the loop has no causal memory: refused before any node is contacted.
     if (!s7::deployment::insert_network_boundaries(invalid).errors.empty()) return 8;
-    const auto rejected = service->deploy(invalid, {}, cancelled);
+    const auto rejected = service->deploy(s7::deployment::DeploymentPlan(invalid), {}, cancelled);
     if (rejected.committed || rejected.errors.empty() || rejected.errors.front().find("direct-feedthrough cycle") == std::string::npos || requests != 1) return 6;
 
     cancelled.store(true);

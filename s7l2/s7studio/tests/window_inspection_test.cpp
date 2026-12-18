@@ -33,6 +33,29 @@ void write(const QString& path, const QByteArray& bytes) { QFile file(path); if 
 class InspectionTest : public QObject {
     Q_OBJECT
 private slots:
+    void separateRawAndEnvelopeExports() {
+        QTemporaryDir dir;
+        const auto path = dir.filePath("data.csv");
+        auto raw = frame(1024);
+        auto envelope = frame(2);
+        envelope->received = raw->received;
+        envelope->timeEnvelope = true;
+        envelope->steps.back() = raw->steps.back();
+        envelope->times.back() = raw->times.back();
+        const auto d = timeWindow(envelope, raw);
+        QVERIFY(measurementReadout(d, 0, 1).contains("envelope"));
+        QVERIFY(exportWindow(path, d, 0, 1, WindowExportFormat::RawCsv).success);
+        QCOMPARE(read(path).count('\n'), 1026);
+        QVERIFY(exportWindow(path, d, 0, 1, WindowExportFormat::DisplayedCsv).success);
+        QCOMPARE(read(path).count('\n'), 4);
+        QVERIFY(exportWindow(path, d, 0, 1, WindowExportFormat::WindowJson).success);
+        const auto json = QJsonDocument::fromJson(read(path)).object();
+        QCOMPARE(json["raw_samples"].toArray().size(), 1024);
+        QCOMPARE(json["displayed_rows"].toArray().size(), 2);
+        ++raw->runId;
+        QVERIFY(!exportWindow(path, timeWindow(envelope, raw), 0, 1, WindowExportFormat::RawCsv).success);
+    }
+
     void inclusiveStatisticsAndIndependentReference() {
         std::vector<double> values;
         for (int i = 0; i < 2048; ++i) values.push_back(3+2*std::sin(2*std::numbers::pi*static_cast<double>(i)/128));

@@ -20,6 +20,27 @@ connections that carry them and the control protocol.
 `NetSink` / `NetSource` (`s7net`) are the graph elements using these
 endpoints; their contract is [S7_Net_Element_Contract.md](../../doc/S7_Net_Element_Contract.md).
 
+## Stream ownership and recovery
+
+A compatible scalar stream can resume after a graph change. Closing an
+endpoint handle cancels its outstanding waits with the local result
+`FaultCode::Closed`. A stale handle cannot consume or publish a new owner's
+samples. The wire format is unchanged.
+
+Keep the same stream ID for changes to routes, consumers, receive timeouts,
+latency thresholds or batching delay. Assign a new ID when changing the
+producer, sample rate, timestamp roles, signal type, array shape, packet size
+or send-log limits. Both endpoints check for incompatible local reopens.
+
+While the sequence store reserves a range, a producer can hold one pending
+packet. No packet is sent before its sequence is reserved. A failed write
+faults the stream with `STREAM_STATE_LOST`. Correct the storage problem
+before requesting recovery. Other streams can continue.
+
+Frame elements require the separate `IFrameStreams` capability when bound.
+Both built-in endpoints implement it. Frame streams require a fresh ID after
+closure.
+
 ## Tests
 
 ```bash

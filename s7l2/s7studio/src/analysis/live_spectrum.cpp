@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 // SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
 #include "analysis/live_spectrum.hpp"
+#include "analysis/sample_validation.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -63,10 +64,13 @@ std::optional<LiveSpectrumResult> LiveSpectrum::compute(const observation::LiveF
 
     input_.resize(n);
     const std::size_t first = available - n;
+    if (frame.values.size() != available*channels) return std::nullopt;
     double mean = 0;
-    if (!settings.iq) {
-        for (std::size_t i = 0; i < n; ++i) mean += frame.values[(first + i) * channels];
-        mean /= static_cast<double>(n);  // DC would otherwise leak into the lowest bars
+    for (std::size_t i = first; i < available; ++i) {
+        const double real = frame.values[i*channels];
+        const double imag = settings.iq ? frame.values[i*channels+1] : 0.;
+        if (sampleProblem(frame, first, i, real, imag)) return std::nullopt;
+        if (!settings.iq) mean += real / static_cast<double>(n);
     }
     for (std::size_t i = 0; i < n; ++i) {
         const auto row = (first + i) * channels;

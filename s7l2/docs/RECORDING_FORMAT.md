@@ -5,6 +5,12 @@ Both are registered in Studio, `s7runtime` and `s7ctl`. Compact binary is the
 default for both elements; Gnuplot text is available for inspection and plotting.
 Every file starts with a mandatory, versioned header. There is no headerless mode.
 
+The runtime flushes buffered output before reporting a successful run,
+including a run shorter than the 1,024-sample periodic flush interval.
+The graph can remain loaded while another program reads the file. A flush
+error fails the run. Flushing makes data visible to readers and does not
+guarantee durability across a power loss.
+
 A recording is one uniformly sampled signal, starting at model sample zero.
 The header stores the signal type, exact positive sample rate as an unsigned
 64-bit numerator/denominator pair (samples per second), and a short UTF-8

@@ -36,9 +36,15 @@ stream::StreamConfig config_from_params(const ElementCreationContext& ctx, const
         }
         return value;
     };
-    config.max_elements_per_packet = static_cast<std::uint32_t>(positive("max_elements_per_packet", config.max_elements_per_packet));
+    const auto packet_limit = [&](const char* name, std::uint32_t fallback) {
+        const auto value = positive(name, fallback);
+        if (!std::in_range<std::uint32_t>(value))
+            throw std::invalid_argument(ctx.metadata.type_name + " parameter '" + name + "' exceeds uint32 range.");
+        return static_cast<std::uint32_t>(value);
+    };
+    config.max_elements_per_packet = packet_limit("max_elements_per_packet", config.max_elements_per_packet);
     config.max_batch_latency = std::chrono::milliseconds(positive("max_batch_latency_ms", config.max_batch_latency.count()));
-    config.send_log_max_packets = static_cast<std::uint32_t>(positive("send_log_max_packets", config.send_log_max_packets));
+    config.send_log_max_packets = packet_limit("send_log_max_packets", config.send_log_max_packets);
     config.max_block = std::chrono::milliseconds(positive("max_block_ms", config.max_block.count()));
     config.max_wait = std::chrono::milliseconds(positive("max_wait_ms", config.max_wait.count()));
     if (const auto* node = ctx.params.if_contains("producer_node"); node && node->is_string() && !undeployed_node(node->as_string())) {

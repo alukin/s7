@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
 #include "analysis/pair_analysis.hpp"
 #include "analysis/worker_pool.hpp"
+#include "analysis/latest_worker.hpp"
 #include <QtTest>
 #include <QSemaphore>
 #include <QThreadPool>
@@ -173,6 +174,29 @@ private slots:
         for (int i = 0; i < 20; ++i) r = analyzer.analyze(PairKind::Constellation, frame(8192, i*8192), s);
         QCOMPARE(r.points.size(), std::size_t(65536)); QCOMPARE(r.evicted, std::uint64_t(20*8192-65536));
         QCOMPARE(r.firstStep, std::int64_t(20*8192-65536));
+    }
+    void continuouslyBusyWorkerYieldsBetweenRequests() {
+        struct Probe : LatestWorker<Probe, int, int> {
+            QSemaphore entered, release;
+            int process(int value, std::uint64_t) {
+                entered.release();
+                release.tryAcquire(1, 5000);
+                return value;
+            }
+        };
+        auto first = std::make_shared<Probe>(), second = std::make_shared<Probe>();
+        first->submit(1); second->submit(1);
+        QVERIFY(first->entered.tryAcquire(1, 5000) && second->entered.tryAcquire(1, 5000));
+        first->submit(2); second->submit(2);
+        auto waiting = std::make_shared<QSemaphore>();
+        analysisPool().start([waiting] { waiting->release(); });
+        first->release.release(); second->release.release();
+        const bool fair = waiting->tryAcquire(1, 2000);
+        first->release.release(); second->release.release();
+        QVERIFY(analysisPool().waitForDone(5000));
+        QVERIFY(fair);
+        QCOMPARE(first->take().value(), 2);
+        QCOMPARE(second->take().value(), 2);
     }
     void workerReplacesCancelsAndOwnsItsFrame() {
         // Hold both pool threads to make replacement/cancellation deterministic.

@@ -17,16 +17,13 @@
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_io.hpp>
 
+#include "causal_prototype.hpp"
+
 namespace s7 {
 namespace {
 
-struct PrototypeInfo {
-    std::size_t input_count{};
-    std::size_t output_count{};
-    bool has_causal_memory{};
-};
-
-using PrototypeMap = std::unordered_map<std::string, PrototypeInfo>;
+using detail::PrototypeInfo;
+using detail::PrototypeMap;
 
 std::string join_errors(const std::vector<std::string>& errors) {
     std::ostringstream builder;
@@ -77,7 +74,7 @@ public:
             const auto& from_info = prototypes.at(connection.from_element);
             const auto& to_info = prototypes.at(connection.to_element);
 
-            if (!from_info.has_causal_memory && !to_info.has_causal_memory) {
+            if (feedthrough_edge(from_info, to_info)) {
                 adjacency[connection.from_element].push_back(connection.to_element);
                 indegree[connection.to_element] += 1;
             }
@@ -162,7 +159,7 @@ ExecutableGraph Compiler::compile_impl(const Schema& nested_schema,
     for (std::size_t index = 0; index < schema.elements().size(); ++index) {
         const auto& spec = schema.elements()[index];
         if (dynamic_cast<const detail::SchemaPort*>(checked.elements[index].get())) {
-            prototypes.emplace(spec.id, PrototypeInfo{1, 1, false});
+            prototypes.emplace(spec.id, PrototypeInfo{*checked.elements[index]});
             schema_ports.insert(spec.id);
             checked.elements[index].reset();
             continue;
@@ -173,9 +170,7 @@ ExecutableGraph Compiler::compile_impl(const Schema& nested_schema,
             throw std::invalid_argument("Duplicate generated element instance UUID for element id: '" + spec.id + "'.");
         }
         prototypes.emplace(spec.id,
-                           PrototypeInfo{element->input_count(),
-                                         element->output_count(),
-                                         element->has_causal_memory()});
+                           PrototypeInfo{*element});
         executable_graph.instance_uuid_to_id.emplace(element_instance_uuid, spec.id);
         executable_graph.id_to_instance_uuid.emplace(spec.id, element_instance_uuid);
         executable_graph.elements.emplace(spec.id, std::move(element));

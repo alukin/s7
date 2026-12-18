@@ -338,7 +338,7 @@ LiveOscilloscopeWindow::LiveOscilloscopeWindow(QString id)
         if (tabs->currentIndex() == 2) return constellation_->inspectionSnapshot();
         if (tabs->currentIndex() == 3) return correlation_->inspectionSnapshot();
         if (frame_->steps.empty()) return {};
-        auto data = analysis::timeWindow(frame_);
+        auto data = analysis::timeWindow(frame_, rawFrame_);
         QJsonArray display;
         for (qsizetype i = 0; i < frame_->channels.size(); ++i) display.append(QJsonObject{{"visible", controls_[i].visible->isChecked()},
             {"gain", analysis::exactNumber(controls_[i].gain->value())}, {"offset", analysis::exactNumber(controls_[i].offset->value())}});
@@ -760,7 +760,7 @@ bool LiveOscilloscopeWindow::refreshSource()
             (!result->sourceSnapshot || (!freeze_->isChecked() && !inspecting_))) {
             if (result->frame && !(result->preparedTime && !plot_->isVisible())) {
                 frame_ = result->frame;
-                if (result->rawFrame) rawFrame_ = result->rawFrame;
+                if (result->sourceSnapshot || result->rawFrame) rawFrame_ = result->rawFrame;
                 if (result->preparedTime) timeFrame_ = result->historyFrame ? result->historyFrame : frame_;
                 traceWarning_ = result->warning;
                 if (result->preparedTime && plot_->isVisible()) presentTimeResult(*result);

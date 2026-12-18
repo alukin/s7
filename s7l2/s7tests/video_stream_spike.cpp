@@ -203,7 +203,8 @@ j::object execute(const Config& c, const transport::RuntimeNetEndpointPtr& endpo
                   std::unique_ptr<Fifo>& input, std::unique_ptr<Fifo>& output, bool paced) {
     RuntimeNetContext::set_endpoint(endpoint);
     transport::StreamHandle handle;
-    if (!c.scalar || c.staged) handle = c.send ? endpoint->open_frame_producer(c.stream) : endpoint->open_frame_consumer(c.stream);
+    const auto bulk = (!c.scalar || c.staged) ? transport::require_frame_streams(endpoint) : nullptr;
+    if (bulk) handle = c.send ? bulk->open_frame_producer(c.stream) : bulk->open_frame_consumer(c.stream);
     std::vector<std::uint8_t> image(c.pixels()*4), expected(image.size()), handoff(c.staged ? image.size() : 0);
     if (c.send && !c.input.empty()) input = std::make_unique<Fifo>(c.input, false);
     if (!c.output.empty()) output = std::make_unique<Fifo>(c.output, true);
@@ -214,11 +215,11 @@ j::object execute(const Config& c, const transport::RuntimeNetEndpointPtr& endpo
         for (std::size_t p = 0; p < c.pixels();) {
             const auto count = std::min(c.packet, c.pixels()-p);
             if (c.send) {
-                const auto r = endpoint->publish_frames(handle, pixels.data()+p*4, count);
+                const auto r = bulk->publish_frames(handle, pixels.data()+p*4, count);
                 require(r.status == frames::Status::Ok && r.frames > 0, "bulk publish failed: " + frames::to_string(r.status));
                 p += r.frames;
             } else {
-                const auto r = endpoint->receive_frames(handle, pixels.data()+p*4, count);
+                const auto r = bulk->receive_frames(handle, pixels.data()+p*4, count);
                 require(r.frames > 0, "bulk receive failed: " + frames::to_string(r.status));
                 require(r.info.first_frame == n*c.pixels()+p, "pixel stream position mismatch");
                 p += r.frames;

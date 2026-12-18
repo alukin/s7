@@ -511,8 +511,7 @@ public:
                          bool trace_frames = false)
         : trace(trace_frames ? std::make_unique<FrameTraceRing>() : nullptr), sequences_(sequences), frame_budget_(std::make_shared<frames::BufferBudget>(frame_bytes)) {}
 
-    // Reopening a closed stream of the same type continues it (a redeployed
-    // graph takes over the stream without loss); another type starts anew.
+    // A compatible redeployment takes over the stream and its replay state.
     StreamHandle open(const stream::StreamConfig& config, const StreamRole role, const FrameStreamConfig* frame_config = nullptr)
     {
         std::unique_lock lock(mutex);
@@ -526,29 +525,24 @@ public:
             if (existing.frame || frame_config) {
                 throw std::invalid_argument("Frame stream reopening requires a new stream_id and graph boundary.");
             }
-            if (existing.config.type == config.type) {
-                existing.open = true;
-                existing.config.max_block = config.max_block;
-                existing.config.max_wait = config.max_wait;
-                existing.config.producer_node = config.producer_node;
-                existing.config.consumer_nodes = config.consumer_nodes;
-                existing.config.max_latency = config.max_latency;
-                if (existing.producer && !config.consumer_nodes.empty()) {
-                    // A consumer the new configuration no longer names must
-                    // neither be served nor keep pinning the send log.
-                    std::erase_if(existing.consumer_peers, [&](const auto& consumer) {
-                        if (std::ranges::find(config.consumer_nodes, consumer.second) != config.consumer_nodes.end()) {
-                            return false;
-                        }
-                        existing.producer->forget(consumer.first);
-                        return true;
-                    });
-                }
-                changed.notify_all();
-                return existing.handle;
+            if (existing.producer) existing.producer->reconfigure(config);
+            else existing.consumer->reconfigure(config);
+            existing.config = config;
+            ++existing.handle.generation;
+            existing.open = true;
+            if (existing.producer && !config.consumer_nodes.empty()) {
+                // A consumer the new configuration no longer names must
+                // neither be served nor keep pinning the send log.
+                std::erase_if(existing.consumer_peers, [&](const auto& consumer) {
+                    if (std::ranges::find(config.consumer_nodes, consumer.second) != config.consumer_nodes.end()) {
+                        return false;
+                    }
+                    existing.producer->forget(consumer.first);
+                    return true;
+                });
             }
-            entries_.erase(it->second);
-            index.erase(it);
+            changed.notify_all();
+            return existing.handle;
         }
         auto entry = std::make_unique<StreamEntry>();
         if (next_handle_ >= 0x80000000u) throw std::overflow_error("Stream handle space exhausted");
@@ -753,9 +747,7 @@ public:
     {
         std::unique_lock lock(mutex);
         const auto it = entries_.find(handle.value);
-        if (it == entries_.end()) {
-            return;
-        }
+        if (it == entries_.end() || it->second->handle.generation != handle.generation) return;
         it->second->open = false;
         if (it->second->frame) {
             auto& f = *it->second->frame;
@@ -800,6 +792,10 @@ public:
             if (on_producer_data && (flush_local_scalar_writes || producer.next_sequence() != sequence)) {
                 on_producer_data(entry);
             }
+            if (producer.fault_code() != FaultCode::None) {
+                changed.notify_all();
+                return {done, producer.fault_code()};
+            }
             if (added == batch) continue;
             // Backpressure: wait for acknowledgements, up to max_block.
             if (!deadline) {
@@ -807,10 +803,10 @@ public:
             }
             const auto wait_start = Clock::now();
             const bool room = changed.wait_until(lock, *deadline, [&] {
-                return !entries_.contains(handle.value) || !producer.log_full() || producer.fault_code() != FaultCode::None;
+                return !owns(handle) || (!producer.log_full() && !producer.pending_full()) || producer.fault_code() != FaultCode::None;
             });
-            if (!entries_.contains(handle.value)) {
-                return {done, FaultCode::None};
+            if (!owns(handle)) {
+                return {done, FaultCode::Closed};
             }
             producer.add_blocked_time(std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - wait_start));
             if (!room) {
@@ -854,10 +850,10 @@ public:
                 if (consumer.available()) continue; // recheck the deadline before taking the newly delivered sample
             }
             const bool data = changed.wait_until(lock, deadline, [&] {
-                return !entries_.contains(handle.value) || consumer.available() > 0 || consumer.fault_code() != FaultCode::None;
+                return !owns(handle) || consumer.available() > 0 || consumer.fault_code() != FaultCode::None;
             });
-            if (!entries_.contains(handle.value)) {
-                return {taken, FaultCode::None, std::move(first_times)};
+            if (!owns(handle)) {
+                return {taken, FaultCode::Closed, std::move(first_times)};
             }
             if (!data) {
                 consumer.fault(deadline == due ? FaultCode::DeadlineMissed : FaultCode::Underrun);
@@ -1003,10 +999,16 @@ public:
     detail::StreamTableCondition changed;
 
 private:
+    bool owns(StreamHandle handle) const
+    {
+        const auto it = entries_.find(handle.value);
+        return it != entries_.end() && it->second->open && it->second->handle.generation == handle.generation;
+    }
+
     StreamEntry& require(const StreamHandle handle, const StreamRole role)
     {
         const auto it = entries_.find(handle.value);
-        if (it == entries_.end() || it->second->role != role) {
+        if (it == entries_.end() || it->second->role != role || (!it->second->frame && !owns(handle))) {
             throw std::invalid_argument(std::string("Not an open ") + (role == StreamRole::Producer ? "producer" : "consumer") + " stream.");
         }
         return *it->second;
@@ -1844,7 +1846,9 @@ struct BeastRuntimeNetEndpoint::Impl : std::enable_shared_from_this<BeastRuntime
                         return;
                     }
                 } else if (entry.producer) {
+                    const auto before = entry.fault_code();
                     flushed |= entry.producer->flush(now);
+                    if (entry.fault_code() != before) table.changed.notify_all();
                     return;
                 }
 

@@ -424,7 +424,13 @@ void LiveSpectrumWindow::updateSpectrum()
         return;
     }
     auto result = analyzer_.compute(*frame, settings());
-    if (!result) return;
+    if (!result) {
+        resetDisplay();
+        display_.message = QStringLiteral("Waiting for a contiguous FFT interval with finite samples.");
+        status_->setText(display_.message);
+        canvas_->update();
+        return;
+    }
     const double dt = clock_.isValid() ? std::clamp(clock_.restart() / 1000.0, 0.0, 0.5) : (clock_.start(), 0.0);
     const bool hold = peakHold_->isChecked();
 
