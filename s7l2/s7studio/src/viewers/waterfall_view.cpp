@@ -12,6 +12,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
+#include <numeric>
 #include <stdexcept>
 
 namespace s7studio::viewers {
@@ -33,11 +35,44 @@ public:
 
     const WaterfallSnapshot& snapshot() const { return snapshot_; }
 
-    static void draw(QPainter& painter, const QRect& bounds, const WaterfallSnapshot& snapshot)
+    void setTimeSpan(double span)
+    {
+        span_ = span;
+        update();
+    }
+
+    static void draw(QPainter& painter, const QRect& bounds, const WaterfallSnapshot& snapshot, double span)
     {
         const auto& axes = *snapshot.axes;
         const QRect raster = bounds.adjusted(90, 20, -97, -54);
-        painter.drawImage(raster, snapshot.image);
+        const QRect contents = raster.adjusted(1, 1, -1, -1);
+        if (contents.isEmpty()) return;
+        const auto [start, end] = snapshot.timeRange(span);
+        const auto yAt = [&](double time) { return raster.y() + raster.height() * ((time - start) / (end - start)); };
+        const double rowHeight = std::clamp(raster.height() / ((end - start) * axes.domainRate.to_hz()),
+                                            1., double(contents.height()));
+        painter.save();
+        painter.setClipRect(contents);
+        painter.fillRect(contents, QColor("#dddddd"));
+        const auto gapColor = QColor::fromRgb(WaterfallHistory::gapColor);
+        QList<QRectF> gapMarkers;
+        for (std::size_t i = 0; i < snapshot.lines.size(); ++i) {
+            const auto& row = snapshot.lines[i];
+            if (!row) continue;
+            const double time = axes.modelSeconds(row->domainStep);
+            if (time < start) continue;
+            const double top = std::clamp(yAt(time) - rowHeight / 2., double(contents.top()), contents.bottom() + 1. - rowHeight);
+            if (i > 0 && !snapshot.lines[i - 1]) {
+                painter.fillRect(QRectF(contents.x(), top - 2., contents.width(), 2.), gapColor);
+                // Keep the gap visible when several rows share a screen pixel.
+                const double markerTop = std::max(std::floor(top) - 2., double(contents.top()));
+                gapMarkers.append(QRectF(contents.x(), markerTop, 4, 2));
+            }
+            painter.drawImage(QRectF(contents.x(), top, contents.width(), rowHeight), snapshot.image,
+                              QRectF(0, static_cast<double>(i), snapshot.image.width(), 1));
+        }
+        for (const auto& marker : gapMarkers) painter.fillRect(marker, gapColor);
+        painter.restore();
         painter.drawRect(raster.adjusted(0, 0, 1, 1));
         const auto number = [](double value) { return QString::number(value, 'g', 5); };
         const auto label = [&](int bin) {
@@ -59,20 +94,11 @@ public:
         painter.drawText(QRect(raster.x(), raster.bottom() + 30, raster.width(), 20), Qt::AlignCenter,
                          axes.physicalRate ? QStringLiteral("Frequency (Hz)") : QStringLiteral("Signed DFT bin"));
 
-        const auto& lines = snapshot.lines;
-        const auto first = std::ranges::find_if(lines, [](const auto& line) { return line.has_value(); });
-        const auto firstIndex = static_cast<int>(first - lines.begin());
-        const auto lastIndex = static_cast<int>(lines.size()) - 1;
-        const auto mid = std::ranges::find_if(lines.begin() + (firstIndex + lastIndex) / 2, lines.end(),
-                                              [](const auto& line) { return line.has_value(); });
-        int previousY = -100;
-        for (const int index : {firstIndex, static_cast<int>(mid - lines.begin()), lastIndex}) {
-            const auto y = raster.y() + static_cast<int>((index + 0.5) * raster.height() / static_cast<double>(lines.size()));
-            if (y - previousY < 22) continue;
-            previousY = y;
+        for (const auto time : {start, std::midpoint(start, end), end}) {
+            const auto y = static_cast<int>(yAt(time));
             painter.drawLine(raster.x() - 4, y, raster.x(), y);
             painter.drawText(QRect(23, y - 10, raster.x() - 30, 20), Qt::AlignVCenter | Qt::AlignRight,
-                             number(axes.modelSeconds(lines[static_cast<std::size_t>(index)]->domainStep)));
+                             number(time));
         }
         painter.save();
         painter.translate(14, raster.center().y());
@@ -101,16 +127,17 @@ protected:
             painter.drawText(rect(), Qt::AlignCenter, QStringLiteral("Waiting for spectrum rows"));
             return;
         }
-        draw(painter, rect(), snapshot_);
+        draw(painter, rect(), snapshot_, span_);
     }
 
 private:
     WaterfallSnapshot snapshot_;
+    double span_ = observation::defaultRollingTimeSpan;
 };
 
 WaterfallView::WaterfallView(QWidget* parent)
     : QWidget(parent), plot_(new Plot(this)), minimum_(new QDoubleSpinBox(this)),
-      maximum_(new QDoubleSpinBox(this)), reference_(new QDoubleSpinBox(this)),
+      maximum_(new QDoubleSpinBox(this)), reference_(new QDoubleSpinBox(this)), timeSpan_(new QDoubleSpinBox(this)),
       palette_(new QComboBox(this)), scaleStatus_(new QLabel(this))
 {
     auto* layout = new QVBoxLayout(this);
@@ -135,17 +162,24 @@ WaterfallView::WaterfallView(QWidget* parent)
     reference_->setRange(1e-12, 1e12);
     reference_->setValue(scale_.reference);
     reference_->setKeyboardTracking(false);
+    timeSpan_->setDecimals(6);
+    timeSpan_->setRange(1e-6, 1e9);
+    timeSpan_->setValue(observation::defaultRollingTimeSpan);
+    timeSpan_->setKeyboardTracking(false);
+    timeSpan_->setToolTip(QStringLiteral("Model seconds visible on the vertical axis. Gray marks intervals without retained rows."));
     palette_->addItems({QStringLiteral("Heat"), QStringLiteral("Grayscale")});
     field(0, "minimumDb", "Minimum (dB)", minimum_);
     field(1, "maximumDb", "Maximum (dB)", maximum_);
     field(2, "reference", "Power reference", reference_);
     field(3, "palette", "Palette", palette_);
+    field(4, "timeSpan", "Time span (s)", timeSpan_);
     layout->addLayout(form);
     layout->addWidget(scaleStatus_);
     layout->addWidget(plot_, 1);
     for (auto* control : {minimum_, maximum_, reference_})
         connect(control, &QDoubleSpinBox::valueChanged, this, [this] { updateScale(); });
     connect(palette_, &QComboBox::currentIndexChanged, this, [this] { updateScale(); });
+    connect(timeSpan_, &QDoubleSpinBox::valueChanged, this, [this](double span) { plot_->setTimeSpan(span); });
 }
 
 QString WaterfallView::present(const s7::CommittedArraySample& sample)
@@ -166,7 +200,10 @@ std::optional<ViewerPrintSnapshot> WaterfallView::printSnapshot() const
     const auto& snapshot = plot_->snapshot();
     if (snapshot.image.isNull() || !snapshot.axes) return std::nullopt;
     const auto& axes = *snapshot.axes;
-    const auto first = std::ranges::find_if(snapshot.lines, [](const auto& row) { return row.has_value(); });
+    const double span = timeSpan_->value();
+    const auto [start, end] = snapshot.timeRange(span);
+    const auto visible = [&](const auto& row) { return row && axes.modelSeconds(row->domainStep) >= start; };
+    const auto first = std::ranges::find_if(snapshot.lines, visible);
     const auto& scale = snapshot.scale;
     ViewerPrintSnapshot page;
     page.appendixTitle = QStringLiteral("Waterfall row details");
@@ -174,6 +211,7 @@ std::optional<ViewerPrintSnapshot> WaterfallView::printSnapshot() const
         QStringLiteral("Domain steps %1–%2 · %3 bins · Domain rate %4")
             .arg((*first)->domainStep).arg(snapshot.lines.back()->domainStep).arg(axes.bins)
             .arg(QString::fromStdString(axes.domainRate.to_string())),
+        QStringLiteral("Model time %1–%2 s").arg(start, 0, 'g', 8).arg(end, 0, 'g', 8),
         axes.physicalRate ? QStringLiteral("Physical sample rate %1")
             .arg(QString::fromStdString(axes.physicalRate->to_string()))
             : QStringLiteral("Physical sample rate unknown"),
@@ -184,7 +222,7 @@ std::optional<ViewerPrintSnapshot> WaterfallView::printSnapshot() const
         QStringLiteral("Blue stripes mark gaps. Row positions and source identity appear on the following pages.")
     };
     for (const auto& row : snapshot.lines) {
-        if (!row) continue;
+        if (!visible(row)) continue;
         auto line = QStringLiteral("Step %1").arg(row->domainStep);
         if (row->origin) {
             line += QStringLiteral(" · Source %1 / epoch %2 / sequence %3")
@@ -204,8 +242,8 @@ std::optional<ViewerPrintSnapshot> WaterfallView::printSnapshot() const
                      row->sampleWindow->missing_samples ? QStringLiteral("yes") : QStringLiteral("no")));
         }
     }
-    page.draw = [snapshot](QPainter& painter, const QRectF& bounds) {
-        Plot::draw(painter, bounds.toAlignedRect(), snapshot);
+    page.draw = [snapshot, span](QPainter& painter, const QRectF& bounds) {
+        Plot::draw(painter, bounds.toAlignedRect(), snapshot, span);
     };
     return page;
 }

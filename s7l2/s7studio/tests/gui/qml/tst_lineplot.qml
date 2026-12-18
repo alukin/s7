@@ -17,7 +17,7 @@ Item {
             tryCompare(loader, "status", Loader.Ready)
             verify(waitForRendering(loader.item))
         }
-        function init() { fixture.resetPlot(); fixture.setLegend(true) }
+        function init() { fixture.resetPlot(); fixture.setLegend(true); fixture.setInstrumentTime(false) }
         function cleanup() {
             // Keep a scene image for every case, including failures; the wrapper
             // also captures the whole virtual screen if the process fails/crashes.
@@ -51,6 +51,17 @@ Item {
             var before = plotFixture.xMin
             mouseDrag(plot, plot.width / 2, plot.height / 2, plot.width / 8, plot.height / 10)
             tryVerify(function() { return plotFixture.xMin !== before })
+        }
+        function test_instrumentDivisionSpacing() {
+            captureName = "instrumentDivisionSpacing"
+            var axis = findChild(loader.item, "viewer.timeAxis")
+            verify(axis !== null)
+            fixture.setInstrumentTime(true)
+            tryCompare(axis, "tickInterval", 1)
+            compare(axis.subTickCount, 0)
+            fixture.setInstrumentTime(true, true)
+            tryVerify(function() { return axis.tickInterval > 1 })
+            compare(axis.tickInterval / (axis.subTickCount + 1), 1)
         }
     }
 }

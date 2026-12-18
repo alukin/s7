@@ -443,7 +443,7 @@ class Workflows : public QObject {
                 QCOMPARE(lo,*std::min_element(s->value.cbegin(),s->value.cend()));QCOMPARE(hi,*std::max_element(s->value.cbegin(),s->value.cend()));
             }
             QCOMPARE(scope->plotView()->xTitle(),QString("model time (s)"));QCOMPARE(scope->plotView()->yTitle(),"value ("+units.front()+")");
-            QCOMPARE(scope->plotView()->xMin(),1/rate);QCOMPARE(scope->plotView()->xMax(),count/rate);
+            QCOMPARE(scope->plotView()->xMin(),0.);QCOMPARE(scope->plotView()->xMax(),config->requestedDurationSeconds.value_or(count/rate));
             if(displayEnd>0) {
                 QCheckBox* full=nullptr;for(auto* box:scope->findChildren<QCheckBox*>()) if(box->text()=="Fit full run") full=box;
                 QVERIFY(full);full->setChecked(false);scope->plotView()->setXRange(0,displayEnd);
@@ -1570,14 +1570,18 @@ private slots:
         auto* intervalStart = viewer.findChild<QDoubleSpinBox*>(QStringLiteral("scope.analysisStart")); QVERIFY(intervalStart);
         auto* intervalEnd = viewer.findChild<QDoubleSpinBox*>(QStringLiteral("scope.analysisEnd")); QVERIFY(intervalEnd);
         QCOMPARE(intervalStart->value(), 0.);
-        QVERIFY(std::abs(intervalEnd->value() - (1023./1024)/4) < 1e-12);
+        QCOMPARE(intervalEnd->value(), 1023./1024);
         QCOMPARE(intervalEnd->findChild<QLabel*>("control.numberReadout")->text(),
             QString::number(intervalEnd->value(), 'g', 5) + QStringLiteral(" s"));
+        auto* status = viewer.findChild<QLabel*>(QStringLiteral("scope.analysisStatus")); QVERIFY(status);
+        analyze->click();
+        QTRY_VERIFY(status->text().contains(QStringLiteral("1024 exact positions")));
         intervalEnd->setValue(.5);
         viewer.refreshSource();
         QCOMPARE(intervalEnd->value(), .5);
+        analyze->click();
+        QTRY_VERIFY(status->text().contains(QStringLiteral("513 exact positions")));
         full->click(); analyze->click();
-        auto* status = viewer.findChild<QLabel*>(QStringLiteral("scope.analysisStatus")); QVERIFY(status);
         QTRY_VERIFY(status->text().contains(QStringLiteral("1024 exact positions")));
         tabs->setCurrentIndex(1);
         auto* spectrum = viewer.findChild<viewers::SpectrumView*>(); QVERIFY(spectrum);
@@ -1679,13 +1683,13 @@ private slots:
         capture(&viewer, "scope-analysis-compact-900", true);
         auto nextRun = std::make_shared<observation::ObservationSource>(43);
         const auto nextChannel = nextRun->channel(QStringLiteral("analysis/a"));
-        for (int step = 0; step <= 1024; ++step)
+        for (int step = 1; step <= 1024; ++step)
             QVERIFY(nextRun->append({nextChannel, step, step/1024., std::sin(2*std::numbers::pi*32*step/1024.)}));
         QVERIFY(nextRun->finish());
         viewer.attachSource(nextRun, {{QStringLiteral("a"), nextChannel}});
         while (viewer.refreshSource()) {}
-        QCOMPARE(intervalStart->value(), 0.);
-        QCOMPARE(intervalEnd->value(), .25);
+        QCOMPARE(intervalStart->value(), 1./1024);
+        QCOMPARE(intervalEnd->value(), 1.);
     }
 
     // Viewer printing (P02/P05): Scope saves the visible range or the whole
@@ -1804,8 +1808,8 @@ private slots:
         while (scope->refreshSource()) {}
         auto* start = scope->findChild<QDoubleSpinBox*>("scope.analysisStart"); QVERIFY(start);
         auto* end = scope->findChild<QDoubleSpinBox*>("scope.analysisEnd"); QVERIFY(end);
-        QCOMPARE(start->value(), 0.);
-        QTRY_COMPARE(end->value(), 1.);
+        QTRY_COMPARE(start->value(), 1. / 1024);
+        QTRY_COMPARE(end->value(), 4.);
         QCOMPARE(end->findChild<QLabel*>("control.numberReadout")->text(),
             QString::number(end->value(), 'g', 5) + QStringLiteral(" s"));
         auto* analyze = scope->findChild<QPushButton*>("scope.analyze"); QVERIFY(analyze);
@@ -1815,24 +1819,24 @@ private slots:
         auto* spectrum = scope->findChild<s7studio::viewers::SpectrumView*>(); QVERIFY(spectrum);
         QTRY_VERIFY(spectrum->result() && spectrum->result()->state == s7studio::analysis::SpectrumResult::State::Ready);
         const auto& result = *spectrum->result();
-        QCOMPARE(result.size, std::size_t(1024));
-        QVERIFY(std::abs(result.binSpacing-1.) < 1e-12);
+        QCOMPARE(result.size, std::size_t(4096));
+        QVERIFY(std::abs(result.binSpacing-.25) < 1e-12);
         const auto near = [&](std::size_t channel, std::size_t bin, double expected, double tolerance) {
             QVERIFY(channel < result.traces.size());
             QVERIFY(std::abs(result.traces[channel].values[bin]-expected) < tolerance);
         };
         if (example == "three_bin_tones") {
             QCOMPARE(result.traces.size(), std::size_t(3));
-            near(0, 32, 1., 1e-9); near(1, 96, .5, 1e-9); near(2, 160, .25, 1e-9);
+            near(0, 128, 1., 1e-9); near(1, 384, .5, 1e-9); near(2, 640, .25, 1e-9);
             QVERIFY(spectrum->plotView()->xMax() > 160 && spectrum->plotView()->xMax() < 220);
         } else if (example == "two_tone_sum") {
             QCOMPARE(result.traces.size(), std::size_t(1));
-            near(0, 0, .1, 1e-9); near(0, 32, 1., 1e-9); near(0, 96, .25, 1e-9);
+            near(0, 0, .1, 1e-9); near(0, 128, 1., 1e-9); near(0, 384, .25, 1e-9);
             QVERIFY(spectrum->plotView()->xMax() > 96 && spectrum->plotView()->xMax() < 140);
         } else {
             QCOMPARE(result.traces.size(), std::size_t(1));
-            near(0, 32, .8488, .001); near(0, 33, .8488, .001);
-            QVERIFY(spectrum->plotView()->xMax() > 33 && spectrum->plotView()->xMax() < 70);
+            near(0, 130, 1., 1e-9);
+            QVERIFY(spectrum->plotView()->xMax() > 32.5 && spectrum->plotView()->xMax() < 70);
         }
         auto* range = spectrum->findChild<QComboBox*>("spectrum.frequencyRange"); QVERIFY(range);
         range->setCurrentIndex(1);
@@ -1916,6 +1920,16 @@ private slots:
         }
         QTest::mouseMove(freeze, freeze->rect().center()); QCoreApplication::processEvents();
         capture(live, "live-fft-example-" + example, true);
+        if (example == "off_bin_tone") {
+            end->setValue(1.);
+            analyze->click();
+            QTRY_VERIFY(spectrum->result() && spectrum->result()->state == s7studio::analysis::SpectrumResult::State::Ready
+                && spectrum->result()->size == 1024);
+            const auto& shorter = *spectrum->result();
+            QCOMPARE(shorter.binSpacing, 1.);
+            QVERIFY(std::abs(shorter.traces.front().values[32] - .8488) < .001);
+            QVERIFY(std::abs(shorter.traces.front().values[33] - .8488) < .001);
+        }
     }
 
     void liveOscilloscopePrototype() {
@@ -5596,7 +5610,7 @@ private slots:
             }
             QCOMPARE(scope->plotView()->xTitle(),QString("model time (s)"));
             QCOMPARE(scope->plotView()->yTitle(),QString("value (V)"));
-            QCOMPARE(scope->plotView()->xMin(),1/rate);QCOMPARE(scope->plotView()->xMax(),2.);
+            QCOMPARE(scope->plotView()->xMin(),0.);QCOMPARE(scope->plotView()->xMax(),2.);
             capture(scope,lab+'-'+label+"-time",true);
 
             auto* start=scope->findChild<QDoubleSpinBox*>("scope.analysisStart"); QVERIFY(start);
@@ -5803,7 +5817,7 @@ private slots:
                     QCOMPARE(plottedHigh,*std::max_element(series->value.cbegin(),series->value.cend()));
                 }
                 QCOMPARE(scope->plotView()->xTitle(),QString("model time (s)"));QCOMPARE(scope->plotView()->yTitle(),QString("value (V)"));
-                QCOMPARE(scope->plotView()->xMin(),1/rate);QCOMPARE(scope->plotView()->xMax(),seconds);
+                QCOMPARE(scope->plotView()->xMin(),0.);QCOMPARE(scope->plotView()->xMax(),seconds);
                 QCheckBox* fitFull=nullptr;
                 for (auto* box:scope->findChildren<QCheckBox*>()) if (box->text()=="Fit full run") fitFull=box;
                 QVERIFY(fitFull);fitFull->setChecked(false);
@@ -6169,7 +6183,7 @@ private slots:
                     QCOMPARE(low,*std::min_element(s->value.cbegin(),s->value.cend()));QCOMPARE(high,*std::max_element(s->value.cbegin(),s->value.cend()));
                 }
                 QCOMPARE(scope->plotView()->xTitle(),QString("model time (s)"));QCOMPARE(scope->plotView()->yTitle(),QString("value (1)"));
-                QCOMPARE(scope->plotView()->xMin(),.01);QCOMPARE(scope->plotView()->xMax(),seconds);
+                QCOMPARE(scope->plotView()->xMin(),0.);QCOMPARE(scope->plotView()->xMax(),seconds);
                 capture(scope,lab+(edited ? "-edited-":"-baseline-")+it.key(),true);scope->hide();
             }
         };

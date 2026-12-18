@@ -434,6 +434,8 @@ private slots:
             auto* scale = viewer.findChild<QDoubleSpinBox*>("live.timeScale"); QVERIFY(scale); QCOMPARE(scale->value(), 2.);
             viewer.findChild<QPushButton*>("live.freeze")->setChecked(true); scale->setValue(.5);
             QTRY_COMPARE(viewer.plotView()->xMin(), 55.); QCOMPARE(viewer.plotView()->xMax(), 60.);
+            QCOMPARE(source->timeSpan(), 5.);
+            QVERIFY(source->timeSnapshot().times.front() <= 40.1);
             QCOMPARE(source->snapshot()->steps.size(), std::size_t(4096));
             QVERIFY(source->setTimeSpan(40));
             const auto wider = source->timeSnapshot(); QVERIFY(!wider.steps.empty()); QCOMPARE(wider.times.back(), 60.);
@@ -447,23 +449,33 @@ private slots:
         }
     }
     void timeBaseDefaultsToShortRunLength() {
-        const auto source = [](std::uint64_t id, double planned) {
-            auto live = std::make_shared<LiveAcquisition>(id, .001, QVector<observation::LiveChannel>{{"x", "V", "f64"}}, QJsonObject{}, 1000, 1);
+        const auto source = [](std::uint64_t id, double planned, std::uint64_t rate = 1000) {
+            auto live = std::make_shared<LiveAcquisition>(id, 1. / rate, QVector<observation::LiveChannel>{{"x", "V", "f64"}}, QJsonObject{}, rate, 1);
             if (planned > 0) live->setPlannedDuration(planned);
             return live;
         };
-        ui::LiveOscilloscopeWindow viewer("run length");
-        auto* scale = viewer.findChild<QDoubleSpinBox*>("live.timeScale"); QVERIFY(scale);
-        auto* fit = viewer.findChild<QPushButton*>("live.timeScale.fitRun"); QVERIFY(fit);
-        QVERIFY(!fit->isEnabled());
         // A short run is shown whole at the smallest 1-2-5 scale; longer and
         // continuous runs keep the 2 s/div default.
         const std::pair<double, double> defaults[]{{2, .2}, {4, .5}, {12, 2}, {600, 2}, {0, 2}};
         std::uint64_t id = 200;
         for (const auto& [planned, expected] : defaults) {
-            viewer.attachLiveSource(source(++id, planned));
+            ui::LiveOscilloscopeWindow freshViewer("run length");
+            auto* scale = freshViewer.findChild<QDoubleSpinBox*>("live.timeScale"); QVERIFY(scale);
+            auto* fit = freshViewer.findChild<QPushButton*>("live.timeScale.fitRun"); QVERIFY(fit);
+            QVERIFY(!fit->isEnabled());
+            freshViewer.attachLiveSource(source(++id, planned));
             QCOMPARE(scale->value(), expected); QCOMPARE(fit->isEnabled(), planned > 0);
         }
+        ui::LiveOscilloscopeWindow viewer("time base across rate changes");
+        auto* scale = viewer.findChild<QDoubleSpinBox*>("live.timeScale"); QVERIFY(scale);
+        auto* fit = viewer.findChild<QPushButton*>("live.timeScale.fitRun"); QVERIFY(fit);
+        viewer.attachLiveSource(source(++id, .21, 50));
+        QCOMPARE(scale->value(), .05);
+        viewer.attachLiveSource(nullptr);
+        auto faster = source(++id, .21, 100);
+        viewer.attachLiveSource(faster);
+        QCOMPARE(scale->value(), .05);
+        QCOMPARE(faster->timeSpan(), .5);
         viewer.attachLiveSource(source(++id, 600));
         fit->click(); QCOMPARE(scale->value(), 100.);
         // Once chosen, the time base survives later runs of any length.
@@ -511,6 +523,26 @@ private slots:
         QTRY_VERIFY(!worker.busy()); auto gap = worker.takeResult(); QVERIFY(gap); QVERIFY(gap->points[0].empty());
         QVERIFY(gap->warning.contains("Discontinuous"));
         QCOMPARE(source->dt(), .001); QCOMPARE(source->capacity(), std::size_t(4096));
+    }
+    void rollingPlotRedrawsWhenAcquisitionAdvances() {
+        auto source = std::make_shared<LiveAcquisition>(101, .001, QVector<observation::LiveChannel>{{"signal", "V", "f64"}});
+        const double value[]{1.};
+        source->append(1, .001, value);
+        source->append(2, .002, value);
+        ui::LiveOscilloscopeWindow viewer("rolling refresh");
+        viewer.attachLiveSource(source);
+        viewer.show();
+        QTRY_COMPARE(viewer.displayedFrame().received, std::uint64_t(2));
+        QSignalSpy redraws(viewer.plotView()->series().front(), &QXYSeries::pointsReplaced);
+        QTest::qWait(150);
+        QCOMPARE(redraws.count(), 0);
+
+        source->append(3, .003, value);
+        QTRY_COMPARE(viewer.displayedFrame().received, std::uint64_t(3));
+        QCOMPARE(redraws.count(), 1);
+        source->finish();
+        QTRY_VERIFY(viewer.displayedFrame().finished);
+        QCOMPARE(viewer.plotView()->xMax(), .003);
     }
     void independentChannelControlsKeepAxesAndReadoutStable() {
         auto source = std::make_shared<LiveAcquisition>(20, .001,

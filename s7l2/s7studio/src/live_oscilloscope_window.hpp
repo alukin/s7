@@ -76,7 +76,7 @@ private:
     QDoubleSpinBox* timeScale_;
     QPushButton* fitRun_;
     double effectiveTimeScale_ = 2;
-    bool timeScaleChosen_ = false;  // the user set the time base; keep it for later runs
+    bool timeScaleChosen_ = false;  // keep a manual time base across runs
     std::shared_ptr<const observation::LiveFrame> rawFrame_, timeFrame_;
     QComboBox *triggerMode_, *triggerChannel_;
     ChoiceButtons* triggerEdge_;

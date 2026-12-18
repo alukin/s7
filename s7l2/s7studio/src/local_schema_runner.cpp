@@ -21,6 +21,9 @@
 #include <utility>
 
 namespace s7studio {
+namespace {
+constexpr auto observationFlushInterval = std::chrono::milliseconds(20);
+}
 
 LocalSchemaRunner::LocalSchemaRunner(QObject* parent, observation::StorageOptions storage)
     : QObject(parent), storage_(std::move(storage))
@@ -117,7 +120,8 @@ boost::json::object LocalSchemaRunner::embeddedNodeInfo()
         .as_object();
 }
 
-void LocalSchemaRunner::run(const boost::json::value& schemaJson, double dt, long ticks, std::vector<RunProbe> probes)
+void LocalSchemaRunner::run(const boost::json::value& schemaJson, double dt, long ticks, std::vector<RunProbe> probes,
+                            std::optional<double> requestedDurationSeconds)
 {
     if (isRunning()) {
         emit logMessage("[runtime] run skipped: runtime is already active");
@@ -140,7 +144,8 @@ void LocalSchemaRunner::run(const boost::json::value& schemaJson, double dt, lon
     hardwareStop_ = std::stop_source{};
     state_.store(RunState::Preparing);
     configuration_ = std::make_shared<const RunConfiguration>(
-        RunConfiguration{id, schemaJson, dt, ticks, std::move(probes), recordingOverflow_, std::exchange(keepSdrActive_, false)});
+        RunConfiguration{id, schemaJson, dt, ticks, std::move(probes), recordingOverflow_,
+                         std::exchange(keepSdrActive_, false), requestedDurationSeconds});
     totalTicks_ = ticks;
     probes_.clear();
     for (const auto& probe : configuration_->probes)
@@ -150,6 +155,8 @@ void LocalSchemaRunner::run(const boost::json::value& schemaJson, double dt, lon
     try {
         if (!std::isfinite(dt) || dt <= 0.0) throw std::invalid_argument("Run dt must be finite and greater than zero.");
         if (ticks < -1) throw std::invalid_argument("Run ticks must be nonnegative, or -1 for continuous execution.");
+        if (requestedDurationSeconds && (!std::isfinite(*requestedDurationSeconds) || *requestedDurationSeconds < 0 || ticks < 0))
+            throw std::invalid_argument("A requested model duration requires a finite run.");
         if (stopRequested_.load()) { finalizeRun(id, true, {}); return; }
         prepareRuntime(*configuration_);
         if (id != generation_.load()) return;
@@ -275,7 +282,10 @@ void LocalSchemaRunner::prepareRuntime(const RunConfiguration& configuration)
         auto source = std::make_shared<observation::LiveAcquisition>(configuration.id, configuration.dt,
             std::move(liveChannels[index]), prepared.provenance,
             rate.numerator, rate.denominator);
-        if (configuration.ticks > 0) source->setPlannedDuration(static_cast<double>(configuration.ticks)*configuration.dt);
+        if (configuration.ticks > 0) {
+            source->setPlannedDuration(configuration.requestedDurationSeconds.value_or(
+                static_cast<double>(configuration.ticks) * configuration.dt));
+        }
         liveSources_.insert(QString::fromStdString(name), source);
         liveRoutes_[index].source = source;
         liveRoutes_[index].values.resize(liveRoutes_[index].probes.size());
@@ -324,7 +334,11 @@ void LocalSchemaRunner::executeRunLoop(std::shared_ptr<const RunConfiguration> c
                 completedTicks_.store(static_cast<long>(std::min<std::uint64_t>(steps, std::numeric_limits<long>::max())));
                 captureArrays(graph);
                 captureFrame(true);
-                if (const auto now = std::chrono::steady_clock::now(); now >= nextProgress) {
+                const auto now = std::chrono::steady_clock::now();
+                // Reuse the progress clock so short blocks also reach the
+                // viewers promptly when the model takes longer per step.
+                if (ring_ && now - blockStart_ >= observationFlushInterval) pendingObservation_ = true;
+                if (now >= nextProgress) {
                     const long completed = completedTicks_.load();
                     postRunEvent(id, [this, completed] { emit ticksProgress(completed, totalTicks_); });
                     nextProgress = now + progressInterval;
@@ -452,11 +466,11 @@ void LocalSchemaRunner::captureFrame(bool deferPublication)
     auto* values = block.values.data() + frame * width;
     for (std::size_t probe = 0; probe < width; ++probe) values[probe] = distinctValues_[readIndices_[probe]];
     block.frames = frame + 1;
-    // D3: hand over at 1,024 frames or after 20 ms, checking the clock every
-    // 64 frames rather than on every step.
-    constexpr auto flushInterval = std::chrono::milliseconds(20);
+    // The simulated run checks elapsed time with the progress clock above.
+    // Device-paced capture has its own clock check every 64 frames.
     if (block.frames == ring_->capacity() ||
-        ((block.frames & 63) == 0 && std::chrono::steady_clock::now() - blockStart_ >= flushInterval))
+        (!deferPublication && (block.frames & 63) == 0 &&
+         std::chrono::steady_clock::now() - blockStart_ >= observationFlushInterval))
     {
         if (deferPublication) pendingObservation_ = true;
         else publishBlock();

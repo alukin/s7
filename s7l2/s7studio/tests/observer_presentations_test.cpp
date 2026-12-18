@@ -20,7 +20,9 @@
 #include <QUndoStack>
 #include <QtTest>
 #include <QtGraphs/QLineSeries>
+#include <algorithm>
 #include <cmath>
+#include <vector>
 using namespace s7studio;
 using namespace viewers;
 namespace {
@@ -152,6 +154,35 @@ private slots:
         const auto unavailable = preparePreview({scope(), {0,7}, source}); QVERIFY(unavailable.status.contains("Unavailable selected channel indices: 7"));
         QVERIFY(unavailable.summary.startsWith("Unavailable channels"));
     }
+    void scopeOverviewKeepsModelSecondsAcrossRates() {
+        for (const int rate : {1000, 10000}) {
+            for (const bool continuous : {false, true}) {
+                auto source = std::make_shared<observation::ObservationSource>(1);
+                if (continuous) source->setProvenance({{"requested_steps", "-1"}});
+                else source->setProvenance({{"requested_duration_seconds", 10.}});
+                const auto channel = source->channel("scope/c0");
+                const int duration = continuous ? 25 : 10;
+                const int spike = (continuous ? 6 : 1) * rate + 3;
+                std::vector<observation::Sample> samples;
+                for (int step = 1; step <= duration * rate; ++step)
+                    samples.push_back({channel, step, double(step) / rate, step == spike ? 42. : 0.});
+                QVERIFY(source->append(samples));
+                QVERIFY(source->finish());
+                const auto data = preparePreview({scope(), {0}, source});
+                ObserverPresentation preview("Scope");
+                preview.present(data);
+                QCOMPARE(preview.linePlot()->xMin(), continuous ? 5. : 0.);
+                QCOMPARE(preview.linePlot()->xMax(), double(duration));
+                QVERIFY(data.vertices <= 1024);
+                QVERIFY(!preview.linePlot()->series().empty());
+                const auto points = preview.linePlot()->series().front()->points();
+                QVERIFY(!points.empty());
+                QVERIFY(points.front().x() <= (continuous ? 5.1 : .001));
+                QCOMPARE(points.back().x(), double(duration));
+                QVERIFY(std::ranges::find(points, QPointF(double(spike) / rate, 42.)) != points.end());
+            }
+        }
+    }
     void livePreviewKeepsModelTimestampsAfter600Seconds() {
         auto descriptor = scope(2); descriptor.id = "live"; descriptor.type = "LiveOscilloscope";
         auto live = std::make_shared<observation::LiveAcquisition>(15, .001,
@@ -185,13 +216,13 @@ private slots:
         for (const int rate : {100, 1000, 10000}) {
             auto live = std::make_shared<observation::LiveAcquisition>(rate, 1./rate,
                 QVector<observation::LiveChannel>{{"scope/c0", "V", "f64"}});
-            QVERIFY(live->setCapacity(101)); QVERIFY(live->configureTrigger(trigger));
+            QVERIFY(live->setCapacity(102)); QVERIFY(live->configureTrigger(trigger));
             for (int i = 1; i <= 1000; ++i) { const double value[]{i < 100 ? 0. : 1.}; live->append(i, double(i)/rate, value); }
             live->finish();
             const auto data = preparePreview({descriptor, {0}, {}, live, trigger});
             QVERIFY(data.timeRange); QCOMPARE(data.timeRange->first, -5.); QCOMPARE(data.timeRange->second, 15.);
             QVERIFY(data.status.contains("partial display history")); QVERIFY(data.timeAxis.contains("sampled trigger"));
-            QCOMPARE(live->capacity(), std::size_t(101));
+            QCOMPARE(live->capacity(), std::size_t(102));
         }
     }
     void sharedSettingsAndIndependentPresentations() {

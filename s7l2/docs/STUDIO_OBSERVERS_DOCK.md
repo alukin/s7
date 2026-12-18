@@ -22,18 +22,22 @@ preview freezes it. Live Oscilloscope previews zoom and pan horizontally,
 leaving their amplitude range unchanged; XY/phase navigation still uses both
 axes. Uncheck Freeze to follow the current data again.
 
-Scope cards show recent time traces, Phase Portrait cards show same-step XY,
+Scope cards show the configured model duration for finite runs and a rolling
+20-second window for continuous runs. Phase Portrait cards show same-step XY,
 and Phase Trajectory 3D cards show a bounded 3D trajectory. Live Oscilloscope
-cards show the Time presentation and rolling/trigger status. Rolling previews
-use the same model-time display history, independently of the raw sample rate. Live previews keep a model-time window
-instead of fitting a sample-count-dependent width, including sampled trigger
-captures; unavailable portions are marked as partial display history. Detailed analysis,
-recording/comparisons, cursors, export and acquisition controls stay in the full
-viewers. Scope and Live cards offer **Plotted channels…** in their options menu
-for up to eight display channels. This never limits capture. Enable **Details /
+cards use the same time scale in model seconds as the full viewer, including
+for sampled triggers. Unavailable portions are marked as partial display
+history. Detailed analysis, recording and comparison controls, cursors, export,
+and acquisition settings are in the full viewers. Scope and Live cards offer
+**Plotted channels…** in their options menu for up to eight display channels.
+This never limits capture. Enable **Details /
 latest values** in that menu
 to see source outputs, supplied units and each input's own latest sample step
 and model time. A set of latest values is not presented as a coherent frame.
+
+Time–frequency cards use the configured duration for finite runs and a rolling
+20-second window for continuous runs. The spectrogram is drawn where captured
+samples support it. Gray shows intervals without a computed transform.
 
 An unconnected observer remains visible with a connection message. Units that
 are not declared are labelled **unit unspecified**. Status reports gaps, invalid
@@ -97,12 +101,12 @@ plots. Further visible cards show a resource-limit placeholder. Hidden, collapse
 offscreen and minimized previews stop submitting work and release their plot
 surfaces. Capture continues. Frozen cards may retain their last reduced geometry.
 
-Each preview prepares at most 4,096 recent positions and draws at most 1,024
-vertices per selected channel. Live reads remain bounded by the existing live
-acquisition limits. Recording sources maintain an independent bounded tail of
-4,096 records per channel, including sparse channels, in RAM. This adds bounded
-per-channel presentation cache storage, not a second journal or a new recording.
-Tail reads do no disk I/O and do not scan a long recording. Full-resolution
-recordings and exports remain unchanged. Preparation runs on the existing
-analysis pool, with one active and one replaceable pending request per card.
+Scope and Live time traces draw up to 1,024 vertices per selected channel.
+Recording sources keep a bounded model-time overview with endpoints and
+extrema for Scope and up to 4,096 recent records per channel for previews
+that use consecutive samples. Analysis previews can also read a completed
+recording of up to 65,536 total records to preserve early transients. Larger
+Time–Frequency previews use the recent input tail, so they can show gray gaps
+within the requested time span. Preparation runs on the shared analysis pool,
+with one active and one replaceable pending request per card.
 Run, binding and settings revisions reject obsolete completions.

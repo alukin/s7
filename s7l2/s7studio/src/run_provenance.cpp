@@ -13,6 +13,7 @@
 #include <QSysInfo>
 #include <QUuid>
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <stdexcept>
 #include <s7/json_parse.hpp>
@@ -113,6 +114,8 @@ PreparedRun prepareRunProvenance(const RunConfiguration& config) {
             {"qt_version", qVersion()}, {"platform", QSysInfo::buildAbi()},
             {"standard_library", QStringLiteral("libstdc++ %1").arg(__GLIBCXX__)}}},
         {"reproduction_limits", QStringLiteral("Configuration replay requires matching element implementations and external input histories. Same-platform deterministic and explicitly seeded S7 noise models are tested; external I/O, arbitrary plugins and cross-platform bitwise/RNG equivalence are not guaranteed.")}};
+    if (config.requestedDurationSeconds)
+        provenance.insert(QStringLiteral("requested_duration_seconds"), *config.requestedDurationSeconds);
     return {std::move(effective), std::move(provenance)};
 }
 RunConfiguration configurationFromProvenance(const QJsonObject& p) {
@@ -151,7 +154,11 @@ RunConfiguration configurationFromProvenance(const QJsonObject& p) {
     const auto overflow = p.value("recording_overflow").toString();
     if (overflow != QStringLiteral("lossless") && overflow != QStringLiteral("drop"))
         throw std::invalid_argument("Invalid recorded recording_overflow.");
+    const auto duration = p.value(QStringLiteral("requested_duration_seconds"));
+    if (!duration.isUndefined() && (!duration.isDouble() || !std::isfinite(duration.toDouble()) || duration.toDouble() < 0 || steps < 0))
+        throw std::invalid_argument("Invalid recorded run duration.");
     return {0, std::move(schema), dt, static_cast<long>(steps), std::move(probes),
-            overflow == QStringLiteral("drop") ? RecordingOverflow::Drop : RecordingOverflow::Lossless};
+            overflow == QStringLiteral("drop") ? RecordingOverflow::Drop : RecordingOverflow::Lossless,
+            false, duration.isUndefined() ? std::nullopt : std::optional{duration.toDouble()}};
 }
 } // namespace s7studio

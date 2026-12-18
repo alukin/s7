@@ -198,9 +198,8 @@ void ScopeViewWindow::updateAutoAnalysisInterval()
         low = std::min(low, series.firstTime); high = std::max(high, series.lastTime);
     }
     if (low <= high) {
-        const double start = selected == QStringLiteral("current") && low >= 0 ? 0.0 : low;
-        ui::setCompactNumberValueSilently(analysisStart_, start);
-        ui::setCompactNumberValueSilently(analysisEnd_, start + (high - start) / 4.0);
+        ui::setCompactNumberValueSilently(analysisStart_, low);
+        ui::setCompactNumberValueSilently(analysisEnd_, high);
     }
 }
 
@@ -435,8 +434,9 @@ ScopeViewWindow::ScopeViewWindow(QString probeName,
     autoScaleYCheck_->setToolTip(QStringLiteral("Keep the Time plot's Y axis fitted to displayed samples."));
     controls->addWidget(autoScaleYCheck_);
     fitAllTimeCheck_ = new QCheckBox(QStringLiteral("Fit full run"), this);
+    fitAllTimeCheck_->setObjectName(QStringLiteral("scope.fitFullRun"));
     fitAllTimeCheck_->setChecked(true);
-    fitAllTimeCheck_->setToolTip(QStringLiteral("Keep the full recorded time span visible as samples arrive."));
+    fitAllTimeCheck_->setToolTip(QStringLiteral("Show the configured model duration for a finite run, or fit the recorded time span."));
     controls->addWidget(fitAllTimeCheck_);
     controls->addSpacing(8);
     clearButton_ = new QPushButton(this);
@@ -649,9 +649,7 @@ ScopeViewWindow::ScopeViewWindow(QString probeName,
     connect(exportButton_, &QPushButton::clicked, this, &ScopeViewWindow::exportRecordedCsv);
     connect(timeScrollBar_, &QScrollBar::valueChanged, this, &ScopeViewWindow::scrollToTimePosition);
     connect(fitAllTimeCheck_, &QCheckBox::toggled, this, [this](const bool fitAll) {
-        if (fitAll && hasTimeRange_) {
-            plot_->setXRange(dataMinTime_, dataMaxTime_ > dataMinTime_ ? dataMaxTime_ : dataMinTime_ + 1.0);
-        }
+        if (fitAll && hasTimeRange_) fitTimeRange();
         updateTimeScrollBar();
         setVisibleData();
     });
@@ -1085,6 +1083,21 @@ void ScopeViewWindow::onXRangeChanged()
     }
 }
 
+void ScopeViewWindow::fitTimeRange()
+{
+    double lower = dataMinTime_;
+    double upper = dataMaxTime_;
+    if (const auto data = source()) {
+        const double duration = data->provenance().value(QStringLiteral("requested_duration_seconds")).toDouble();
+        if (duration > 0 && std::isfinite(duration)) {
+            lower = std::min(0.0, lower);
+            upper = std::max(duration, upper);
+        }
+    }
+    const QSignalBlocker blocker(plot_);
+    plot_->setXRange(lower, upper > lower ? upper : lower + 1.0);
+}
+
 void ScopeViewWindow::refreshPlot()
 {
     if (!dirty_ || (freezeButton_ && freezeButton_->isChecked())) {
@@ -1104,10 +1117,7 @@ void ScopeViewWindow::refreshPlot()
         dataMinTime_ = minTime;
         dataMaxTime_ = maxTime;
         hasTimeRange_ = true;
-        if (fitAllTimeCheck_->isChecked()) {
-            const QSignalBlocker blocker(plot_);
-            plot_->setXRange(minTime, maxTime > minTime ? maxTime : minTime + 1.0);
-        }
+        if (fitAllTimeCheck_->isChecked()) fitTimeRange();
         updateTimeScrollBar();
         setVisibleData();
     } else {

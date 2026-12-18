@@ -22,7 +22,10 @@ From a terminal, `s7studio <file>` opens a diagram, schema or element library;
    the distribution's examples directory. Open a saved diagram with
    **File → Open Diagram…**. Installed examples are in `usr/share/s7/examples`
    beneath the Linux package directory, or `share/s7/examples` on Windows.
-   Examples open as working copies; Save asks for your own destination.
+   Examples open as working copies. Studio remembers them across restarts, and
+   **Save** asks for your own destination. **File → Recent Diagrams** lists the
+   latest opened or saved diagrams. At startup, Studio reopens the most recent
+   available entry. Passing a file on the command line opens that file directly.
 2. Click the wrench beside **Stop** to open **Run Configuration** and set model duration and
    discretization frequency. Frequency sets model time (`dt = 1/f`), not a
    promised wall-clock speed.
@@ -215,6 +218,21 @@ A run freezes its configuration. Edits made during execution apply to the
 next run. Pause takes effect at a completed causal step. Stop and close wait
 for the current element operation, so a slow plugin can delay them.
 
+Time plots use model seconds. At 10 kHz, a trace advances one model second for
+every 10,000 completed steps. How fast those steps finish depends on the model,
+the machine, and recording throughput. Existing recordings keep the timestamps
+from their own runs.
+
+For a finite run, a Scope with **Fit full run** enabled uses the configured
+duration as its time range, even when the last complete step is earlier.
+Turn off **Fit full run** to keep a manually selected range.
+The Scope preview in the Observers dock uses the configured duration for a
+finite run and a rolling 20-second window for a continuous run. It reduces
+samples in that interval while preserving endpoints and peaks. Time–Frequency
+uses the same model-time ranges for its map, input trace, and dock preview.
+Waterfall's **Time span (s)** control sets the vertical model-time range and
+defaults to 20 seconds. Unavailable data appears gray in both maps.
+
 ### Run rate, element rates and resampling
 
 The frequency in **Run Configuration** is the run's rate (`dt = 1/f`), and it
@@ -346,14 +364,13 @@ button as the vertical scale. Switching adjustment modes preserves the exact
 value. The knob, numeric readout and mouse-selected time range stay synchronized;
 the selected scale survives reruns and changes of model `dt`. Live preview wheel
 zoom and drag pan move only the time axis, preserving amplitude and position.
-The default **2 s/div** shows a **20 s** rolling window at every model dt; a
-shorter configured run starts at the smallest 1–2–5 scale that shows the whole
-run, such as 0.2 s/div for a 2-second run. **Fit run** chooses that scale for a
-run of any length. Once you set the time base, reruns keep it. A
-bounded display history preserves endpoints and channel extrema using at most
-4096 original sample positions. Changing dt therefore changes detail rather than
-the visible model-time span. Enlarging the scale merges the retained history;
-older discarded data cannot be recovered, and new coverage fills forward.
+The default **2 s/div** shows a **20 s** rolling window. For a shorter run,
+Studio starts at a scale that fits the configured duration, such as 0.2 s/div
+for a two-second run. **Fit run** chooses a fitting scale for any finite run.
+Rolling display history uses up to 4,096 original positions to preserve
+endpoints and channel extrema. Changing `dt` changes the available detail
+within the same number of seconds per division. Enlarging the scale merges
+retained history and extends coverage as new samples arrive.
 
 **Analysis retention** separately controls full-rate samples for FFT/correlation
 and sampled trigger captures. Its default remains 4096 samples. Triggered Time
@@ -435,9 +452,9 @@ clear **All inputs** to select one source, or choose I/Q mode for a two-sided FF
 Use the arrow at the right of the analysis tabs to hide or show their settings
 column and expand the plot.
 Choose a current or comparison run, enter a model-time interval, then press
-**Analyze**. **Visible time** copies the Time plot's zoom range; **Full run**
-selects the chosen recording's span. The initial interval covers the first
-quarter of the run; changing it or analyzing holds that choice. Spectrum starts
+**Analyze**. **Use visible time** copies the Time plot's zoom range.
+**Use full run** selects the chosen recording's span. The initial interval covers the full
+recorded span. Changing it or analyzing holds that choice. Spectrum starts
 with a fitted frequency range, and **Display → Frequency range** offers the
 full band through Nyquist. Analysis reads exact retained samples,
 never the reduced drawing points. The Spectrum and Correlation controls include
@@ -469,6 +486,11 @@ for plot and trajectory controls.
 - **Recording is incomplete:** read the storage warning, free disk space or
   select another temporary directory. Export retained data if needed, then
   release old recordings and start a fresh run.
+- **A time plot advances in bursts:** the plot draws periodic updates from
+  captured samples. If a recorded viewer reports **loading history**, it is
+  catching up with stored data. Live Oscilloscope holds the visible frame while
+  you hover over the plot. Move the pointer away to continue, or choose
+  **Resume and fit** if you froze the display.
 - **Save/open/export appears slow:** large recording operations currently run
   synchronously. Let the operation finish before closing Studio.
 - **A 3D view is blank:** check that the graphics driver supports Qt Quick 3D.

@@ -33,6 +33,12 @@ public:
         trajectory_.setViewRotation({-25, 30, 0});
     }
     Q_INVOKABLE void resetPlot() { plot_.setXRange(0, 10); plot_.setYRange(-2, 2); }
+    Q_INVOKABLE void setInstrumentTime(bool enabled, bool thinLabels = false) {
+        auto* bridge = plot_.bridge();
+        bridge->setProperty("timeDivisions", enabled);
+        bridge->channelZeroMarkers = thinLabels ? QVariantList{QVariantMap{{"visible", false}}} : QVariantList{};
+        emit bridge->instrumentMarkersChanged();
+    }
     Q_INVOKABLE void setLegend(bool visible) { plot_.setLegendVisible(visible); }
     Q_INVOKABLE void rotateTrajectory() { trajectory_.setViewRotation({0, 0, 0}); }
 public slots:

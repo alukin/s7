@@ -27,7 +27,8 @@ class SurfaceGeometry final : public QQuick3DGeometry {
                  std::optional<TrajectoryBounds> fixed = {}, bool cyclicColors = false);
     static SurfaceMesh prepare(const analysis::SurfaceGrid &grid, bool complex, SurfaceHeight mode,
                                bool wireframe, std::optional<TrajectoryBounds> fixed = {},
-                               bool cyclicColors = false, const std::function<bool()> &canceled = {});
+                               bool cyclicColors = false, const std::function<bool()> &canceled = {},
+                               std::optional<std::pair<double, double>> xRange = {});
     void apply(const SurfaceMesh &mesh);
     std::size_t triangleCount() const { return triangles_; }
     const TrajectoryBounds &bounds() const { return bounds_; }
@@ -63,6 +64,7 @@ class SurfacePlotView final : public QWidget {
     void setSliceColumn(std::optional<std::size_t> column);
     void setLogY(bool enabled);
     void setFixedBounds(std::optional<TrajectoryBounds> bounds);
+    void setXRange(std::optional<std::pair<double, double>> range);
     void setEqualAspect(bool enabled);
     void setCompact(bool enabled);
     void setViewRotation(QVector3D rotation) { bridge_->setViewRotation(rotation); }
@@ -91,6 +93,7 @@ class SurfacePlotView final : public QWidget {
     bool cyclicColors_ = false;
     bool contours_ = false, logY_ = false, equalAspect_ = false;
     std::optional<TrajectoryBounds> fixed_;
+    std::optional<std::pair<double, double>> xRange_;
     std::optional<std::size_t> sliceColumn_;
     SurfaceHeight height_ = SurfaceHeight::Magnitude;
     int presentation_ = 0;

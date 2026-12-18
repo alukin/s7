@@ -134,18 +134,26 @@ void ViewerManager::present(std::shared_ptr<const observation::ObservationSource
                             const std::function<QString(const QString&)>& observerType)
 {
     if (!data) return;
-    if (externalSource_ != data) {
+    const auto channels = data->channels();
+    const auto status = data->status();
+    const bool newSource = externalSource_ != data;
+    if (newSource) {
         externalSource_ = std::move(data);
-        dropped_ = 0;
         recordedTypes_.clear();
     }
-    for (const auto& channel : source()->channels()) {
-        const auto id = observerIdOf(channel.name);
-        if (!recordedTypes_.contains(id)) recordedTypes_.insert(id, observerType(id));
+    const bool rebind = newSource || recordedChannelCount_ != channels.size();
+    if (rebind) {
+        recordedChannelCount_ = channels.size();
+        for (const auto& channel : channels) {
+            const auto id = observerIdOf(channel.name);
+            if (!recordedTypes_.contains(id)) recordedTypes_.insert(id, observerType(id));
+        }
+        bindViews(false);
     }
-    bindViews(false);
-    refreshViews();
-    dropped_ = source()->status().captureDropped;
+    dropped_ = status.captureDropped;
+    // Capture can signal for every block. Drain it on the viewer timer
+    // between source changes instead of replaying on every notification.
+    if (rebind || status.finished) refreshViews();
 }
 
 QVector<InputBinding> ViewerManager::bindingsFor(const Instance& instance,
@@ -226,6 +234,7 @@ void ViewerManager::presentArrays(observation::ArraySources sources)
 
 void ViewerManager::presentLive(observation::LiveSources sources)
 {
+    if (liveSources_ == sources) return;
     for (auto it = sources.cbegin(); it != sources.cend(); ++it)
         if (liveSources_.value(it.key()) != it.value()) {
             auto settings = triggers_.value(it.key());

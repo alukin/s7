@@ -19,10 +19,12 @@ the presence of four tabs does not establish the ADI OSC parity milestone.
    oscilloscope (prototype)** to a diagram and wire signals to its `+` input.
 3. Start a run. Run Configuration offers **Run continuously until stopped** and
    reports the live and full-recording channel counts.
-4. Set **Time / div (s)** to choose the visible rolling model-time interval:
-   ten divisions, initially 20 seconds total (or the whole run, if shorter),
-   independent of dt. **Fit run** shows the whole configured run. Endpoint/min/max
-   selection bounds the Time display to at most 4096 original sample positions.
+4. Set **Time / div (s)** to choose the visible model-time span across ten
+   divisions. The default is 20 seconds, with a fitting scale for shorter
+   finite runs. **Fit run** chooses a scale for the configured duration. A
+   manual setting carries across reruns and changes of `dt` while the viewer
+   stays open. Endpoint and extrema selection bounds the rolling overview to
+   at most 4,096 original sample positions.
    **Analysis retention** has a separate **Raw samples / channel** field and
    duration for full-rate FFT/correlation input and sampled trigger capture.
    Scientific notation is accepted; raw duration rounds up to complete intervals.
@@ -30,8 +32,8 @@ the presence of four tabs does not establish the ADI OSC parity milestone.
    the plot, and a vertical cursor snaps to the nearest retained sample. Readout
    shows run, step, model time, raw value and supplied unit.
    Select the readout text to copy it. Moving out resumes live updates.
-6. The **Freeze** icon holds that frame while acquisition continues. Wheel zoom
-   and drag pan also freeze it. **Resume / Fit** returns to the latest window.
+6. **Freeze display** holds that frame while acquisition continues. Wheel zoom
+   and drag pan also freeze it. **Resume and fit** returns to the latest window.
    Hover or focus the compact action icons to see their names and descriptions.
    Display gain, offset and visibility do not modify captured values.
 
@@ -110,8 +112,11 @@ samples.
   or separate unit lanes. Colors are assigned automatically.
 - Plot refresh is capped near 30 Hz. Snapshot copying and Time-trace reduction
   run on the bounded worker pool shared with FFT, XY and correlation. Qt Graphs
-  series updates remain on the UI thread. Each Time window keeps at most one
-  active and one replaceable pending request; inactive tabs do no analysis.
+  series updates remain on the UI thread. A polling update lets the active
+  frame preparation finish before it requests another snapshot. An unchanged
+  rolling capture skips the redraw. Inactive tabs do no analysis. Local
+  simulations check the 20 ms sample-block deadline after each completed step,
+  so a slow model can publish a partial block during a run.
   A Linux Xvfb workflow ran the visible 8-channel Time view for 30 seconds at
   100 ksample/s paced plus 5 seconds unthrottled; a 10 ms UI timer's maximum
   observed gap was 90 ms. A separate 30-minute synthetic acquisition soak
@@ -126,8 +131,10 @@ samples.
 
 `s7studio_live_oscilloscope` covers multiple physical ring wraps, coherent concurrent
 snapshots/resizing, exact rational duration boundaries, extrema preservation, raw
-hover precision, journal-free live capture, mixed recording, pause/resume/stop/rerun,
-freeze, resize while frozen and viewer destruction/reopen. The native GUI workflow
+hover precision, redraws on acquisition advances, journal-free live capture,
+mixed recording, pause/resume/stop/rerun, freeze, resize while frozen and viewer
+destruction/reopen. `s7studio_observation_capture` checks partial-block delivery
+during a slow run. The native GUI workflow
 suite opens the example through Studio, changes acquisition settings, drives actual
 mouse hover through QML, and exercises freeze/resume/reset.
 

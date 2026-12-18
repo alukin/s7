@@ -66,8 +66,7 @@ PreviewData preparePreview(const PreviewRequest& request)
         if (!frame->times.empty()) {
             const double span = request.live->timeSpan();
             if (frame->trigger && frame->trigger->triggered) {
-                const auto pre = static_cast<std::size_t>(frame->trigger->settings.pretriggerPercent)*(frame->capacity-1)/100;
-                const double fraction = static_cast<double>(pre)/static_cast<double>(frame->capacity-1);
+                const double fraction = static_cast<double>(frame->trigger->settings.pretriggerPercent) / 100.;
                 result.timeRange = std::pair{-fraction*span, (1-fraction)*span};
             } else result.timeRange = std::pair{frame->times.back()-span, frame->times.back()};
         }
@@ -85,11 +84,18 @@ PreviewData preparePreview(const PreviewRequest& request)
         QVector<observation::ChannelId> ids; QVector<int> indices;
         for (auto index : selected) if (index >= 0 && index < samples.size())
             for (const auto& channel : channels) if (channel.name == request.descriptor.inputs[index].name) { ids.push_back(channel.id); indices.push_back(index); break; }
-        const auto tail = request.source->tail(ids);
+        auto overview = request.descriptor.type == "Scope" ? request.source->scopeOverview(ids) : std::nullopt;
+        if (overview) {
+            timeEnvelope = true;
+            result.timeRange = std::pair{overview->startSeconds, overview->endSeconds};
+            result.timeAxis = "Model time (s)";
+        }
+        const auto tail = overview ? std::move(overview->snapshot) : request.source->tail(ids);
         if (!tail.status.storageError.isEmpty() || !tail.status.runError.isEmpty()) result.summary.prepend("Error • ");
         else if (tail.status.captureDropped) result.summary.prepend("Capture loss • ");
         for (int i = 0; i < tail.channels.size(); ++i) samples[indices[i]] = tail.channels[i].samples;
-        result.status = QStringLiteral("Recent ≤4096 positions/channel • capture loss %1%2").arg(tail.status.captureDropped)
+        result.status = (overview ? QStringLiteral("Model-time overview • capture loss %1%2")
+                                  : QStringLiteral("Recent ≤4096 positions/channel • capture loss %1%2")).arg(tail.status.captureDropped)
             .arg(tail.status.finished ? (tail.status.stopped ? " • stopped" : " • run finished") : "");
         if (!tail.status.storageError.isEmpty() || !tail.status.runError.isEmpty()) result.status += " • ERROR: " + tail.status.storageError + " " + tail.status.runError;
     } else { result.status = "Waiting for this observer's prepared run source."; return result; }
@@ -140,7 +146,9 @@ PreviewData preparePreview(const PreviewRequest& request)
             PreviewData::Trace trace; trace.name = label; trace.channel = index; QList<QPointF> segment;
             std::optional<std::int64_t> previous;
             for (const auto& value : data) {
-                const bool finite = std::isfinite(value.value) && std::isfinite(value.timeSeconds) && !envelopeGaps && !envelopeInvalid[static_cast<std::size_t>(index)];
+                const bool liveInvalid = request.live && static_cast<std::size_t>(index) < envelopeInvalid.size() &&
+                    envelopeInvalid[static_cast<std::size_t>(index)];
+                const bool finite = std::isfinite(value.value) && std::isfinite(value.timeSeconds) && !envelopeGaps && !liveInvalid;
                 if (!finite || (!timeEnvelope && previous && value.step != *previous+1)) {
                     if (!segment.empty()) { trace.segments.push_back(std::move(segment)); segment.clear(); }
                     if (!finite) ++invalid; else ++gaps;
@@ -231,7 +239,12 @@ ObserverPresentation::ObserverPresentation(const QString& type, QWidget* parent)
         connect(line_, &LinePlotView::navigated, this, &ObserverPresentation::navigated); }
 }
 void ObserverPresentation::present(const PreviewData& data) {
-    if (surface_) { if(!data.axes.empty())surface_->setAxes(data.axes); surface_->setGrid(data.surface); return; }
+    if (surface_) {
+        if (!data.axes.empty()) surface_->setAxes(data.axes);
+        surface_->setXRange(data.timeRange);
+        surface_->setGrid(data.surface);
+        return;
+    }
     if (trajectory_) {
         const auto bounds = TrajectoryBounds::of(data.trajectory); trajectory_->setAxisLabels(bounds, data.axes, true);
         trajectory_->bridge()->trajectoryGeometry().setTrajectory(data.trajectory, bounds, 1024);

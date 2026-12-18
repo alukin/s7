@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "observation/model_time_window.hpp"
 #include <s7/runtime.hpp>
 
 #include <QImage>
@@ -49,6 +50,8 @@ struct WaterfallSnapshot {
     QImage image;
     // Oldest row first. A disengaged entry is a gap stripe before the next row.
     std::vector<std::optional<WaterfallRow>> lines;
+
+    [[nodiscard]] std::pair<double, double> timeRange(double span) const;
 };
 
 // GUI-thread history. The caller can release the lease after append copies

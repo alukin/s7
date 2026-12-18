@@ -168,6 +168,22 @@ std::optional<LiveFrame> LiveAcquisition::snapshot() const
     }
     return result;
 }
+double fitLiveTimeSpan(double duration)
+{
+    const double decade = std::pow(10., std::floor(std::log10(duration)));
+    for (const double mantissa : {1., 2., 5.}) {
+        if (mantissa * decade >= duration * (1. - 1e-9)) return mantissa * decade;
+    }
+    return 10. * decade;
+}
+
+void LiveAcquisition::setPlannedDuration(double seconds)
+{
+    if (!std::isfinite(seconds) || seconds <= 0.) return;
+    plannedDuration_ = seconds;
+    setTimeSpan(std::min(defaultLiveTimeSpan, fitLiveTimeSpan(seconds)));
+}
+
 bool LiveAcquisition::setTimeSpan(double seconds)
 {
     if (!std::isfinite(seconds) || seconds <= 0) return false;
@@ -179,10 +195,16 @@ bool LiveAcquisition::setTimeSpan(double seconds)
     std::vector<TimeBucket> snapshot;
     for (;;) {
         std::unique_lock lock(mutex_);
-        if (timeReceived_ && seconds <= timeSpan_) return true;
+        if (timeReceived_ && seconds <= retainedTimeSpan_) {
+            // A smaller viewport must update the displayed span without
+            // discarding the wider history that a later zoom-out can use.
+            timeSpan_ = seconds;
+            return true;
+        }
         if (!timeReceived_ || next == timeStride_) {
             if (timeSpan_ != seconds || timeStride_ != next) ++timeGeneration_;
             timeSpan_ = seconds;
+            retainedTimeSpan_ = seconds;
             timeStride_ = next;
             return true;
         }
@@ -224,6 +246,7 @@ bool LiveAcquisition::setTimeSpan(double seconds)
         timeBuckets_.swap(rebuilt);
         timeStride_ = next;
         timeSpan_ = seconds;
+        retainedTimeSpan_ = seconds;
         ++timeGeneration_;
         lock.unlock();
         return true;
@@ -263,7 +286,7 @@ LiveFrame LiveAcquisition::timeSnapshot() const
     const auto bucketCount = (timeReceived_-1)/timeStride_+1;
     const auto first = bucketCount > timeBuckets_.size() ? bucketCount-timeBuckets_.size() : 0;
     const auto& newest = timeBuckets_[static_cast<std::size_t>((bucketCount-1)%timeBuckets_.size())].last;
-    const double cutoff = newest.time-timeSpan_;
+    const double cutoff = newest.time-retainedTimeSpan_;
     const auto width = static_cast<std::size_t>(channels_.size());
     frame.steps.reserve(timePositionBudget); frame.times.reserve(timePositionBudget); frame.values.reserve(timePositionBudget*width);
     for (auto b = first; b < bucketCount; ++b) {

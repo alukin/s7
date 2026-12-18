@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -76,6 +77,7 @@ struct RunConfiguration {
     std::vector<RunProbe> probes;
     RecordingOverflow recordingOverflow = RecordingOverflow::Lossless;
     bool keepSdrActive = false;
+    std::optional<double> requestedDurationSeconds = std::nullopt;
 };
 
 class ISchemaRunner
@@ -83,7 +85,8 @@ class ISchemaRunner
 public:
     virtual ~ISchemaRunner() = default;
 
-    virtual void run(const boost::json::value& schemaJson, double dt, long ticks, std::vector<RunProbe> probes) = 0;
+    virtual void run(const boost::json::value& schemaJson, double dt, long ticks, std::vector<RunProbe> probes,
+                     std::optional<double> requestedDurationSeconds = std::nullopt) = 0;
     virtual void pause() = 0;
     virtual void resume() = 0;
     virtual void stop() = 0;

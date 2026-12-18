@@ -57,6 +57,9 @@ records show an explanation and a prominent blue **Analyze / freeze** action.
 Time–frequency previews display computed STFT maps, rather than raw input
 traces; response previews display measured gain. Completed small previews keep
 the whole interval, so the impulse example remains visible at 1.5 seconds.
+The map, its input trace and the dock preview use the configured model duration
+for a finite run and a rolling 20-second window for a continuous run. A change
+in model step rate affects how much of that interval fits in analysis memory.
 
 Try magnitude/squared magnitude/phase, STFT power/PSD, log frequency, 3D/wireframe, numeric
 inspection, the input trace and frequency slice. Gray edge regions are excluded

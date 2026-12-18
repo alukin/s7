@@ -7,8 +7,11 @@
 #include "diagram_editor.hpp"
 #include "diagram/diagram_scene.hpp"
 #include "scene_serializer.hpp"
+#include "live_oscilloscope_window.hpp"
 #include "scope_view_window.hpp"
 #include "phase_portrait_view_window.hpp"
+#include "viewers/line_plot_view.hpp"
+#include "viewers/observer_presentation.hpp"
 #include "viewers/viewer_manager.hpp"
 #include "viewers/viewer_registry.hpp"
 #include <QAction>
@@ -44,7 +47,7 @@ class WindowLifecycleTest : public QObject {
     auto manager() { return window_->findChild<s7studio::viewers::ViewerManager*>(); }
     auto action(const char* name) { return window_->findChild<QAction*>(name); }
     auto scope() { return dynamic_cast<s7studio::ui::ScopeViewWindow*>(manager()->openObserver("Scope", "scope")); }
-    bool start(int seconds = -1, bool preserve = false) {
+    bool start(double seconds = -1, bool preserve = false, double frequency = 0.) {
         auto* configure = action("action.runConfiguration");
         auto* run = action("action.run");
         if (!configure || !configure->isEnabled() || !run || !run->isEnabled()) return false;
@@ -53,10 +56,12 @@ class WindowLifecycleTest : public QObject {
             auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
             if (!dialog) return;
             auto* duration = dialog->findChild<QDoubleSpinBox*>("run.duration");
+            auto* rate = dialog->findChild<QDoubleSpinBox*>("run.frequency");
             auto* clear = dialog->findChild<QCheckBox*>("run.keepScopeTraces");
             auto* buttons = dialog->findChild<QDialogButtonBox*>();
-            if (!duration || !clear || !buttons) { dialog->reject(); return; }
+            if (!duration || !rate || !clear || !buttons) { dialog->reject(); return; }
             duration->setValue(seconds); clear->setChecked(preserve);
+            if (frequency > 0.) rate->setValue(frequency);
             accepted = true;
             buttons->button(QDialogButtonBox::Ok)->click();
         });
@@ -122,6 +127,15 @@ private slots:
         runner()->pause(); gate_->allow();
         QTRY_VERIFY(runner()->isPaused());
         QTRY_VERIFY(!scope()->recording().series().empty());
+        auto* view = scope()->plotView();
+        auto* fit = scope()->findChild<QCheckBox*>(QStringLiteral("scope.fitFullRun"));
+        QVERIFY(fit && fit->isChecked());
+        fit->setChecked(false);
+        view->bridge()->zoom(.5, .5, .5);
+        view->setXRange(0., .01);
+        using Range = std::pair<double, double>;
+        const Range range{view->xMin(), view->xMax()};
+        const auto sourceBefore = scope()->source();
         auto source = scene()->elementNode("source");
         auto edited = source->element(); edited.params["value"] = 9.0; scene()->changeElement(source, edited);
         auto observer = scene()->elementNode("scope");
@@ -142,6 +156,8 @@ private slots:
         });
         action("action.runConfiguration")->trigger();
         QVERIFY(configured);
+        QCOMPARE(scope()->source(), sourceBefore);
+        QCOMPARE(Range(view->xMin(), view->xMax()), range);
         QCOMPARE(snapshot->dt, .001);
         QCOMPARE(snapshot->schemaJson.as_object().at("elements").as_array()[0].as_object().at("params").as_object().at("value").to_number<double>(), 1.0);
         auto* label = window_->findChild<QLabel*>("run.activeConfiguration");
@@ -172,13 +188,81 @@ private slots:
         QTRY_COMPARE(runner()->state(), s7studio::RunState::Completed);
         QTRY_VERIFY(scope()->recording().series().contains("live:value"));
         QTRY_COMPARE(scope()->recording().series().value("live:value").receivedSamples, std::uint64_t(2000));
-        QCOMPARE(scope()->recording().series().value("live:value").lastValue, 9.0);
+        QCOMPARE(Range(view->xMin(), view->xMax()), range);
+        const auto& current = scope()->recording().series().value("live:value");
+        QCOMPARE(current.lastValue, 9.0);
+        QCOMPARE(current.firstTime, .0005);
+        QCOMPARE(current.lastTime, 1.);
         int comparisons = 0;
         for (const auto& series : scope()->recording().series()) if (series.isComparison()) {
             ++comparisons; QCOMPARE(series.receivedSamples, std::uint64_t(2)); QCOMPARE(series.lastValue, 1.0);
+            QCOMPARE(series.firstTime, .001);
+            QCOMPARE(series.lastTime, .002);
             QVERIFY(series.comparisonLabel.contains(QString::number(snapshot->id)));
         }
         QCOMPARE(comparisons, 1);
+        fit->setChecked(true);
+        QTRY_COMPARE(view->xMin(), 0.);
+        QCOMPARE(view->xMax(), 1.);
+    }
+    void finiteViewTimeScaleFollowsModelDuration_data() {
+        QTest::addColumn<double>("duration");
+        QTest::addColumn<double>("liveSpan");
+        QTest::addColumn<double>("firstRate");
+        QTest::addColumn<double>("secondRate");
+        QTest::newRow("fractional-duration") << .21 << .5 << 50. << 100.;
+        QTest::newRow("1-kHz-to-10-kHz") << 10. << 10. << 1000. << 10000.;
+    }
+    void finiteViewTimeScaleFollowsModelDuration() {
+        QFETCH(double, duration);
+        QFETCH(double, liveSpan);
+        QFETCH(double, firstRate);
+        QFETCH(double, secondRate);
+        using namespace s7studio::diagram;
+        const auto live = scene()->addElement({"live", "LiveOscilloscope", {{"channel_count", 1}}, {}, {}, {}}, {400, 200});
+        const auto output = scene()->elementNode("source");
+        QVERIFY(scene()->connectEnds(WireEnd::onPort(output, PortDirection::Output, 0),
+                                     WireEnd::onPort(live, PortDirection::Input, 0)).isEmpty());
+        auto* viewer = dynamic_cast<s7studio::ui::LiveOscilloscopeWindow*>(manager()->openObserver("LiveOscilloscope", "live"));
+        QVERIFY(viewer);
+        auto* scale = viewer->findChild<QDoubleSpinBox*>("live.timeScale");
+        QVERIFY(scale);
+        auto* fitScope = scope()->findChild<QCheckBox*>("scope.fitFullRun");
+        QVERIFY(fitScope);
+        gate_->releaseAll();
+        for (const bool manualScale : {false, true}) {
+            if (manualScale) {
+                scale->setValue(liveSpan / 20.);
+                fitScope->setChecked(false);
+                scope()->plotView()->setXRange(0., duration / 2.);
+            }
+            for (const auto rate : {firstRate, secondRate}) {
+                const auto steps = static_cast<long>(duration * rate);
+                QVERIFY(start(duration, false, rate));
+                QTRY_COMPARE(runner()->state(), s7studio::RunState::Completed);
+                QCOMPARE(runner()->completedTicks(), steps);
+                const auto liveSource = runner()->liveSources().value("live");
+                QVERIFY(liveSource);
+                QCOMPARE(liveSource->plannedDuration(), std::optional{duration});
+                const double expectedLiveSpan = manualScale ? liveSpan / 2. : liveSpan;
+                QCOMPARE(scale->value(), expectedLiveSpan / 10.);
+                QTRY_VERIFY(!viewer->displayedFrame().steps.empty());
+                QTRY_COMPARE(viewer->displayedFrame().steps.back(), steps);
+                QCOMPARE(viewer->plotView()->xMax() - viewer->plotView()->xMin(), expectedLiveSpan);
+                QTRY_COMPARE(scope()->plotView()->xMax(), manualScale ? duration / 2. : duration);
+                QCOMPARE(scope()->plotView()->xMin(), 0.);
+                QTRY_VERIFY(!scope()->recording().series().empty());
+                QTRY_COMPARE(scope()->recording().series().first().lastTime, steps / rate);
+
+                using namespace s7studio::viewers;
+                const ObserverDescriptor descriptor{"scope", "Scope", {{"scope/value", {}, "source", 0}}};
+                const auto preview = preparePreview({descriptor, {0}, runner()->recordedSource()});
+                QCOMPARE(preview.timeRange, (std::optional{std::pair{0., duration}}));
+                QVERIFY(!preview.traces.empty());
+                QVERIFY(!preview.traces.front().segments.empty());
+                QCOMPARE(preview.traces.front().segments.back().back().x(), steps / rate);
+            }
+        }
     }
     void closeAndDestruct_data() {
         QTest::addColumn<bool>("paused"); QTest::addColumn<bool>("closeEvent");

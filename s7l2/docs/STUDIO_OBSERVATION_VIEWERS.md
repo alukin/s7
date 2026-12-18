@@ -5,7 +5,7 @@ Studio shows observed signals in viewer windows: **Scope** (signals over model t
 Observation stays outside computation (ADR-011, ADR-012, ADR-013 in `../../doc/S7_Architectural_Decisions.md`): viewers read samples and never step, pause or alter the runtime. Nothing here touches `s7core`, `s7runtime` or `s7observe`, which remain free of Qt.
 
 The [Observers dock](STUDIO_OBSERVERS_DOCK.md) hosts independent compact
-presentations for all four built-in types. `LinePlotView` and the extracted
+presentations for supported observer types. `LinePlotView` and the
 `TrajectoryPlotView` are shared plot components, used by full windows and
 previews without reparenting full windows. `ViewerType::createPresentation`
 registers a preview factory. Bounded `preparePreview`/`PreviewWorker` data
@@ -16,18 +16,20 @@ workers project time-frequency maps, retain input envelopes, prepare frequency
 slices and response curves, and generate surface meshes, contours and heatmap
 images. Workers receive immutable data/settings snapshots and return plain
 buffers; Qt widgets, series and Quick 3D geometry are updated on the GUI thread.
-Each display has one executing request and one replaceable pending request.
-New settings invalidate obsolete results; hiding or clearing cancels outstanding
-preparation, and destruction does not wait on the GUI thread. The last valid
-plot remains visible until a replacement is ready. Display jobs yield between
+Display workers keep at most one executing request and one replaceable pending
+request. Live Oscilloscope polling waits for the current preparation to finish
+and skips redraws while the capture is unchanged. New settings invalidate
+obsolete results. Hiding or clearing cancels outstanding preparation, and
+the last valid plot remains visible until a replacement is ready. Display jobs yield between
 frames at lower queue priority than transform jobs, keeping concurrency bounded
 without introducing a thread per viewer. Response and slice curve reduction
 preserves endpoints and both coordinate extrema in source order, with at most
 4,096 drawing points per continuous curve; full results remain available for
 numeric inspection and export.
-`ObservationSource::tail` projects per-channel caches rather than replaying
-the full journal when a preview opens late. The source owns at most 4,096 cached
-records per channel in addition to its authoritative recording storage.
+`ObservationSource` keeps up to 4,096 recent records per channel and a separate
+model-time overview for Scope. The overview retains endpoints and extrema
+across the configured run duration or the latest 20 model seconds of a
+continuous run. These caches can supply a preview without replaying the journal.
 Analysis previews are computed by the same headless spectral processors as the
 full windows. Time–frequency previews show an STFT magnitude map; response
 previews show measured impulse gain. For a completed recording of at most
@@ -65,23 +67,25 @@ unchanged. Analysis workers, rendering and trigger capture remain separate.
 ## Data flow
 
 ```text
-LocalSchemaRunner worker
+LocalSchemaRunner stepping thread
   NodeRuntime::step() → ObservationService reads selected outputs
-       ↓ synchronous append (bounded RAM, then temporary disk; backpressure)
-  ObservationSource ──────────────→ result services → atomic save / CSV export
-       ↓ const handle + bounded paged reads
-  ObservationViewer → disposable display projection → Qt Graphs / Qt Quick 3D
+       ↓ preallocated sample blocks
+  LocalSchemaRunner distributor → LiveAcquisition → Live Oscilloscope and Live Spectrum
+       ↓ batched append to the run journal
+  ObservationSource → result services → atomic save / CSV export
+       ↓ const handle and paged reads on the viewer timer
+  ObservationViewer → display projection → Qt Graphs / Qt Quick 3D
 
-  ScopeSampleMailbox → MainWindow → ViewerManager::present()
-       bounded preview notifications/loss accounting; never authoritative capture
+  Distributor → coalesced recordingAdvanced signal → MainWindow → ViewerManager::present()
 ```
 
-A source belongs to one run and outlives individual windows. Capture occurs on
-the stepping thread and cannot change runtime state. Viewer refresh reads bounded
-pages; no hidden window is created to record data. Source I/O is serialized, and
-views receive const handles plus explicit role/channel bindings. Closing or
-clearing a view does not erase recorded data. Preview loss is distinct from
-capture failure. A storage error fails the run and retains an incomplete prefix.
+A source belongs to one run and outlives individual windows. Simulated runs
+hand over a block at 1,024 frames or when a completed step reaches the 20 ms
+wall-clock deadline. The notification binds new sources and channels. Existing
+viewers read bounded pages on a 16 ms timer. Scope redraws on its own timer when
+the visible plot has changed. Source I/O is serialized, and views receive const
+handles plus explicit role/channel bindings. A storage error fails the run and
+retains an incomplete prefix.
 
 Waterfall and Video Player subscribe to committed array outputs. Waterfall
 accepts rank-one F32 spectrum vectors with spectrum metadata. Video Player
@@ -99,9 +103,10 @@ admitted value. Closing a window leaves the mailbox available for reopening
 at the latest value. Reset and rerun close the old mailboxes.
 
 Waterfall displays Hz when the spectrum supplies a physical sample rate and
-signed DFT bins otherwise. The vertical positions correspond to retained rows
-with ticks for their committed model times. Blue stripes separate rows across
-known gaps. Adjust the dB limits, power reference and palette to recolor the
+signed DFT bins otherwise. **Time span (s)** sets the vertical scale in model
+seconds and defaults to 20 seconds. Waterfall places each retained row at its
+committed model time. Gray shows intervals without retained rows and blue stripes
+mark known gaps. Adjust the dB limits, power reference and palette to recolor the
 retained data. The plot combines adjacent bins by peak power when the raster
 would exceed 1024 columns.
 
@@ -142,7 +147,14 @@ The viewer windows themselves stay in `s7studio/src`: `scope_view_window.*` (wit
 
 `ScopeRecording` holds a disposable display/import projection: per channel a bounded preview of 20,000 points thinned uniformly as the run grows, plus a temporary spill file with every sample once the preview is full. Zooming into a spilled region reads full resolution back from the file. Save Run (`.s7scope`), Open Run (comparison overlays), CSV export and the completeness warnings are unchanged; see [SCOPE_RESULTS.md](SCOPE_RESULTS.md). Imports stage into a separate `ScopeRecording`, so no window is created for a failed or successful import.
 
-`ScopeViewWindow` maps each recording series to a `QLineSeries`, keeps **Fit full run**, **Auto Y** (fits values within the visible time window), the time scroll bar and the legend. Like every ordinary `LinePlot` axis, its ticks step by 1, 2, 2.5 or 5 times a power of ten, about one label per 80 pixels horizontally and 50 pixels vertically, with the decimals that step needs; Qt Graphs' automatic interval (the range's decade split ten ways) gave steps such as 0.3 and printed rounding residue such as `2.2e-16` at zero. Capture continues independently of the Scope. Its projection replays bounded source pages, and its plot is rebuilt when shown. Save/export scans the source rather than relying on the projection having caught up.
+`ScopeViewWindow` maps each recording series to a `QLineSeries`. **Fit full run**
+shows the configured model duration for a finite run and the recorded extent
+for a continuous run. With fit disabled, a manually chosen interval carries
+across runs. **Auto Y** fits the values within that visible time window. The
+ordinary `LinePlot` axes use steps of 1, 2, 2.5 or 5 times a power of ten, with
+about one label per 80 pixels horizontally and 50 pixels vertically. The Scope
+projection rebuilds its plot when shown. Save and export scan the source at
+full resolution.
 
 ### Phase Portrait
 
@@ -202,6 +214,9 @@ band) or **Curve** (a filled trace with a decaying peak), and **Log** or
 |---|---|
 | `s7studio_viewers` | Registry (built-ins, adding/replacing a type routed by the unchanged manager), several instances per type, routing and X/Y/Z step alignment with interleaved observers, capture-loss propagation, clear, close/reopen, viewers destroyed elsewhere, `closeAll` (diagram switch), shutdown with viewers open, plot range/zoom/pan/fit/legend/overlay state, LinePlot.qml and Trajectory3D.qml loading, trajectory geometry mapping and thinning, independent 3D instances. |
 | `s7studio_scope_view` | Scope preview resolution and bounds at 1/10/100 kHz, Fit full run, Auto Y within the visible window, zoom/pan anchoring, CSV precision and escaping. |
+| `s7studio_window_lifecycle`, `s7studio_observer_presentations` | Model-time ranges at 1 and 10 kHz, including manual scales and the recorded Scope preview. |
+| `s7studio_time_frequency`, `s7studio_waterfall_history` | Stable model-time ranges at 1 and 10 kHz with bounded transform samples and spectrum rows. |
+| `s7studio_live_oscilloscope`, `s7studio_observation_capture` | Redraws when rolling acquisition advances and delivers partial blocks during a slow simulation. |
 | `s7studio_scope_lifecycle` | Spill-backed save/open, overlays, malformed-input rollback, zoomed disk-backed history; the real worker through pause/resume/stop/reset/rerun, also routed through `ViewerManager` into a Phase Portrait that must equal the same-step pairs; mailbox overload; storage failure. |
 | `s7studio_scope_run`, `s7studio_phase_portrait`, `s7studio_phase_trajectory_3d` | MainWindow end to end with example diagrams: every recorded point equals the same-step headless state and the discrete analytical solution (`1e-10`), drawn data within axis ranges, labels, opening before/after the run, closing/reopening, clearing, out-of-order coordinates. |
 | `s7studio_nonlinear_pendulum` | Scope recording and CSV fidelity over 100 s at 1/10 kHz. |
@@ -286,7 +301,8 @@ replacement releases the session, while externally retained source handles remai
 valid. Closing/hiding a window does not control capture. Source and presentation
 limits are separate: a trimmed phase plot is not the complete source history.
 
-O1b moves authoritative append to the stepping thread before preview publication.
+The distributor appends to the authoritative recording before notifying the
+recorded viewers. A slow storage write can back up the sample-block ring.
 All selected probes are validated before stepping; complex-valued outputs are
 rejected with an actionable error. Other real scalars are explicitly converted
 to stored binary64 with source-type metadata and a warning for possible rounding;

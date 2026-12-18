@@ -41,6 +41,7 @@
 #include <QMenu>
 #include <QLabel>
 #include <QDialog>
+#include <QFileDialog>
 #include <QListWidget>
 #include <QTextBrowser>
 #include <QSettings>
@@ -767,6 +768,28 @@ int runRecentDiagramsCheck(int argc, char** argv)
     {
         s7studio::MainWindow fallback;
         require(!fallback.windowTitle().contains(QStringLiteral("recent_")), "Cleared history was restored");
+        bool opened = false;
+        require(QMetaObject::invokeMethod(&fallback, "openExampleDiagram", Qt::DirectConnection,
+                                         Q_RETURN_ARG(bool, opened), Q_ARG(QString, paths[7])) && opened,
+                "The example could not be opened as a working copy");
+        require(!recent().isEmpty() && recent().front() == paths[7], "The opened example did not enter recent diagrams");
+    }
+    {
+        s7studio::MainWindow restored;
+        require(restored.windowTitle().remove(QStringLiteral("[*]")).endsWith(QStringLiteral("recent_7")),
+                "Startup did not restore the last example");
+        bool offeredSaveAs = false;
+        QTimer::singleShot(0, &restored, [&] {
+            if (auto* dialog = qobject_cast<QFileDialog*>(QApplication::activeModalWidget())) {
+                offeredSaveAs = dialog->acceptMode() == QFileDialog::AcceptSave;
+                dialog->reject();
+            }
+        });
+        QMetaObject::invokeMethod(&restored, "saveDocument", Qt::DirectConnection);
+        require(offeredSaveAs, "The restored example must still require Save As");
+        restored.findChild<QAction*>(QStringLiteral("action.clearRecentDiagrams"))->trigger();
+        require(recent().isEmpty() && QSettings{}.value(QStringLiteral("files/recentWorkingCopies")).toStringList().isEmpty(),
+                "Clearing history left a working-copy entry");
     }
     std::cout << "Recent diagrams: ordering, deduplication, menu actions, startup and fallback passed\n";
     return 0;

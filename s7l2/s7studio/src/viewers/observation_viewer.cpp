@@ -43,6 +43,11 @@ QString ObservationViewer::sourceStatusText() const
 bool ObservationViewer::refreshSource()
 {
     if (!source_) return false;
+    const auto status = source_->status();
+    if (cursor_ == status.samples) {
+        setDroppedSampleCount(status.captureDropped);
+        return false;
+    }
     // Several pages per UI tick, within a small time budget: one page per
     // tick capped intake at a page every 16 ms, so a fast run left the view
     // further behind for its whole duration.

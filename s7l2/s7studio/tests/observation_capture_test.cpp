@@ -7,6 +7,7 @@
 #include <QDataStream>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QScopeGuard>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -94,6 +95,26 @@ private slots:
             [](const s7::ElementCreationContext&) { return std::make_unique<ComplexElement>(); }, metadata));
     }
     void init() { gate_ = currentGate = std::make_shared<Gate>(); gate_->releaseAll(); }
+    void slowModelPublishesPartialBlockDuringRun() {
+        gate_ = currentGate = std::make_shared<Gate>();
+        LocalSchemaRunner runner;
+        const auto release = qScopeGuard([&] { gate_->releaseAll(); });
+        runner.run(schema(1.), .001, 3, {{"scope/a", "source", 0, {}, true, "live"}});
+        QTRY_COMPARE(gate_->entered.load(), 1);
+        gate_->allow();
+        QTRY_COMPARE(gate_->entered.load(), 2);
+        QTest::qWait(30);
+        gate_->allow();
+        QTRY_COMPARE(gate_->entered.load(), 3);
+        const auto recorded = runner.recordedSource();
+        const auto live = runner.liveSources().value("live");
+        QVERIFY(recorded && live);
+        QTRY_COMPARE(recorded->status().samples, std::uint64_t(2));
+        QTRY_COMPARE(live->status().received, std::uint64_t(2));
+        QCOMPARE(runner.state(), RunState::Running);
+        gate_->releaseAll();
+        QTRY_COMPARE(runner.state(), RunState::Completed);
+    }
     // Acknowledging re-arms the notification while the run continues.
     void acknowledgementRearmsNotification() {
         LocalSchemaRunner runner;

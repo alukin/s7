@@ -102,6 +102,7 @@ private slots:
 private:
     // Creates/removes plotted series so they match the recording's series.
     void syncSeries(bool restyle);
+    void fitTimeRange();
     void setVisibleData();
     void updateStatus();
     void updateTimeScrollBar();

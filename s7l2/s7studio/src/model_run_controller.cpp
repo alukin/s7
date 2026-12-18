@@ -90,7 +90,8 @@ void ModelRunController::run(const boost::json::value& runtimeJson,
     }
 
     const long ticks = computeTicks(duration.hours, duration.minutes, duration.seconds, dt);
-    runner_->run(runtimeJson, dt, ticks, std::move(probes));
+    const double seconds = 3600.0 * duration.hours + 60.0 * duration.minutes + duration.seconds;
+    runner_->run(runtimeJson, dt, ticks, std::move(probes), seconds);
 }
 
 void ModelRunController::run(const boost::json::value& runtimeJson,
@@ -102,7 +103,8 @@ void ModelRunController::run(const boost::json::value& runtimeJson,
         return;
     }
 
-    runner_->run(runtimeJson, dt, computeTicks(config.runtimeSeconds, dt), std::move(probes));
+    const auto ticks = computeTicks(config.runtimeSeconds, dt);
+    runner_->run(runtimeJson, dt, ticks, std::move(probes), ticks < 0 ? std::nullopt : std::optional{config.runtimeSeconds});
 }
 
 void ModelRunController::pause() const

@@ -48,7 +48,8 @@ public:
     explicit LocalSchemaRunner(QObject* parent = nullptr, observation::StorageOptions storage = {});
     ~LocalSchemaRunner() override;
 
-    void run(const boost::json::value& schemaJson, double dt, long ticks, std::vector<RunProbe> probes) override;
+    void run(const boost::json::value& schemaJson, double dt, long ticks, std::vector<RunProbe> probes,
+             std::optional<double> requestedDurationSeconds = std::nullopt) override;
     void pause() override;
     void resume() override;
     void stop() override;

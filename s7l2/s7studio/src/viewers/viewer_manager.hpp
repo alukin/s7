@@ -90,6 +90,7 @@ private:
     void bindViews(bool clear);
     observation::ObservationSession session_;
     std::shared_ptr<const observation::ObservationSource> externalSource_;
+    qsizetype recordedChannelCount_ = 0;
     QHash<QString, QString> recordedTypes_;
     observation::LiveSources liveSources_;
     observation::ArraySources arraySources_;

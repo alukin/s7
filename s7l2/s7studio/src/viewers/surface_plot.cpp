@@ -197,7 +197,8 @@ QColor SurfaceGeometry::color(std::complex<double> v, bool complex, double low, 
 }
 SurfaceMesh SurfaceGeometry::prepare(const analysis::SurfaceGrid &g, bool complex, SurfaceHeight mode,
                                      bool wire, std::optional<TrajectoryBounds> fixed, bool cyclicColors,
-                                     const std::function<bool()> &canceled) {
+                                     const std::function<bool()> &canceled,
+                                     std::optional<std::pair<double, double>> xRange) {
     if (!g.values.empty() &&
         (g.columns() == 0 || g.rows() == 0 || g.columns() > 513 || g.rows() > 513 ||
          g.values.size() != g.columns() * g.rows() || g.present.size() != g.values.size()))
@@ -215,6 +216,10 @@ SurfaceMesh SurfaceGeometry::prepare(const analysis::SurfaceGrid &g, bool comple
         }
     }
     mesh.bounds = fixed.value_or(gridBounds(g, points));
+    if (xRange) {
+        mesh.bounds.min[0] = xRange->first;
+        mesh.bounds.max[0] = xRange->second;
+    }
     if (points.empty()) {
         return mesh;
     }
@@ -227,7 +232,7 @@ SurfaceMesh SurfaceGeometry::prepare(const analysis::SurfaceGrid &g, bool comple
         const double h = height(g.values[i], complex, mode);
         valid[i] =
             g.finite(i) && std::isfinite(h) &&
-            (!fixed ||
+            (!(fixed || xRange) ||
              (h >= mesh.bounds.min[2] && h <= mesh.bounds.max[2] &&
               g.x[i % g.columns()] >= mesh.bounds.min[0] && g.x[i % g.columns()] <= mesh.bounds.max[0] &&
               g.y[i / g.columns()] >= mesh.bounds.min[1] && g.y[i / g.columns()] <= mesh.bounds.max[1]));
@@ -297,6 +302,7 @@ struct SurfaceRequest {
     std::shared_ptr<const analysis::SurfaceGrid> grid;
     bool complex, compact, cyclicColors, contours, logY, equalAspect;
     std::optional<TrajectoryBounds> fixed;
+    std::optional<std::pair<double, double>> xRange;
     std::optional<std::size_t> sliceColumn;
     SurfaceHeight height;
     int presentation;
@@ -348,7 +354,7 @@ static SurfaceFrame prepareSurface(const SurfaceRequest &request, const std::fun
     if (canceled())
         return {};
     frame.mesh = SurfaceGeometry::prepare(g, request.complex, request.height, request.presentation == 1,
-                                          bounds, request.cyclicColors, canceled);
+                                          bounds, request.cyclicColors, canceled, request.xRange);
     const auto &b = frame.mesh.bounds;
     QList<TrajectoryPoint> slice;
     if (request.sliceColumn && *request.sliceColumn < g.columns())
@@ -550,6 +556,13 @@ void SurfacePlotView::setFixedBounds(std::optional<TrajectoryBounds> bounds) {
     fixed_ = bounds;
     rebuild();
 }
+void SurfacePlotView::setXRange(std::optional<std::pair<double, double>> range) {
+    if (range && (!std::isfinite(range->first) || !std::isfinite(range->second) || range->first >= range->second))
+        throw std::invalid_argument("X range must be finite and increasing");
+    if (xRange_ == range) return;
+    xRange_ = range;
+    rebuild();
+}
 void SurfacePlotView::setGrid(std::shared_ptr<const analysis::SurfaceGrid> grid) {
     bridge_->setHead(false, {});
     static_cast<Heatmap *>(heatmap_)->selected.reset();
@@ -602,7 +615,7 @@ void SurfacePlotView::submitPreparation() {
     work_->dirty = false;
     work_->awaiting = true;
     const SurfaceRequest request{grid_,        complex_, compact_,     cyclicColors_, contours_,     logY_,
-                                 equalAspect_, fixed_,   sliceColumn_, height_,       presentation_, axes_};
+                                 equalAspect_, fixed_, xRange_, sliceColumn_, height_, presentation_, axes_};
     work_->worker.submit([request](const auto &canceled) { return prepareSurface(request, canceled); });
 }
 bool SurfacePlotView::isPreparing() const { return work_->dirty || work_->scheduled || work_->awaiting; }

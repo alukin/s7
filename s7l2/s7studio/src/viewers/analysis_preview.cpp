@@ -86,6 +86,8 @@ std::optional<PreviewData> prepareAnalysisPreview(const PreviewRequest &request)
         const auto interval = QString("%1–%2 s").arg(first.timeSeconds, 0, 'g', 6)
                                                    .arg(samples[0].back().timeSeconds, 0, 'g', 6);
         if (map) {
+            if (const auto window = observation::ModelTimeWindow::forRun(request.source->provenance()))
+                result.timeRange = window->bounds(samples[0].back().timeSeconds);
             std::size_t window = 8;
             while (window < 256 && window * 2 <= std::size_t(n) / 2)
                 window *= 2;

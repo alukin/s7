@@ -17,6 +17,10 @@
 #include <array>
 
 namespace s7studio::observation {
+
+// Smallest 1–2–5 span that can show the configured model duration.
+[[nodiscard]] double fitLiveTimeSpan(double duration);
+inline constexpr double defaultLiveTimeSpan = 20.;
 enum class TriggerMode { Rolling, Auto, Normal, Single };
 struct TriggerSettings {
     TriggerMode mode = TriggerMode::Rolling;
@@ -102,7 +106,7 @@ public:
     [[nodiscard]] double dt() const { return dt_; }
     // The configured length of a bounded run, for display defaults only. The
     // runner sets it before publishing the source; it never changes later.
-    void setPlannedDuration(double seconds) { if (seconds > 0 && seconds < std::numeric_limits<double>::infinity()) plannedDuration_ = seconds; }
+    void setPlannedDuration(double seconds);
     [[nodiscard]] std::optional<double> plannedDuration() const { return plannedDuration_; }
     [[nodiscard]] std::size_t allocatedBytes() const;
 private:
@@ -152,7 +156,8 @@ private:
     static constexpr std::size_t timePositionBudget = 4096;
     std::vector<TimeBucket> timeBuckets_;
     std::uint64_t timeStride_ = 1, timeReceived_ = 0, timeGeneration_ = 1;
-    double timeSpan_ = 20;
+    double timeSpan_ = defaultLiveTimeSpan;
+    double retainedTimeSpan_ = defaultLiveTimeSpan;
     void appendLocked(std::int64_t step, double time, std::span<const double> values);
     void appendTimeLocked(std::int64_t step, double time, std::span<const double> values, bool gap);
     void storeTimeSample(std::vector<TimeBucket>& buckets, std::uint64_t stride, const TimeSample& sample, bool gap, const std::array<bool, maxChannels>& invalid);

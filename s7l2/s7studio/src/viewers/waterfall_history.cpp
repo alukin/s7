@@ -99,6 +99,12 @@ double WaterfallAxes::modelSeconds(std::uint64_t domainStep) const
     return static_cast<double>(domainStep) / domainRate.to_hz();
 }
 
+std::pair<double, double> WaterfallSnapshot::timeRange(double span) const
+{
+    const auto latest = axes && !lines.empty() ? axes->modelSeconds(lines.back()->domainStep) : 0.;
+    return observation::ModelTimeWindow{span, true}.bounds(latest);
+}
+
 WaterfallHistory::WaterfallHistory(std::size_t rowLimit) : rowLimit_(rowLimit)
 {
     if (rowLimit == 0 || rowLimit > maxRows) throw std::invalid_argument("Waterfall row limit must be from 1 to 1024.");

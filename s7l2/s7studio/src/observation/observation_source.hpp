@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "model_time_window.hpp"
 #include <QHash>
 #include <QStringList>
 #include <QIODevice>
@@ -12,6 +13,7 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <span>
 #include <deque>
 #include <vector>
@@ -56,6 +58,11 @@ struct TailSnapshot {
     SourceStatus status;
     QVector<ChannelTail> channels;
 };
+struct ScopeOverview {
+    TailSnapshot snapshot;
+    double startSeconds = 0.;
+    double endSeconds = 0.;
+};
 
 // Window-independent delivered-sample journal. A source belongs to exactly one
 // run. Const handles permit bounded history queries, never capture mutations.
@@ -82,11 +89,20 @@ public:
     // Never scans or reads the journal. Preparation belongs on an analysis worker.
     static constexpr qsizetype tailPositions = 4096;
     [[nodiscard]] TailSnapshot tail(const QVector<ChannelId>& selection, qsizetype limit = tailPositions) const;
+    // Bounded first/last and extrema over a model-time interval. No journal reads.
+    [[nodiscard]] std::optional<ScopeOverview> scopeOverview(const QVector<ChannelId>& selection) const;
     // Explicit full export, not a repaint operation. Includes run/step/time.
     bool writeCsv(QIODevice& output, const QVector<ChannelId>& selection = {}, QString* error = nullptr) const;
     bool writeAlignedCsv(QIODevice& output, const QVector<ChannelId>& inputs, QString* error = nullptr) const;
 private:
     QString spill();
+    void rememberSample(const Sample& sample);
+    struct ScopeBucket {
+        Sample first, minimum, maximum, last;
+        bool gapBefore = false;
+        bool discontinuous = false;
+    };
+    static constexpr std::size_t scopeBuckets = 256;
     mutable std::mutex storageMutex_; // serializes journal position and storage transitions
     const std::uint64_t runId_;
     const qsizetype memoryLimit_;
@@ -98,6 +114,8 @@ private:
     QHash<QString, ChannelId> ids_;
     QVector<Sample> memory_;
     std::vector<std::deque<std::pair<std::uint64_t, Sample>>> tails_;
+    std::vector<std::deque<ScopeBucket>> scopeOverviews_;
+    std::optional<ModelTimeWindow> scopeWindow_;
     mutable std::unique_ptr<QIODevice> file_;
     SourceStatus status_;
     QJsonObject provenance_;

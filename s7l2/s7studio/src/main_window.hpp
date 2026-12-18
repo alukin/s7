@@ -148,7 +148,7 @@ private:
     [[nodiscard]] diagram::DiagramEditor* activeDiagramEditor() const;
     void buildActions();
     void refreshRecentDiagrams();
-    void rememberRecentDiagram(const QString& path);
+    void rememberRecentDiagram(const QString& path, bool workingCopy = false);
     bool openRecentDiagram(const QString& path, bool interactive);
     void restoreStartupDiagram();
     void connectRunnerSignals();

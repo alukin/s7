@@ -190,6 +190,25 @@ void checkBadInputs()
     require(intact.lines.size() == 1 && intact.lines.back()->domainStep == 2, "Failed append changed the history");
 }
 
+void checkModelTimeRange()
+{
+    const ArrayDescriptor shape(SignalType::F32, std::array<std::int64_t, 1>{4});
+    s7::ArrayPool pool(shape, 1, 0, std::make_shared<s7::ArrayMemoryBudget>(shape.byte_size()));
+    const std::array<float, 4> powers{1, 0, 0, 0};
+    for (const auto rate : {1000U, 10000U}) {
+        WaterfallHistory history(2);
+        for (const auto step : {25 * rate - 2, 25 * rate - 1, 25 * rate}) {
+            auto row = sample(pool, powers, step);
+            row.rate = Rate{rate, 1};
+            static_cast<void>(history.append(row));
+        }
+        const auto view = history.snapshot();
+        require(view.lines.size() == 2 && view.timeRange(20.) == std::pair{5., 25.},
+                "Retained row count or model rate altered the default time span");
+        require(view.timeRange(2.) == std::pair{23., 25.}, "Manual Waterfall time span was ignored");
+    }
+}
+
 void checkByteLimit()
 {
     constexpr auto bins = WaterfallHistory::maxBins;
@@ -216,6 +235,7 @@ int main() try {
     checkAxisAndPixels();
     checkContinuityAndBounds();
     checkBadInputs();
+    checkModelTimeRange();
     checkByteLimit();
     return 0;
 } catch (const std::exception& error) {

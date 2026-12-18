@@ -135,11 +135,11 @@ struct TimeViewWorker::State : std::enable_shared_from_this<State> {
                 if (request->source) {
                     result.sourceSnapshot = true;
                     auto snapshot = request->triggered ? request->source->triggerSnapshot() : request->source->snapshot();
-                    if (snapshot) result.rawFrame = std::make_shared<observation::LiveFrame>(*snapshot);
+                    if (snapshot) result.rawFrame = std::make_shared<observation::LiveFrame>(std::move(*snapshot));
                     if (request->settings.prepareTime && !request->triggered && request->settings.timeSpan > 0)
-                        snapshot = request->source->timeSnapshot();
+                        result.frame = std::make_shared<observation::LiveFrame>(request->source->timeSnapshot());
+                    else result.frame = result.rawFrame;
                     result.snapshotMs = std::chrono::duration<double, std::milli>(Clock::now()-snapshotStart).count();
-                    if (snapshot) result.frame = std::make_shared<observation::LiveFrame>(std::move(*snapshot));
                 } else { result.frame = request->frame; result.rawFrame = request->rawFrame; }
                 prepareTimeResult(result, request->settings);
             } catch (const std::exception& error) {

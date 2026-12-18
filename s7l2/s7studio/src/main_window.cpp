@@ -2660,12 +2660,15 @@ void MainWindow::refreshRecentDiagrams()
     clear->setObjectName(QStringLiteral("action.clearRecentDiagrams"));
     clear->setEnabled(!paths.isEmpty());
     connect(clear, &QAction::triggered, this, [this] {
-        QSettings{}.remove(QStringLiteral("files/recentDiagrams"));
+        QSettings settings;
+        settings.remove(QStringLiteral("files/recentDiagrams"));
+        settings.remove(QStringLiteral("files/recentWorkingCopies"));
+        settings.sync();
         refreshRecentDiagrams();
     });
 }
 
-void MainWindow::rememberRecentDiagram(const QString& path)
+void MainWindow::rememberRecentDiagram(const QString& path, bool workingCopy)
 {
     const QFileInfo info(path);
     const auto normalized = info.canonicalFilePath().isEmpty() ? info.absoluteFilePath() : info.canonicalFilePath();
@@ -2673,21 +2676,29 @@ void MainWindow::rememberRecentDiagram(const QString& path)
     auto paths = settings.value(QStringLiteral("files/recentDiagrams")).toStringList();
     paths.removeAll(normalized);
     paths.prepend(normalized);
-    settings.setValue(QStringLiteral("files/recentDiagrams"), paths.mid(0, 10));
+    paths = paths.mid(0, 10);
+    auto workingCopies = settings.value(QStringLiteral("files/recentWorkingCopies")).toStringList();
+    workingCopies.removeAll(normalized);
+    if (workingCopy) workingCopies.push_back(normalized);
+    workingCopies.removeIf([&paths](const QString& item) { return !paths.contains(item); });
+    settings.setValue(QStringLiteral("files/recentDiagrams"), paths);
+    settings.setValue(QStringLiteral("files/recentWorkingCopies"), workingCopies);
+    settings.sync();
     refreshRecentDiagrams();
 }
 
 bool MainWindow::openRecentDiagram(const QString& path, bool interactive)
 {
     try {
+        const bool workingCopy = QSettings{}.value(QStringLiteral("files/recentWorkingCopies")).toStringList().contains(path);
         auto parsed = json_utils::parseFile(path);
         if (!isDiagramDocument(parsed)) throw std::runtime_error("The recent file is no longer a diagram");
         static_cast<void>(diagram::DiagramDocument::fromJson(parsed));
         if (!confirmDocumentReplacement()) return false;
         parsed = json_utils::parseFile(path);
         if (!loadDiagramJson(parsed, QFileInfo(path).fileName())) return false;
-        document_.setPath(QFileInfo(path).absoluteFilePath());
-        rememberRecentDiagram(path);
+        if (!workingCopy) document_.setPath(QFileInfo(path).absoluteFilePath());
+        rememberRecentDiagram(path, workingCopy);
         return true;
     } catch (const std::exception& ex) {
         appendLog(QStringLiteral("[studio] cannot reopen %1: %2").arg(path, QString::fromUtf8(ex.what())));
@@ -3010,6 +3021,7 @@ bool MainWindow::openExampleDiagram(const QString& path)
         // A bundled example is a working copy, never an implicit Save target.
         document_.clearPath();
         markDocumentSaved();
+        rememberRecentDiagram(path, true);
         return true;
     } catch (const std::exception& ex) {
         QMessageBox::critical(this, QStringLiteral("Open Example Failed"), QString::fromUtf8(ex.what()));

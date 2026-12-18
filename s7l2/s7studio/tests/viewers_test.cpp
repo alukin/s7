@@ -108,6 +108,20 @@ void testRegistry()
         return id == QStringLiteral("c1") ? QStringLiteral("Counter") : QStringLiteral("Scope");
     });
     require(counter->count == 2 && counter->sum == 5.0, "Custom viewer got the wrong samples");
+
+    manager.beginRun({}, false);
+    auto journal = std::make_shared<observation::ObservationSource>(2);
+    const auto channel = journal->channel("c1/in");
+    const auto type = [](const QString&) { return QStringLiteral("Counter"); };
+    manager.present(journal, type);
+    require(journal->append({channel, 1, .001, 5.}), "Could not append to the active journal");
+    manager.present(journal, type);
+    require(counter->count == 0, "An active capture notification replayed data outside the viewer timer");
+    manager.refreshViews();
+    require(counter->count == 1 && counter->sum == 5., "The next viewer refresh missed new data");
+    require(journal->append({channel, 2, .002, 7.}) && journal->finish(), "Could not finish the journal");
+    manager.present(journal, type);
+    require(counter->count == 2 && counter->sum == 12., "The completion notification missed the final sample");
 }
 
 void testManagerRoutingAndAlignment()

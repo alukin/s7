@@ -14,6 +14,8 @@
 #include <QIODevice>
 #include <QTextStream>
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <limits>
 #include <exception>
 #include <stdexcept>
@@ -29,13 +31,18 @@ ChannelId ObservationSource::channel(const QString& name, const QString& sourceT
     std::lock_guard lock(mutex_);
     if (auto it = ids_.constFind(name); it != ids_.cend()) return *it;
     const auto id = static_cast<ChannelId>(channels_.size());
-    channels_.push_back({id, name, sourceType}); tails_.emplace_back(); ids_.insert(name, id); return id;
+    channels_.push_back({id, name, sourceType});
+    tails_.emplace_back();
+    scopeOverviews_.emplace_back();
+    ids_.insert(name, id);
+    return id;
 }
 void ObservationSource::setProvenance(QJsonObject provenance)
 {
     std::lock_guard lock(mutex_);
     if (provenanceSet_ || status_.samples || status_.finished)
         throw std::logic_error("Run provenance must be published once before capture.");
+    scopeWindow_ = ModelTimeWindow::forRun(provenance);
     provenance_ = std::move(provenance);
     provenanceSet_ = true;
 }
@@ -111,27 +118,41 @@ bool ObservationSource::append(const std::span<const Sample> samples)
                 // Keep the complete samples that did reach storage, as a
                 // per-sample writer would have: the recording is a prefix.
                 const auto kept = written > 0 ? static_cast<std::size_t>(written) / sizeof(Sample) : 0;
-                for (const auto& sample : chunk.first(kept)) {
-                    auto& tail = tails_[sample.channel];
-                    if (tail.size() == static_cast<std::size_t>(tailPositions)) tail.pop_front();
-                    tail.emplace_back(status_.samples, sample);
-                    ++status_.samples;
-                }
+                for (const auto& sample : chunk.first(kept)) rememberSample(sample);
                 status_.storageError = QStringLiteral("Observation history write failed: ") + file_->errorString(); return false;
             }
         } else {
             chunk = pending.first(std::min<std::size_t>(pending.size(), static_cast<std::size_t>(memoryLimit_ - memory_.size())));
             memory_.append(QList<Sample>(chunk.begin(), chunk.end()));
         }
-        for (const auto& sample : chunk) {
-            auto& tail = tails_[sample.channel];
-            if (tail.size() == static_cast<std::size_t>(tailPositions)) tail.pop_front();
-            tail.emplace_back(status_.samples, sample);
-            ++status_.samples;
-        }
+        for (const auto& sample : chunk) rememberSample(sample);
         pending = pending.subspan(chunk.size());
     }
     return true;
+}
+
+void ObservationSource::rememberSample(const Sample& sample)
+{
+    auto& tail = tails_[sample.channel];
+    const bool gap = scopeWindow_ && !tail.empty() &&
+        (sample.step <= tail.back().second.step || sample.step - 1 != tail.back().second.step);
+    if (tail.size() == static_cast<std::size_t>(tailPositions)) tail.pop_front();
+    tail.emplace_back(status_.samples++, sample);
+    if (!scopeWindow_ || !std::isfinite(sample.timeSeconds)) return;
+
+    auto& bins = scopeOverviews_[sample.channel];
+    const double width = scopeWindow_->span / scopeBuckets;
+    const bool invalid = !std::isfinite(sample.value);
+    if (bins.empty() || sample.timeSeconds - bins.back().first.timeSeconds >= width) {
+        if (bins.size() == scopeBuckets + 1) bins.pop_front();
+        bins.push_back({sample, sample, sample, sample, gap, invalid});
+        return;
+    }
+    auto& bin = bins.back();
+    if (sample.value < bin.minimum.value) bin.minimum = sample;
+    if (sample.value > bin.maximum.value) bin.maximum = sample;
+    bin.last = sample;
+    bin.discontinuous |= gap || invalid;
 }
 bool ObservationSource::finish(bool stopped, const QString& runError)
 {
@@ -210,6 +231,48 @@ TailSnapshot ObservationSource::tail(const QVector<ChannelId>& selection, qsizet
         const auto n = std::min(count, data.size()); tail.samples.reserve(static_cast<qsizetype>(n));
         for (auto i = data.end()-static_cast<std::ptrdiff_t>(n); i != data.end(); ++i) tail.samples.push_back(i->second);
         result.channels.push_back(std::move(tail));
+    }
+    return result;
+}
+
+std::optional<ScopeOverview> ObservationSource::scopeOverview(const QVector<ChannelId>& selection) const
+{
+    std::lock_guard lock(mutex_);
+    // A failed flush may have truncated the journal. Use its pruned raw tail.
+    if (!scopeWindow_ || !status_.storageError.isEmpty()) return std::nullopt;
+    ScopeOverview result;
+    result.snapshot.status = status_;
+    double newest = 0.;
+    for (const auto channel : selection) {
+        const auto& bins = scopeOverviews_.at(channel);
+        if (!bins.empty()) newest = std::max(newest, bins.back().last.timeSeconds);
+    }
+    const auto [start, end] = scopeWindow_->bounds(newest);
+    result.startSeconds = start;
+    result.endSeconds = end;
+    for (const auto channel : selection) {
+        ChannelTail overview{channel, {}};
+        const auto& bins = scopeOverviews_[channel];
+        overview.samples.reserve(static_cast<qsizetype>(4 * bins.size()));
+        for (const auto& bin : bins) {
+            if (bin.last.timeSeconds < result.startSeconds) continue;
+            const auto breakTrace = [&](Sample position) {
+                position.value = std::numeric_limits<double>::quiet_NaN();
+                overview.samples.push_back(position);
+            };
+            if (bin.gapBefore) breakTrace(bin.first);
+            if (bin.discontinuous) {
+                overview.samples.push_back(bin.first);
+                breakTrace(bin.last);
+                if (bin.last.step != bin.first.step) overview.samples.push_back(bin.last);
+                continue;
+            }
+            std::array points{bin.first, bin.minimum, bin.maximum, bin.last};
+            std::ranges::sort(points, {}, &Sample::step);
+            const auto duplicates = std::ranges::unique(points, {}, &Sample::step);
+            for (auto point = points.begin(); point != duplicates.begin(); ++point) overview.samples.push_back(*point);
+        }
+        result.snapshot.channels.push_back(std::move(overview));
     }
     return result;
 }

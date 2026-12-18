@@ -788,7 +788,10 @@ void TimeFrequencyWindow::submitDisplay() {
         frame.bandRows = std::clamp<std::size_t>(
             std::size_t(std::upper_bound(r.y.begin(), r.y.end(), maximum) - r.y.begin()),
             std::min<std::size_t>(2, r.y.size()), r.y.size());
-        const auto nx = std::min<std::size_t>(513, r.x.size()),
+        // A single FFT column covers its window, not the whole display span.
+        const bool singleWindow = r.x.size() == 1 && r.metadata["method"].toString().startsWith("STFT") &&
+            observation::ModelTimeWindow::forRun(r.metadata["provenance"].toObject()).has_value();
+        const auto nx = singleWindow ? 3 : std::min<std::size_t>(513, r.x.size()),
                    ny = std::min<std::size_t>(513, frame.bandRows);
         auto grid = std::make_shared<analysis::SurfaceGrid>();
         grid->x.resize(nx);
@@ -796,8 +799,13 @@ void TimeFrequencyWindow::submitDisplay() {
         grid->values.resize(nx * ny);
         grid->present.resize(nx * ny);
         grid->received = nx * ny;
-        for (std::size_t t = 0; t < nx; ++t)
-            grid->x[t] = r.x[nx == 1 ? 0 : t * (r.x.size() - 1) / (nx - 1)];
+        if (singleWindow) {
+            const auto half = (r.metadata["window_size"].toInt() - 1) / (2 * r.metadata["rate_hz"].toDouble());
+            grid->x = {r.x.front() - half, r.x.front(), r.x.front() + half};
+        } else {
+            for (std::size_t t = 0; t < nx; ++t)
+                grid->x[t] = r.x[nx == 1 ? 0 : t * (r.x.size() - 1) / (nx - 1)];
+        }
         for (std::size_t f = 0; f < ny; ++f)
             grid->y[f] = r.y[ny == 1 ? 0 : f * (frame.bandRows - 1) / (ny - 1)];
         for (std::size_t f = 0; f < ny; ++f)
@@ -868,6 +876,10 @@ void TimeFrequencyWindow::applyDisplay() {
     plot_->setLogY(frame.logarithmic);
     const auto valueUnit = quantityUnit(r, quantity_->currentIndex());
     plot_->setAxes({"Model time (s)", "Frequency (Hz)", quantity_->currentText() + " (" + valueUnit + ")"});
+    const auto window = observation::ModelTimeWindow::forRun(r.metadata["provenance"].toObject());
+    const auto latest = frame.envelope.empty() ? r.x.back() : frame.envelope.back().x();
+    const auto timeRange = window ? std::optional{window->bounds(latest)} : std::nullopt;
+    plot_->setXRange(timeRange);
     plot_->setGrid(frame.grid);
     row_->setMaximum(int(r.y.size() - 1));
     column_->setMaximum(int(r.x.size() - 1));
@@ -881,6 +893,7 @@ void TimeFrequencyWindow::applyDisplay() {
     auto *line = trace_->addSeries("Input envelope (extrema retained)", {QColor("#1565c0")});
     LinePlotView::setPoints(line, frame.envelope);
     (void)trace_->fitAll();
+    if (timeRange) trace_->setXRange(timeRange->first, timeRange->second);
     inspect(row_->value(), column_->value());
     inspection_->setToolTip("Map drawing uses at most 513×513 selected cells. Numeric inspection and export "
                             "retain the full transform.");
@@ -919,9 +932,10 @@ void TimeFrequencyWindow::inspect(int row, int column) {
                                                        r.input[std::size_t(raw)]}});
     }
     const auto nx = std::min<std::size_t>(513, r.x.size()), ny = std::min<std::size_t>(513, bandRows_);
-    if (!plot_->isPreparing() && std::size_t(row) < bandRows_)
+    const auto grid = plot_->displayedGrid();
+    if (!plot_->isPreparing() && grid && std::size_t(row) < bandRows_)
         plot_->selectCell(int(bandRows_ <= 1 ? 0 : std::size_t(row) * (ny - 1) / (bandRows_ - 1)),
-                          int(r.x.size() <= 1 ? 0 : std::size_t(column) * (nx - 1) / (r.x.size() - 1)));
+                          int(r.x.size() <= 1 ? grid->columns() / 2 : std::size_t(column) * (nx - 1) / (r.x.size() - 1)));
     else
         plot_->bridge()->setHead(false, {});
     if (displayWork_->sliceSource == result_ && displayWork_->sliceColumn == column &&

@@ -269,6 +269,7 @@ Rectangle {
         }
 
         axisX: ValueAxis {
+            objectName: "viewer.timeAxis"
             readonly property real autoStep: root.axisTickStep(max-min, view.width-90, 80)
             min: plot.xMin
             max: plot.xMax
@@ -276,7 +277,7 @@ Rectangle {
             labelFormat: plot.compactAxes || plot.timeDivisions ? (plot.compactAxes ? "%.5g" : "%.6g") : root.axisTickFormat(min, max, autoStep)
             tickInterval: plot.timeDivisions ? (max-min)/10*root.instrumentTickStride : plot.compactAxes ? root.compactTickStep(max-min, Math.min(6, Math.floor((view.width-90)/70))) : autoStep
             tickAnchor: plot.timeDivisions ? min : 0
-            subTickCount: plot.timeDivisions && root.instrumentTickStride > 1 ? root.instrumentTickStride-1 : 1
+            subTickCount: plot.timeDivisions ? root.instrumentTickStride-1 : 1
         }
         axisY: ValueAxis {
             readonly property real autoStep: root.axisTickStep(max-min, view.height-60, 50)

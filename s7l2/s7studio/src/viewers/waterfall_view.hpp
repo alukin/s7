@@ -32,6 +32,7 @@ private:
     QDoubleSpinBox* minimum_;
     QDoubleSpinBox* maximum_;
     QDoubleSpinBox* reference_;
+    QDoubleSpinBox* timeSpan_;
     QComboBox* palette_;
     QLabel* scaleStatus_;
 };

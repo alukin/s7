@@ -4,6 +4,7 @@
 #include "viewers/surface_plot.hpp"
 #include "viewers/time_frequency_window.hpp"
 #include "viewers/line_plot_view.hpp"
+#include "viewers/observer_presentation.hpp"
 #include "analysis/worker_pool.hpp"
 #include <QApplication>
 #include <QComboBox>
@@ -37,11 +38,51 @@ void waitForDisplay(s7studio::viewers::TimeFrequencyWindow &window) {
     while (window.isPreparingDisplay() && timer.elapsed() < 10000);
     require(!window.isPreparingDisplay(), "Time-frequency display preparation timeout");
 }
+
+void checkTimeScaleAcrossRates() {
+    using namespace s7studio::viewers;
+    const ObserverDescriptor descriptor{"map", "TimeFrequency", {{"map/in", {}, "source", 0}}};
+    for (const int rate : {1000, 10000}) {
+        auto source = std::make_shared<s7studio::observation::ObservationSource>(1);
+        const auto channel = source->channel("map/in");
+        source->setProvenance({{"requested_duration_seconds", 10.}});
+        std::vector<s7studio::observation::Sample> samples;
+        for (int step = 1; step <= 10 * rate; ++step)
+            samples.push_back({channel, step, double(step) / rate, std::sin(.01 * step)});
+        require(source->append(samples) && source->finish(), "Capture for time scale check");
+        const auto preview = preparePreview({descriptor, {0}, source});
+        require(preview.surface && preview.timeRange == std::optional{std::pair{0., 10.}}, "Preview must retain the model time range");
+        if (rate == 10000)
+            require(preview.surface->x.front() > 9., "High-rate preview should test partial transform coverage");
+
+        TimeFrequencyWindow window("Time scale");
+        window.show();
+        window.attachSource(source, {{"in", channel}});
+        while (window.refreshSource()) {}
+        window.analyze();
+        QElapsedTimer timer;
+        timer.start();
+        while (!window.hasResult() && window.error().isEmpty() && timer.elapsed() < 10000) {
+            window.poll(); QApplication::processEvents(); QThread::msleep(5);
+        }
+        require(window.hasResult(), window.error().toUtf8().constData());
+        waitForDisplay(window);
+        const auto* map = window.findChild<SurfacePlotView*>();
+        const auto* trace = window.findChild<LinePlotView*>("timeFrequency.inputTrace");
+        const auto& range = map->bridge()->geometry.bounds();
+        require(range.min[0] == 0. && range.max[0] == 10., "Time-frequency map changed scale with the model rate");
+        require(trace->xMin() == 0. && trace->xMax() == 10., "Input trace changed scale with the model rate");
+        if (rate == 10000)
+            require(window.result()->x.front() > 3., "High-rate map should test partial transform coverage");
+    }
+}
+
 int main(int argc, char **argv) {
     QApplication app(argc, argv);
     try {
         QTemporaryDir directory;
         require(directory.isValid(), "Temporary directory");
+        checkTimeScaleAcrossRates();
         // Education SP11 runs at 128 Hz, below the old 100 Hz CWT upper
         // default. Untouched defaults must work when changing transforms.
         for (const double rate : {128., 1., .01}) {

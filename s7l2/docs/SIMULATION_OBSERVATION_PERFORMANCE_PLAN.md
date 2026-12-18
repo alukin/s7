@@ -147,8 +147,8 @@ after flush interval
    values into a preallocated frame `{step, model_time, values[]}`. No strings,
    hash lookups, allocations or locks on the stepping thread.
 2. **Fixed-size blocks.** Frames accumulate in a block, for example 1,024
-   frames or 20 ms of model time, whichever comes first. The stepping thread
-   publishes a full block into a single-producer/single-consumer ring of
+   frames or 20 ms of wall-clock time, whichever comes first. The stepping thread
+   publishes the block into a single-producer/single-consumer ring of
    preallocated blocks. A final partial block is flushed on completion, stop,
    pause and error.
 3. **One distributor thread per run.** It drains the ring and appends whole
@@ -372,15 +372,17 @@ staging keep their exact behavior (decision D2).
     outputs after a fault in such a run.
 - **D3 — Block flush interval. DECIDED 2026-11-25: fixed internal defaults.**
   - A block is handed over at 1,024 frames or 20 ms of wall-clock time,
-    whichever comes first. The ring holds 64 blocks.
-  - The stepping thread checks the clock every 64 frames, not every step.
+    whichever comes first. The ring holds up to 64 blocks within its byte budget.
+  - A simulation checks the deadline after each completed step using the same
+    timestamp as the progress update. Device-paced capture checks every 64 frames.
   - Pause, stop, completion and error flush the partial block immediately.
   - These are internal constants tuned only through WP0 measurements; there is
     no UI setting.
   - **Human perception sets the budget.** People cannot follow changes faster
     than about 20–50 ms, so:
-    - Live views never refresh faster than 60 Hz. Previews and docks may use
-      30 Hz or less. No work is done to deliver data faster than this.
+    - Live Oscilloscope plots refresh near 30 Hz, and the Observers dock
+      refreshes at most 10 times per second. Capture and triggers process the
+      full sample stream.
     - A fast change must not disappear just because the eye cannot follow it.
       Live views reduce data with a min/max envelope, as `LiveAcquisition`
       time buckets already do, never by plain subsampling. A one-sample spike

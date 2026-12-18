@@ -20,10 +20,10 @@ The Spectrum tab overlays separate real spectra for all inputs by default;
 clear **All inputs** to select one input, or choose I/Q mode for a two-sided
 spectrum. Its initial frequency range fits significant peaks; the full
 DC-to-Nyquist range is available in **Display → Frequency range**. The initial
-analysis interval covers the first quarter of the selected run and follows an
-active run until you edit the interval or press **Analyze**.
-**Visible time** copies the current Time zoom;
-**Full run** selects the run span. Press **Analyze** to take a fresh snapshot.
+analysis interval covers the whole recorded span of the selected run and follows
+an active run until you edit the interval or press **Analyze**.
+**Use visible time** copies the current Time zoom. **Use full run** selects
+the recorded span. Press **Analyze** to take a fresh snapshot.
 The Scope header puts display, file, and interval controls on one bar, using
 compact icon buttons; hover
 or focus them for their names and descriptions. The arrow at the right of the
@@ -32,8 +32,9 @@ Current runs are read from the authoritative observation source; saved and
 archived runs are read from their full-resolution temporary recordings. The
 plot preview is never analysis input. The analysis readout below the tabs states whether the configured
 analysis sample limit shortened the selected interval. The limit is set under
-**Settings → Scope Analysis Limit…**; it defaults to 16,384 positions and is
-bounded at 65,536. The analysis panels offer the full selected count as an FFT
+**Settings → Scope Analysis Limit…**. It defaults to 16,384 positions and is
+bounded at 65,536. At the limit, analysis uses the newest positions within the
+selected interval. The analysis panels offer the full selected count as an FFT
 or correlation size when at least 64 positions are present. Spectrum uses the
 run's rational model rate and displays bin spacing; correlation and trajectory
 use same-step channel pairs. Gaps are not filled or interpolated.
@@ -53,7 +54,8 @@ distinguishes their labels. CSV is an interchange export; **Open Run…** reads
 `.s7scope` files. Results from Studio's embedded runner include immutable run
 provenance: requested and effective model configurations, validated parameter
 defaults, embedded library definitions, initialization parameters, resolved noise
-seeds, rational rate, requested steps/probes, model SHA-256, run UUID/generation,
+seeds, rational rate, the configured model duration for finite runs, requested
+steps and probes, model SHA-256, run UUID/generation,
 and software/element versions. This records the functional model, not the diagram
 layout or a runtime checkpoint. Keep the diagram for further visual editing.
 

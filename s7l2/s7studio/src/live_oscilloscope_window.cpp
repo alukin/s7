@@ -47,15 +47,7 @@
 
 namespace s7studio::ui {
 namespace {
-constexpr double defaultTimeScale = 2;
-// The smallest 1–2–5 time/div whose ten divisions hold the whole run.
-double fitRunTimeScale(double duration)
-{
-    const double division = duration/10;
-    const double decade = std::pow(10., std::floor(std::log10(division)));
-    for (const double mantissa : {1., 2., 5.}) if (mantissa*decade >= division*(1-1e-9)) return mantissa*decade;
-    return 10*decade;
-}
+constexpr double horizontalDivisions = 10.;
 class ChannelVisibilityBox : public QCheckBox {
 public:
     explicit ChannelVisibilityBox(QWidget* parent) : QCheckBox(parent) { setFixedSize(22, 24); }
@@ -467,7 +459,7 @@ LiveOscilloscopeWindow::LiveOscilloscopeWindow(QString id)
     });
     connect(autoY_, &QCheckBox::toggled, this, [this] { render(false); });
     connect(timeScale_, &QDoubleSpinBox::valueChanged, this, [this] {
-        if (live_ && !live_->setTimeSpan(timeScale_->value()*10)) {
+        if (live_ && !live_->setTimeSpan(timeScale_->value() * horizontalDivisions)) {
             static_cast<RotaryValueControl*>(timeScale_->parentWidget())->setValueSilently(effectiveTimeScale_);
             settingsError_ = "Time scale cannot be represented at this model dt."; updateStatus(); return;
         }
@@ -475,13 +467,16 @@ LiveOscilloscopeWindow::LiveOscilloscopeWindow(QString id)
         settingsError_.clear(); render(true); cadence_.invalidate();
     });
     connect(fitRun_, &QPushButton::clicked, this, [this] {
-        if (const auto planned = live_ ? live_->plannedDuration() : std::nullopt) timeScale_->setValue(fitRunTimeScale(*planned));
+        if (const auto planned = live_ ? live_->plannedDuration() : std::nullopt) {
+            timeScale_->setValue(observation::fitLiveTimeSpan(*planned) / horizontalDivisions);
+            timeScaleChosen_ = true;
+        }
         render(true); cadence_.invalidate();
     });
     connect(plot_, &viewers::LinePlotView::navigated, this, [this] { freeze_->setChecked(true); });
     connect(plot_, &viewers::LinePlotView::xRangeChanged, this, [this](double lower, double upper) {
         if (!rendering_ && upper > lower) {
-            static_cast<RotaryValueControl*>(timeScale_->parentWidget())->setValueSilently((upper-lower)/10);
+            static_cast<RotaryValueControl*>(timeScale_->parentWidget())->setValueSilently((upper-lower) / horizontalDivisions);
             effectiveTimeScale_ = timeScale_->value(); timeScaleChosen_ = true;
         }
         render(false);
@@ -660,15 +655,14 @@ void LiveOscilloscopeWindow::attachLiveSource(std::shared_ptr<observation::LiveA
             requestedTrigger_.channel = static_cast<std::size_t>(triggerChannel_->currentIndex());
         }
         if (!triggerController_) live_->configureTrigger(requestedTrigger_);
-        // Until the user picks a time base, show a short run whole rather
-        // than crammed into the right edge of the default 2 s/div screen.
+        // Automatic scale uses the requested model duration. Whole-step
+        // rounding changes the last sample position, not the time base.
         if (!timeScaleChosen_) {
-            const auto planned = live_->plannedDuration();
-            const double scale = planned ? std::min(defaultTimeScale, fitRunTimeScale(*planned)) : defaultTimeScale;
+            const double scale = live_->timeSpan() / horizontalDivisions;
             static_cast<RotaryValueControl*>(timeScale_->parentWidget())->setValueSilently(scale);
-            effectiveTimeScale_ = scale;
+            effectiveTimeScale_ = timeScale_->value();
         }
-        live_->setTimeSpan(timeScale_->value()*10);
+        live_->setTimeSpan(timeScale_->value() * horizontalDivisions);
         if (requestedCapacity_) live_->setCapacity(*requestedCapacity_);
         const QSignalBlocker blocker(capacity_); capacity_->setValue(static_cast<int>(live_->capacity())); }
     fitRun_->setEnabled(live_ && live_->plannedDuration());
@@ -785,9 +779,10 @@ bool LiveOscilloscopeWindow::refreshSource()
             if (shown != statusShown_) { statusShown_ = shown; updateStatus(); } else statusRefresh_->request();
         }
     }
-    if (cadence_.isValid() && cadence_.elapsed() < 33) return false;
-    cadence_.restart();
+    if (timeWorker_.busy() || (cadence_.isValid() && cadence_.elapsed() < 30)) return false;
     if (freeze_->isChecked() || inspecting_) { statusRefresh_->request(); return false; }
+    const bool refreshRequested = !cadence_.isValid();
+    cadence_.restart();
     const bool triggeredTime = plot_->isVisible() && requestedTrigger_.mode != observation::TriggerMode::Rolling;
     std::uint64_t captureId = 0;
     bool finished = false;
@@ -796,10 +791,17 @@ bool LiveOscilloscopeWindow::refreshSource()
         captureId = state.captureId; finished = state.finished;
         if (!captureId || (frame_->trigger && frame_->trigger->id == captureId && frame_->finished == finished) ||
             (requestedCaptureId_ == captureId && requestedCaptureFinished_ == finished)) { statusRefresh_->request(); return false; }
+    } else if (!refreshRequested) {
+        const auto status = live_->status();
+        if (frame_->received == status.received && frame_->finished == status.finished) {
+            statusRefresh_->request();
+            return false;
+        }
     }
     const bool prepareTime = plot_->isVisible();
     auto settings = timeViewSettings(prepareTime, prepareTime);
-    ++timeRequestRevision_;
+    // The revision tracks presentation changes. A new acquisition poll can
+    // race a completed frame between takeResult() and busy().
     timeWorker_.submitSource(live_, triggeredTime, settings, timeRequestRevision_);
     if (triggeredTime) { requestedCaptureId_ = captureId; requestedCaptureFinished_ = finished; }
     return false;
@@ -816,13 +818,13 @@ void LiveOscilloscopeWindow::render(bool fit)
     const QString xTitle = triggered ? "Time from sampled trigger (model s)" : "Model time (s)";
     if (plot_->xTitle() != xTitle) plot_->setAxisTitles(xTitle, plot_->yTitle());
     if (fit && !frame.times.empty()) {
+        const double span = timeScale_->value() * horizontalDivisions;
         if (triggered) {
             // As in prepareTimeResult: the exact pre-trigger fraction.
-            const double span = timeViewSettings(false, true).timeSpan;
             const double pre = static_cast<double>(frame.trigger->settings.pretriggerPercent)/100.0;
             plot_->setXRange(-pre*span, (1-pre)*span);
         } else {
-            const double last = frame.times.back(); plot_->setXRange(last-timeScale_->value()*10, last);
+            const double last = frame.times.back(); plot_->setXRange(last-span, last);
         }
     }
     rendering_ = false;
@@ -841,7 +843,7 @@ analysis::TimeViewSettings LiveOscilloscopeWindow::timeViewSettings(bool prepare
     settings.buckets = static_cast<std::size_t>(std::max(64, plot_->width()));
     settings.lower = fit ? -std::numeric_limits<double>::infinity() : plot_->xMin();
     settings.upper = fit ? std::numeric_limits<double>::infinity() : plot_->xMax();
-    settings.timeSpan = timeScale_->value()*10;
+    settings.timeSpan = timeScale_->value() * horizontalDivisions;
     settings.prepareTime = prepare; settings.autoY = autoY_->isChecked(); settings.fitX = fit;
     for (qsizetype i = 0; i < controls_.size(); ++i) {
         const auto channel = static_cast<std::size_t>(i);
