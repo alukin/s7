@@ -18,6 +18,20 @@ Qualify the reference against independently derived expectations first.
 Product scope stays frozen at the existing [roadmap](RELEASE_ROADMAP.md)
 until 1.0.0. The work below concerns existing behavior and evidence.
 
+## Two scientific objectives
+
+S7 has an engineering obligation to establish what a diagram means and
+whether the implementation preserves that meaning. For a physical model,
+the evidence must also say which predictions were tested, with what
+precision and under which conditions. These obligations inform release
+decisions.
+
+S7 also exists to investigate a more fundamental question. **If we begin
+with causal transformations, what can we derive about signals, spectra
+and physical evolution, and which additional assumptions do we need?**
+The [open research program](#open-research-program) is independent of
+every release decision, including 1.0.0.
+
 ## Two primitives
 
 An element's `step()` defines its state transition. Causal dependencies
@@ -133,3 +147,64 @@ Use the existing [integrator contracts](INTEGRATORS.md),
 A successful replay establishes reproducibility for recorded inputs.
 Only a comparison with an independent physical observation can support
 an experimental claim. State the limits of each result explicitly.
+
+## Open research program
+
+Start with what an element can know when it performs `step()`. A causal
+dependency constrains the information available for that transition.
+It does not specify a physical clock, measurement resolution, energy
+budget or storage capacity. Introduce each additional assumption
+explicitly and ask which conclusions depend on it.
+
+Three different questions arise even for one filter.
+
+1. **Mathematical existence.** Does an object with the specified
+   response exist in the chosen mathematical space?
+2. **Physical realization.** Can a system produce the required output
+   using information available by the output deadline, within stated
+   resource limits?
+3. **Experimental distinguishability.** Can a specified experiment
+   distinguish that system from another with finite observation time,
+   bandwidth, resolution and noise?
+
+### A rectangular low-pass response
+
+Consider a nontrivial ideal low-pass filter with unit gain and zero
+phase in the passband and zero response elsewhere. With angular cutoff
+$\omega_c$, its continuous-time impulse response for $t\ne 0$ is
+
+$$
+h(t)=\frac{\sin(\omega_c t)}{\pi t}.
+$$
+
+For discrete time with $0<\Omega_c<\pi$, the corresponding inverse
+discrete-time Fourier transform for $n\ne 0$ is
+
+$$
+h[n]=\frac{\sin(\Omega_c n)}{\pi n}.
+$$
+
+Both have nonzero values arbitrarily far into the negative half-axis.
+No finite delay makes either impulse response causal. Changing the
+index from real to integer leaves this obstruction intact. The example
+answers a specific realizability question for linear time-invariant
+filters. It does not establish that continuity itself violates causality.
+
+Reverse the experiment. Begin with a causal filter, fix its allowed
+latency and memory, then derive the attainable frequency response.
+Vary one constraint at a time. Distinguish an exact zero in the model
+from a residual below a measurement floor. Report the bound supported
+by the experiment, including the frequencies actually tested.
+
+### What remains open
+
+Which properties follow from causal order alone? Which require a choice
+of physical time, linearity, stability, precision or available energy?
+Under what observation protocols can a discrete evolution and a
+continuous model be distinguished? Agreement within an instrument's
+resolution leaves their behavior outside that resolution undecided.
+
+Use existing theories to identify known results and their assumptions.
+Record competing hypotheses and possible counterexamples separately
+from verified S7 contracts. The [research track](SCIENTIFIC_FOUNDATIONS_PLAN.md#optional-fundamental-research)
+can proceed, pause or change direction without delaying a release.

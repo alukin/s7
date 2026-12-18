@@ -7,6 +7,19 @@ roadmap. Complete the core work below and record a reviewed GO before
 starting 0.4.0 development. All tasks are open. This revision supersedes
 the earlier SF00–SF06 numbering. Use the IDs below for new evidence.
 
+## Release boundary
+
+SF00–SF09 cover the supported execution model, its implementation and
+the evidence for specific physical predictions. Their decision concerns
+entry to 0.4.0. The existing roadmap governs subsequent releases.
+No result, experiment, publication or review from the
+[optional research track](#optional-fundamental-research) is required
+to start 0.4.0 or ship any release, including 1.0.0.
+
+If research exposes a reproducible violation of a supported contract,
+track that defect under the ordinary release criteria. Resolving the
+underlying theoretical question remains optional.
+
 ## Ownership and handoffs
 
 ChatGPT owns the scientific argument, derives expected results before
@@ -72,6 +85,9 @@ description. Record baseline failures before editing code.
 
 ## SF01 — ChatGPT · Establish the scientific context
 
+Limit this task to results needed to justify or delimit current S7
+contracts and selected verification cases. Record a short reason for
+excluding inapplicable theories. Leave broader comparisons to research.
 Build an annotated bibliography in `doc/`. Check primary sources for
 discrete dynamical systems, state-space models, synchronous reactive
 systems, Kahn networks, synchronous dataflow, denotational semantics,
@@ -112,7 +128,7 @@ assumption violated by immediate publication and distinguish the proof
 from empirical coverage. Record unresolved contract conflicts explicitly.
 
 Give Codex explicit expected traces and examples showing why the key
-assumptions matter. Flag unproved claims as open.
+assumptions matter. Flag unproved claims as open. Keep foundational conjectures outside SF03.
 
 ## SF04 — Codex · Test scheduling and runtime conformance
 
@@ -237,7 +253,7 @@ is proved, numerically verified, experimentally supported and still open.
 Give the maintainer a GO/HOLD recommendation and record the reviewed
 decision in the evidence table. Do not infer approval from task completion.
 
-**GO** requires reviewed SF00–SF08 evidence, reproducible critical tests,
+**GO** requires reviewed SF00–SF08 engineering evidence, reproducible critical tests,
 no unresolved contradictions in the qualified local semantics, and
 satisfaction of existing prerequisites. Record reviewer, revision, scope,
 commands, limitations and decision. Otherwise record **HOLD** with the
@@ -247,3 +263,21 @@ with the runtime cannot replace independent scientific evidence.
 New physical measurements and optional examples do not block entry.
 Existing H8 obligations remain in force. Unvalidated physical predictions
 must stay outside claims of experimental accuracy.
+
+## Optional fundamental research
+
+This separate agenda follows the [scientific question](SCIENTIFIC_FOUNDATIONS_REVIEW.md#open-research-program).
+There are no milestone assignments, completion criteria or dependencies
+on this track for SF00–SF09. Keep research notes outside the release
+evidence table. No product features are authorized by this agenda.
+
+| Question | ChatGPT leads the analysis | Codex supports experiments when requested |
+| --- | --- | --- |
+| What follows from causality alone? | Define available information and construct examples that separate causal order from assumptions about time and resources. | Reproduce selected traces using existing elements. |
+| Which spectral properties are attainable? | Start with causal realizations. Derive bounds under explicit latency, memory and arithmetic assumptions. Compare with established filter theory. | Sweep existing filter fixtures and record passband error, transition width, stopband leakage and delay. |
+| When can observations distinguish discrete and continuous models? | Specify competing predictions, observables, uncertainty and a falsifying observation. | Run matched simulations and report detectable differences and limits of resolution. |
+
+For each investigation, preserve the question, assumptions, known results,
+derivation, counterexamples and unanswered points. Label simulations and
+physical measurements separately. A null result applies only to the
+tested conditions. Do not infer a property of nature from a scheduler rule.
