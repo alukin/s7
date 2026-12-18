@@ -1,18 +1,43 @@
-# Codex work plan — scientific foundations before 0.4.0
+# Scientific foundations before 0.4.0 — joint work plan
 
 18 December 2026 · [Revised review](SCIENTIFIC_FOUNDATIONS_REVIEW.md) · [Roadmap](RELEASE_ROADMAP.md)
 
-**Entry condition for 0.4.0 development.** Complete SF00–SF06 and
-record a reviewed decision before beginning native compiler work.
-All tasks start open. This plan adds no product features. Keep the
-existing roadmap scope frozen until 1.0.0. Preserve planned milestones.
-Defer new capabilities beyond the freeze. Limit fixes to reproduced
-deviations from existing contracts, with a failing regression first.
+**Functional scope stays frozen until 1.0.0.** Preserve the existing
+roadmap. Complete the core work below and record a reviewed GO before
+starting 0.4.0 development. All tasks are open. This revision supersedes
+the earlier SF00–SF06 numbering. Use the IDs below for new evidence.
+
+## Ownership and handoffs
+
+ChatGPT owns the scientific argument, derives expected results before
+experiments and assesses what the evidence supports. Codex owns the
+repository inventory, executable tests, measurements and reproducibility.
+Both write their results into the repository so work can resume in a fresh
+session. The lead closes a task only after recording the stated evidence.
+
+| ID | Lead | Start after | Deliverable |
+| --- | --- | --- | --- |
+| SF00 | Codex | Now | Baseline and evidence inventory |
+| SF01 | ChatGPT | Now | Literature and applicability table |
+| SF02 | ChatGPT | SF00, SF01 | Mathematical definitions and assumptions |
+| SF03 | ChatGPT | SF02 | Conditional proofs and falsification cases |
+| SF04 | Codex | SF03 | Runtime conformance report and regression tests |
+| SF05 | ChatGPT | SF02 | Physical models and independent predictions |
+| SF06 | Codex | SF05 | Numerical comparisons and error budgets |
+| SF07 | Codex | SF06 | Reproducible diagram experiments and replay evidence |
+| SF08 | Codex | SF04, SF07 | Clean reproduction and independent review record |
+| SF09 | ChatGPT | SF08 | Scientific limitations and GO/HOLD recommendation |
+
+SF00 and SF01 can start together. The execution and physics tracks
+can proceed independently after SF02. A Codex session stops at a missing
+scientific input and records the precise open question. ChatGPT returns
+a derivation or a narrower claim. Neither role may silently change a
+contract, relax a threshold or count its own work as independent review.
 
 ## Operating instructions
 
 Read both repository and s7l2 AGENTS.md, the review and the relevant
-contracts. Work in order, one bounded task per Codex session, targeting
+contracts. Follow the dependencies above. Target one bounded task per Codex session, allowing
 at most five hours. Split by fixture if necessary. Resume from the last
 recorded evidence. Reuse existing tests, diagrams and tools. Follow
 [tools/ai](../../tools/ai/README.md) for test selection and handoff.
@@ -28,7 +53,11 @@ hashes and observation indices where applicable. Distinguish proved,
 tested, measured, failed, blocked and untested. Never count a skip as a pass.
 End each session with the evidence delta and the next unresolved task.
 
-## SF00 — Inventory and freeze the baseline
+Limit code fixes to reproduced deviations from existing contracts.
+Preserve a failing regression first. Keep broader research outside the
+release gate. No compiler implementation belongs in this plan.
+
+## SF00 — Codex · Inventory and freeze the baseline
 
 Map the [formal model](../../doc/S7_Formal_Model.md),
 [runtime architecture](../../doc/S7_Runtime_Architecture.md),
@@ -41,9 +70,36 @@ Pin the baseline revision and run the relevant headless tests unchanged.
 is credited, and gaps have a reproducer or an explicit missing-evidence
 description. Record baseline failures before editing code.
 
-## SF01 — Establish the local theorem
+## SF01 — ChatGPT · Establish the scientific context
 
-Expand the review's proof in the language-neutral model documentation.
+Build an annotated bibliography in `doc/`. Check primary sources for
+discrete dynamical systems, state-space models, synchronous reactive
+systems, Kahn networks, synchronous dataflow, denotational semantics,
+bond graphs, port-Hamiltonian systems and numerical analysis. Start
+with existing [references](INTEGRATOR_REFERENCES.md).
+
+**Done when** each relevant result has a precise citation and locator,
+its hypotheses, the corresponding S7 constructs and limits of transfer.
+Explain exclusions. In particular, check whether stream determinacy
+results apply to bounded buffers and feedback before invoking them.
+Separate established results, S7-specific arguments and conjectures.
+
+## SF02 — ChatGPT · Define the mathematical objects
+
+Use SF00 and SF01 to refine the [formal model](../../doc/S7_Formal_Model.md).
+Keep three layers explicit. Define element state, `step()`, causal
+dependencies, publication and diagram composition. Separately describe
+physical quantities and laws, then the numerical map and sample indexing
+that connect computations to predictions. Physical time enters through
+the model. A closed system can start from initialized state alone.
+
+**Done when** a reader can derive the A/B trace without consulting the
+runtime, identify admissible schedules and state which assumptions are
+needed to interpret a trace in physical units.
+
+## SF03 — ChatGPT · Establish the local theorem
+
+Using SF02, expand the review's proof in the language-neutral model documentation.
 Define admissible schedules, observable traces, initialization, ownership,
 activation, direct feedthrough and successful commit. State hypotheses
 for existence, uniqueness and order independence separately. Map each
@@ -55,10 +111,19 @@ for coupled solves, rate changes, external effects and distributed execution.
 assumption violated by immediate publication and distinguish the proof
 from empirical coverage. Record unresolved contract conflicts explicitly.
 
-## SF02 — Challenge schedule independence
+Give Codex explicit expected traces and examples showing why the key
+assumptions matter. Flag unproved claims as open.
+
+## SF04 — Codex · Test scheduling and runtime conformance
+
+### Exercise both execution orders
 
 Implement the review's closed A/B fixture using existing causal memories
-and arithmetic. Use test-only instrumentation if needed. Force A then B
+and arithmetic. Also use two directly connected
+test-only causal memories with arithmetic inside each `step()`. External
+arithmetic may finish before staging and mask an early publication defect.
+Log each memory's actual input read and the published pair. Use test-only
+instrumentation if needed. Force A then B
 and B then A in the actual memory update phase. Record the observed
 orders. Changing serialization alone may leave the compiled order unchanged.
 Compare all four publications and the following publication (−4, 0)
@@ -66,15 +131,20 @@ exactly. Check reset and independent instances. Use the in-place variant
 only as an independent negative control. Also exercise a nontrivial
 feedthrough DAG with two interchangeable branches and fixed external input.
 
-**Done when** both orders demonstrably ran, full traces match the independent
+**Done when** both orders ran for both fixtures, full traces match the independent
 oracle, and the negative control fails comparison. Reuse regressions for
 flattened mixed paths and invalid instantaneous cycles. Report any
 unexercised schedule as a gap.
 
-## SF03 — Check the reference implementation against the proof
+In a disposable test build, suppress immediate restoration of the first
+memory output after staging. Verify the direct fixture detects the leak
+on the first step where the staged value differs from the published value. Restore the clean build and rerun. Never ship the
+mutation. Keep memory storage and staging metadata paired when reordering.
+
+### Trace the implementation
 
 Trace validation, flattening, compilation, publication, evaluation and
-staging in the local runtime. Link code paths to SF01. Inspect the existing
+staging in the local runtime. Link code paths to SF03. Inspect the existing
 [trapezoid](TRAPEZOID_INTEGRATION.md) and [coupled integration](COUPLED_INTEGRATION.md)
 tests. Verify that trials do not leak into published outputs or advance
 unrelated state. Force a documented nonconvergence case. Check restoration
@@ -84,7 +154,7 @@ and restart only to the extent promised by each API.
 For any mismatch preserve a minimal reproducer, fix the demonstrated defect
 and rerun affected suites. Escalate ambiguous semantics for review.
 
-## SF04 — Verify physical interpretation and numerical realization
+## SF05 — ChatGPT · Specify physical predictions
 
 Select existing diagrams for a conservative oscillator and a dissipative
 first-order system, preferably LC and RC or equivalent normalized models.
@@ -94,6 +164,19 @@ predictions and discrete updates independently of production kernels.
 Use [existing numerical work](../../doc/S7_Numerical_Modeling_Test_Plan.md)
 and [references](INTEGRATOR_REFERENCES.md) before adding tests.
 
+For each fixture write a prediction sheet with equations, units,
+orientation, initial values, rate, observation indices, analytical
+solution, discrete oracle, expected order and justified error budget.
+Identify a falsifying result. Specify the validity range and separate
+ideal laws from measurable approximations. Preserve educational methods
+whose expected behavior includes growth or damping.
+
+**Done when** Codex can implement both oracles without extracting expected
+values from S7. Commit the predictions before inspecting new run results.
+
+## SF06 — Codex · Compare numerical realizations
+
+Implement the SF05 references independently of production kernels.
 For the oscillator compare energy and phase separately. For free decay
 compare the time constant and the sign of dissipated power. Compare
 each selected method to its own map, including intentional educational
@@ -107,7 +190,17 @@ Do not fit thresholds to observed failures.
 numerical errors and justified bounds. Explain non-asymptotic cases.
 Include a perturbation such as reversed coupling sign that the checks detect.
 
-## SF05 — Bound experimental claims
+## SF07 — Codex · Run canonical diagrams and audit experimental evidence
+
+Run both SF05 saved diagrams end to end. Record fixture hashes, input
+parameters, observable ports and deviations from SF06. Distinguish a
+wrong connection or sign from a kernel error. If existing fixtures allow,
+compare normalized mechanical and electrical oscillators using the same
+dimensionless initial conditions. Record the normalization explicitly.
+
+Additional RLC, coupled oscillator, transmission line, pendulum, Lorenz,
+feedback and digital filter examples are optional reuse candidates.
+No new elements, labs or hardware campaigns are required.
 
 Audit an existing hardware-connected example and its recorded evidence.
 Reproduce a deterministic replay where available. Identify the independent
@@ -120,19 +213,37 @@ range or explicitly marked unvalidated and excluded from qualified claims.
 Replay alone cannot qualify physical accuracy. Missing mandatory H8
 evidence remains a blocker under its existing contract.
 
-## SF06 — Independent reproduction and decision
+## SF08 — Codex · Reproduce and prepare independent review
 
-Have a reviewer reproduce the critical results from a clean checkout,
-check the derivations and run the relevant full regression suites. Pin
-the reference fixtures for [future differential tests](RELEASE_0.4.0.md).
+Codex reruns the critical cases from a clean checkout and records any
+differences. A separate reviewer who did not author the relevant work
+checks the proofs and oracles and independently repeats the critical
+cases. Record reviewer identity, revision, commands and disagreements.
+A second run by the author establishes repeatability only.
+
+Pin the reference fixtures for [future differential tests](RELEASE_0.4.0.md).
 Specify exact equality for discrete decisions, initialization, ordering
 constraints and exact fixtures. Specify justified per-observable bounds
 for approximate outputs. Include failure behavior and first divergence.
 Do not implement the compiler here.
 
-**GO** requires reviewed SF00–SF05 evidence, reproducible critical tests,
+**Done when** the evidence table includes the relevant full regression
+results, independent findings and dispositions for every discrepancy.
+
+## SF09 — ChatGPT · Assess limitations and compiler readiness
+
+Review the evidence claim by claim. Publish a compact assessment of what
+is proved, numerically verified, experimentally supported and still open.
+Give the maintainer a GO/HOLD recommendation and record the reviewed
+decision in the evidence table. Do not infer approval from task completion.
+
+**GO** requires reviewed SF00–SF08 evidence, reproducible critical tests,
 no unresolved contradictions in the qualified local semantics, and
 satisfaction of existing prerequisites. Record reviewer, revision, scope,
 commands, limitations and decision. Otherwise record **HOLD** with the
 failed claim IDs and smallest corrective work. Future compiler agreement
 with the runtime cannot replace independent scientific evidence.
+
+New physical measurements and optional examples do not block entry.
+Existing H8 obligations remain in force. Unvalidated physical predictions
+must stay outside claims of experimental accuracy.

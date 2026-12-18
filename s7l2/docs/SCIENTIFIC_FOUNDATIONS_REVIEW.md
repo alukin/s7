@@ -1,6 +1,6 @@
 # Scientific foundations of S7 — revised review
 
-18 December 2026 · [Source baseline](https://github.com/alukin/s7/commit/e0e0b7999d2c91fada5a1ae414e42cee66f37f6c) · [Codex work plan](SCIENTIFIC_FOUNDATIONS_PLAN.md)
+18 December 2026 · [Source baseline](https://github.com/alukin/s7/commit/e0e0b7999d2c91fada5a1ae414e42cee66f37f6c) · [Joint work plan](SCIENTIFIC_FOUNDATIONS_PLAN.md)
 
 ## Assessment
 
@@ -61,7 +61,10 @@ The [formal model](../../doc/S7_Formal_Model.md) gives the following oracle.
 Immediate in-place updates would create an undeclared dependency.
 Updating A first would already give (0, −1) after two transitions.
 That is a negative test for the scheduler. It is not a reported S7 bug.
-Checking just the first transition misses this error. The identity
+Checking just the first transition misses this error. A diagram with
+external arithmetic can also mask a publication leak if all next values
+are computed before staging. SF04 therefore tests direct memory-to-memory
+reads inside `step()` as well as the standard diagram. The identity
 $(a^+)^2+(b^+)^2=2(a^2+b^2)$, where the left side denotes the sum of
 squares of the next states, is a secondary check. It cannot detect all
 sign or ordering errors. Compare the full trace.
