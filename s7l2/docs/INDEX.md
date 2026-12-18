@@ -30,6 +30,8 @@ implementation and Studio.
 | [STUDIO_PRINTING_0.2.0.md](STUDIO_PRINTING_0.2.0.md) | Mandatory 0.2.0 printing of diagrams and viewer outputs, PDF/printer acceptance matrix |
 | [RELEASE_0.2.0_NOTES.md](RELEASE_0.2.0_NOTES.md) | 0.2.0 release notes, downloads, upgrade instructions, verification and limits |
 | [RELEASE_0.1.2_NOTES.md](RELEASE_0.1.2_NOTES.md) | Earlier 0.1.2 preview, checks and limits |
+| [Scientific foundations review](SCIENTIFIC_FOUNDATIONS_REVIEW.md) | Causal semantics, physical predictions and evidence limits |
+| [Scientific foundations plan](SCIENTIFIC_FOUNDATIONS_PLAN.md) | Codex verification tasks and decision before 0.4.0 |
 | [RELEASE_ROADMAP.md](RELEASE_ROADMAP.md) | Hardware, native compilation, coherence, ARM deployment beta, GA |
 | [RELEASE_0.3.0_NOTES.md](RELEASE_0.3.0_NOTES.md) | Current pre-release source, features, development evidence and known limits |
 | [RELEASE_0.3.0.md](RELEASE_0.3.0.md), [work plan](RELEASE_0.3.0_WORKPLAN.md), [GStreamer](RELEASE_0.3.0_GSTREAMER.md) | Hardware, SDR/audio/video labs, GStreamer and H8 capture/replay |

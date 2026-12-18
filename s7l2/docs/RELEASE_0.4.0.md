@@ -4,6 +4,9 @@
 See the [roadmap](RELEASE_ROADMAP.md) and
 [0.3.0 H8 capture/replay prerequisite](RELEASE_0.3.0_WORKPLAN.md#h8-bridge-qualification).
 
+Development requires a reviewed GO decision under the
+[scientific foundations plan](SCIENTIFIC_FOUNDATIONS_PLAN.md).
+
 ## Main goal
 
 The **diagram is the source code**. S7 is a design-and-verification tool:

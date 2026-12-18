@@ -1,7 +1,11 @@
 # S7 product and release roadmap — 0.2.0 through 1.0.0
 
-The latest published version is S7 0.2.0, released December 2, 2026.
-The current source builds S7 0.3.0 for pre-release verification.
+The [0.3.0 preview](RELEASE_0.3.0_NOTES.md) is available.
+
+**Functional scope is frozen until 1.0.0.** Preserve the milestones below.
+Defer new features outside this roadmap. Before starting 0.4.0 development,
+complete the [scientific foundations plan](SCIENTIFIC_FOUNDATIONS_PLAN.md)
+and record a reviewed GO decision. See the [revised review](SCIENTIFIC_FOUNDATIONS_REVIEW.md).
 
 **Product vision:** S7 is a design and verification environment where the
 saved diagram is the authoritative specification. S7's dynamic reference
@@ -13,7 +17,7 @@ of the execution backend.
 | Version | Purpose | Principal outcome | Status |
 | --- | --- | --- | --- |
 | **0.2.0** | **Verify and document** | Numerical/educational validation, useful two-host causal execution, reliable Studio, **mandatory array-valued local vector ports/wires, Waterfall and basic Video Player**, plus diagram/viewer printing (G4/P) to PDF and physical printers; reproducible packages | [Released December 2, 2026](RELEASE_0.2.0_NOTES.md) |
-| **0.3.0** | **Bridge to reality** | 24 SDR labs, 12 audio labs, four video smoke tests, GStreamer audio/video, device pacing and deterministic capture/replay across provider/model/host boundaries | [Pre-release source and evidence](RELEASE_0.3.0_NOTES.md). Final qualification open. |
+| **0.3.0** | **Bridge to reality** | 24 SDR labs, 12 audio labs, four video smoke tests, GStreamer audio/video, device pacing and deterministic capture/replay across provider/model/host boundaries | [Preview and evidence](RELEASE_0.3.0_NOTES.md). Final qualification open. |
 | **0.4.0** | **Compile the model** | Local diagram -> validated/typed causal IR -> efficient C++ source and native executable; differential verification against S7 reference runtime | Preliminary |
 | **0.5.0** | **Distributed coherence** | Explicit physical clock/coherence relationships, timing uncertainty, multi-domain signal processing and distributed sensing experiments | Preliminary |
 | **0.6.0** | **Pre-GA integration beta** | Compile, build, deploy and run a real S7 DSP model on named ARM Linux hardware with microphone or SDR input | Preliminary |
