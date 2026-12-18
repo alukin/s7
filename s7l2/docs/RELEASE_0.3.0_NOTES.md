@@ -1,8 +1,9 @@
 # S7 0.3.0 release notes
 
-**Pre-release.** Manual verification and package qualification
-are in progress. The latest published packages are for
-[S7 0.2.0](RELEASE_0.2.0_NOTES.md).
+**Preview release.** Download the Linux and Windows packages and see
+verification results for the tagged build on the
+[S7 0.3.0 preview release page](https://github.com/alukin/s7/releases/tag/v0.3.0). The bench results below describe
+the development builds and equipment used in those trials.
 
 ## Installation
 

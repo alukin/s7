@@ -1,9 +1,9 @@
 # Install S7 0.3.0
 
-Use this guide with 0.3.0 packages. While 0.3.0 is in verification, the
-[S7 releases page](https://github.com/alukin/s7/releases) still offers 0.2.0
-as the latest published version. For those downloads, see the
-[0.2.0 release notes](RELEASE_0.2.0_NOTES.md#artifacts).
+Download the packages and `SHA256SUMS` from the
+[S7 0.3.0 preview release](https://github.com/alukin/s7/releases/tag/v0.3.0).
+See the [0.2.0 release notes](RELEASE_0.2.0_NOTES.md#artifacts) for the
+previous version.
 
 ## Choose a download
 

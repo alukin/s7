@@ -51,10 +51,10 @@ a three-dimensional Lorenz attractor. More examples in the
 [screenshot tour](screenshots/README.md), including a buck converter,
 an AM detector and spectrum analysis.*
 
-> **S7 0.3.0 is in pre-release verification.**
-> See the [0.3.0 release notes](s7l2/docs/RELEASE_0.3.0_NOTES.md) for the changes,
-> bench results and known limits. Download the latest published Linux or
-> Windows build from the [v0.2.0 release](https://github.com/alukin/s7/releases/tag/v0.2.0).
+> **S7 0.3.0 preview is available.** Download Fedora RPMs, Ubuntu DEBs, the Linux
+> tarball, or the Windows ZIP from the [0.3.0 preview release](https://github.com/alukin/s7/releases/tag/v0.3.0).
+> See the [installation guide](s7l2/docs/INSTALL.md) and
+> [release notes](s7l2/docs/RELEASE_0.3.0_NOTES.md) for details.
 > S7 is pre-MVP. APIs, saved formats and protocols can change.
 
 ## Why S7?
@@ -169,7 +169,7 @@ feature is not a released or qualified capability.
 
 | Milestone | Scope |
 | --- | --- |
-| [**0.3.0 — Bridge to hardware**](s7l2/docs/RELEASE_0.3.0_NOTES.md) | Current source version. Manual verification covers 24 SDR labs, 12 audio labs, four video checks, GStreamer audio and video, and live capture and replay through the same models. |
+| [**0.3.0 — Bridge to hardware**](s7l2/docs/RELEASE_0.3.0_NOTES.md) | Published preview with 24 SDR labs, 12 audio labs, four video checks, GStreamer audio and video, and live capture and replay through the same models. |
 | [**0.4.0 — Compile the diagram**](s7l2/docs/RELEASE_0.4.0.md) | Generate efficient, readable native C++ from an explicitly supported local model subset and compare its results with the dynamic reference runtime. |
 | [**0.5.0 — Distributed coherence**](s7l2/docs/RELEASE_0.5.0.md) | Relate physically acquired signals across independent clocks, with explicit drift, alignment and uncertainty; validate distributed acoustic and SDR sensing experiments. |
 | [**0.6.0 — Real-device beta**](s7l2/docs/RELEASE_0.6.0.md) | Compile and deploy a verified DSP model to **ARM Linux**, with real microphone or SDR input; measure latency, resources, data loss and recovery on named hardware. This is **pre-GA beta**, not 1.0. |

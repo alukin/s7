@@ -1,7 +1,7 @@
 # S7 Documentation Index (C++ implementation)
 
-S7 0.3.0 is in pre-release verification.
-The latest published release is 0.2.0. S7 is still pre-MVP. Backward
+[S7 0.3.0 preview](https://github.com/alukin/s7/releases/tag/v0.3.0) is available for Linux and Windows.
+S7 is still pre-MVP. Backward
 compatibility of APIs, file formats and protocols is not a goal yet: saved
 diagrams are updated with the format (`tools/update_diagrams.py`). Documents
 describe the current design and say explicitly where the code differs.

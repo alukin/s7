@@ -8,10 +8,10 @@ Siebert's *Circuits, Signals, and Systems*. The
 epigraph and acknowledgments with original book and paper references.
 This page covers the C++ reference implementation, building and running it.
 
-**S7 0.3.0 is in pre-release verification.** The
-[0.3.0 release notes](docs/RELEASE_0.3.0_NOTES.md) describe the hardware
-and media workflows, new teaching labs and known limits. The latest
-published downloads are the [v0.2.0 Linux and Windows packages](https://github.com/alukin/s7/releases/tag/v0.2.0).
+**S7 0.3.0 preview is available.** Download the Linux or Windows packages
+from the [0.3.0 preview release](https://github.com/alukin/s7/releases/tag/v0.3.0). The
+[release notes](docs/RELEASE_0.3.0_NOTES.md) describe the hardware and media
+workflows, new teaching labs and known limits.
 
 Use the [installation guide](docs/INSTALL.md) to choose a package, install
 or extract it, and run a first diagram.
