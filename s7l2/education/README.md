@@ -1,15 +1,17 @@
 # S7 teaching laboratories — MIT-aligned curriculum
 
-> **Course organization (2026-11-20):** [MIT-EE: Signals, DSP and Control](mit-ee/README.md) and [MIT-SDR: SDR and Digital Communications](mit-sdr/README.md), and [MIT-Audio: Audio DSP and Low-Latency Effects](mit-audio/README.md) are distinct teaching tracks sharing [one verification standard](LAB_STANDARD.md). The existing MIT-EE labs currently keep their historical file paths until a separate compatibility-tested directory migration; the SDR course is a new 24-lab proposal, not 24 implemented examples.
+The 0.3.0 source includes three teaching tracks that share the
+[lab verification standard](LAB_STANDARD.md).
 
-**Status 2026-12-01: all 48 labs of the [course map](COURSE_MAP.md) are
-implemented, `studio-verified` on Linux and frozen for 0.2.0** (maintainer
-review recorded in [EVIDENCE.md](EVIDENCE.md#maintainer-review-and-freeze-2026-12-01)).
-None is `release-qualified` until the release-candidate and installed-package
-checks are recorded. Planning baseline: 2026-11-18.
-Each delivered lab needs a new educational diagram; existing examples
-provide engineering references. Some topics also need new capabilities. Never advertise an exercise as complete simply
-because its prerequisite S7 example runs.
+| Track | Labs | Evidence |
+| --- | ---: | --- |
+| [MIT-EE: Signals, DSP and Control](mit-ee/README.md) | 48 | Published with 0.2.0, including Linux Studio verification |
+| [MIT-SDR: SDR and Digital Communications](mit-sdr/README.md) | 24 | Saved diagrams, independent checks and Studio evidence. [Verification matrix](mit-sdr/VERIFICATION_MATRIX.md) |
+| [MIT-Audio: Audio DSP and Low-Latency Effects](mit-audio/README.md) | 12 | Saved diagrams, reference checks and named live-audio trials. [Verification matrix](mit-audio/VERIFICATION_MATRIX.md) |
+
+The [0.3.0 work plan](../docs/RELEASE_0.3.0_WORKPLAN.md) defines release
+qualification for these labs and the device profiles. Each lab has a canonical
+educational diagram. Earlier examples provide engineering references.
 
 **Maintainer decision, 2026-11-19:** create new diagrams specifically for
 the education collection, beside their guides under `education/labs/<ID>-<slug>/`. Existing examples
@@ -113,7 +115,7 @@ variations. See [the lab/verification contract](LAB_STANDARD.md).
 | [Signal processing](COURSE_MAP.md#signal-processing-sp-16-labs) | 16 | MIT 6.3000, Fall 2026 |
 | [Dynamic modeling and feedback control](COURSE_MAP.md#modeling-and-control-ct-14-labs) | 14 | MIT 6.3100, Fall 2026 |
 | [Systems and inference](COURSE_MAP.md#systems-and-inference-in-8-labs) | 8 | MIT 6.3010; historical 6.011 |
-| **Total planned** | **48** | Topics may reuse the same underlying diagram |
+| **MIT-EE total** | **48** | Topics may reuse the same underlying diagram |
 
 The [verified primary sources](SOURCES.md) document which material was
 consulted, what is only a *topic alignment*, and when a precise book/problem
@@ -143,9 +145,8 @@ control lesson using distinct lab questions and verification conditions.
 **Count an instructional exercise once by its lab ID**, not once per
 diagram or alternate method.
 
-The 0.2.0 [release contract](../docs/RELEASE_0.2.0.md) and
-[work plan](../docs/RELEASE_0.2.0_WORKPLAN.md) own release gates; this
-directory owns the education scope and lab quality standard. The
+The [0.3.0 work plan](../docs/RELEASE_0.3.0_WORKPLAN.md) defines the release
+gates. This directory defines the education scope and lab quality standard. The
 [implementation plan](IMPLEMENTATION_PLAN.md) prioritizes a coherent
 reference-qualified core, then expansion. A lab's actual implementation
 status must be updated only after checked evidence is committed.

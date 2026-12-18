@@ -22,13 +22,13 @@ The ongoing 0.3.0 feature/backlog research remains in RELEASE_0.3.0.md.
 
 ## Remaining work
 
-**Hold the release candidate.** At `2424189`, Linux headless CI passed
-216/216 tests. All 24 SDR and 12 audio lab IDs have saved diagrams and
-lab-specific verification records. VID01–VID04 have development results.
-The outstanding work is concentrated in timing, live device support,
-same-diagram replay and qualification of the installed release. The latest
-published baseline is v0.2.0. CMake's 0.2.1 is the internal three-package
-build. [CI run](https://github.com/alukin/s7/actions/runs/48047439436) ·
+**The source version is 0.3.0. Manual and package qualification are open.**
+At `2424189`, Linux headless CI passed 216/216 tests. All 24 SDR and 12
+audio lab IDs have saved diagrams and lab-specific verification records.
+VID01–VID04 and the three live-to-replay profiles have development
+evidence. The latest published baseline is v0.2.0.
+[Release notes](RELEASE_0.3.0_NOTES.md) ·
+[CI run](https://github.com/alukin/s7/actions/runs/48047439436) ·
 [Package results](NATIVE_LINUX_PACKAGES.md#three-package-check-021-2026-12-05)
 
 ### H0 closed on the strict BOMGE profile (2026-12-11)
@@ -79,8 +79,8 @@ Two features have independent backlog entries:
 
 ### Candidate and release decision — H7
 
-Once the engineering and bench runs meet the named profiles, set the
-0.3.0 version, pin one candidate SHA, and record package checksums. Run
+Use the 0.3.0 source for manual verification. Pin one candidate commit
+for package qualification and record its SHA and package checksums. Run
 the full numeric, transport, headless, Studio and SDK regressions and the
 0.2.0 baseline checks. Repeat the required lab, hardware, replay and video
 profiles with that candidate. Exercise fresh, minimal, upgrade and
@@ -128,8 +128,8 @@ loop under L1–L6. Develop the remaining lab groups in phases B–D below,
 and qualify the corresponding live audio, radio and camera profiles on
 named hardware. Close H8 with same-diagram replay/live comparisons for
 all three media types. H7 then repeats the integrated checks on one pinned
-candidate and its installed packages. Native Windows qualification remains scheduled
-for 0.2.1.
+candidate and its installed packages. Record native Windows qualification
+separately from the cross-build and Wine results.
 
 ## Objective
 

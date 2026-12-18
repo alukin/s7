@@ -45,6 +45,9 @@ class WindowLifecycleTest : public QObject {
     auto action(const char* name) { return window_->findChild<QAction*>(name); }
     auto scope() { return dynamic_cast<s7studio::ui::ScopeViewWindow*>(manager()->openObserver("Scope", "scope")); }
     bool start(int seconds = -1, bool preserve = false) {
+        auto* configure = action("action.runConfiguration");
+        auto* run = action("action.run");
+        if (!configure || !configure->isEnabled() || !run || !run->isEnabled()) return false;
         bool accepted = false;
         QTimer::singleShot(0, window_.get(), [&] {
             auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
@@ -57,10 +60,10 @@ class WindowLifecycleTest : public QObject {
             accepted = true;
             buttons->button(QDialogButtonBox::Ok)->click();
         });
-        auto* run = action("action.run");
-        if (!run || !run->isEnabled()) return false;
+        configure->trigger();
+        if (!accepted) return false;
         run->trigger();
-        return accepted;
+        return true;
     }
     bool openObserver(const QString& type = "Scope", const QString& id = "scope") {
         return QMetaObject::invokeMethod(editor(), "elementNodeDoubleClicked", Qt::DirectConnection,

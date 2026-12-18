@@ -94,6 +94,13 @@ EOF
     QT_ARGS=(--desktop-file "$WORKDIR/s7studio.desktop" --icon-file "$WORKDIR/s7studio.png" --plugin qt)
     # linuxdeploy-plugin-qt deploys the QML modules these scenes import.
     export QML_SOURCES_PATHS="$SOURCE/s7studio/src/viewers/qml"
+    qt_qml_dir=$("${QMAKE:-qmake6}" -query QT_INSTALL_QML)
+    if [ -f "$qt_qml_dir/QtGraphs2D/impl/qmldir" ]; then
+        # Qt 6.12 loads this implementation at runtime. The import scanner
+        # only sees the public QtGraphs import in Studio's QML.
+        printf 'import QtQml\nimport QtGraphs2D.impl\n\nQtObject {}\n' > "$WORKDIR/Graphs2DDependency.qml"
+        export QML_SOURCES_PATHS="$QML_SOURCES_PATHS:$WORKDIR"
+    fi
 fi
 
 # The AppImage's old strip does not understand current RELR sections.

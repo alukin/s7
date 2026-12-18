@@ -146,9 +146,7 @@ int main(int argc,char** argv) {
             if (input.bad()) throw std::runtime_error("schema read failed");
             if (size>4*1024*1024) throw std::invalid_argument("hardware schema exceeds 4 MiB");
             json.resize(size);
-            auto document = s7::parse_json(json);
-            const auto* kind = document.is_object() ? document.as_object().if_contains("document_kind") : nullptr;
-            auto& payload = kind && *kind == "s7.diagram" ? document.as_object().at("schema") : document;
+            boost::json::value payload = s7::schema_document_payload(s7::parse_json(json).as_object());
             if (recording) bind_capture_input(payload, profile->boundary, profile->replay_backend, *recording);
             if (capture_input) bind_capture_input(payload, profile->boundary, capture_input->first, capture_input->second);
             auto schema = s7::SchemaLibraryLoader::build_schema(payload, registry);
@@ -162,6 +160,8 @@ int main(int argc,char** argv) {
                     throw std::invalid_argument(std::string("capture/replay permits only a single ")+std::string(s7::signal_type_info(profile->type).name)+" capture boundary");
             }
             const auto config=s7::hardware::graph_profile(*graph);
+            if (schema.rate() && *schema.rate() != config.graph_rate)
+                throw std::invalid_argument("Set the model step rate to " + config.graph_rate.to_string() + " for this hardware run.");
             if (profile) {
                 if (config.boundary_type != profile->boundary || config.request.type != profile->type)
                     throw std::invalid_argument(std::string("capture/replay permits only a single ")+std::string(s7::signal_type_info(profile->type).name)+" capture boundary");
@@ -181,15 +181,14 @@ int main(int argc,char** argv) {
                 return 0;
             }
         }
-        std::vector<s7::hardware::ProviderModule> modules;
-        for (const auto& path:paths) modules.emplace_back(path);
+        s7::hardware::ProviderModules modules(recording ? paths : s7::hardware::provider_library_paths(std::move(paths)));
         auto resolve=[&](std::string_view name)->std::unique_ptr<s7::hardware::Provider> {
             if (recording) return s7::hardware::replay_provider(*profile);
             for (const auto& b:s7::audio::backends()) if (b==name) return s7::audio::provider(name);
 #if defined(S7_WITH_SDR)
             for (const auto& b:s7::sdr::backends()) if (b==name) return s7::sdr::provider(name, keep_sdr_active);
 #endif
-            for (const auto& module:modules) if (auto p=module.create(name)) return p;
+            if (auto provider = modules.create(name)) return provider;
             throw std::invalid_argument("hardware backend unavailable: "+std::string(name));
         };
         if (mode=="--devices") {

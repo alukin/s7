@@ -340,6 +340,7 @@ auto SceneSerializer::serialize(const DiagramScene& scene, const SerializationOp
 void SceneSerializer::deserialize(const DiagramDocument& document, DiagramScene& scene, const std::function<void(int)>& progress) const
 {
     scene.clearDiagram();
+    scene.setSavedModelTimeStep(document.dt);
     if (progress) {
         progress(0);
     }

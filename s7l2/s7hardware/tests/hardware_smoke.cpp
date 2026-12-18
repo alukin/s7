@@ -4,6 +4,7 @@
 #include <s7/compiler.hpp>
 #include <s7/elements.hpp>
 #include <s7/realtime.hpp>
+#include <s7/resampler.hpp>
 #include <cassert>
 #include <cstring>
 #include <iostream>
@@ -84,6 +85,21 @@ ExecutableGraph graph(Request r) {
     }
     return Compiler::compile(s);
 }
+ExecutableGraph mixed_rate_audio_graph() {
+    const auto capture = request();
+    auto playback = request(Direction::Playback);
+    playback.rate = {24000, 1};
+    Schema schema("mixed-rate monitor");
+    schema.add_element("capture", [capture] { return std::make_unique<Source>(capture); });
+    schema.add_element("playback", [playback] { return std::make_unique<Sink>(playback, "AudioSink"); });
+    for (std::size_t channel = 0; channel < capture.channels.size(); ++channel) {
+        const auto id = "decimate" + std::to_string(channel);
+        schema.add_element(id, [] { return std::make_unique<ResamplerT<SignalType::F32>>(0, 60, 24000.0); });
+        schema.connect("capture", channel, id, 0);
+        schema.connect(id, 0, "playback", channel);
+    }
+    return Compiler::compile(schema);
+}
 Run::Resolve resolve(std::shared_ptr<Trace> t) { return [t](std::string_view){return std::make_unique<MockProvider>(t);}; }
 }
 int main() {
@@ -145,6 +161,26 @@ int main() {
         const auto result = run.execute(4, std::chrono::milliseconds(10));
         assert(result.status == Status::Ok && result.transferred_frames == 4);
         assert(trace->start == 1 && trace->accepted_at_start == 4);
+    }
+    // The first output tick is zero. Check runs ending before prefill and
+    // after playback has started, and surface the backend's drain failure.
+    for (const std::uint64_t frames : {8, 17}) {
+        for (const auto status : {Status::Ok, Status::Timeout}) {
+            auto trace = std::make_shared<Trace>();
+            trace->drain_status = status;
+            Run run(mixed_rate_audio_graph(), resolve(trace));
+            RunDeadlines timing;
+            const auto result = run.execute(frames, std::chrono::milliseconds(100), timing);
+            const auto output_frames = (frames + 1) / 2;
+            assert(result.graph_frames == frames && result.playback_frames == output_frames);
+            assert(trace->frame_limit == output_frames && timing.drain.calls == 1 && trace->stop == 2);
+            assert(result.status == status);
+            if (status == Status::Ok) {
+                assert(trace->presented == trace->accepted && trace->presented.size() == 2 * output_frames);
+            } else {
+                assert(result.native_error == 17 && trace->presented.empty());
+            }
+        }
     }
     {
         auto trace = std::make_shared<Trace>();

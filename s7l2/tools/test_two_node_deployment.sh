@@ -304,9 +304,18 @@ for _ in $(seq 50); do (exec 3<>"/dev/tcp/127.0.0.1/$PORT_A") 2>/dev/null && bre
 grep -q "deployment.restored deployment_id=.* revision=2" "$WORK/a2.log" || fail "node A did not restore its deployment: $(cat "$WORK/a2.log")"
 run "$CTL" config "wss://127.0.0.1:$PORT_A" "${TLS[@]}" > "$WORK/config-a2.json"
 json_check "$WORK/config-a2.json" "r['revision']==2" || fail "the restarted node A runs revision 2: $(cat "$WORK/config-a2.json")"
-run "$CTL" info "wss://127.0.0.1:$PORT_A" "${TLS[@]}" > "$WORK/info-a2.json"
-json_check "$WORK/info-a2.json" \
-  "(lambda t: t['pacing']=='grid' and t['origin_utc_ns']>$ACTIVATE_AT2 and (t['origin_utc_ns']-$ACTIVATE_AT2)%20000000==0)(r['state']['timing'])" \
+if [ "$KIND_A" = cpp ]; then
+  RESTART_GRID="t['origin_utc_ns']==$ACTIVATE_AT2"
+else
+  RESTART_GRID="t['origin_utc_ns']>$ACTIVATE_AT2 and (t['origin_utc_ns']-$ACTIVATE_AT2)%20000000==0"
+fi
+ON_GRID="(lambda t: t['pacing']=='grid' and t['steps']>0 and $RESTART_GRID)(r['state']['timing'])"
+for _ in $(seq 50); do
+  run "$CTL" info "wss://127.0.0.1:$PORT_A" "${TLS[@]}" > "$WORK/info-a2.json"
+  json_check "$WORK/info-a2.json" "$ON_GRID" && break
+  sleep 0.1
+done
+json_check "$WORK/info-a2.json" "$ON_GRID" \
   || fail "the restarted node A is back on the deployment's grid: $(cat "$WORK/info-a2.json")"
 for _ in $(seq 50); do
   run "$CTL" streams "wss://127.0.0.1:$PORT_B" "${TLS[@]}" > "$WORK/streams-b3.json"

@@ -45,6 +45,8 @@ public:
     // Opt-in recording mode that never slows the run (performance plan D1).
     [[nodiscard]] auto recordingMayDrop() const -> bool { return recordingMayDrop_; }
     void setRecordingMayDrop(bool value) { recordingMayDrop_ = value; }
+    [[nodiscard]] bool keepSdrActiveForNextRun() const { return keepSdrActiveForNextRun_; }
+    void setKeepSdrActiveForNextRun(bool value) { keepSdrActiveForNextRun_ = value; }
 
 private:
     boost::json::value schema_;
@@ -58,6 +60,7 @@ private:
     double runtimeSeconds_ = 60.0;
     bool clearScopesBeforeRun_ = true;
     bool recordingMayDrop_ = false;
+    bool keepSdrActiveForNextRun_ = false;
 };
 
 } // namespace s7studio

@@ -1,13 +1,15 @@
 # S7 teaching labs
 
-**Course tracks:** [MIT-EE: signals, DSP and control](mit-ee/README.md) (the 24 core diagrams and the later labs listed below) · [MIT-SDR: SDR and digital communications](mit-sdr/README.md) (SDR01–SDR24 have saved diagrams and student guides; physical RF qualification is open) · [MIT-Audio: low-latency audio DSP and effects](mit-audio/README.md) (all 12 labs have saved diagrams, AU03–AU12 with student guides; live-audio qualification is open). All three use the shared [lab verification standard](LAB_STANDARD.md).
+**Course tracks:** [48 MIT-EE labs](mit-ee/README.md) ·
+[24 SDR labs](mit-sdr/README.md) · [12 audio DSP labs](mit-audio/README.md).
+All three use the shared [lab verification standard](LAB_STANDARD.md).
 
 These graphs are created specifically for S7 teaching laboratories. Earlier
 examples under `examples/` are implementation references. Open a diagram
 from **File → Open Labs…** (also **Help → Education: start here**) and set its stated run profile.
 Unsaved edits to the diagram already open get the normal Save/Discard/Cancel
-prompt. Offline packages keep each diagram beside its guide under
-`share/s7/education/labs/<ID>-<slug>/`. Generators live in
+prompt. Offline packages keep each diagram with its teaching material under
+`share/s7/education/` in `labs/`, `mit-sdr/` or `mit-audio/`. Generators live in
 `education/generators/` in the source tree.
 
 ## How to work on a lab

@@ -286,6 +286,16 @@ Status start_stream(Stream& stream, Deadline deadline, std::stop_token stop, Dea
     return status;
 }
 
+void drain_playback(auto& playback, const Stream& stream, std::chrono::milliseconds timeout, std::stop_token stop,
+                    RunStats& stats, DeadlineStats& timing) {
+    BackendCallGuard guard;
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    const auto result = playback.drain_playback(deadline, stop);
+    timing.record(deadline, result.status);
+    stats.status = stop.stop_requested() || stream.cancelled() ? Status::Cancelled : result.status;
+    stats.native_error = result.native_error;
+}
+
 // A provider can accept a prefix on any write. Advance only by that prefix,
 // and activate as soon as prefill is reached, even in the middle of a block.
 void submit_playback(Stream& stream, std::span<const std::byte> block, Deadline deadline, std::stop_token stop,
@@ -466,17 +476,23 @@ RunStats Run::execute_capture(std::uint64_t frames, std::chrono::milliseconds ti
     auto block_limit=boundary.request().block_frames;
     if (audio_sink_ && (block_limit-1)/audio_divisor_+1 > audio_sink_->request().block_frames)
         block_limit=audio_sink_->request().block_frames*audio_divisor_;
+    auto* duplex = audio_divisor_ == 1 ? &dynamic_cast<DuplexProvider&>(*provider_) : nullptr;
+    auto* playback = dynamic_cast<FinitePlayback*>(audio_stream_.get());
 
     try {
         const auto start_deadline = [&] { return std::chrono::steady_clock::now() + timeout; };
         if (!interrupted()) {
-            if (audio_divisor_ == 1) {
+            if (duplex) {
                 if (send_boundary_ && return_boundary_) {
                     send_boundary_->prepare_stream();
                     return_boundary_->prepare_stream();
                 }
-                dynamic_cast<DuplexProvider&>(*provider_).set_frame_limit(frames);
+                duplex->set_frame_limit(frames);
                 stats.status = start_stream(*audio_stream_, start_deadline(), st, timing.start);
+            } else if (audio_stream_) {
+                if (!playback) throw std::invalid_argument("Lower-rate AudioSink requires finite playback drain support");
+                BackendCallGuard guard;
+                playback->set_frame_limit(audio_frames_through(frames));
             }
             if (stats.status == Status::Ok && !interrupted())
                 stats.status = start_stream(*stream_, start_deadline(), st, timing.start);
@@ -518,15 +534,14 @@ RunStats Run::execute_capture(std::uint64_t frames, std::chrono::milliseconds ti
             if (stats.status!=Status::Ok) break;
         }
         if (cancel_requested_.load(std::memory_order_acquire)) stats.status=Status::Cancelled;
-        else if (stats.status == Status::Ok && audio_divisor_ == 1) {
-            BackendCallGuard guard;
-            const auto deadline = std::chrono::steady_clock::now() + timeout;
-            const auto result = dynamic_cast<DuplexProvider&>(*provider_).drain_playback(deadline, st);
-            timing.drain.record(deadline, result.status);
-            stats.status = interrupted() ? Status::Cancelled : result.status;
-            stats.native_error = result.native_error;
-        } else if (stats.status==Status::Ok && audio_stream_ && audio_stream_->state()==State::Prepared)
-            stats.status = start_stream(*audio_stream_, start_deadline(), st, timing.start);
+        else if (stats.status == Status::Ok && audio_stream_) {
+            if (audio_stream_->state() == State::Prepared)
+                stats.status = start_stream(*audio_stream_, start_deadline(), st, timing.start);
+            if (stats.status == Status::Ok) {
+                if (duplex) drain_playback(*duplex, *stream_, timeout, st, stats, timing.drain);
+                else drain_playback(*playback, *audio_stream_, timeout, st, stats, timing.drain);
+            }
+        }
     } catch (const std::runtime_error& error) {
         finish();
         if (audio_sink_)
@@ -589,14 +604,8 @@ RunStats Run::execute(std::uint64_t frames, std::chrono::milliseconds timeout, R
             // A finite run can end before the normal prefill threshold.
             stats.status = start_stream(*stream_, std::chrono::steady_clock::now() + timeout, st, timing.start);
         }
-        if (stats.status == Status::Ok && playback) {
-            BackendCallGuard guard;
-            const auto deadline = std::chrono::steady_clock::now() + timeout;
-            const auto result = playback->drain_playback(deadline, st);
-            timing.drain.record(deadline, result.status);
-            stats.status = st.stop_requested() || stream_->cancelled() ? Status::Cancelled : result.status;
-            stats.native_error = result.native_error;
-        }
+        if (stats.status == Status::Ok && playback)
+            drain_playback(*playback, *stream_, timeout, st, stats, timing.drain);
     } catch (...) {
         boundary.on_step_failure(); boundary.unstage(); stream_->stop(); throw;
     }

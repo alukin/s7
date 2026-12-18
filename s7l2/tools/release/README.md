@@ -1,6 +1,6 @@
 # Release artifacts
 
-The [0.2.0 release](https://github.com/alukin/s7/releases/tag/v0.2.0) ships in three forms:
+The 0.3.0 candidate workflow builds artifacts in three forms:
 
 1. The existing Linux portable tarball, built with `tools/linux/package.sh`.
 2. Native Fedora RPMs and Ubuntu DEBs, built and verified separately on each
@@ -10,12 +10,12 @@ The [0.2.0 release](https://github.com/alukin/s7/releases/tag/v0.2.0) ships in t
    SDR; Linux retains sound and SDR. Numerical spectral/wavelet plugins remain
    available on both platforms.
 
-Build and qualify the artifacts from the intended release source/version first.
-The collection command accepts both portable builds and repeated native package
-directories. For example, replacing `VERSION` with the intended release version:
+Build and qualify the artifacts from one pinned commit. The collection command
+accepts both portable builds and repeated native package directories. For the
+0.3.0 source use:
 
 ```sh
-tools/release/make_release.sh VERSION dist/release-VERSION \
+tools/release/make_release.sh 0.3.0 dist/release-0.3.0 \
   --linux-build build-release --windows-build build-win-release \
   --native-packages dist/native/fedora45 \
   --native-packages dist/native/ubuntu26.04
@@ -28,6 +28,6 @@ files, existing provenance/checksums and verification records. Its top-level
 directories are supported. An existing native output directory is rejected to
 avoid mixing stale packages into a new collection.
 
-The script only collects local files; it neither signs nor uploads a release.
-Current development artifacts still use the project's current version;
-collecting them does not create or publish the next release.
+The script collects local files and checksums for review. Record the commit and
+verification results in the [0.3.0 work plan](../../docs/RELEASE_0.3.0_WORKPLAN.md)
+before publishing.

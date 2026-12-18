@@ -79,11 +79,13 @@ int main(int argc, char** argv) try {
 
     std::ifstream input(fs::path(argv[2]), std::ios::binary);
     if (!input) throw std::runtime_error("Cannot open the recording schema.");
-    const auto model = s7::parse_json(std::string(std::istreambuf_iterator<char>(input), {}));
-    const auto& root = model.as_object();
-    const auto* kind = root.if_contains("document_kind");
-    auto schema = s7::SchemaLibraryLoader::build_schema(kind && *kind == "s7.diagram" ? root.at("schema").as_object() : root);
+    const auto model = s7::schema_document_payload(
+        s7::parse_json(std::string(std::istreambuf_iterator<char>(input), {})).as_object());
+    const auto schema = s7::SchemaLibraryLoader::build_schema(model);
     s7::NodeRuntime runtime(s7::Compiler::compile(schema));
+    const auto frame_rate = runtime.graph_rate();
+    if (!frame_rate) throw std::invalid_argument("Recording requires a single-rate frame graph.");
+    runtime.set_model_time_rate(schema.rate().value_or(*frame_rate));
 
     const std::string element(argv[3]);
     const auto* descriptor = runtime.array_output_descriptor(element, 0);

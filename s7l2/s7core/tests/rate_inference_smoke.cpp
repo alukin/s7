@@ -15,6 +15,7 @@
 #include <boost/json.hpp>
 
 #include "s7/core.hpp"
+#include "s7/resampler.hpp"
 
 namespace {
 
@@ -132,6 +133,48 @@ void test_conflict_is_reported()
     expect_error(schema, "Insert a rate-changing element", "conflict names the fix");
 }
 
+class ControlledConverter final : public s7::Element, public s7::RateChangingElement {
+public:
+    ControlledConverter() : Element("ControlledConverter", true) {
+        register_input(conversion_input_port, "signal", s7::SignalType::F64, nullptr);
+        register_input(1, "gain", s7::SignalType::F64, nullptr);
+        register_output(0, "out", s7::SignalType::F64, &output_);
+    }
+    std::optional<s7::Rate> declared_rate() const override { return s7::Rate{2, 1}; }
+    void adopt_input_rate(const s7::Rate& input) override { input_rate_ = input; }
+    bool changes_rate() const override { return input_rate_ != declared_rate(); }
+    void capture_input() override { signal_ = read_input<double>(conversion_input_port); }
+    void step() override { output_ = signal_ * read_input<double>(1); }
+private:
+    std::optional<s7::Rate> input_rate_;
+    double signal_{}, output_{};
+};
+
+s7::Schema controlled_conversion(double gain_rate)
+{
+    s7::Schema schema{"controlled conversion"};
+    add(schema, "one", "Constant", {{"value", 1}});
+    pinned(schema, "fast", [] { return std::make_unique<s7::EulerIntegrator>(0.25, 1.0); });
+    add(schema, "gain", "Resampler", {{"output_rate_hz", gain_rate}});
+    pinned(schema, "converter", [] { return std::make_unique<ControlledConverter>(); });
+    schema.connect("one", 0, "fast", 0);
+    schema.connect("fast", 0, "converter", 0);
+    schema.connect("fast", 0, "gain", 0);
+    schema.connect("gain", 0, "converter", 1);
+    return schema;
+}
+
+void test_conversion_input_is_the_only_rate_boundary()
+{
+    expect_error(controlled_conversion(1.0), "Rate conflict", "a gain wire may not cross into the converter's rate domain");
+    s7::NodeRuntime runtime(s7::Compiler::compile(controlled_conversion(2.0)));
+    runtime.set_model_time_rate(s7::Rate{2, 1});
+    runtime.step();
+    const auto gain = runtime.real_output_of("gain");
+    expect(gain > 0.9 && runtime.real_output_of("converter") == gain * runtime.real_output_of("fast"),
+           "the converter uses the gain from the same step");
+}
+
 void test_undetermined_without_a_pin_or_seed()
 {
     // Gain/Adder/Constant have no rate-fixing parameter of their own.
@@ -189,6 +232,7 @@ try {
     test_pinned_component_agrees();
     test_document_elements_follow_the_seed();
     test_conflict_is_reported();
+    test_conversion_input_is_the_only_rate_boundary();
     test_undetermined_without_a_pin_or_seed();
     test_components_are_resolved_independently();
     test_isolated_pinned_element();

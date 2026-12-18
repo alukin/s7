@@ -7,9 +7,7 @@
 #include "diagram/diagram_scene.hpp"
 #include "diagram/net_model.hpp"
 #include "diagram/wire_removal_planner.hpp"
-#include "wire_type_labels.hpp"
-
-#include <s7/wire_format.hpp>
+#include <s7/diagram_deployment.hpp>
 
 #include <QGraphicsView>
 #include <QInputDialog>
@@ -19,26 +17,9 @@
 #include <QMessageBox>
 
 #include <algorithm>
+#include <unordered_map>
 
 namespace s7studio::diagram {
-
-namespace {
-
-auto isBoundaryType(const std::string& type, bool sink) -> bool
-{
-    return sink ? (type == "NetSink" || type == "NetArraySink") : (type == "NetSource" || type == "NetArraySource");
-}
-
-auto uniqueId(const DiagramScene& scene, const std::string& base) -> std::string
-{
-    if (!scene.elementNode(base)) return base;
-    for (int n = 2;; ++n) {
-        auto id = base + "_" + std::to_string(n);
-        if (!scene.elementNode(id)) return id;
-    }
-}
-
-} // namespace
 
 bool crossesNodes(const DiagramScene& scene, const SignalWire& wire)
 {
@@ -60,82 +41,49 @@ auto insertNetworkBoundary(DiagramScene& scene, const std::shared_ptr<SignalWire
         }
     }
     const auto driver = *NetModel::driverOf(*wire);
-    const auto producer = scene.elementNode(driver.element);
     const auto consumer = wire->downstream.node.lock();
-    const auto producerNode = producer->element().placement;
-    const auto consumerNode = consumer->element().placement;
-
-    // The driver's resolved type, e.g. "F64" or "F32[4,2]".
-    QString typeError;
-    QString type;
-    for (const auto& label : updateWireTypeLabels(scene, &typeError)) {
-        if (label.element.toStdString() == driver.element && label.port == driver.port) type = label.type;
-    }
-    if (type.isEmpty() || type == QStringLiteral("?")) {
-        return QStringLiteral("The type of %1:%2 is not known%3").arg(QString::fromStdString(driver.element)).arg(driver.port)
-            .arg(typeError.isEmpty() ? QStringLiteral(".") : QStringLiteral(": ") + typeError);
-    }
-    if (type.startsWith(QStringLiteral("MJPEG"))) {
-        return QStringLiteral("MJPEG frames have no network boundary element.");
-    }
-    boost::json::object params;
-    const auto bracket = type.indexOf(QLatin1Char('['));
-    const bool array = bracket >= 0;
-    params["type"] = type.left(array ? bracket : type.size()).toStdString();
-    if (array) {
-        boost::json::array shape;
-        for (const auto& extent : type.mid(bracket + 1).chopped(1).split(QLatin1Char(','))) shape.emplace_back(extent.toLongLong());
-        params["shape"] = std::move(shape);
-    }
-
-    // A sink this driver already feeds keeps its stream; so does that stream's source on the consumer's node.
-    std::shared_ptr<ElementNode> sink;
-    std::shared_ptr<ElementNode> source;
-    for (const auto& other : scene.signalWires()) {
-        const auto target = other->downstream.isInput() ? other->downstream.node.lock() : nullptr;
-        const auto otherDriver = NetModel::driverOf(*other);
-        if (target && otherDriver && *otherDriver == driver && isBoundaryType(target->element().type, true) &&
-            target->element().placement == producerNode) {
-            sink = target;
-        }
-    }
-    std::string streamId = s7::wire::to_string(s7::wire::random_stream_id());
-    if (sink) {
-        if (const auto* id = sink->element().params.if_contains("stream_id"); id && id->is_string()) streamId = std::string(id->as_string());
-        for (const auto& node : scene.elementNodes()) {
-            const auto* id = node->element().params.if_contains("stream_id");
-            if (isBoundaryType(node->element().type, false) && node->element().placement == consumerNode && id && id->is_string() &&
-                std::string(id->as_string()) == streamId) {
-                source = node;
-            }
-        }
-    }
-    params["stream_id"] = streamId;
+    auto schema = NetModel(scene).schemaJson("network-boundary");
+    if (const auto dt = scene.modelTimeStep(); dt > 0.0) schema["dt"] = dt;
+    const auto plan = s7::deployment::insert_network_boundaries(
+        schema, [&](const std::string& from, std::size_t output, const std::string& to, std::size_t input) {
+            return from == driver.element && output == static_cast<std::size_t>(driver.port) &&
+                   to == consumer->id() && input == static_cast<std::size_t>(wire->downstream.index);
+        });
+    if (!plan.errors.empty()) return QString::fromStdString(plan.errors.front());
+    if (plan.added_connections.empty()) return QStringLiteral("The selected wire has no functional connection.");
 
     DiagramChange change = WireRemovalPlanner(scene.signalWires()).plan({}, {wire});
     const auto input = wire->downstream.port();
     const QPointF at = input ? input->scenePos() : consumer->scenePos();
-    const auto base = driver.element + (driver.port == 0 ? std::string{} : "_" + std::to_string(driver.port));
-    if (!sink) {
-        ElementNode::Element element{uniqueId(scene, base + "_send"), array ? "NetArraySink" : "NetSink", params, nullptr, producerNode, {}};
-        sink = std::make_shared<ElementNode>(std::move(element));
-        sink->setPos(snap(at + QPointF(-16 * kGridStep, -4 * kGridStep)));
-        change.addedNodes.push_back(sink);
-        auto feed = std::make_shared<SignalWire>();
-        feed->upstream = wire->upstream;
-        feed->downstream = WireEnd::onPort(sink, PortDirection::Input, 0);
-        change.addedWires.push_back(std::move(feed));
+    const auto& producerPlacement = scene.elementNode(driver.element)->element().placement;
+    std::unordered_map<std::string, std::shared_ptr<ElementNode>> newNodes;
+    for (const auto& value : schema.at("elements").as_array()) {
+        const auto& element = value.as_object();
+        auto id = std::string(element.at("id").as_string());
+        if (std::ranges::find(plan.inserted, id) == plan.inserted.end()) continue;
+        ElementNode::Element spec{std::move(id), std::string(element.at("type").as_string()),
+                                  element.at("params").as_object(), nullptr,
+                                  std::string(element.at("node").as_string()), {}};
+        auto node = std::make_shared<ElementNode>(std::move(spec));
+        const bool sink = node->element().placement == producerPlacement;
+        node->setPos(snap(at + (sink ? QPointF(-16 * kGridStep, -4 * kGridStep) : QPointF(-8 * kGridStep, 0))));
+        newNodes.emplace(node->id(), node);
+        change.addedNodes.push_back(std::move(node));
     }
-    if (!source) {
-        ElementNode::Element element{uniqueId(scene, base + "_receive"), array ? "NetArraySource" : "NetSource", params, nullptr, consumerNode, {}};
-        source = std::make_shared<ElementNode>(std::move(element));
-        source->setPos(snap(at + QPointF(-8 * kGridStep, 0)));
-        change.addedNodes.push_back(source);
+    const auto findNode = [&](const std::string& id) {
+        const auto added = newNodes.find(id);
+        return added != newNodes.end() ? added->second : scene.elementNode(id);
+    };
+    for (const auto& connection : plan.added_connections) {
+        auto added = std::make_shared<SignalWire>();
+        // Preserve the selected wire's branch point when feeding a new sink.
+        added->upstream = connection.from_element == driver.element
+            ? wire->upstream
+            : WireEnd::onPort(findNode(connection.from_element), PortDirection::Output, static_cast<int>(connection.from_port));
+        added->downstream = WireEnd::onPort(findNode(connection.to_element), PortDirection::Input,
+                                           static_cast<int>(connection.to_port));
+        change.addedWires.push_back(std::move(added));
     }
-    auto deliver = std::make_shared<SignalWire>();
-    deliver->upstream = WireEnd::onPort(source, PortDirection::Output, 0);
-    deliver->downstream = WireEnd::onPort(consumer, PortDirection::Input, wire->downstream.index);
-    change.addedWires.push_back(std::move(deliver));
     scene.applyChange(change, QStringLiteral("Insert network boundary"));
     return {};
 }

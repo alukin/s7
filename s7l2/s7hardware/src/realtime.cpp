@@ -377,14 +377,16 @@ ThreadScope::~ThreadScope() {
 
 Promoter::Promoter(Role role, std::string label) : role_(role), label_(std::move(label)) {
 #if defined(__linux__)
-    if (!disabled_by_environment()) helper_ = std::thread([this] { work(); });
+    enabled_ = !disabled_by_environment();
+    if (enabled_) helper_ = std::thread([this] { work(); });
 #endif
 }
 
 Promoter::~Promoter() {
     stopping_.store(true, std::memory_order_release);
     if (helper_.joinable()) {
-        wake_.release();
+        // The first callback or teardown wakes the one-shot helper.
+        if (!wake_requested_.exchange(true, std::memory_order_relaxed)) wake_.release();
         helper_.join();
     }
 #if defined(__linux__)
@@ -395,8 +397,8 @@ Promoter::~Promoter() {
 
 void Promoter::note_current_thread() noexcept {
 #if defined(__linux__)
-    if (noted_.load(std::memory_order_relaxed) || !helper_.joinable()) return;
-    if (noted_.exchange(true, std::memory_order_acq_rel)) return;
+    if (!enabled_ || wake_requested_.load(std::memory_order_relaxed)) return;
+    if (wake_requested_.exchange(true, std::memory_order_relaxed)) return;
     thread_.store(current_thread_id(), std::memory_order_release);
     wake_.release();
 #endif
@@ -410,15 +412,12 @@ void Promoter::work() {
             report(label_, result_);
         }
     }
-    done_.store(true, std::memory_order_release);
     finished_.release();
 }
 
 Result Promoter::wait_for_result(std::uint32_t timeout_ms) {
-    if (!helper_.joinable()) return {};
-    if (!done_.load(std::memory_order_acquire) &&
-        !finished_.try_acquire_for(std::chrono::milliseconds(timeout_ms)))
-        return {};
+    if (!enabled_ || !finished_.try_acquire_for(std::chrono::milliseconds(timeout_ms))) return {};
+    // Leave the completion token available for subsequent readers.
     finished_.release();
     return result_;
 }

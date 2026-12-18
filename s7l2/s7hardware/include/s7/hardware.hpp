@@ -230,8 +230,8 @@ GraphProfile graph_profile(const ExecutableGraph&);
 // The scalar hardware boundary of a scalar hardware graph.
 Boundary& validate_graph(const ExecutableGraph&);
 // AudioSource and AudioSink at equal rates require a common duplex session.
-// A capture-driven run may also feed one lower-rate AudioSink. The audio
-// provider buffers complete frames and reports underruns/other device faults.
+// A capture-driven run may also feed one lower-rate AudioSink with finite
+// playback support. The provider drains accepted frames on successful runs.
 // The graph uses nominal rates; it does not synchronize physical clocks.
 class Run {
 public:

@@ -4,11 +4,8 @@
 #include "deployment_support.hpp"
 
 #include "diagram/diagram_scene.hpp"
-#include "local_runtime_v2.hpp"
 
-#include <memory>
 #include <unordered_map>
-#include <vector>
 
 namespace s7studio::diagram {
 
@@ -39,29 +36,6 @@ auto deploymentDiagram(const DiagramDocument& document, const QMap<QString, Node
     }
     diagram["runtime_nodes"] = std::move(nodes);
     return diagram;
-}
-
-auto studioOutputTypes(const boost::json::object& diagram) -> s7::deployment::OutputTypeLookup
-{
-    const auto schema = runtime::buildSchema(s7::deployment::diagram_schema(diagram));
-    auto resolved = s7::TypeResolver::resolve(schema);
-    if (!resolved.ok()) {
-        throw std::invalid_argument(resolved.errors.front());
-    }
-    auto types = std::make_shared<std::unordered_map<std::string, std::vector<s7::SignalType>>>();
-    for (std::size_t index = 0; index < schema.elements().size(); ++index) {
-        auto& ports = (*types)[schema.elements()[index].id];
-        for (const auto& port : resolved.factories[index]()->output_ports()) {
-            ports.push_back(port.type);
-        }
-    }
-    return [types](const std::string& element, const std::size_t port) -> std::optional<s7::SignalType> {
-        const auto it = types->find(element);
-        if (it == types->end() || port >= it->second.size()) {
-            return std::nullopt;
-        }
-        return it->second[port];
-    };
 }
 
 void updatePlacementLabels(DiagramScene& scene, const QMap<QString, QString>& nodeNames)

@@ -25,7 +25,7 @@ cd "$work"
 mkdir -m 700 home runtime
 unset LD_LIBRARY_PATH S7_PLUGIN_PATH QT_PLUGIN_PATH QML_IMPORT_PATH QML2_IMPORT_PATH
 export HOME="$work/home" XDG_RUNTIME_DIR="$work/runtime" XDG_CONFIG_HOME="$work/config" XDG_CACHE_HOME="$work/cache"
-export LC_ALL=C.UTF-8 QT_QPA_PLATFORM=xcb S7_GSTREAMER_PROVIDER_LIBRARY="$provider"
+export LC_ALL=C.UTF-8 QT_QPA_PLATFORM=xcb S7_HARDWARE_PROVIDER_PATH="$provider"
 python3 -B - "$diagram" <<'PY'
 import json
 from pathlib import Path
@@ -46,9 +46,12 @@ run_keys=(F5)
 if [[ $(xdotool version) == 'xdotool version 3.'* ]]; then
     run_keys=(Alt+r Down Return)
 fi
-if main=$(window '^s7studio - ') && [ ! -e gs_a1_output.s16 ]; then
+# The main window is visible before the command-line diagram has loaded.
+if main=$(window '^s7studio - gs_a1_identity$') && [ ! -e gs_a1_output.s16 ]; then
+    echo 'Studio opened the GS-A1 diagram.'
     xdotool windowfocus --sync "$main" key "${run_keys[@]}"
     if dialog=$(window '^Run Configuration$'); then
+        echo 'Studio opened Run Configuration.'
         xdotool windowfocus --sync "$dialog" key Return
         for ((i=0; i<100; ++i)); do
             if cmp -s gs_a1_input.s16 gs_a1_output.s16; then
@@ -61,5 +64,11 @@ if main=$(window '^s7studio - ') && [ ! -e gs_a1_output.s16 ]; then
     fi
 fi
 cat studio.log >&2
+while read -r id; do
+    xdotool getwindowname "$id" >&2 || true
+done < <(xdotool search --onlyvisible --all --pid "$pid" --name '.*')
+if [ -f gs_a1_output.s16 ]; then
+    wc -c gs_a1_input.s16 gs_a1_output.s16 >&2
+fi
 echo 'Installed Studio did not produce the expected GS-A1 output.' >&2
 exit 1

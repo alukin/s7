@@ -523,7 +523,7 @@ static CheckedSchema check_schema_impl(const Schema& nested_schema, bool resolve
             const auto target = index_of.find(connection.to_element);
             if (target == index_of.end() || !checked.elements[target->second]) continue;
             auto* changing = dynamic_cast<RateChangingElement*>(checked.elements[target->second].get());
-            if (!changing || connection.to_port != 0) continue;
+            if (!changing || connection.to_port != RateChangingElement::conversion_input_port) continue;
             const auto& input = checked.rates.at(connection.from_element);
             const auto& output = checked.rates.at(connection.to_element);
             try {
@@ -601,7 +601,8 @@ static CheckedSchema check_schema_impl(const Schema& nested_schema, bool resolve
                     const auto from = component_of.find(connection.from_element);
                     const auto to = component_of.find(connection.to_element);
                     if (from == component_of.end() || to == component_of.end() || from->second == to->second) continue;
-                    const std::size_t crossing = connection.to_port == 0 && changing.contains(connection.to_element) ? 1 : 0;
+                    const std::size_t crossing = connection.to_port == RateChangingElement::conversion_input_port &&
+                                                 changing.contains(connection.to_element) ? 1 : 0;
                     next[from->second].emplace_back(to->second, crossing);
                     ++incoming[to->second];
                 }

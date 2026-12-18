@@ -1,22 +1,23 @@
 # Frame-oriented video: revised design direction
 
-Implementation steering, 2026-11-18: evaluate FFmpeg for the current video path.
-Production GStreamer adapters are a separately assigned
-[0.3.0 release goal](RELEASE_0.3.0.md#gstreamer-adapters). Temporary GStreamer
-capture/test bridges do not count as shipping that integration.
+The 0.3.0 source includes `s7video` packed-frame processing and FFmpeg codec
+elements, plus [separately built GStreamer adapters](../s7gstreamer/README.md)
+for saved whole-frame graphs and opt-in camera capture. The
+[0.3.0 work plan](RELEASE_0.3.0_WORKPLAN.md) tracks VID01–VID04 and
+candidate qualification.
 
 The [Full HD FFmpeg experiment](VIDEO_IO_FULL_HD.md) now records five passing
 two-host cases, including 1,800 native 1080p synthetic frames at nominal 30 fps,
 receiver grayscale and explicitly upscaled 720p camera input at a lower rate.
-It is media-pipeline evidence; the S7 contracts proposed below remain unimplemented.
+It records the historical media-pipeline baseline. The implemented S7
+profiles and their development checks are described below.
 
-Status: **proposed implementation contract, 2026-11-18**. The maintainer
+**Original direction, 2026-11-18.** The maintainer
 clarified that video transfer may use specialized media techniques, numeric
 streams remain appropriate for computation chains, receiver-side elements may
 transform video, and video processing normally needs a **whole frame**. This
 supersedes the per-pixel production baseline in the original
-video plan. Exact port, execution and transport contracts
-remain to be reviewed and measured; this document does not implement them.
+video plan. The broader transport and device proposals remain design work.
 
 The V0 spike remains historical evidence. Its scalar pixel
 path is a useful cost baseline, not a requirement for subsequent video elements.

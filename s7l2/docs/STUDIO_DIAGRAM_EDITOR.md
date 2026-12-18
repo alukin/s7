@@ -53,7 +53,7 @@ The layout follows the JetBrains IDEs (CLion, IntelliJ IDEA): the diagram fills 
 - View > Hide All Tool Windows (Ctrl+Shift+F12) gives the diagram the whole window; again brings the same windows back. View > Appearance hides the tool window bars and each toolbar.
 - The status bar shows the problem count (a click opens Problems). Run and Deploy refuse a diagram with errors and open Problems; a failed run opens Run, a failed deployment opens Deploy. Message boxes are left for actions that need an answer.
 - View > Fit Diagram to Window (Ctrl+8) zooms so the whole diagram fills the window; Fit Page (Ctrl+9) shows the whole sheet.
-- Run settings (run time, discretization frequency and the resulting dt, clearing Scope traces) are in Run > Run Configuration.
+- Open **Run Configuration** with the wrench beside **Stop** or from the **Run** menu to set the model duration, step rate, and Scope trace behavior.
 - Run duration accepts fractional seconds (up to nine decimal places). The
   dialog warns when a finite duration produces fewer than 100 whole steps;
   this warning does not block the run. Invalid negative durations other than
@@ -295,6 +295,6 @@ booleans/enums use choices and optional parameters without defaults have a Set
 checkbox. Advanced JSON is retained for arrays, imported data and expert work.
 Whole-graph/type-dependent validation still occurs when compiling/running.
 Cancel leaves the document unchanged. Deployment placement is optional for local
-simulation. F5 opens the local run dialog; Shift+F5 stops; Ctrl+Shift+R opens
-Run Configuration. Duration and step rate describe model time, not wall-clock
+simulation. F5 starts the run with the current settings. Shift+F5 stops it, and
+Ctrl+Shift+R opens Run Configuration. Duration and step rate describe model time, not wall-clock
 pacing. Simulation actions keep their engineering transport icons and text labels.

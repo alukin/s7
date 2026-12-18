@@ -149,8 +149,19 @@ auto DiagramScene::sharedWire(const SignalWire* wire) const -> std::shared_ptr<S
     return nullptr;
 }
 
+void DiagramScene::setModelTimeStepSource(std::function<double()> source)
+{
+    modelTimeStepSource_ = std::move(source);
+}
+
+double DiagramScene::modelTimeStep() const
+{
+    return modelTimeStepSource_ ? modelTimeStepSource_() : savedModelTimeStep_;
+}
+
 void DiagramScene::clearDiagram()
 {
+    savedModelTimeStep_ = 0.0;
     observersPanel_.clear(); observersPanelManual_ = false;
     interaction_->clearForSceneReset();
     clear();

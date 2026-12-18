@@ -110,7 +110,7 @@ auto MainWindowBuilder::createActions(QMainWindow* window) -> MainWindowActions
     actions.openAction->setIcon(icon(QStringLiteral("folder-open")));
     actions.saveAction->setIcon(icon(QStringLiteral("device-floppy")));
     actions.runAction->setIcon(icon(QStringLiteral("player-play"), QColor(0x2e, 0x7d, 0x32)));
-    actions.runParametersAction->setIcon(icon(QStringLiteral("adjustments-horizontal")));
+    actions.runParametersAction->setIcon(themedIcon(QStringLiteral(":/icons/wrench.svg"), {}));
     actions.pauseAction->setIcon(icon(QStringLiteral("player-pause")));
     actions.resumeAction->setIcon(icon(QStringLiteral("player-track-next")));
     actions.stopAction->setIcon(icon(QStringLiteral("player-stop"), QColor(0xc6, 0x28, 0x28)));
@@ -188,11 +188,11 @@ auto MainWindowBuilder::buildMenuAndToolbar(QMainWindow* window, const MainWindo
     auto* runToolBar = window->addToolBar("Run");
     runToolBar->setObjectName(QStringLiteral("toolbar.run"));
     runToolBar->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    runToolBar->addAction(actions.runParametersAction);
     runToolBar->addAction(actions.runAction);
     runToolBar->addAction(actions.pauseAction);
     runToolBar->addAction(actions.resumeAction);
     runToolBar->addAction(actions.stopAction);
+    runToolBar->addAction(actions.runParametersAction);
     runToolBar->addAction(actions.resetAction);
     nameToolButtonsWithoutEllipsis(fileToolBar);
     nameToolButtonsWithoutEllipsis(runToolBar);

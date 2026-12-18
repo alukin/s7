@@ -73,9 +73,9 @@ bool DiagramEditor::addLibraryElement(const QString& identifier, const std::opti
     if (descriptor && descriptor->metadata().schema_definition) element.schema = *descriptor->metadata().schema_definition;
     // Coefficients are designed at the diagram's current rate; that rate is
     // recorded so a later run at another rate is refused rather than misread.
-    if (descriptor && designRateHz_ &&
+    if (const auto dt = scene()->modelTimeStep(); descriptor && dt > 0.0 &&
         std::ranges::any_of(descriptor->metadata().parameters, [](const auto& p) { return p.name == "design_rate_hz"; }))
-        element.params["design_rate_hz"] = designRateHz_();
+        element.params["design_rate_hz"] = 1.0 / dt;
     const auto ports = elementPorts(element.type, element.params, element.schema);
     const auto rows = static_cast<int>(std::max(ports.inputs.size(), ports.outputs.size()));
     const QSizeF size(kElementWidthSteps * kGridStep, defaultElementRows(rows) * kGridStep);

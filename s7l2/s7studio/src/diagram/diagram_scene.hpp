@@ -39,6 +39,11 @@ public:
     explicit DiagramScene(QObject* parent = nullptr);
     ~DiagramScene() override;
 
+    // A live document supplies the current step. A loaded scene also keeps the saved step.
+    void setModelTimeStepSource(std::function<double()> source);
+    void setSavedModelTimeStep(double dt) { savedModelTimeStep_ = dt; }
+    [[nodiscard]] double modelTimeStep() const;
+
     // Content, in insertion order.
     [[nodiscard]] auto elementNodes() const -> std::vector<std::shared_ptr<ElementNode>>;
     [[nodiscard]] auto elementNode(const std::string& id) const -> std::shared_ptr<ElementNode>;
@@ -148,6 +153,8 @@ private:
     [[nodiscard]] auto wiresOf(const ElementNode& node) const -> std::vector<std::shared_ptr<SignalWire>>;
 
     std::unique_ptr<DiagramInteraction> interaction_;
+    std::function<double()> modelTimeStepSource_;
+    double savedModelTimeStep_{};
     std::unordered_map<const QSchematic::Items::Item*, QPointF> knownPositions_;
     std::vector<DiagramProbe> probes_;
     boost::json::array observersPanel_;

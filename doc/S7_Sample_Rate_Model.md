@@ -99,7 +99,12 @@ A round trip such as 48 → 192 → 48 kHz (oversampling) makes the per-rate dom
 
 ### 8.4 Not covered: hardware clock domains
 
-Sound sources and sinks are the first hardware elements planned for 0.3.0. A device runs on its own oscillator, so its real rate differs slightly from its nominal rate and drifts against UTC. Across nodes, devices on different hosts drift independently. A design for this must decide which clock is the master (a device, UTC/PTP, or a reference), how real time is paced, how a resampler tracks a slowly varying ratio, and how network latency, jitter, buffering, loss and start alignment are handled. This is recorded as 0.3.0 research. The rules above deliberately keep stream and element rates exact and explicit so that such a design can build on them; they promise nothing about drift.
+The [0.3.0 hardware runner](../s7l2/docs/HARDWARE_IO.md) supports named
+device-paced audio and SDR profiles. The graph keeps an exact nominal
+rate and the provider reports available device readbacks and timing
+provenance. Devices on separate oscillators drift independently.
+Choosing a shared time reference, tracking drift and aligning samples
+across hosts belong to [0.5.0 coherence work](../s7l2/docs/RELEASE_0.5.0.md).
 
 ### 8.5 Implementation status
 
@@ -113,4 +118,5 @@ Sound sources and sinks are the first hardware elements planned for 0.3.0. A dev
 | Rate domains and the `Resampler` (orders 0/1/2, anti-aliasing, pass-through at equal rates) | Implemented |
 | Studio: run dialog drives every rate, legacy rate fields hidden, Resampler in the palette, mismatch errors suggest it | Implemented |
 | Rate round trips divided by round-trip depth, samples interleaved in time order (ADR-033) | Implemented (2026-12-08) |
-| Feedback across rate domains; hardware clock domains | Research (0.3.0) |
+| Device-paced audio and SDR, nominal rate and available device readback | Implemented for the named 0.3.0 profiles |
+| Feedback across rate domains; alignment of independent hardware clocks | Research |

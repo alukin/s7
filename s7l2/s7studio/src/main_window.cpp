@@ -603,9 +603,7 @@ void MainWindow::buildActions()
     });
     connect(exitAction_, &QAction::triggered, this, &QWidget::close);
 
-    connect(runAction_, &QAction::triggered, this, [this] {
-        configureRun(true);
-    });
+    connect(runAction_, &QAction::triggered, this, &MainWindow::launchRunWithCurrentConfiguration);
     connect(runParametersAction_, &QAction::triggered, this, &MainWindow::openRunParametersDialog);
     connect(deployAction_, &QAction::triggered, this, &MainWindow::deployToNodes);
     connect(openDeployedAction_, &QAction::triggered, this, &MainWindow::openDeployedDiagram);
@@ -802,7 +800,7 @@ void MainWindow::buildUi()
 
     const auto widgets = ui::MainWindowBuilder::buildCentralWidgets(this);
     diagramEditor_ = widgets.diagramEditor;
-    diagramEditor_->setDesignRateSource([this] { return document_.frequencyHz(); });
+    diagramEditor_->setModelTimeStepSource([this] { return 1.0 / document_.frequencyHz(); });
     connect(diagramEditor_, &diagram::DiagramEditor::libraryElementAdded, this, &MainWindow::onLibraryElementAdded);
     connect(diagramEditor_, &diagram::DiagramEditor::elementPropertiesRequested, this, &MainWindow::showElementProperties);
     connect(diagramEditor_, &diagram::DiagramEditor::helpLinkActivated, this, [this](const QUrl& link) {
@@ -812,7 +810,7 @@ void MainWindow::buildUi()
     connect(schemaTabs_,&SchemaTabs::message,this,&MainWindow::appendLog);
     connect(schemaTabs_,&SchemaTabs::editorOpened,this,[this](diagram::DiagramEditor* editor) {
         editor->addActions(editorShortcuts_);
-        editor->setDesignRateSource([this] { return document_.frequencyHz(); });
+        editor->setModelTimeStepSource([this] { return 1.0 / document_.frequencyHz(); });
         connect(editor, &diagram::DiagramEditor::libraryElementAdded, this, &MainWindow::onLibraryElementAdded);
         connect(editor,&diagram::DiagramEditor::elementNodeDoubleClicked,this,&MainWindow::onElementNodeDoubleClicked);
         connect(editor,&diagram::DiagramEditor::elementPropertiesRequested,this,&MainWindow::showElementProperties);
@@ -886,7 +884,7 @@ void MainWindow::buildUi()
         pluginLoader_->load_plugin(candidate, registry);
     }
     runner_->setHardwareFactory(reinterpret_cast<s7::hardware::CreateLiveRun>(
-        pluginLoader_->loaded_symbol("s7audio", s7::hardware::live_run_symbol)));
+        pluginLoader_->loaded_symbol(s7::hardware::live_run_symbol)));
 
     elementPickerPanel_ = new ui::ElementPickerPanel(registry, this);
     connect(elementPickerPanel_, &ui::ElementPickerPanel::elementRequested,
@@ -2147,15 +2145,6 @@ void MainWindow::closeEvent(QCloseEvent* event)
 
 void MainWindow::openRunParametersDialog()
 {
-    configureRun(false);
-}
-
-auto MainWindow::configureRun(const bool launchAfterAccept) -> bool
-{
-    if (overlayScopeTracesAction_) {
-        document_.setClearScopesBeforeRun(!overlayScopeTracesAction_->isChecked());
-    }
-
     QDialog dialog(this);
     dialog.setObjectName(QStringLiteral("dialog.runConfiguration"));
     dialog.setWindowTitle(QStringLiteral("Run Configuration"));
@@ -2196,7 +2185,7 @@ auto MainWindow::configureRun(const bool launchAfterAccept) -> bool
             if (discover) discover(audioInputs);
         }
 
-        audioInput->addItem(QStringLiteral("Choose an audio input"));
+        audioInput->addItem(QStringLiteral("Use the diagram's audio input"));
         const auto& params = audioSource->element().params;
         const auto backend = params.if_contains("backend");
         const auto device = params.if_contains("device");
@@ -2309,17 +2298,14 @@ auto MainWindow::configureRun(const bool launchAfterAccept) -> bool
     form->addRow(QStringLiteral("Model step rate"), frequencySpin);
     form->addRow(QStringLiteral("Model step dt"), dtLabel);
     QComboBox* sdrAfterRun = nullptr;
-    if (launchAfterAccept && pluginLoader_) {
-        const auto canKeepSdrActive = reinterpret_cast<CanKeepSdrActive>(
-            pluginLoader_->loaded_symbol("s7sdr", "s7_sdr_can_keep_sdr_active"));
-        if (canKeepSdrActive && hasPlutoReceiver(serializeScene().runtimeSchema, canKeepSdrActive)) {
-            sdrAfterRun = new QComboBox(&dialog);
-            sdrAfterRun->setObjectName(QStringLiteral("run.sdrAfterRun"));
-            sdrAfterRun->addItem(QStringLiteral("Set SDR to idle"), false);
-            sdrAfterRun->addItem(QStringLiteral("Keep SDR active with current settings"), true);
-            sdrAfterRun->setToolTip(QStringLiteral("Both choices release the sample stream at the end of the run."));
-            form->addRow(QStringLiteral("After this run"), sdrAfterRun);
-        }
+    if (supportsKeepingSdrActive(serializeScene().runtimeSchema)) {
+        sdrAfterRun = new QComboBox(&dialog);
+        sdrAfterRun->setObjectName(QStringLiteral("run.sdrAfterRun"));
+        sdrAfterRun->addItem(QStringLiteral("Set SDR to idle"), false);
+        sdrAfterRun->addItem(QStringLiteral("Keep SDR active with current settings"), true);
+        sdrAfterRun->setCurrentIndex(sdrAfterRun->findData(document_.keepSdrActiveForNextRun()));
+        sdrAfterRun->setToolTip(QStringLiteral("Both choices release the sample stream at the end of the run."));
+        form->addRow(QStringLiteral("After the next run"), sdrAfterRun);
     }
     runtimeSecondsSpin->setAccessibleName(QStringLiteral("Model duration in seconds"));
     runtimeSecondsSpin->setToolTip(QStringLiteral("Simulated duration, not wall-clock time. -1 runs continuously until stopped."));
@@ -2334,10 +2320,10 @@ auto MainWindow::configureRun(const bool launchAfterAccept) -> bool
     durationNotice->setObjectName(QStringLiteral("run.durationNotice"));
     durationNotice->setWordWrap(true);
     layout->addWidget(durationNotice);
-    const auto validateDuration = [runtimeSecondsSpin, frequencySpin, durationNotice, buttons, audioInput] {
+    const auto validateDuration = [runtimeSecondsSpin, frequencySpin, durationNotice, buttons] {
         try {
             const auto steps = ui::ModelRunController::computeTicks(runtimeSecondsSpin->value(), 1.0 / frequencySpin->value());
-            buttons->button(QDialogButtonBox::Ok)->setEnabled(!audioInput || audioInput->currentIndex() > 0);
+            buttons->button(QDialogButtonBox::Ok)->setEnabled(true);
             durationNotice->setText(steps >= 0 && steps < 100
                 ? QStringLiteral("Warning: this simulation runs for %1 steps, fewer than 100. Increase the duration or model step rate for more samples.").arg(steps)
                 : QString{});
@@ -2350,14 +2336,13 @@ auto MainWindow::configureRun(const bool launchAfterAccept) -> bool
     };
     connect(runtimeSecondsSpin, qOverload<double>(&QDoubleSpinBox::valueChanged), &dialog, validateDuration);
     connect(frequencySpin, qOverload<double>(&QDoubleSpinBox::valueChanged), &dialog, validateDuration);
-    if (audioInput) connect(audioInput, &QComboBox::currentIndexChanged, &dialog, validateDuration);
     validateDuration();
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     layout->addWidget(buttons);
 
     if (dialog.exec() != QDialog::Accepted) {
-        return false;
+        return;
     }
 
     if (audioSource && audioInput && audioInput->currentIndex() > 0) {
@@ -2374,7 +2359,7 @@ auto MainWindow::configureRun(const bool launchAfterAccept) -> bool
                                                         : boost::json::value(boost::json::object{});
         if (optionsError || !settings.is_object()) {
             QMessageBox::warning(this, QStringLiteral("Audio input"), QStringLiteral("Audio source options must be a JSON object."));
-            return false;
+            return;
         }
         if (input.monitor) settings.as_object()["capture_sink"] = "true";
         else settings.as_object().erase("capture_sink");
@@ -2400,6 +2385,7 @@ auto MainWindow::configureRun(const bool launchAfterAccept) -> bool
         document_.setRuntimeSeconds(runtimeSecondsSpin->value());
     document_.setClearScopesBeforeRun(!clearSamplesCheck->isChecked());
     document_.setRecordingMayDrop(recordingMayDropCheck->isChecked());
+    document_.setKeepSdrActiveForNextRun(sdrAfterRun && sdrAfterRun->currentData().toBool());
     if (overlayScopeTracesAction_ && overlayScopeTracesAction_->isChecked() == document_.clearScopesBeforeRun()) {
         const QSignalBlocker blocker(overlayScopeTracesAction_);
         overlayScopeTracesAction_->setChecked(!document_.clearScopesBeforeRun());
@@ -2408,15 +2394,16 @@ auto MainWindow::configureRun(const bool launchAfterAccept) -> bool
     if (frequencySpin->value() != initialDisplayedFrequency)
         applyDiscretizationFrequency(frequencySpin->value());
     setWindowModified(documentModified());
-
-    if (launchAfterAccept) {
-        launchRunWithCurrentConfiguration(sdrAfterRun && sdrAfterRun->currentData().toBool());
-    }
-
-    return true;
 }
 
-void MainWindow::launchRunWithCurrentConfiguration(bool keepSdrActive)
+bool MainWindow::supportsKeepingSdrActive(const boost::json::value& schema) const
+{
+    const auto canKeepSdrActive = pluginLoader_ ? reinterpret_cast<CanKeepSdrActive>(
+        pluginLoader_->loaded_symbol("s7sdr", "s7_sdr_can_keep_sdr_active")) : nullptr;
+    return canKeepSdrActive && hasPlutoReceiver(schema, canKeepSdrActive);
+}
+
+void MainWindow::launchRunWithCurrentConfiguration()
 {
     if (schemaTabs_ && !schemaTabs_->commitAll()) {
         appendLog(QStringLiteral("[studio] Apply or undo the pending schema-tab edits before continuing."));
@@ -2452,14 +2439,14 @@ void MainWindow::launchRunWithCurrentConfiguration(bool keepSdrActive)
             toolWindows_->show(runDock_);
             return;
         }
-        checkProducersThenRun(std::move(*part), keepSdrActive);
+        checkProducersThenRun(std::move(*part));
         return;
     }
     runner_->setNextDeployment({});
-    startLocalRun(std::nullopt, keepSdrActive);
+    startLocalRun(std::nullopt);
 }
 
-void MainWindow::startLocalRun(std::optional<EmbeddedRunPart> part, const bool keepSdrActive)
+void MainWindow::startLocalRun(std::optional<EmbeddedRunPart> part)
 {
     if (runner_->isRunning()) return;
     const double dtSeconds = 1.0 / std::max(document_.frequencyHz(), 1e-12);
@@ -2509,7 +2496,8 @@ void MainWindow::startLocalRun(std::optional<EmbeddedRunPart> part, const bool k
     if (previousFocus) previousFocus->setFocus(Qt::OtherFocusReason);
     observersPanel_->setRunState(RunState::Preparing, 0, dtSeconds);
     runner_->setRecordingOverflow(document_.recordingMayDrop() ? RecordingOverflow::Drop : RecordingOverflow::Lossless);
-    runner_->setKeepSdrActive(keepSdrActive);
+    runner_->setKeepSdrActive(document_.keepSdrActiveForNextRun() && supportsKeepingSdrActive(runSchema));
+    document_.setKeepSdrActiveForNextRun(false);
     // Relative file paths (impulse.wav, output.wav, ...) resolve beside the saved diagram.
     const auto workingDirectory = runWorkingDirectory();
     if (QDir::cleanPath(QDir::currentPath()) != QDir::cleanPath(workingDirectory) && !QDir::setCurrent(workingDirectory))

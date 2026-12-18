@@ -81,9 +81,10 @@ ResolvedRates RateResolver::resolve(const Schema& schema, const std::unordered_m
         if (from_it == index_of.end() || to_it == index_of.end()) {
             continue; // reported by validation
         }
-        // A rate-changing element (Resampler) joins two rate domains: its input
-        // connection belongs to the upstream domain, not to its own.
+        // Only the conversion input of a rate-changing element can be fed by
+        // another domain. Control inputs still run at the element's own rate.
         if (const auto target = instances.find(connection.to_element);
+            connection.to_port == RateChangingElement::conversion_input_port &&
             target != instances.end() && dynamic_cast<const RateChangingElement*>(target->second)) {
             continue;
         }

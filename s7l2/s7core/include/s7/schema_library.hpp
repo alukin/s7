@@ -37,6 +37,10 @@ struct SchemaLibraryDefinition {
 [[nodiscard]] std::vector<Schema::ExposedPort> parse_exposed_ports(
     const boost::json::object& schema, std::string_view field);
 
+// Extracts a runtime schema from a saved diagram or a bare schema. A diagram's
+// model-time step takes precedence over the nested schema's seed.
+[[nodiscard]] boost::json::object schema_document_payload(boost::json::object document);
+
 // Configure a fixed-step graph and its embedded schema elements together: sets
 // the schema-level "dt" seed of the graph and every nested schema, which the
 // rate-following elements adopt. Registry-only schema elements are

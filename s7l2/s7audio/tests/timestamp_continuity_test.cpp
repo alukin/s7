@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Device-free check of the PortAudio input-timestamp continuity detector.
-#include "../src/timestamp_continuity.hpp"
+#include <s7/timestamp_continuity.hpp>
 #include <cassert>
 #include <cmath>
 #include <cstddef>
@@ -9,7 +9,7 @@
 #include <limits>
 
 namespace {
-using s7::audio::detail::TimestampContinuity;
+using s7::hardware::TimestampContinuity;
 constexpr double rate = 48000;
 constexpr std::size_t frames = 64;
 

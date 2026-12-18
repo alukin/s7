@@ -178,7 +178,7 @@ try {
     options.local_node = s7::deployment::DeployOptions::LocalNode{kEmbedded, info};
     s7::deployment::DeployResult deployed;
     for (int attempt = 0; attempt < 50; ++attempt) { // the producer process may still be starting
-        deployed = s7::deployment::deploy_diagram(diagram, s7::deployment::infer_output_types(diagram),
+        deployed = s7::deployment::deploy_diagram(diagram,
                                                   [&](const auto& node, const auto& message) { return requester(node, message); },
                                                   options);
         if (deployed.committed) break;
@@ -199,7 +199,12 @@ try {
     embedded.deploy(part);
     std::vector<double> values;
     const auto result = embedded.run({.max_steps = 30, .committed = [&](const s7::NodeRuntime& graph, std::uint64_t) {
-                                          values.push_back(graph.real_output_of("out"));
+                                          const auto output = graph.real_output_of("out");
+                                          embedded.with_graph([&](const s7::NodeRuntime& active) {
+                                              expect(&active == &graph, "the observation callback sees the active graph");
+                                          });
+                                          expect(embedded.active_real_output("out") == output, "node readers see the committed sample");
+                                          values.push_back(output);
                                       }},
                                      {});
     expect(result.steps == 30 && values.size() == 30, "thirty steps received");

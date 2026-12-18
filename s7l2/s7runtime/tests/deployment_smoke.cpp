@@ -15,11 +15,13 @@
 #include <map>
 #include <optional>
 #include <random>
+#include <semaphore>
 #include <stdexcept>
 #include <span>
 #include <sstream>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <boost/json.hpp>
@@ -192,7 +194,7 @@ public:
         return staged;
     }
 
-    void activate(s7::StagedConfiguration& staged, std::optional<std::int64_t>) override
+    void activate(s7::StagedConfiguration& staged, s7::DeploymentActivation) override
     {
         if (fail_next_activation) {
             fail_next_activation = false;
@@ -438,7 +440,7 @@ void test_plaintext_data_requires_policy()
         const std::string other = "33333333-4444-5555-6666-777777777777";
         diagram["runtime_nodes"].as_array().push_back(json::object{{"node_uuid", other}, {"endpoint", "ws://127.0.0.1:9003"}});
         diagram["schema"].as_object()["elements"].as_array()[0].as_object()["node"] = other;
-        expect(s7::deployment::insert_network_boundaries(diagram, [](const auto&, auto) { return std::optional{s7::SignalType::F64}; }).errors.empty() &&
+        expect(s7::deployment::insert_network_boundaries(diagram).errors.empty() &&
                    s7::deployment::plan_causal_schedule(diagram).empty(),
                "policy test boundaries placed and planned");
         auto request = prepare_request("plaintext-policy", 1, 0, constant_gain_fragment(2.0));
@@ -613,12 +615,13 @@ public:
         staged->model_time_step_ns = part.model_time_step_ns;
         return staged;
     }
-    void activate(s7::StagedConfiguration& staged, const std::optional<std::int64_t> at) override
+    void activate(s7::StagedConfiguration& staged, const s7::DeploymentActivation activation) override
     {
         active = dynamic_cast<Staged&>(staged).schema;
         peers = dynamic_cast<Staged&>(staged).peers;
         model_time_step_ns = dynamic_cast<Staged&>(staged).model_time_step_ns;
-        activate_at_ns = at;
+        activate_at_ns = activation.at_utc_ns;
+        grid_origin_ns = activation.grid_origin_utc_ns;
     }
     auto execution_state() const -> std::string override { return "not_stepping"; }
 
@@ -628,6 +631,7 @@ public:
     std::vector<s7::transport::DataPeer> peers;
     std::optional<std::int64_t> model_time_step_ns;
     std::optional<std::int64_t> activate_at_ns;
+    std::optional<std::int64_t> grid_origin_ns;
 };
 
 void test_deploy_client()
@@ -661,8 +665,7 @@ void test_deploy_client()
         "dt": 0.001
     })json").as_object();
     // Drawn with a wire between the nodes; the explicit editing action places the boundary.
-    const auto types = s7::deployment::infer_output_types(diagram);
-    expect(s7::deployment::insert_network_boundaries(diagram, types).errors.empty(), "boundary placed");
+    expect(s7::deployment::insert_network_boundaries(diagram).errors.empty(), "boundary placed");
     const auto params_of = [](const json::object& d, const std::string& id) -> json::object {
         for (const auto& e : d.at("schema").as_object().at("elements").as_array())
             if (e.as_object().at("id").as_string() == id) return e.as_object().at("params").as_object();
@@ -677,7 +680,7 @@ void test_deploy_client()
 
     // A node that cannot run its part: nothing is committed, the other preparation is aborted.
     host_b->fail = true;
-    auto failed = s7::deployment::deploy_diagram(diagram, types, request);
+    auto failed = s7::deployment::deploy_diagram(diagram, request);
     expect(!failed.committed && failed.nodes.size() == 2, "deployment fails as a whole");
     expect(failed.nodes[0].status == "ready" && failed.nodes[1].status == "not_ready" &&
                failed.nodes[1].message.find("device busy") != std::string::npos,
@@ -690,7 +693,7 @@ void test_deploy_client()
            "the ready node's preparation was aborted");
 
     host_b->fail = false;
-    const auto deployed = s7::deployment::deploy_diagram(diagram, types, request);
+    const auto deployed = s7::deployment::deploy_diagram(diagram, request);
     expect(deployed.committed && deployed.revision == 1, "deployed to both nodes");
     expect(host_a->active && host_b->active, "both nodes run their part");
     expect(host_b->peers == std::vector<s7::transport::DataPeer>{{"wss://a", kNodeUuid}}, "the consumer connects to the producer");
@@ -719,7 +722,7 @@ void test_deploy_client()
     // The next deployment builds on both nodes' active revision and keeps the stream.
     auto next = deployed.diagram;
     next["schema"].as_object()["elements"].as_array()[1].as_object()["params"].as_object()["factor"] = 3.0;
-    const auto again = s7::deployment::deploy_diagram(next, types, request);
+    const auto again = s7::deployment::deploy_diagram(next, request);
     expect(again.committed && again.revision == 2, "redeployed at revision 2");
     expect(params_of(again.diagram, "source_send").at("stream_id") == stream.at("stream_id") && !again.diagram.contains("streams"),
            "the stream keeps its id; nothing is generated");
@@ -768,7 +771,7 @@ void test_deploy_client()
             }
             return response;
         };
-        const auto refused = s7::deployment::deploy_diagram(to_deploy, types, altered);
+        const auto refused = s7::deployment::deploy_diagram(to_deploy, altered);
         expect(!refused.committed && !refused.errors.empty() && refused.errors.front().find(expected) != std::string::npos,
                "refused (" + expected + "): " + (refused.errors.empty() ? std::string() : refused.errors.front()));
         expect(host_b->prepared == prepared_before, "nothing prepared");
@@ -799,7 +802,6 @@ void test_deploy_client()
     ci12_elements[0].as_object()["params"] = json::object{{"type", "CI12"}, {"value", json::array{2047, -2048}}};
     ci12_elements[1].as_object()["type"] = "Delay";
     ci12_elements[1].as_object()["params"] = json::object{};
-    const auto ci12_types = s7::deployment::infer_output_types(ci12);
     auto refuse_ci12 = [&](const std::function<void(json::object&)>& alter, const std::string& what) {
         auto altered = [&](const s7::deployment::RuntimeNode& node, const json::object& message) {
             auto response = request(node, message);
@@ -808,7 +810,7 @@ void test_deploy_client()
             }
             return response;
         };
-        const auto refused = s7::deployment::deploy_diagram(ci12, ci12_types, altered);
+        const auto refused = s7::deployment::deploy_diagram(ci12, altered);
         const std::string expected = "carries CI12, which node 33333333-4444-5555-6666-777777777777 does not transport";
         expect(!refused.committed && !refused.errors.empty() && refused.errors.front().find(expected) != std::string::npos,
                what + ": " + (refused.errors.empty() ? std::string() : refused.errors.front()));
@@ -836,16 +838,16 @@ void test_deploy_client()
             }
             return response;
         };
-        const auto original = s7::deployment::deploy_diagram(again.diagram, types, altered);
+        const auto original = s7::deployment::deploy_diagram(again.diagram, altered);
         expect(original.committed, "an F64 stream deploys to a node that lists no types");
     }
-    const auto with_ci12 = s7::deployment::deploy_diagram(ci12, ci12_types, request);
+    const auto with_ci12 = s7::deployment::deploy_diagram(ci12, request);
     expect(with_ci12.committed, "both ends list CI12: deployed");
     expect(params_of(with_ci12.diagram, "source_send").at("type") == "CI12", "the stream carries CI12");
 
     // An endpoint answering as another node is refused before anything is prepared.
     by_endpoint["wss://b"] = &node_a;
-    const auto wrong = s7::deployment::deploy_diagram(again.diagram, types, request);
+    const auto wrong = s7::deployment::deploy_diagram(again.diagram, request);
     expect(!wrong.committed && !wrong.errors.empty() && wrong.errors.front().find("not 33333333") != std::string::npos,
            "node identity checked: " + (wrong.errors.empty() ? std::string() : wrong.errors.front()));
 }
@@ -862,7 +864,6 @@ void test_deployment_survives_restart()
             { "id": "c", "type": "Constant", "params": { "value": 5.0 }, "node": "11111111-2222-3333-4444-555555555555" } ] },
         "dt": 0.01
     })json").as_object();
-    const auto types = s7::deployment::infer_output_types(diagram);
     const json::object list{{"type", "LIST_DEPLOYMENTS"}, {"request_id", "l"}, {"protocol_version", 1}};
     auto make_node = [&](const std::shared_ptr<RecordingHost>& host) {
         return std::make_unique<s7::ControlPlane>(
@@ -871,7 +872,7 @@ void test_deployment_survives_restart()
                                     .clock_sync = assumed_clock});
     };
     auto deploy_to = [&](s7::ControlPlane& node, const json::object& what) {
-        return s7::deployment::deploy_diagram(what, types, [&](const s7::deployment::RuntimeNode&, const json::object& message) {
+        return s7::deployment::deploy_diagram(what, [&](const s7::deployment::RuntimeNode&, const json::object& message) {
             return Client(node, verified_peer("s7_studio.cert.pem")).send(message);
         });
     };
@@ -918,6 +919,62 @@ void test_deployment_survives_restart()
         next["schema"].as_object()["elements"].as_array()[0].as_object()["params"].as_object()["value"] = 6.0;
         const auto again = deploy_to(*node, next);
         expect(again.committed && again.revision == 2, "redeployed on top of the restored revision");
+    }
+
+    // Restore an old fractional grid without reanchoring it to a rounded period.
+    {
+        const auto file = storage / "deployment.json";
+        auto record = s7::parse_json_precise([&] {
+            std::ifstream input(file);
+            return std::string(std::istreambuf_iterator<char>(input), {});
+        }()).as_object();
+        auto& config = record.at("configuration").as_object();
+        config.at("diagram").as_object()["dt"] = 1.0 / 44100.0;
+        config.erase("configuration_digest");
+        config["configuration_digest"] = s7::configuration_digest(config);
+        const auto origin = s7::clock::utc_now_ns() - 3'600'123'456'789;
+        record["activate_at_ns"] = origin;
+        std::ofstream(file) << json::serialize(record);
+
+        auto host = std::make_shared<RecordingHost>();
+        auto node = make_node(host);
+        const auto before = s7::clock::utc_now_ns();
+        expect(node->restore_deployment() == s7::ControlPlane::RestoreOutcome::Restored, "restored a 44.1 kHz deployment");
+        expect(host->activate_at_ns.has_value(), "restoration schedules an activation");
+        const auto offset = *host->activate_at_ns - origin;
+        const auto rate = s7::Rate{44100, 1};
+        expect(host->grid_origin_ns == origin &&
+                   offset == rate.step_time_ns(rate.first_step_at_ns(offset)) &&
+                   *host->activate_at_ns >= before &&
+                   *host->activate_at_ns <= s7::clock::utc_now_ns() + rate.step_time_ns(1),
+               "restore retains the original epoch and chooses its next exact slot");
+
+        std::ofstream(storage / "node_uuid.txt") << kNodeUuid << '\n';
+        auto startup = s7::JsonSchemaLoader::load_from_json(constant_gain_fragment(1.0));
+        startup.simulation = {.enabled = true, .periods = 1, .sample_rate_hz = 100, .frequency_hz = 10.0};
+        startup.execution.step_rate_hz = 80.0;
+        startup.clock.assume_synchronized = true;
+        const std::atomic<bool> stop{false};
+        std::ostringstream out;
+        std::ostringstream err;
+        {
+            s7::RuntimeService service{startup, storage};
+            service.initialize_graph();
+            expect(!service.run_startup_simulation({}), "a restored deployment skips the startup simulation");
+            expect(service.serve(stop, std::chrono::steady_clock::now() + std::chrono::milliseconds(20), out, err).steps > 0 &&
+                       service.pacing().origin_utc_ns == origin && service.pacing().grid_slot_offset > 0,
+                   "the running graph uses the original clock phase and skips the missed slots");
+        }
+        // A restored graph may still be waiting for activation when startup starts.
+        record["activate_at_ns"] = s7::clock::utc_now_ns() + 1'000'000'000;
+        std::ofstream(file) << json::serialize(record);
+        {
+            s7::RuntimeService service{startup, storage};
+            service.initialize_graph();
+            expect(!service.run_startup_simulation({}), "a pending restored deployment skips the startup simulation");
+            expect(service.serve(stop, std::chrono::steady_clock::now() + std::chrono::milliseconds(20), out, err).steps == 0 &&
+                       service.step_count() == 0, "serving waits for the restored activation");
+        }
     }
 
     // A damaged record is not run.
@@ -1011,7 +1068,7 @@ void test_chunked_transfer()
     // The deployment client sends a large configuration in chunks.
     const auto diagram = constants_diagram(40, "wss://a");
     std::map<std::string, int> sent;
-    const auto deployed = s7::deployment::deploy_diagram(diagram, s7::deployment::infer_output_types(diagram),
+    const auto deployed = s7::deployment::deploy_diagram(diagram,
                                                          [&](const s7::deployment::RuntimeNode&, const json::object& message) {
                                                              ++sent[std::string(message.at("type").as_string())];
                                                              return studio.send(message);
@@ -1088,7 +1145,7 @@ void test_oversized_configuration_read_back()
     Client studio(node, verified_peer("s7_studio.cert.pem"));
     const auto diagram = constants_diagram(30000, "wss://a");
     expect(json::serialize(diagram).size() > 2 * 1024 * 1024, "the diagram is large");
-    const auto deployed = s7::deployment::deploy_diagram(diagram, s7::deployment::infer_output_types(diagram),
+    const auto deployed = s7::deployment::deploy_diagram(diagram,
                                                          [&](const s7::deployment::RuntimeNode&, const json::object& message) {
                                                              return studio.send(message);
                                                          });
@@ -1127,7 +1184,7 @@ void test_large_deployment_over_mtls()
                                                          .key_file = cert_path("s7_studio.key.pem"),
                                                          .ca_file = cert_path("s7_root_ca.cert.pem")});
         const auto deployed = s7::deployment::deploy_diagram(
-            diagram, s7::deployment::infer_output_types(diagram),
+            diagram,
             [&](const s7::deployment::RuntimeNode& node, const json::object& message) { return requester(node, message); },
             s7::deployment::DeployOptions{.activation_delay = std::chrono::milliseconds(0)}); // activate as committed
         expect(deployed.committed, "a 2 MB diagram deployed: " + (deployed.errors.empty() ? std::string() : deployed.errors.front()));
@@ -1196,7 +1253,7 @@ void test_receive_pacing()
                 {"connections",json::array{json::object{{"from_element","c"},{"from_port",0},{"to_element","tx"},{"to_port",0}}}}}}};
         bool legacy = true;
         auto deploy = [&](const json::object& d) {
-            return s7::deployment::deploy_diagram(d, {}, [&](const s7::deployment::RuntimeNode& node, const json::object& msg) {
+            return s7::deployment::deploy_diagram(d, [&](const s7::deployment::RuntimeNode& node, const json::object& msg) {
                 if (node.node_uuid == kNodeUuid) return Client(sender, studio).send(msg);
                 auto reply = s7::parse_json_precise(peer.handle_control_request_json(studio, json::serialize(msg))).as_object();
                 if (legacy) reply.erase("frame_receive_pacing");
@@ -1373,7 +1430,7 @@ void test_grid_pacing()
                 {"dt", 0.01},
             };
             const auto result = s7::deployment::deploy_diagram(
-                diagram, s7::deployment::infer_output_types(diagram),
+                diagram,
                 [&](const s7::deployment::RuntimeNode&, const json::object& message) {
                     return s7::parse_json_precise(service.handle_control_request_json(studio, json::serialize(message))).as_object();
                 },
@@ -1407,6 +1464,9 @@ void test_grid_pacing()
         expect(timing().at("max_lag_ns").to_number<std::int64_t>() >= 250'000'000, "the initial lag is reported");
         expect(timing().at("lag_ns").to_number<std::int64_t>() < 50'000'000, "and then it keeps time");
 
+        const auto resumed = service.serve(stop, std::chrono::steady_clock::now() + std::chrono::milliseconds(80), out, err);
+        expect(resumed.steps > 0 && resumed.steps < 30, "serving again continues the grid without replaying completed slots");
+
         // A scheduled activation: the current graph runs until the moment, then the new one starts its grid there.
         {
             std::atomic<bool> stop_serving{false};
@@ -1421,7 +1481,7 @@ void test_grid_pacing()
                 {"dt", 0.01},
             };
             const auto result = s7::deployment::deploy_diagram(
-                scheduled_diagram, s7::deployment::infer_output_types(scheduled_diagram),
+                scheduled_diagram,
                 [&](const s7::deployment::RuntimeNode&, const json::object& message) {
                     return s7::parse_json_precise(service.handle_control_request_json(studio, json::serialize(message))).as_object();
                 },
@@ -1501,7 +1561,7 @@ void test_control_answers_while_a_step_waits()
                 {"dt", 0.01},
             };
             return s7::deployment::deploy_diagram(
-                diagram, s7::deployment::infer_output_types(diagram),
+                diagram,
                 [&](const s7::deployment::RuntimeNode&, const json::object& message) {
                     return s7::parse_json_precise(service.handle_control_request_json(studio, json::serialize(message))).as_object();
                 },
@@ -1567,18 +1627,21 @@ public:
     {
         for (std::uint64_t n = 0; n < frames && !stop.stop_requested(); ++n) {
             runtime_.step();
+            if (after_step) after_step();
             observe(n + 1);
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
     }
     static inline std::thread::id prepared_on{};
     static inline std::thread::id destroyed_on{};
+    static inline std::function<void()> after_step{};
 
 private:
     s7::NodeRuntime runtime_;
 };
 
-s7::hardware::LiveRun* fake_live_run(s7::ExecutableGraph& graph, const s7::Rate rate)
+s7::hardware::LiveRun* fake_live_run(s7::ExecutableGraph& graph, const s7::Rate rate,
+                                    std::span<const std::filesystem::path>)
 {
     // Like the plugin: nothing for a graph without "hardware" (here: an element named device).
     return graph.elements.contains("device") ? new FakeLiveRun(graph, rate) : nullptr;
@@ -1618,6 +1681,24 @@ void test_node_core_api()
         node.with_graph([&](const s7::NodeRuntime& graph) { observed = graph.real_output_of("source"); });
         expect(observed == 2.0, "the active graph is accessible for observation setup");
 
+        // A deployment may activate while proceed is waiting outside the graph lock.
+        auto replacement = part;
+        replacement.schema["elements"].as_array()[0].as_object()["params"].as_object()["value"] = 4.0;
+        int boundaries = 0;
+        seen.clear();
+        result = node.run({.max_steps = 2,
+                           .proceed = [&] {
+                               if (++boundaries == 2) node.deploy(replacement);
+                               return true;
+                           },
+                           .committed = [&](const s7::NodeRuntime& graph, std::uint64_t) {
+                               seen.push_back(graph.real_output_of("gain"));
+                           }}, {});
+        expect(result.steps == 1 && seen == std::vector<double>{6.0} && node.step_count() == 0,
+               "a run ends at graph replacement without stepping the new graph");
+        expect(node.run({.max_steps = 1}, {}).steps == 1 && node.active_real_output("gain") == 12.0,
+               "the next run starts with the replacement graph");
+
         // A failing step ends the run with its error.
         s7::NodePart waiting;
         waiting.schema = json::parse(R"({"name":"wait","elements":[{"id":"in","type":"NetSource","params":{"stream_id":"1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d","type":"F64","max_wait_ms":10}}],"connections":[]})").as_object();
@@ -1643,6 +1724,10 @@ void test_node_core_api()
                            }},
                           {});
         expect(result.device_paced && result.steps == 4 && seen.size() == 4, "a device-paced run, observed at each step");
+        node.deploy(device);
+        result = node.run({.max_steps = 4, .log = [&](const std::string&) { node.deploy(replacement); }}, {});
+        expect(result.device_paced && result.steps == 0 && node.step_count() == 0,
+               "replacement during device preparation leaves the new graph at its first step");
         node.release_graph();
         expect(FakeLiveRun::prepared_on == std::this_thread::get_id() && FakeLiveRun::destroyed_on == std::this_thread::get_id(),
                "the device run is prepared, executed and destroyed on the running thread");
@@ -1675,6 +1760,111 @@ void test_node_core_api()
         part.model_time_rate = s7::Rate{100, 1};
         node.deploy(part);
         expect(node.run({.max_steps = 1}, {}).steps == 1, "a plain node runs a graph without hardware");
+    }
+    std::filesystem::remove_all(state_dir);
+}
+
+void test_multirate_startup()
+{
+    const auto state_dir = make_temp_state_dir("multirate-startup");
+    const auto graph = json::parse(R"({
+        "name":"multirate-startup","dt":0.02,"execution":{"step_rate_hz":80},
+        "elements":[{"id":"source","type":"Constant","params":{"value":1.0}},
+                    {"id":"convert","type":"Resampler","params":{"output_rate_hz":25}},
+                    {"id":"output","type":"Gain","params":{"factor":1.0}}],
+        "connections":[{"from_element":"source","from_port":0,"to_element":"convert","to_port":0},
+                       {"from_element":"convert","from_port":0,"to_element":"output","to_port":0}]
+    })").as_object();
+    {
+        s7::RuntimeService node{s7::JsonSchemaLoader::load_from_json(graph), state_dir};
+        node.initialize_graph();
+        expect(node.pacing().rate == s7::Rate{50, 1} && !node.pacing().period_ns,
+               "startup uses its model rate independently of the serving clock");
+        expect(node.run({.max_steps = 3}, {}).steps == 3, "startup graph schedules both rate domains");
+        node.with_graph([](const s7::NodeRuntime& runtime) {
+            expect(runtime.model_time_ns() == 60'000'000, "three steps use the model dt");
+        });
+    }
+    {
+        auto fallback = graph;
+        fallback.erase("dt");
+        fallback.at("execution").as_object()["step_rate_hz"] = 50;
+        s7::RuntimeService node{s7::JsonSchemaLoader::load_from_json(fallback), state_dir};
+        node.initialize_graph();
+        expect(node.run({.max_steps = 3}, {}).steps == 3, "startup can use the configured execution rate as its model rate");
+    }
+    {
+        auto simulation = graph;
+        simulation["simulation"] = json::object{{"periods", 1}, {"frequency_hz", 1}, {"sample_rate_hz", 100}};
+        s7::RuntimeService node{s7::JsonSchemaLoader::load_from_json(simulation), state_dir};
+        node.initialize_graph();
+        const auto count = node.simulation_step_count();
+        const auto ran = node.run_startup_simulation({});
+        expect(count == 50 && ran && ran->steps == count,
+               "the simulation budget uses the model rate chosen for the graph");
+        node.with_graph([](const auto& runtime) {
+            expect(runtime.model_time_ns() == 1'000'000'000, "one period at 1 Hz takes one model second");
+        });
+    }
+    std::filesystem::remove_all(state_dir);
+}
+
+void test_served_device_replacement()
+{
+    const auto state_dir = make_temp_state_dir("served-device-replacement");
+    {
+        s7::RuntimeService node{s7::JsonSchemaLoader::load_from_json(json::parse(R"({"name":"headless","elements":[]})")),
+                                state_dir};
+        node.set_live_run_factory(&fake_live_run);
+        const auto device = json::parse(R"({"name":"device","elements":[{"id":"device","type":"Constant","params":{"value":1}}]})");
+        node.deploy({.schema = device.as_object(), .model_time_rate = s7::Rate{100, 1}});
+        std::binary_semaphore step_ready{0};
+        std::binary_semaphore publish_step{0};
+        bool first = true;
+        FakeLiveRun::after_step = [&] {
+            if (!std::exchange(first, false)) return;
+            step_ready.release();
+            static_cast<void>(publish_step.try_acquire_for(std::chrono::seconds(5)));
+        };
+        std::atomic<bool> stop{false};
+        std::ostringstream out;
+        std::ostringstream err;
+        std::jthread worker([&] {
+            static_cast<void>(node.serve(stop, std::chrono::steady_clock::now() + std::chrono::seconds(5), out, err));
+        });
+        const auto ready = step_ready.try_acquire_for(std::chrono::seconds(3));
+        if (ready) node.deploy({.schema = constant_gain_fragment(2.0), .model_time_rate = s7::Rate{100, 1}});
+        stop = true;
+        publish_step.release();
+        worker.join();
+        FakeLiveRun::after_step = {};
+        expect(ready && node.step_count() == 0, "the retired device cannot publish steps for the replacement");
+        node.with_graph([](const auto& runtime) {
+            expect(runtime.step_count() == 0, "the replacement graph still has its initial state");
+        });
+    }
+    std::filesystem::remove_all(state_dir);
+}
+
+void test_failed_transport_setup_keeps_active_graph()
+{
+    const auto state_dir = make_temp_state_dir("failed-transport-setup");
+    {
+        auto definition = s7::JsonSchemaLoader::load_from_json(constant_gain_fragment(2.0));
+        definition.server.enabled = true;
+        s7::RuntimeService service{definition, state_dir};
+        service.initialize_graph();
+        service.step();
+        auto replacement = s7::NodePart{.schema = constant_gain_fragment(3.0),
+                                       .data_peers = {{"wss://127.0.0.1:1", kNodeUuid, false}}};
+        bool rejected = false;
+        try {
+            service.deploy(replacement);
+        } catch (const std::invalid_argument& ex) {
+            rejected = std::string_view(ex.what()).find("TLS client requires") != std::string_view::npos;
+        }
+        expect(rejected && service.step_count() == 1 && service.active_real_output("gain") == 2.0,
+               "a data peer setup failure preserves the running graph and its committed steps");
     }
     std::filesystem::remove_all(state_dir);
 }
@@ -1740,10 +1930,13 @@ try {
     test_receive_paced_resampling(16000);
     test_receive_paced_resampling(44100);
     test_receive_paced_resampling(48000);
+    test_multirate_startup();
     test_receive_paced_resampling(96000);
     test_grid_pacing();
     test_control_answers_while_a_step_waits();
     test_node_core_api();
+    test_served_device_replacement();
+    test_failed_transport_setup_keeps_active_graph();
     test_nodes_share_a_process();
     return 0;
 } catch (const std::exception& ex) {

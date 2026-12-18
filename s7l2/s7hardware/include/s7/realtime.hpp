@@ -98,7 +98,8 @@ private:
     void work();
     Role role_;
     std::string label_;
-    std::atomic<bool> noted_{false}, done_{false}, stopping_{false};
+    bool enabled_{};
+    std::atomic<bool> wake_requested_{false}, stopping_{false};
     std::atomic<std::uint64_t> thread_{0};
     std::binary_semaphore wake_{0}, finished_{0};
     Result result_;

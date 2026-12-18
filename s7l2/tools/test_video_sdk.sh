@@ -16,12 +16,14 @@ flags=()
 if [[ -n ${S7_SANITIZE:-} ]]; then
     flags+=("-DCMAKE_CXX_FLAGS=-fsanitize=$S7_SANITIZE -fno-omit-frame-pointer")
 fi
-cmake -S "$source_dir/s7video" -B "$work/build" -DCMAKE_PREFIX_PATH="$work/sdk" \
+rm -rf "$work/source" "$work/build"
+cp -R "$source_dir/s7video" "$work/source"
+cmake -S "$work/source" -B "$work/build" -DCMAKE_PREFIX_PATH="$work/sdk" \
       -DCMAKE_CXX_COMPILER="${CXX:-c++}" "${flags[@]}"
 cmake --build "$work/build" --parallel 2
 ctest --test-dir "$work/build" --output-on-failure
 cmake --install "$work/build" --prefix "$work/sdk" >/dev/null
 libdir=$(sed -n 's/^CMAKE_INSTALL_LIBDIR:PATH=//p' "$work/build/CMakeCache.txt")
 LD_LIBRARY_PATH="$work/sdk/$libdir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-    "${PYTHON:-python3}" "$source_dir/s7video/tests/packed_replay.py" "$work/sdk/bin/s7video_record" \
+    "${PYTHON:-python3}" "$work/source/tests/packed_replay.py" "$work/sdk/bin/s7video_record" \
     "$work/sdk/$libdir/s7/plugins/libs7video-elements.so" "$work/sdk/share/s7/examples/video"

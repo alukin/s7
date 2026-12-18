@@ -34,6 +34,7 @@
 #include <openssl/x509v3.h>
 
 #include "s7/io.hpp"
+#include "s7/hardware_plugin.hpp"
 #include "s7/net.hpp"
 #include "s7/net_frames.hpp"
 #include "s7/net_arrays.hpp"
@@ -352,24 +353,27 @@ RuntimeSchemaDefinition parse_schema_definition(const boost::json::value& json_v
     return definition;
 }
 
-auto build_schema_from_definition(const RuntimeSchemaDefinition& definition) -> std::unique_ptr<s7::Schema>
+auto configured_model_time_rate(const RuntimeSchemaDefinition& definition) -> std::optional<Rate>
+{
+    if (definition.dt) return Rate::from_seconds(*definition.dt);
+    if (definition.simulation.enabled && definition.simulation.sample_rate_hz > 0)
+        return Rate::reduced(definition.simulation.sample_rate_hz, 1);
+    if (definition.execution.step_rate_hz > 0.0) return Rate::from_hz(definition.execution.step_rate_hz);
+    return std::nullopt;
+}
+
+auto build_schema_from_definition(const RuntimeSchemaDefinition& definition,
+                                  std::optional<Rate> model_time_rate = {}) -> std::unique_ptr<s7::Schema>
 {
     auto schema = std::make_unique<s7::Schema>(definition.name);
     if (definition.causal_order) schema->set_causal_order(*definition.causal_order);
     auto& registry = s7::ElementRegistry::instance();
     s7::register_io_elements(registry);
 
-    // Seeds every element with no rate of its own (doc/S7_Sample_Rate_Model.md):
-    // the schema's own declared "dt", or else the rate a continuously served
-    // node actually steps its graph at, or (when not served that way) the
-    // rate a "simulation" block steps it at.
-    if (definition.dt) {
-        schema->set_rate(s7::Rate::from_seconds(*definition.dt));
-    } else if (definition.execution.step_rate_hz > 0.0) {
-        schema->set_rate(s7::Rate::from_hz(definition.execution.step_rate_hz));
-    } else if (definition.simulation.enabled && definition.simulation.sample_rate_hz > 0) {
-        schema->set_rate(s7::Rate::from_hz(static_cast<double>(definition.simulation.sample_rate_hz)));
-    }
+    // A deployment supplies its own exact rate. Startup falls back to the
+    // serving cadence only when neither dt nor a simulation rate is set.
+    if (!model_time_rate) model_time_rate = configured_model_time_rate(definition);
+    if (model_time_rate) schema->set_rate(*model_time_rate);
 
     // Elements are created exactly as every other S7 schema loader creates
     // them (SchemaLibraryLoader, ADR-030).
@@ -709,7 +713,8 @@ public:
         const auto& data = service_.definition_.data_server;
         const bool network_graph = std::ranges::any_of(definition.elements, [](const auto& element) {
             return element.type == "NetSink" || element.type == "NetSource" ||
-                   element.type == "NetFrameSink" || element.type == "NetFrameSource";
+                   element.type == "NetFrameSink" || element.type == "NetFrameSource" ||
+                   element.type == "NetArraySink" || element.type == "NetArraySource";
         });
         if (network_graph && data.enabled && (part.data_endpoint.empty() || part.data_security != data.security)) {
             throw std::invalid_argument("Deployed node data_endpoint/data_security must match its separate data listener policy.");
@@ -726,36 +731,33 @@ public:
         // A node in an explicit boundary pair runs the pair's static schedule (ADR-027).
         if (part.paired_boundaries && !definition.causal_order)
             throw std::invalid_argument("A deployed network graph requires a validated causal schedule; deploy it with the current Studio or s7ctl.");
-        const auto schema = build_schema_from_definition(definition);
-        // The diagram's model-time rate (doc/S7_Sample_Rate_Model.md): seeds
-        // every element on this node with no rate of its own and is the
-        // node's model-time base. Exact (1 / dt as a rational, not a rounded
-        // ns step), unlike build_schema_from_definition's own
-        // execution.step_rate_hz seed, which a deployed graph may not carry
-        // (node settings stay with the node, checked above).
-        if (part.model_time_rate) {
-            schema->set_rate(*part.model_time_rate);
-        }
+        auto staged = prepare(definition, part.model_time_rate, part.receive_from, part.paired_boundaries);
+        if (staged->pacing_source == PacingSource::Clock) staged->model_time_step_ns = part.model_time_step_ns;
+        staged->data_peers = part.data_peers;
+        return staged;
+    }
+
+    // Startup and deployment prepare the same graph. The caller selects any
+    // wall-clock grid separately from the model's exact rate.
+    auto prepare(const RuntimeSchemaDefinition& definition, std::optional<Rate> model_time_rate = {},
+                 std::string_view receive_from = {}, bool paired_boundaries = false) -> std::unique_ptr<StagedGraph>
+    {
+        const auto schema = build_schema_from_definition(definition, model_time_rate);
+        model_time_rate = schema->rate();
         auto staged = std::make_unique<StagedGraph>();
+        staged->model_time_rate = model_time_rate;
         auto graph = Compiler::compile(*schema, service_.runtime_instance_uuid_, create_schema_instance_uuid());
-        // Its network boundaries use this node's endpoint, whatever other nodes share the process.
         static_cast<void>(bind_network_endpoint(graph, service_.network_endpoint_));
-        // A graph with hardware elements is paced by its device: the hardware
-        // plugin's live run takes it (and leaves a graph without hardware).
-        const bool hardware = std::ranges::any_of(graph.elements, [](const auto& entry) {
-            const auto type = entry.second->type_name();
-            return type == "AudioSource" || type == "AudioBlockSource" || type == "AudioSink" || type == "SdrSource" ||
-                   type == "SdrSink" || type == "SdrBlockSource";
-        });
-        if (!part.receive_from.empty()) {
-            const auto input = graph.elements.find(part.receive_from);
+        const bool hardware = hardware::has_hardware_boundary(graph);
+        if (!receive_from.empty()) {
+            const auto input = graph.elements.find(std::string(receive_from));
             if (input == graph.elements.end() || input->second->type_name() != "NetFrameSource")
                 throw std::invalid_argument("Frame receive pacing requires the selected NetFrameSource.");
             if (dynamic_cast<const NetFrameSource&>(*input->second).latency_samples())
                 throw std::invalid_argument("Frame receive pacing requires latency_samples = 0 on its pacing source.");
-            if (part.paired_boundaries && graph.domains.size() != 1)
+            if (paired_boundaries && graph.domains.size() != 1)
                 throw std::invalid_argument("Distributed static schedules require one rate domain.");
-            if (hardware || graph.rates.at(part.receive_from) != part.model_time_rate)
+            if (hardware || graph.rates.at(input->first) != model_time_rate)
                 throw std::invalid_argument("Frame receive pacing requires a model-rate pacing input and no device pacing master.");
             staged->runtime.pacing_input = dynamic_cast<NetFrameSource*>(input->second.get());
             staged->pacing_source = PacingSource::Receive;
@@ -778,48 +780,51 @@ public:
             }
         }
         // The plugin decides: it returns nothing for a graph without hardware.
-        if (service_.live_run_factory_ && part.model_time_rate) {
-            staged->runtime.live.reset(service_.live_run_factory_(graph, *part.model_time_rate));
+        if (service_.live_run_factory_ && model_time_rate) {
+            const auto paths = hardware::provider_library_paths(service_.provider_libraries_);
+            staged->runtime.live.reset(service_.live_run_factory_(graph, *model_time_rate, paths));
         }
         if (!staged->runtime.live) {
-            if (hardware && !part.model_time_rate) {
+            if (hardware && !model_time_rate) {
                 throw std::runtime_error("A graph with hardware elements needs the diagram's model-time step (dt).");
             }
             if (hardware) throw std::runtime_error("Hardware execution requires the matching S7 hardware plugins.");
             staged->runtime.owned = std::make_unique<NodeRuntime>(std::move(graph));
-            staged->runtime->set_model_time_rate(part.model_time_rate);
+            staged->runtime->set_model_time_rate(model_time_rate);
         }
         if (staged->runtime.live) {
-            if (!part.receive_from.empty()) throw std::invalid_argument("A device run cannot select frame receive pacing.");
+            if (!receive_from.empty()) throw std::invalid_argument("A device run cannot select frame receive pacing.");
             staged->pacing_source = PacingSource::Device;
         }
-        if (staged->pacing_source == PacingSource::Clock) staged->model_time_step_ns = part.model_time_step_ns;
-        staged->model_time_rate = part.model_time_rate;
-        staged->data_peers = part.data_peers;
         return staged;
     }
 
-    void activate(StagedConfiguration& staged, const std::optional<std::int64_t> activate_at_ns) override
+    void activate(StagedConfiguration& staged, const DeploymentActivation activation) override
     {
         auto& graph = dynamic_cast<StagedGraph&>(staged);
         if (!graph.runtime) {
             throw std::logic_error("Staged graph was already activated.");
         }
         const auto now = clock::utc_now_ns();
-        // All pacing sources honor the activation time before their first step.
-        const GraphPacing pacing{graph.model_time_step_ns, activate_at_ns.value_or(now), graph.model_time_rate, graph.pacing_source};
-        if (activate_at_ns && *activate_at_ns > now) {
+        const auto activate_at = activation.at_utc_ns.value_or(now);
+        const auto origin = activation.grid_origin_utc_ns.value_or(activate_at);
+        GraphPacing pacing{graph.model_time_step_ns, origin, graph.model_time_rate, graph.pacing_source};
+        if (pacing.period_ns && pacing.rate) pacing.grid_slot_offset = first_grid_step_at(activate_at - origin, *pacing.rate);
+        if (activate_at > now) {
             // The serving loop installs it at that time; the current graph runs until then.
             std::lock_guard<std::mutex> lock(service_.state_mutex_);
-            service_.pending_ = PendingGraph{std::move(graph.runtime), graph.data_peers, pacing};
+            service_.pending_ = PendingGraph{std::move(graph.runtime), graph.data_peers, pacing, activate_at};
             ++service_.activation_revision_;
             return;
         }
+        std::lock_guard write(service_.graph_write_mutex_);
+        const auto revision = service_.activation_revision_.load();
+        service_.install_graph(std::move(graph.runtime), graph.data_peers, pacing);
         {
             std::lock_guard<std::mutex> lock(service_.state_mutex_);
-            service_.pending_.reset(); // superseded
+            // A newer scheduled commit may have arrived while the transport was configured.
+            if (service_.activation_revision_.load() == revision) service_.pending_.reset();
         }
-        service_.install_graph(std::move(graph.runtime), graph.data_peers, pacing);
     }
 
     auto execution_state() const -> std::string override
@@ -953,22 +958,9 @@ void RuntimeService::initialize_graph() {
     if (control_plane_->restore_deployment() == ControlPlane::RestoreOutcome::Restored) {
         return;
     }
-    const auto schema = build_schema_from_definition(definition_);
-    auto graph = Compiler::compile(*schema, runtime_instance_uuid_, create_schema_instance_uuid());
-    static_cast<void>(bind_network_endpoint(graph, network_endpoint_));
-    auto runtime = std::make_unique<NodeRuntime>(std::move(graph));
-    // A simulation block defines the model-time base; otherwise steps are untimed.
-    if (definition_.simulation.enabled && definition_.simulation.sample_rate_hz > 0) {
-        runtime->set_model_time_rate(Rate::from_hz(static_cast<double>(definition_.simulation.sample_rate_hz)));
-    }
-    std::lock_guard<std::mutex> lock(graph_mutex_);
-    graph_ = ActiveGraph{std::move(runtime), nullptr};
-    std::lock_guard<std::mutex> state(state_mutex_);
-    pacing_ = GraphPacing{};
-    ++pacing_generation_;
-    published_steps_ = graph_->step_count();
-    retry_ = graph_->retry_exactness();
-    retry_generation_ = pacing_generation_;
+    auto staged = graph_host_->prepare(definition_);
+    staged->runtime.startup_schema = true;
+    graph_host_->activate(*staged, {});
 }
 
 auto RuntimeService::pacing() const -> GraphPacing
@@ -980,7 +972,8 @@ auto RuntimeService::pacing() const -> GraphPacing
 auto RuntimeService::execution_timing() const -> boost::json::object
 {
     const auto current = pacing();
-    if (current.source != PacingSource::Clock)
+    if (current.source == PacingSource::Idle) return {{"pacing", "none"}, {"steps", step_count()}};
+    if (current.source == PacingSource::Device || current.source == PacingSource::Receive)
         return {{"pacing", current.source == PacingSource::Device ? "device" : "receive"}, {"steps", step_count()}};
     if (current.period_ns) {
         return boost::json::object{
@@ -1003,6 +996,11 @@ auto RuntimeService::execution_timing() const -> boost::json::object
 void RuntimeService::install_graph(ActiveGraph runtime, const std::vector<transport::DataPeer>& data_peers,
                                    const GraphPacing pacing)
 {
+    // URI and TLS setup can fail. Finish it before replacing the active graph.
+    // The writer gate keeps the new graph from stepping until both are installed.
+    if (const auto beast = std::dynamic_pointer_cast<transport::BeastRuntimeNetEndpoint>(network_endpoint_)) {
+        beast->set_data_peers(data_peers, definition_.client.tls.enabled ? definition_.client.tls : definition_.server.tls);
+    }
     {
         // The previous graph is destroyed under the lock: its network
         // elements release their streams before the new graph's first step
@@ -1020,17 +1018,20 @@ void RuntimeService::install_graph(ActiveGraph runtime, const std::vector<transp
         retry_generation_ = pacing_generation_;
         max_lag_ns_ = 0;
     }
-    if (const auto beast = std::dynamic_pointer_cast<transport::BeastRuntimeNetEndpoint>(network_endpoint_)) {
-        beast->set_data_peers(data_peers, definition_.client.tls.enabled ? definition_.client.tls : definition_.server.tls);
-    }
 }
 
 bool RuntimeService::apply_due_activation()
 {
+    {
+        std::lock_guard<std::mutex> lock(state_mutex_);
+        if (!pending_ || clock::utc_now_ns() < pending_->activate_at_utc_ns) return false;
+    }
+    // A due activation and an immediate commit use the same writer gate.
+    std::lock_guard write(graph_write_mutex_);
     std::optional<PendingGraph> due;
     {
         std::lock_guard<std::mutex> lock(state_mutex_);
-        if (!pending_ || clock::utc_now_ns() < pending_->pacing.origin_utc_ns) {
+        if (!pending_ || clock::utc_now_ns() < pending_->activate_at_utc_ns) {
             return false;
         }
         due = std::exchange(pending_, std::nullopt);
@@ -1042,7 +1043,7 @@ bool RuntimeService::apply_due_activation()
 auto RuntimeService::pending_activation_ns() const -> std::optional<std::int64_t>
 {
     std::lock_guard<std::mutex> lock(state_mutex_);
-    return pending_ ? std::optional<std::int64_t>{pending_->pacing.origin_utc_ns} : std::nullopt;
+    return pending_ ? std::optional<std::int64_t>{pending_->activate_at_utc_ns} : std::nullopt;
 }
 
 bool RuntimeService::step_generation(std::uint64_t generation, ServeStats& stats, transport::StreamHandle* input,
@@ -1054,6 +1055,7 @@ bool RuntimeService::step_generation(std::uint64_t generation, ServeStats& stats
     std::uint64_t step = 0;
     if (input) {
         if (!input->valid()) {
+            std::lock_guard write(graph_write_mutex_);
             std::lock_guard lock(graph_mutex_);
             if (generation != pacing_generation_ || !graph_) return false;
             if (graph_.packet_output) graph_.packet_output->prepare_stream();
@@ -1063,6 +1065,7 @@ bool RuntimeService::step_generation(std::uint64_t generation, ServeStats& stats
         available = network_endpoint_->await_frame_batch(*input, wake, interrupted);
         if (!available) return false;
     }
+    std::lock_guard write(graph_write_mutex_);
     std::lock_guard lock(graph_mutex_);
     if (generation != pacing_generation_ || !graph_ ||
         (input && (graph_->step_count() != step || interrupted()))) return false;
@@ -1099,6 +1102,14 @@ void RuntimeService::publish_step_state()
         retry_ = retry;
         retry_generation_ = pacing_generation_;
     }
+}
+
+bool RuntimeService::publish_step_state_if_current(const std::uint64_t generation)
+{
+    std::lock_guard lock(graph_mutex_);
+    if (generation != pacing_generation_) return false;
+    publish_step_state();
+    return true;
 }
 
 auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::optional<std::chrono::steady_clock::time_point> deadline,
@@ -1157,7 +1168,7 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
             std::lock_guard<std::mutex> lock(state_mutex_);
             revision = activation_revision_.load();
             if (pending_) {
-                const auto delay = pending_->pacing.origin_utc_ns - clock::utc_now_ns();
+                const auto delay = pending_->activate_at_utc_ns - clock::utc_now_ns();
                 activation_due = delay <= 0;
                 wake_limit = now + std::chrono::nanoseconds(std::max<std::int64_t>(0, delay));
             }
@@ -1168,7 +1179,8 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
                 generation = pacing_generation_;
                 current = pacing_;
                 pacing_input = {};
-                grid_index = 0;
+                grid_index = current.period_ns
+                    ? current.grid_slot_offset + static_cast<std::int64_t>(published_steps_.load()) : 0;
                 next_rate_step = now;
                 if (faulted) {
                     faulted = false;
@@ -1184,7 +1196,15 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
         // device run ends with its graph, or when stopped, replaced or failed.
         if (generation_changed) destroy_retired_live();
         if (activation_due) {
-            if (apply_due_activation()) out << "runtime.execution=activated\n";
+            try {
+                if (apply_due_activation()) out << "runtime.execution=activated\n";
+            } catch (const std::exception& ex) {
+                err << "runtime.activation.error=" << ex.what() << '\n';
+            }
+            continue;
+        }
+        if (current.source == PacingSource::Idle) {
+            sleep_until(now + housekeeping_interval);
             continue;
         }
         if (current.source == PacingSource::Device) {
@@ -1209,16 +1229,13 @@ auto RuntimeService::serve(const std::atomic<bool>& stop_requested, const std::o
                 const auto slot = current.rate ? first_grid_step_at(elapsed, *current.rate)
                                                : elapsed <= 0 ? 0 : (elapsed + *current.period_ns - 1) / *current.period_ns;
                 if (slot > grid_index) {
-                    // Shift the origin so step grid_index lands on slot's due time.
-                    current.origin_utc_ns += current.rate
-                        ? grid_offset_ns(slot, *current.rate) - grid_offset_ns(grid_index, *current.rate)
-                        : (slot - grid_index) * *current.period_ns;
-                    out << "runtime.execution.grid_rebased skipped_steps=" << slot - grid_index << '\n';
+                    const auto skipped = slot - grid_index;
+                    out << "runtime.execution.grid_rebased skipped_steps=" << skipped << '\n';
                     ++grid_rebases_;
+                    grid_index = slot;
+                    current.grid_slot_offset += skipped;
                     std::lock_guard<std::mutex> lock(state_mutex_);
-                    if (generation == pacing_generation_) {
-                        pacing_.origin_utc_ns = current.origin_utc_ns;
-                    }
+                    if (generation == pacing_generation_) pacing_.grid_slot_offset = current.grid_slot_offset;
                 }
             }
             next_rate_step = steady::now();
@@ -1302,17 +1319,23 @@ void RuntimeService::serve_device(const std::uint64_t generation, const std::ato
 {
     hardware::LiveRun* live = nullptr;
     {
+        std::lock_guard write(graph_write_mutex_);
         std::lock_guard<std::mutex> lock(graph_mutex_);
-        std::lock_guard<std::mutex> state(state_mutex_);
         if (generation != pacing_generation_ || !graph_.live) return;
-        live = graph_.live.get(); // stays alive until destroyed on this thread (retired_live_)
+        if (!graph_.live_started) {
+            graph_.live_started = true;
+            live = graph_.live.get(); // stays alive until destroyed on this thread (retired_live_)
+        }
+    }
+    if (!live) {
+        out << "runtime.execution=idle (device session ended; waiting for deployment)\n";
+        return;
     }
     // The device steps the graph on this thread; housekeeping, a scheduled
     // activation, a new graph, the deadline and a stop end it from a watcher.
     std::stop_source stop;
-    std::atomic<bool> done{false};
-    std::thread watcher([&] {
-        while (!done.load()) {
+    std::jthread watcher([&](const std::stop_token done) {
+        while (!done.stop_requested()) {
             report_transport_errors(err);
             static_cast<void>(check_clock(err));
             bool replaced = false;
@@ -1326,24 +1349,29 @@ void RuntimeService::serve_device(const std::uint64_t generation, const std::ato
                 stop.request_stop();
                 return;
             }
-            for (int i = 0; i < 10 && !done.load(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            for (int i = 0; i < 10 && !done.stop_requested(); ++i)
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
     });
     set_stepping(true);
     try {
-        out << "runtime.execution=device " << live->prepare() << '\n';
+        const auto description = live->prepare();
+        out << "runtime.execution=device " << description << '\n';
         out.flush();
-        live->execute(std::numeric_limits<std::uint64_t>::max(), stop.get_token(), [&](const std::uint64_t completed) {
-            published_steps_ = completed;
-            ++stats.steps;
-        });
-        if (!stop.stop_requested()) out << "runtime.execution=device_ended\n";
+        if (publish_step_state_if_current(generation) && !stop.stop_requested()) {
+            live->execute(std::numeric_limits<std::uint64_t>::max(), stop.get_token(), [&](std::uint64_t) {
+                ++stats.steps;
+                if (!publish_step_state_if_current(generation)) stop.request_stop();
+            });
+            if (!stop.stop_requested()) out << "runtime.execution=device_ended\n";
+        }
     } catch (const std::exception& ex) {
         out << "runtime.execution.stopped=error\n";
         err << "runtime.execution.error=" << ex.what() << '\n';
     }
+    static_cast<void>(publish_step_state_if_current(generation));
     set_stepping(false);
-    done = true;
+    watcher.request_stop();
     watcher.join();
     out.flush();
 }
@@ -1353,12 +1381,14 @@ void RuntimeService::serve_device(const std::uint64_t generation, const std::ato
 void RuntimeService::deploy(const NodePart& part)
 {
     auto staged = graph_host_->stage(part);
-    graph_host_->activate(*staged, std::nullopt);
+    graph_host_->activate(*staged, {});
 }
 
-void RuntimeService::set_live_run_factory(const hardware::CreateLiveRun factory)
+void RuntimeService::set_live_run_factory(const hardware::CreateLiveRun factory,
+                                          std::vector<std::filesystem::path> provider_libraries)
 {
     live_run_factory_ = factory;
+    provider_libraries_ = std::move(provider_libraries);
 }
 
 void RuntimeService::with_graph(const std::function<void(const NodeRuntime&)>& use) const
@@ -1391,6 +1421,7 @@ bool RuntimeService::device_paced() const
 
 void RuntimeService::release_graph()
 {
+    std::lock_guard write(graph_write_mutex_);
     ActiveGraph previous;
     {
         std::lock_guard<std::mutex> lock(graph_mutex_);
@@ -1406,28 +1437,58 @@ void RuntimeService::release_graph()
 
 auto RuntimeService::run(const NodeRunOptions& options, const std::stop_token stop) -> NodeRunResult
 {
+    return *run_active_graph(options, stop, false);
+}
+
+auto RuntimeService::run_startup_simulation(const std::stop_token stop) -> std::optional<NodeRunResult>
+{
+    return run_active_graph({}, stop, true);
+}
+
+auto RuntimeService::run_active_graph(NodeRunOptions options, const std::stop_token stop, const bool startup_only)
+    -> std::optional<NodeRunResult>
+{
     NodeRunResult result;
+    std::unique_lock write(graph_write_mutex_);
     std::unique_lock lock(graph_mutex_);
+    if (startup_only) {
+        if (!definition_.simulation.enabled || !graph_.startup_schema) return std::nullopt;
+        options.max_steps = simulation_step_count();
+    }
     if (!graph_) throw std::logic_error("RuntimeService::run() called without an active graph.");
+    const auto generation = pacing_generation_;
     const auto limit = options.max_steps.value_or(std::numeric_limits<std::uint64_t>::max());
+    result.device_paced = static_cast<bool>(graph_.live);
+    if (limit == 0 || stop.stop_requested()) return result;
     if (graph_.live) {
         // Paced by the device: the live run steps the graph on this thread.
+        // An activation retires the old run for destruction on its owner thread.
+        if (graph_.live_started) throw std::logic_error("A device run requires a fresh deployment.");
+        graph_.live_started = true;
         auto& live = *graph_.live;
-        lock.unlock(); // control requests read published state only; the graph stays installed
-        result.device_paced = true;
+        const auto started_at = live.runtime().step_count();
+        lock.unlock();
+        write.unlock();
+        std::stop_source live_stop;
+        std::stop_callback on_stop(stop, [&] { live_stop.request_stop(); });
+        if (live_stop.stop_requested()) return result;
         const auto description = live.prepare(options.keep_sdr_active);
         if (options.log) options.log("device-paced run using " + description);
+        if (!publish_step_state_if_current(generation) || live_stop.stop_requested()) return result;
         try {
-            live.execute(limit, stop, [&](const std::uint64_t completed) {
-                published_steps_ = completed;
+            live.execute(limit, live_stop.get_token(), [&](const std::uint64_t completed) {
+                if (!publish_step_state_if_current(generation)) {
+                    live_stop.request_stop();
+                    return;
+                }
                 if (options.committed) options.committed(live.runtime(), completed);
             });
         } catch (...) {
-            published_steps_ = live.runtime().step_count();
+            static_cast<void>(publish_step_state_if_current(generation));
             throw;
         }
-        result.steps = live.runtime().step_count();
-        published_steps_ = result.steps;
+        result.steps = live.runtime().step_count() - started_at;
+        static_cast<void>(publish_step_state_if_current(generation));
         return result;
     }
     set_stepping(true);
@@ -1438,10 +1499,13 @@ auto RuntimeService::run(const NodeRunOptions& options, const std::stop_token st
             constexpr std::uint64_t control_interval = 256;
             if (options.proceed && (!options.needs_proceed || options.needs_proceed() ||
                                     result.steps % control_interval == 0)) {
-                lock.unlock(); // a pause must not hold the graph
+                // A pause allows readers and graph replacement.
+                lock.unlock();
+                write.unlock();
                 const bool go = options.proceed();
+                write.lock();
                 lock.lock();
-                if (!go || stop.stop_requested() || !graph_ || graph_.live) break;
+                if (!go || stop.stop_requested() || generation != pacing_generation_) break;
             }
             try {
                 graph_->step();
@@ -1451,7 +1515,12 @@ auto RuntimeService::run(const NodeRunOptions& options, const std::stop_token st
             }
             publish_step_state();
             ++result.steps;
-            if (options.committed) options.committed(*graph_.get(), result.steps);
+            if (options.committed) {
+                const auto& committed = *graph_.get();
+                lock.unlock();
+                options.committed(committed, result.steps);
+                lock.lock();
+            }
         }
     } catch (...) {
         set_stepping(false);
@@ -1463,6 +1532,7 @@ auto RuntimeService::run(const NodeRunOptions& options, const std::stop_token st
 
 void RuntimeService::step() {
     static_cast<void>(apply_due_activation());
+    std::lock_guard write(graph_write_mutex_);
     std::lock_guard<std::mutex> lock(graph_mutex_);
     if (!graph_) {
         throw std::logic_error("RuntimeService::step() called before initialize_graph().");
@@ -1502,25 +1572,18 @@ bool RuntimeService::has_simulation() const {
 }
 
 std::uint64_t RuntimeService::simulation_step_count() const {
-    if (!definition_.simulation.enabled) {
-        return 0;
-    }
+    const auto& simulation = definition_.simulation;
+    if (!simulation.enabled || simulation.periods == 0 || simulation.sample_rate_hz == 0) return 0;
+    if (!std::isfinite(simulation.frequency_hz) || simulation.frequency_hz <= 0.0)
+        throw std::invalid_argument("Simulation frequency must be positive and finite.");
 
-    if (definition_.simulation.periods == 0 || definition_.simulation.sample_rate_hz == 0) {
-        return 0;
-    }
-
-    if (definition_.simulation.frequency_hz <= 0.0) {
-        throw std::invalid_argument("Simulation frequency must be positive.");
-    }
-
-    const auto steps = std::llround(static_cast<long double>(definition_.simulation.periods) *
-                                    static_cast<long double>(definition_.simulation.sample_rate_hz) /
-                                    static_cast<long double>(definition_.simulation.frequency_hz));
-    if (steps < 0) {
-        throw std::invalid_argument("Simulation step count computed as negative.");
-    }
-
+    auto rate = pacing().rate;
+    if (!rate) rate = configured_model_time_rate(definition_);
+    if (!rate) throw std::invalid_argument("Simulation needs a model-time rate.");
+    const auto steps = std::round(static_cast<long double>(simulation.periods) * rate->numerator /
+                                  (static_cast<long double>(simulation.frequency_hz) * rate->denominator));
+    if (!std::isfinite(steps) || steps >= std::ldexp(1.0L, std::numeric_limits<std::uint64_t>::digits))
+        throw std::invalid_argument("Simulation step count is out of range.");
     return static_cast<std::uint64_t>(steps);
 }
 

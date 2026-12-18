@@ -30,8 +30,10 @@ namespace s7 {
 class RateChangingElement {
 public:
     virtual ~RateChangingElement() = default;
-    // The rate of the domain feeding input 0; called after adopt_rate(), which
-    // gives the element's own (output) rate. May throw std::invalid_argument.
+    // Other inputs are ordinary inputs in the element's own rate domain.
+    static constexpr std::size_t conversion_input_port = 0;
+    // The conversion input's rate, set after adopt_rate() gives the element its
+    // own (output) rate. May throw std::invalid_argument.
     virtual void adopt_input_rate(const Rate& input) = 0;
     // Takes the input's newest sample, published by the input domain's step.
     // A throw faults the run because capture can already have changed state.

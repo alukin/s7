@@ -216,6 +216,19 @@ def negative(work):
     out, _ = run(work, check, 0)
     if "no media activated" not in out or check_output.exists():
         fail("--check did not validate offline:\n" + out)
+    model = json.loads(DIAGRAM.read_text())
+    model["schema"].pop("dt", None)
+    model["schema"]["elements"].append(dict(id="independent", type="Constant", params=dict(value=1.0)))
+    document_rate = work / "document-rate.s7diagram"
+    document_rate.write_text(json.dumps(model))
+    check[check.index("--diagram") + 1] = str(document_rate)
+    run(work, check, 0)
+    model["schema"]["elements"].pop()
+    model["dt"] = 0.02
+    document_rate.write_text(json.dumps(model))
+    _, err = run(work, check, 1)
+    if "Model-time rate" not in err or check_output.exists():
+        fail("the frame host accepted a conflicting document rate:\n" + err)
     print("negative: geometry, format, converter, unlisted element, nested bin, missing element/input, truncated and short input")
 
 

@@ -7,12 +7,11 @@ library and pass on the Ubuntu development host and the Fedora 45 VM
 GS-V2 passed on both with the HP camera: capture, frame age, a display sink,
 permission denial, unplug and recovery (2026-12-05). GS-A2 live duplex
 (`pipewiresrc`/`pipewiresink` on one PipeWire clock) is implemented and its
-bypass, one-effect and native-comparison runs were done on the BOMGE
-(2026-12-13). GS-A2 is not qualified: GStreamer kept continuous audio in 5 of
-10 bypass runs against native PipeWire's 10 of 10, with every loss flagged
-([evidence](performance/gs_a2_native_comparison_bomge_2026-12-13.json)). At
-that point H6 still needed GS-A2 continuity, the installed GS-X checks and
-release-candidate qualification.
+bypass, one-effect and native-comparison runs were done on the BOMGE.
+In the 2026-12-13 comparison, GStreamer kept continuous audio in 5 of 10
+bypass runs against native PipeWire's 10 of 10, with every loss flagged.
+The buffered follow-up below establishes the development profile for
+candidate qualification. [Initial comparison](performance/gs_a2_native_comparison_bomge_2026-12-13.json)
 
 On 2026-12-14, Studio ran the saved GS-A1 identity diagram through the
 installed provider on Fedora 45. All 480 signed stereo frames matched the

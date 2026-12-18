@@ -187,8 +187,8 @@ private:
     void showProblem(const ui::Problem& problem);
     void saveWindowLayout();
     void restoreWindowLayout();
-    auto configureRun(bool launchAfterAccept) -> bool;
-    void launchRunWithCurrentConfiguration(bool keepSdrActive);
+    void launchRunWithCurrentConfiguration();
+    [[nodiscard]] bool supportsKeepingSdrActive(const boost::json::value& schema) const;
     // The part of a placed diagram that runs on this Studio's embedded node (ADR-030).
     struct EmbeddedRunPart {
         boost::json::object schema;                      // extract_node_schema for the embedded node
@@ -202,8 +202,8 @@ private:
     [[nodiscard]] QString embeddedNodeUuidIfIdentified();
     [[nodiscard]] auto embeddedRunPart(QString& problem) -> std::optional<EmbeddedRunPart>;
     [[nodiscard]] auto knownNodeAddresses() const -> QMap<QString, diagram::NodeAddress>;
-    void checkProducersThenRun(EmbeddedRunPart part, bool keepSdrActive);
-    void startLocalRun(std::optional<EmbeddedRunPart> part, bool keepSdrActive);
+    void checkProducersThenRun(EmbeddedRunPart part);
+    void startLocalRun(std::optional<EmbeddedRunPart> part);
     void applyDiscretizationFrequency(double frequencyHz);
     static auto updateSchemaDiscretizationParams(boost::json::value& schema,
                                                  double frequencyHz,

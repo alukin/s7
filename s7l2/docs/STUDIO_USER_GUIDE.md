@@ -23,13 +23,13 @@ From a terminal, `s7studio <file>` opens a diagram, schema or element library;
    **File → Open Diagram…**. Installed examples are in `usr/share/s7/examples`
    beneath the Linux package directory, or `share/s7/examples` on Windows.
    Examples open as working copies; Save asks for your own destination.
-2. Choose **Run → Run Configuration** and set model duration and
+2. Click the wrench beside **Stop** to open **Run Configuration** and set model duration and
    discretization frequency. Frequency sets model time (`dt = 1/f`), not a
    promised wall-clock speed.
    Duration accepts fractional seconds, for example `0.125`. A warning appears
    below 100 whole model steps; short runs remain allowed. Only complete steps
    at or before the duration boundary execute. Select **Run continuously until stopped** for continuous runs.
-3. Start the local run from the Run menu or toolbar. Pause and resume as
+3. Click **Run** or press **F5** to start immediately with the current settings. Pause and resume as
    needed; Stop ends the run. Reset prepares a fresh run.
    The Run toolbar uses icons; hover over any button, including a disabled
    button, to see its description. Full action names remain in the Run menu.
@@ -482,8 +482,8 @@ for plot and trajectory controls.
 - **XY points or FFT averages disappear after changing tabs:** analysis history
   restarts after inactivity. Acquisition retains its bounded raw window independently.
 
-See [Preview limits](qrc:/s7studio/help/docs/RELEASE_0.2.0_NOTES.md) for what this
-version adds, its open qualification and deferred work. **Help → About S7 Studio** lists the author,
+See the [0.3.0 release notes](RELEASE_0.3.0_NOTES.md) for this version's features,
+verification status and limits. **Help → About S7 Studio** lists the author,
 contributors, software version, build details and licences. Include build
 details, reproduction steps and relevant errors in an
 [issue report](https://github.com/alukin/s7/issues).

@@ -33,7 +33,6 @@ struct NodeAddress {
 
 // Output port types by inference over the diagram's schema, built as Studio
 // builds it (Studio-only elements such as Scope included).
-[[nodiscard]] auto studioOutputTypes(const boost::json::object& diagram) -> s7::deployment::OutputTypeLookup;
 
 // Shows "@ <node name>" under each placed element (names keyed by node_uuid).
 void updatePlacementLabels(DiagramScene& scene, const QMap<QString, QString>& nodeNames);

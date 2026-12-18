@@ -7,14 +7,14 @@ project(s7video VERSION 0.1.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 
-find_package(s7core 0.2 REQUIRED)
+find_package(s7core 0.3 REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET libavcodec>=61 libavutil>=59 libswscale>=8)
 
 add_library(s7video STATIC src/mjpeg.cpp)
 set_target_properties(s7video PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(s7video PUBLIC include)
-target_link_libraries(s7video PUBLIC s7::s7core PRIVATE PkgConfig::FFMPEG)
+target_link_libraries(s7video PUBLIC s7::s7packed_frame PRIVATE PkgConfig::FFMPEG)
 target_compile_options(s7video PRIVATE -Wall -Wextra -Wpedantic)
 
 add_library(s7video_elements MODULE src/plugin_video.cpp src/packed_source.cpp)
@@ -24,14 +24,12 @@ target_compile_options(s7video_elements PRIVATE -Wall -Wextra -Wpedantic)
 s7_embed_metadata(s7video_elements resources/element_metadata.json video_metadata)
 install(TARGETS s7video_elements LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/s7/plugins)
 
-add_executable(s7video_record src/record.cpp ../s7runtime/src/plugin_loader.cpp)
-target_include_directories(s7video_record PRIVATE ../s7runtime/include)
-target_link_libraries(s7video_record PRIVATE s7::s7core ${CMAKE_DL_LIBS})
+add_executable(s7video_record src/record.cpp)
+target_link_libraries(s7video_record PRIVATE s7::s7plugins)
 target_compile_options(s7video_record PRIVATE -Wall -Wextra -Wpedantic)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set_target_properties(s7video_record PROPERTIES INSTALL_RPATH "$ORIGIN/../${CMAKE_INSTALL_LIBDIR}")
 endif()
-install(FILES include/s7video/packed_frame.hpp DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/s7video COMPONENT s7sdk)
 install(TARGETS s7video_record RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES examples/schema_mjpeg_roundtrip.json examples/schema_mjpeg_replay.json
     examples/mjpeg_replay.s7diagram examples/schema_vid01.json
@@ -45,10 +43,8 @@ if(BUILD_TESTING)
     target_link_libraries(s7video_mjpeg_smoke PRIVATE s7video)
     target_compile_options(s7video_mjpeg_smoke PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME s7video_mjpeg_smoke COMMAND s7video_mjpeg_smoke)
-    add_executable(s7video_graph_smoke tests/graph_smoke.cpp ../s7runtime/src/plugin_loader.cpp
-        ../s7observe/src/array_mailbox.cpp)
-    target_include_directories(s7video_graph_smoke PRIVATE include ../s7runtime/include ../s7observe/include)
-    target_link_libraries(s7video_graph_smoke PRIVATE s7::s7core ${CMAKE_DL_LIBS})
+    add_executable(s7video_graph_smoke tests/graph_smoke.cpp)
+    target_link_libraries(s7video_graph_smoke PRIVATE s7::s7observe s7::s7plugins s7::s7packed_frame)
     target_compile_options(s7video_graph_smoke PRIVATE -Wall -Wextra -Wpedantic)
     add_dependencies(s7video_graph_smoke s7video_elements)
     add_test(NAME s7video_graph_smoke COMMAND s7video_graph_smoke

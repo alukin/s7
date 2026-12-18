@@ -11,7 +11,7 @@
 #include "live_audio.hpp"
 #include "live_pipewire.hpp"
 #include "realtime_threads.hpp"
-#include "timestamp_continuity.hpp"
+#include <s7/timestamp_continuity.hpp>
 #include <s7/realtime.hpp>
 
 #include <gst/app/gstappsink.h>
@@ -250,7 +250,7 @@ private:
             : policy(p), shared(std::move(s)), continuity(rate) {}
         XrunPolicy policy;
         std::shared_ptr<LiveShared> shared;
-        s7::audio::detail::TimestampContinuity continuity;
+        s7::hardware::TimestampContinuity continuity;
         WarningCounter warnings{"live capture continuity lost"};
         // Diagnostics: buffer sizes and the rate the timestamps imply.
         std::uint64_t buffers = 0, frames = 0, smallest = 0, largest = 0, first_pts = 0, last_pts = 0, last_frames = 0;
@@ -703,14 +703,18 @@ const char* policy_name(XrunPolicy p) { return p == XrunPolicy::Fault ? "fault" 
 
 std::string new_session() { return "gstreamer-" + boost::uuids::to_string(boost::uuids::random_generator{}()); }
 
+struct DuplexSession {
+    PlaybackStream* playback{};
+};
+
 // The finite source sample index is the session's software clock: the graph
 // is paced only by captured frames, and playback takes them with backpressure.
 // A live capture source carries its own device clock; pairing it with any
 // playback clock needs GS-A2 same-clock evidence, so it is refused here.
 class SessionCapture final : public Stream {
 public:
-    SessionCapture(std::unique_ptr<Stream> inner, bool live = false)
-        : Stream(inner->descriptor()), inner_(std::move(inner)), live_(live) {}
+    SessionCapture(std::unique_ptr<Stream> inner, std::shared_ptr<DuplexSession> session, bool live)
+        : Stream(inner->descriptor()), inner_(std::move(inner)), session_(std::move(session)), live_(live) {}
     ~SessionCapture() override { stop(); }
     void cancel() noexcept override { Stream::cancel(); inner_->cancel(); }
 private:
@@ -725,18 +729,19 @@ private:
         return inner_->read(b, n, d, st);
     }
     std::unique_ptr<Stream> inner_;
+    std::shared_ptr<DuplexSession> session_;
     bool live_;
 };
 
 class SessionPlayback final : public Stream {
 public:
-    SessionPlayback(std::unique_ptr<Stream> inner, std::shared_ptr<PlaybackStream*> link)
-        : Stream(inner->descriptor()), inner_(std::move(inner)), link_(std::move(link)) {
-        *link_ = &static_cast<PlaybackStream&>(*inner_);
+    SessionPlayback(std::unique_ptr<Stream> inner, std::shared_ptr<DuplexSession> session)
+        : Stream(inner->descriptor()), inner_(std::move(inner)), session_(std::move(session)) {
+        session_->playback = &static_cast<PlaybackStream&>(*inner_);
     }
     ~SessionPlayback() override {
         stop();
-        *link_ = nullptr;
+        session_->playback = nullptr;
     }
     void cancel() noexcept override { Stream::cancel(); inner_->cancel(); }
 private:
@@ -747,7 +752,7 @@ private:
     }
     std::uint64_t emergency_output_frames() const noexcept override { return inner_->emergency_output_frames(); }
     std::unique_ptr<Stream> inner_;
-    std::shared_ptr<PlaybackStream*> link_;
+    std::shared_ptr<DuplexSession> session_;
 };
 
 class GstProvider final : public Provider, public DuplexProvider {
@@ -778,6 +783,7 @@ public:
         if (capture.direction != Direction::Capture || playback.direction != Direction::Playback ||
             capture.rate != playback.rate || capture.device != playback.device)
             throw std::invalid_argument("GStreamer duplex requires one capture and one playback request on one device at one rate");
+        if (!session_.expired()) throw std::logic_error("GStreamer duplex session already prepared");
         const auto session = new_session();
         auto in = build(capture, session);
         auto out = build(playback, session);
@@ -788,9 +794,7 @@ public:
         in.descriptor.clock_id = out.descriptor.clock_id = clock;
         in.descriptor.backend_details["clock"] = out.descriptor.backend_details["clock"] =
             "finite source sample index (software clock); no physical clock is claimed";
-        link_ = std::make_shared<PlaybackStream*>(nullptr);
-        return {std::make_unique<SessionCapture>(make_stream(std::move(in))),
-                std::make_unique<SessionPlayback>(make_stream(std::move(out)), link_)};
+        return make_session(make_stream(std::move(in)), make_stream(std::move(out)), false);
     }
     void set_frame_limit(std::uint64_t frames) override { playback().set_frame_limit(frames); }
     DrainResult drain_playback(Deadline deadline, std::stop_token stop) override {
@@ -865,15 +869,22 @@ private:
         static_cast<CaptureStream&>(*capture_stream).go_live(capture_policy, shared);
         auto playback_stream = make_stream(std::move(out));
         static_cast<PlaybackStream&>(*playback_stream).go_live(playback_policy, shared, sink);
-        link_ = std::make_shared<PlaybackStream*>(nullptr);
-        return {std::make_unique<SessionCapture>(std::move(capture_stream), true),
-                std::make_unique<SessionPlayback>(std::move(playback_stream), link_)};
+        return make_session(std::move(capture_stream), std::move(playback_stream), true);
+    }
+
+    DuplexStreams make_session(std::unique_ptr<Stream> capture, std::unique_ptr<Stream> playback, bool live) {
+        auto session = std::make_shared<DuplexSession>();
+        DuplexStreams streams{std::make_unique<SessionCapture>(std::move(capture), session, live),
+                              std::make_unique<SessionPlayback>(std::move(playback), session)};
+        session_ = session;
+        return streams;
     }
     PlaybackStream& playback() {
-        if (!link_ || !*link_) throw std::logic_error("GStreamer duplex playback endpoint is not prepared");
-        return **link_;
+        const auto session = session_.lock();
+        if (!session || !session->playback) throw std::logic_error("GStreamer duplex playback endpoint is not prepared");
+        return *session->playback;
     }
-    std::shared_ptr<PlaybackStream*> link_;
+    std::weak_ptr<DuplexSession> session_;
 };
 } // namespace
 

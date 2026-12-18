@@ -1,6 +1,7 @@
 # S7 product and release roadmap — 0.2.0 through 1.0.0
 
-S7 0.2.0 shipped on December 2, 2026. Later milestones describe planned work.
+The latest published version is S7 0.2.0, released December 2, 2026.
+The current source builds S7 0.3.0 for pre-release verification.
 
 **Product vision:** S7 is a design and verification environment where the
 saved diagram is the authoritative specification. S7's dynamic reference
@@ -12,7 +13,7 @@ of the execution backend.
 | Version | Purpose | Principal outcome | Status |
 | --- | --- | --- | --- |
 | **0.2.0** | **Verify and document** | Numerical/educational validation, useful two-host causal execution, reliable Studio, **mandatory array-valued local vector ports/wires, Waterfall and basic Video Player**, plus diagram/viewer printing (G4/P) to PDF and physical printers; reproducible packages | [Released December 2, 2026](RELEASE_0.2.0_NOTES.md) |
-| **0.3.0** | **Bridge to reality** | 24 SDR labs, 12 audio labs, four video smoke tests, mandatory GStreamer audio/video, device pacing, and H8 provider/model/host separation plus deterministic capture/replay | Agreed H0–H8 gates; final qualification open |
+| **0.3.0** | **Bridge to reality** | 24 SDR labs, 12 audio labs, four video smoke tests, GStreamer audio/video, device pacing and deterministic capture/replay across provider/model/host boundaries | [Pre-release source and evidence](RELEASE_0.3.0_NOTES.md). Final qualification open. |
 | **0.4.0** | **Compile the model** | Local diagram -> validated/typed causal IR -> efficient C++ source and native executable; differential verification against S7 reference runtime | Preliminary |
 | **0.5.0** | **Distributed coherence** | Explicit physical clock/coherence relationships, timing uncertainty, multi-domain signal processing and distributed sensing experiments | Preliminary |
 | **0.6.0** | **Pre-GA integration beta** | Compile, build, deploy and run a real S7 DSP model on named ARM Linux hardware with microphone or SDR input | Preliminary |
@@ -23,15 +24,15 @@ of the execution backend.
 **0.2.0 — Reliable engineering workbench.** The release includes 48 teaching
 labs verified in Studio on Linux, a two-host audio equalizer demonstration,
 local vector signals, Waterfall and Video Player viewers, and diagram and
-viewer printing. The maintainer verified physical printing on Linux. Native
-Windows testing and Windows printing are scheduled for 0.2.1.
+viewer printing. The maintainer verified physical printing on Linux.
+Windows evidence was collected under Wine.
 [Release notes and verification results](RELEASE_0.2.0_NOTES.md)
 
-**0.3.0 — Hardware-connected processing.** Qualify the committed
-24 SDR, 12 audio, four preliminary video, low-latency and production
-GStreamer audio/video targets. H8 separates device adapters,
-causal processing and host lifecycles, and verifies capture/replay
-before the native compiler exists. See [H0–H8](RELEASE_0.3.0_WORKPLAN.md).
+**0.3.0 — Hardware-connected processing.** Development results cover
+the 24 SDR and 12 audio labs, four video checks, GStreamer audio and
+video, and device-paced capture/replay through the same saved models.
+The [H0–H8 work plan](RELEASE_0.3.0_WORKPLAN.md) tracks manual and
+candidate qualification.
 
 **0.4.0 — S7 native compiler.** A supported local diagram is the
 source specification; compile into optimized C++ and native binaries,

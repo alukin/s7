@@ -86,16 +86,16 @@ if(S7_NATIVE_MEDIA_PREFIX)
     set(S7_NATIVE_WEAK_FILES ${CMAKE_INSTALL_LIBDIR}/s7/plugins/libs7video-elements.so
         ${CMAKE_INSTALL_LIBDIR}/s7/providers/libs7gstreamer-provider.so ${CMAKE_INSTALL_BINDIR}/s7gst-video)
 endif()
-# GStreamer's libraries hold no elements; the examples use base elements, a
-# camera needs v4l2src from the good plugins.
+# The GStreamer workflows use base elements and the PipeWire plugin.
+# Optional camera input and display need additional plugins.
 set(S7_NATIVE_EXTRA_RECOMMENDS)
 if(S7_NATIVE_MEDIA_PREFIX)
     if(distro STREQUAL "fedora")
-        set(S7_NATIVE_EXTRA_RECOMMENDS "gstreamer1-plugins-base")
+        set(S7_NATIVE_EXTRA_RECOMMENDS "gstreamer1-plugins-base, pipewire-gstreamer")
         set(CPACK_RPM_S7_PACKAGE_SUGGESTS "gstreamer1-plugins-good")
     else()
-        set(S7_NATIVE_EXTRA_RECOMMENDS "gstreamer1.0-plugins-base")
-        set(CPACK_DEBIAN_S7_PACKAGE_SUGGESTS "gstreamer1.0-plugins-good")
+        set(S7_NATIVE_EXTRA_RECOMMENDS "gstreamer1.0-plugins-base, gstreamer1.0-pipewire")
+        set(CPACK_DEBIAN_S7_PACKAGE_SUGGESTS "gstreamer1.0-plugins-good, gstreamer1.0-gl")
     endif()
 endif()
 list(JOIN S7_NATIVE_WEAK_FILES "\n" weak_lines)

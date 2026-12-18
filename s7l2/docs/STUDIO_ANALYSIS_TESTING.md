@@ -97,6 +97,9 @@ loads them without `S7_PLUGIN_PATH`, as it does the copies the
 `./run_on_linux` also finds these plugins automatically when built for `build/`;
 `./run_on_linux --release` uses the matching `build-release/` plugins. An
 explicit `S7_PLUGIN_PATH` remains authoritative.
+After the first installation, `./build_for_linux` refreshes the staged plugins
+for its selected build. If you build with `cmake --build` directly, rerun
+`./tools/build_analysis_plugins.sh <build-dir>` after an SDK update.
 
 ## Automated checks
 

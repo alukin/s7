@@ -31,8 +31,11 @@ int main()
         !replacement.runtimeNodes().empty() || replacement.modified(savePoint)) return 8;
     session.setDeployment({boost::json::object{{"node_uuid", "node-b"}}});
     if (session.complete({}).runtimeNodes == diagram.runtimeNodes) return 5;
+    const auto savedRunConfiguration = session.complete({}).runConfiguration;
+    session.setKeepSdrActiveForNextRun(true);
+    if (!session.keepSdrActiveForNextRun() || session.complete({}).runConfiguration != savedRunConfiguration) return 6;
     session.reset();
     if (!session.path().isEmpty() || !session.runtimeNodes().empty() ||
-        session.runtimeSeconds() != 60.0 || !session.clearScopesBeforeRun()) return 6;
+        session.runtimeSeconds() != 60.0 || !session.clearScopesBeforeRun() || session.keepSdrActiveForNextRun()) return 7;
     return 0;
 }

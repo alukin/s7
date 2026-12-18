@@ -40,7 +40,7 @@ PipeWire and SDR; see [Windows builds](WINDOWS_BUILD.md). The examples
 `portaudio_capture.json` and `portaudio_playback.json` use this portable backend.
 
 The SDK component is `s7sdk`; CMake consumers use
-`find_package(s7hardware 0.2 CONFIG REQUIRED)` and link `s7::s7hardware`,
+`find_package(s7hardware 0.3 CONFIG REQUIRED)` and link `s7::s7hardware`,
 `s7::s7audio` and/or `s7::s7sdr`. Headers live under `include/s7/`.
 Element plugins `libs7audio-elements.so` and `libs7sdr-elements.so` install under
 `${libdir}/s7/plugins`. Their metadata/factories perform no hardware I/O.
@@ -111,8 +111,9 @@ to start a new stream. SDR transmission requires the explicit `s7hw` command.
 
 A capture run steps once per received frame and can feed slower graph domains
 through explicit resamplers. It may also feed one `AudioSink` at the capture
-rate divided by an integer greater than one. The audio provider buffers complete playback frames.
-Capture and playback remain independent hardware clocks.
+rate divided by an integer greater than one. The audio provider must support
+finite playback. It buffers complete playback frames and drains the accepted
+frames on successful completion. Capture and playback keep independent hardware clocks.
 The runner does not correct for clock drift. Its report includes the separate
 number of frames accepted by the audio provider.
 
@@ -326,9 +327,9 @@ the public `plutosdr` driver path also powers down both AD936x local oscillators
 disables the FPGA DDS outputs, and sets the transceiver to `alert`. Use a
 device-specific `uri` or `hostname` in the Soapy selector. Starting an SDR run
 on an idle PlutoSDR returns it to FDD for streaming. Cleanup is scoped to the
-radio used by the run. For PlutoSDR reception, Studio's **Run** dialog defaults
+radio used by the run. For PlutoSDR reception, Studio's **Run Configuration** defaults
 to **Set SDR to idle**. Choose **Keep SDR active with current settings** to
-keep the radio configured and its oscillator on. Both choices release the
+keep the radio configured and its oscillator on after the next run. Both choices release the
 sample stream. With `s7hw --run`, use `--keep-sdr-active` to opt in for either
 reception or transmission. On transmit, this keeps the TX oscillator on after
 sample playback ends.
@@ -382,7 +383,11 @@ backend. ABI v2 gives `Stream::do_start` a deadline and a stop token; a module
 that exports only the v1 factory is refused and must be rebuilt. This is a C-named factory with the matching C++ SDK/compiler ABI,
 not a compiler-independent C ABI. `ProviderModule` retains library code until
 the last returned provider/stream is destroyed, and forwards cancellation.
-Use `s7hw --provider-library /absolute/path/to/provider.so ...` to load one.
+Use the repeatable `--provider-library /absolute/path/to/provider.so` option
+with `s7hw` or `s7runtime`. All three hosts, including Studio, also accept
+`S7_HARDWARE_PROVIDER_PATH` with library paths separated by colons on Unix or
+semicolons on Windows. Explicit CLI library paths are searched first. The host
+supplies these paths independently of the graph.
 Loading calls no device factory until the explicitly selected operation needs it.
 
 On Linux, base stream start/read/write/stop hooks run inside `BackendCallGuard`

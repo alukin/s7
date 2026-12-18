@@ -330,8 +330,22 @@ class Workflows : public QObject {
         QFile::setPermissions(copy, QFile::permissions(copy) | QFileDevice::WriteOwner);
         return fileAction("action.open", copy);
     }
-    bool configure(const char* name, double seconds, double frequencyHz = 1000) {
-        return dialogAction(name, [seconds, frequencyHz](QDialog* dialog) {
+    bool startRun() {
+        auto* run = action("action.run");
+        if (!run || !run->isEnabled()) return false;
+        return !modalWorkflow([run] { run->trigger(); }, [](QDialog* dialog) {
+            dialog->reject();
+            return true;
+        });
+    }
+    bool configureAndRun(const std::function<bool(QDialog*)>& handle) {
+        return dialogAction("action.runConfiguration", handle) && startRun();
+    }
+    bool configureAndRun(double seconds, double frequencyHz = 1000) {
+        return configureDuration(seconds, frequencyHz) && startRun();
+    }
+    bool configureDuration(double seconds, double frequencyHz = 1000) {
+        return dialogAction("action.runConfiguration", [seconds, frequencyHz](QDialog* dialog) {
             auto* duration = dialog->findChild<QDoubleSpinBox*>("run.duration");
             auto* frequency = dialog->findChild<QDoubleSpinBox*>("run.frequency");
             auto* buttons = dialog->findChild<QDialogButtonBox*>();
@@ -375,7 +389,7 @@ class Workflows : public QObject {
     }
     void runTeachingProfile(double seconds,double rate) {
         auto* runner=window_->findChild<s7studio::LocalSchemaRunner*>();QVERIFY(runner);QSignalSpy complete(runner,&s7studio::LocalSchemaRunner::runCompleted);
-        QVERIFY(dialogAction("action.run",[&](QDialog* dialog) {
+        QVERIFY(configureAndRun([&](QDialog* dialog) {
             auto* duration=dialog->findChild<QDoubleSpinBox*>("run.duration");auto* frequency=dialog->findChild<QDoubleSpinBox*>("run.frequency");
             auto* buttons=dialog->findChild<QDialogButtonBox*>();if(!duration || !frequency || !buttons || duration->value()!=seconds || frequency->value()!=rate) return false;
             QTest::mouseClick(buttons->button(QDialogButtonBox::Ok),Qt::LeftButton);return true;
@@ -859,13 +873,13 @@ private slots:
         const auto saved = temporary_.filePath("fractional-duration.s7diagram");
         QVERIFY(fileAction("action.saveAs", saved));
         QVERIFY(fileAction("action.open", saved));
-        QVERIFY(configure("action.run", .125));
+        QVERIFY(startRun());
         auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>();
         QVERIFY(runner);
         QTRY_COMPARE(runner->state(), s7studio::RunState::Completed);
         QCOMPARE(runner->completedTicks(), 125L);
         QTRY_VERIFY(action("action.run")->isEnabled());
-        QVERIFY(configure("action.run", .099)); // Warning remains non-blocking.
+        QVERIFY(configureAndRun(.099)); // Warning remains non-blocking.
         QTRY_COMPARE(runner->state(), s7studio::RunState::Completed);
         QCOMPARE(runner->completedTicks(), 99L);
     }
@@ -1277,7 +1291,7 @@ private slots:
         QTest::mouseDClick(view->viewport(), Qt::LeftButton, {}, view->mapFromScene(node->sceneBoundingRect().center()));
         QTRY_VERIFY(parametersEdited);
         QCOMPARE(node->element().params.at("value").to_number<double>(), 2.5);
-        QVERIFY(configure("action.runConfiguration", 7));
+        QVERIFY(configureDuration(7));
         const auto path = temporary_.filePath("edited.s7diagram");
         QVERIFY(fileAction("action.saveAs", path));
         QVERIFY(QFile::exists(path)); QVERIFY(!window_->documentModified());
@@ -1685,7 +1699,7 @@ private slots:
         scope->resize(1100, 640); live->resize(1100, 640);
         auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
         QSignalSpy completed(runner, &s7studio::LocalSchemaRunner::runCompleted);
-        QVERIFY(configure("action.run", 4, 1024));
+        QVERIFY(configureAndRun(4, 1024));
         QTRY_COMPARE_WITH_TIMEOUT(completed.count(), 1, 15000);
         QTRY_VERIFY(scope->source() && scope->source()->status().finished);
         while (scope->refreshSource()) {}
@@ -1747,7 +1761,7 @@ private slots:
         viewer->widget()->resize(900, 700); viewer->widget()->show();
         auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
         QSignalSpy completed(runner, &s7studio::LocalSchemaRunner::runCompleted);
-        QVERIFY(configure("action.run", 2));
+        QVERIFY(configureAndRun(2));
         QTRY_COMPARE_WITH_TIMEOUT(completed.count(), 1, 20000);
         for (auto* quick : viewer->widget()->findChildren<QQuickWidget*>()) QTRY_COMPARE(quick->status(), QQuickWidget::Ready);
         QTest::qWait(300);
@@ -1783,7 +1797,7 @@ private slots:
         scope->resize(1250, 720); live->resize(1250, 720);
         auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
         QSignalSpy completed(runner, &s7studio::LocalSchemaRunner::runCompleted);
-        QVERIFY(configure("action.run", 4, 1024));
+        QVERIFY(configureAndRun(4, 1024));
         QTRY_COMPARE_WITH_TIMEOUT(completed.count(), 1, 15000);
         QVERIFY(completed.last()[0].toBool());
         QTRY_VERIFY(scope->source() && scope->source()->status().finished);
@@ -1912,7 +1926,7 @@ private slots:
             Q_ARG(QString, "live_1"), Q_ARG(QString, "LiveOscilloscope"), Q_ARG(int, 1)));
         auto* viewer = dynamic_cast<s7studio::ui::LiveOscilloscopeWindow*>(manager->find("LiveOscilloscope", "live_1")); QVERIFY(viewer);
         QSignalSpy completed(runner, &s7studio::LocalSchemaRunner::runCompleted);
-        QVERIFY(configure("action.run", 2)); QTRY_COMPARE(completed.count(), 1);
+        QVERIFY(configureAndRun(2)); QTRY_COMPARE(completed.count(), 1);
         QVERIFY(completed.last()[0].toBool()); QVERIFY(runner->recordedSource()); // scope_1 records beside live_1
         QTRY_VERIFY(!viewer->displayedFrame().steps.empty());
         QTRY_COMPARE(viewer->displayedFrame().steps.back(), std::int64_t(2000));
@@ -1985,7 +1999,7 @@ private slots:
         auto* manager = window_->findChild<viewers::ViewerManager*>(); QVERIFY(manager);
         auto* viewer = dynamic_cast<ui::LiveOscilloscopeWindow*>(manager->openObserver("LiveOscilloscope", "live_1")); QVERIFY(viewer);
         QSignalSpy complete(runner, &LocalSchemaRunner::runCompleted);
-        QVERIFY(configure("action.run", 600)); QTRY_COMPARE_WITH_TIMEOUT(complete.count(), 1, 30000);
+        QVERIFY(configureAndRun(600)); QTRY_COMPARE_WITH_TIMEOUT(complete.count(), 1, 30000);
         QVERIFY(complete.last()[0].toBool());
         QTRY_VERIFY(!viewer->displayedFrame().steps.empty());
         QTRY_COMPARE(viewer->displayedFrame().steps.back(), std::int64_t(600000));
@@ -2026,7 +2040,7 @@ private slots:
         QVERIFY(fileAction("action.open", QString(S7_GUI_EXAMPLES_DIR) + "/signal_measurement/am_coherent_detection.s7diagram"));
         auto* runner = window_->findChild<LocalSchemaRunner*>(); QVERIFY(runner);
         QSignalSpy complete(runner, &LocalSchemaRunner::runCompleted);
-        QVERIFY(dialogAction("action.run", [](QDialog* dialog) {
+        QVERIFY(configureAndRun([](QDialog* dialog) {
             auto* duration = dialog->findChild<QDoubleSpinBox*>("run.duration");
             auto* rate = dialog->findChild<QDoubleSpinBox*>("run.frequency");
             auto* buttons = dialog->findChild<QDialogButtonBox*>();
@@ -2095,7 +2109,7 @@ private slots:
         QVERIFY(fileAction("action.open", QString(S7_GUI_EXAMPLES_DIR) + "/signal_measurement/iq_correlation_live.s7diagram"));
         auto* runner = window_->findChild<LocalSchemaRunner*>(); QVERIFY(runner);
         QSignalSpy completed(runner, &LocalSchemaRunner::runCompleted);
-        QVERIFY(dialogAction("action.run", [](QDialog* dialog) {
+        QVERIFY(configureAndRun([](QDialog* dialog) {
             auto* duration = dialog->findChild<QDoubleSpinBox*>("run.duration");
             auto* rate = dialog->findChild<QDoubleSpinBox*>("run.frequency");
             auto* buttons = dialog->findChild<QDialogButtonBox*>();
@@ -2216,7 +2230,7 @@ private slots:
         }));
         QCOMPARE(scene()->observersPanel().size(), std::size_t(1)); QCOMPARE(panel->activePresentations(), 0);
         auto* runner = window_->findChild<LocalSchemaRunner*>(); auto* manager = window_->findChild<viewers::ViewerManager*>(); QVERIFY(runner && manager);
-        QVERIFY(dialogAction("action.run", [](QDialog* dialog) {
+        QVERIFY(configureAndRun([](QDialog* dialog) {
             dialog->findChild<QDoubleSpinBox*>("run.duration")->setValue(-1); dialog->findChild<QDoubleSpinBox*>("run.frequency")->setValue(1024);
             dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click(); return true;
         }));
@@ -2274,7 +2288,7 @@ private slots:
         }
         selection.push_back(boost::json::object{{"element_id","iq_scope"},{"type","LiveOscilloscope"},{"collapsed",false}}); scene()->setObserversPanel(selection,true);
         auto* panel = window_->findChild<ui::ObserversPanel*>(); auto* runner = window_->findChild<LocalSchemaRunner*>(); QVERIFY(panel && runner);
-        QVERIFY(dialogAction("action.run", [](QDialog* dialog) {
+        QVERIFY(configureAndRun([](QDialog* dialog) {
             dialog->findChild<QDoubleSpinBox*>("run.duration")->setValue(1); dialog->findChild<QDoubleSpinBox*>("run.frequency")->setValue(1024); dialog->accept(); return true;
         }));
         QTRY_COMPARE(runner->state(), RunState::Completed);
@@ -2379,7 +2393,7 @@ private slots:
         QVERIFY(fileAction("action.open", QString(S7_GUI_EXAMPLES_DIR) + "/signal_measurement/iq_correlation_live.s7diagram"));
         auto* runner = window_->findChild<LocalSchemaRunner*>(); QVERIFY(runner);
         QSignalSpy completed(runner, &LocalSchemaRunner::runCompleted);
-        QVERIFY(dialogAction("action.run", [](QDialog* dialog) {
+        QVERIFY(configureAndRun([](QDialog* dialog) {
             auto* duration = dialog->findChild<QDoubleSpinBox*>("run.duration");
             auto* rate = dialog->findChild<QDoubleSpinBox*>("run.frequency");
             auto* buttons = dialog->findChild<QDialogButtonBox*>();
@@ -2502,7 +2516,7 @@ private slots:
         level->setText("0.25"); QVERIFY(QMetaObject::invokeMethod(level, "editingFinished", Qt::DirectConnection));
         hyst->setText("0.02"); QVERIFY(QMetaObject::invokeMethod(hyst, "editingFinished", Qt::DirectConnection));
         auto* runner = window_->findChild<LocalSchemaRunner*>(); QVERIFY(runner); QSignalSpy completed(runner, &LocalSchemaRunner::runCompleted);
-        auto run = [&] { return dialogAction("action.run", [](QDialog* dialog) {
+        auto run = [&] { return configureAndRun([](QDialog* dialog) {
             auto* duration = dialog->findChild<QDoubleSpinBox*>("run.duration"); auto* rate = dialog->findChild<QDoubleSpinBox*>("run.frequency");
             auto* buttons = dialog->findChild<QDialogButtonBox*>(); if (!duration || !rate || !buttons) return false;
             duration->setValue(8); rate->setValue(1024); buttons->button(QDialogButtonBox::Ok)->click(); return true;
@@ -2573,7 +2587,7 @@ private slots:
         QCOMPARE(hysteresis->text(), QString("0.2"));
         auto* runner = window_->findChild<LocalSchemaRunner*>(); QVERIFY(runner);
         QSignalSpy completed(runner, &LocalSchemaRunner::runCompleted);
-        QVERIFY(configure("action.run", 20)); QTRY_COMPARE(completed.count(), 1); QVERIFY(completed.last()[0].toBool());
+        QVERIFY(configureAndRun(20)); QTRY_COMPARE(completed.count(), 1); QVERIFY(completed.last()[0].toBool());
         QTRY_VERIFY(viewer->displayedFrame().trigger && viewer->displayedFrame().trigger->triggered);
         // Fired on the rising flank: first sample at/above level+H/2 after one below it.
         const auto& frame = viewer->displayedFrame();
@@ -2645,7 +2659,7 @@ private slots:
         QVERIFY(fileAction("action.open", directory + filename + ".s7diagram"));
         auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
         QSignalSpy completed(runner, &s7studio::LocalSchemaRunner::runCompleted);
-        QVERIFY(dialogAction("action.run", [](QDialog* dialog) {
+        QVERIFY(configureAndRun([](QDialog* dialog) {
             auto* duration = dialog->findChild<QDoubleSpinBox*>("run.duration");
             auto* rate = dialog->findChild<QDoubleSpinBox*>("run.frequency");
             auto* summary = dialog->findChild<QLabel*>("run.captureSummary");
@@ -2720,6 +2734,25 @@ private slots:
             Q_ARG(QUrl, QUrl("labs/SP06-three-tap-fir/README.md#predict"))));
         QVERIFY(browser->toPlainText().contains("Build and test a three-tap FIR filter"));
         capture(help, "education-sp06-help", true);
+
+        const QUrl mediaHelp("qrc:/s7studio/help/docs/RELEASE_0.3.0_GSTREAMER.md");
+        browser->setSource(mediaHelp, QTextDocument::MarkdownResource);
+        QSet<QUrl> articles;
+        for (auto block = browser->document()->begin(); block.isValid(); block = block.next()) {
+            for (auto fragment = block.begin(); !fragment.atEnd(); ++fragment) {
+                const QUrl link(fragment.fragment().charFormat().anchorHref());
+                if (link.isRelative() && link.path().endsWith(".md")) articles.insert(link);
+            }
+        }
+        QVERIFY(!articles.isEmpty());
+        for (const auto& link : articles) {
+            browser->setSource(mediaHelp, QTextDocument::MarkdownResource);
+            const auto target = mediaHelp.resolved(link).adjusted(QUrl::NormalizePathSegments);
+            QVERIFY2(QFile::exists(":" + target.path()), qPrintable(target.toString()));
+            QVERIFY(QMetaObject::invokeMethod(browser, "anchorClicked", Qt::DirectConnection, Q_ARG(QUrl, link)));
+            QCOMPARE(browser->source(), target);
+        }
+
         const auto internal = browser->source();
         QVERIFY(QMetaObject::invokeMethod(browser, "anchorClicked", Qt::DirectConnection,
             Q_ARG(QUrl, QUrl("file:///tmp/not-a-help-article"))));
@@ -2876,12 +2909,7 @@ private slots:
         QVERIFY(!QFileInfo::exists(labs.filePath("SDR01/output.wav")));
         const auto launch = QDir::currentPath();
         QSignalSpy complete(runner, &s7studio::LocalSchemaRunner::runCompleted);
-        QVERIFY(dialogAction("action.run", [](QDialog* dialog) {
-            auto* buttons = dialog->findChild<QDialogButtonBox*>();
-            if (!buttons) return false;
-            QTest::mouseClick(buttons->button(QDialogButtonBox::Ok), Qt::LeftButton);
-            return true;
-        }));
+        QVERIFY(startRun());
         QTRY_COMPARE_WITH_TIMEOUT(complete.size(), 1, 10000);
         QVERIFY(QFileInfo(labs.filePath("SDR01/output.wav")).size() > 44);
         const auto note = QStringLiteral("Files with relative paths are read and written in %1.")
@@ -3061,7 +3089,7 @@ private slots:
             }
             QCOMPARE(liveChannels, std::size_t(2));
         };
-        QVERIFY(configure("action.run", 4, 300));
+        QVERIFY(configureAndRun(4, 300));
         QTRY_VERIFY_WITH_TIMEOUT(completed.count() > 0, 10000);
         QVERIFY2(completed.last()[0].toBool(), qPrintable(completed.last()[1].toString()));
         QCOMPARE(runner->completedTicks(), 1200L);
@@ -3095,7 +3123,7 @@ private slots:
         scope = dynamic_cast<s7studio::ui::ScopeViewWindow*>(manager->openObserver("Scope", "scope"));
         QVERIFY(scope);
         completed.clear();
-        QVERIFY(configure("action.run", 4, 300));
+        QVERIFY(configureAndRun(4, 300));
         QTRY_VERIFY_WITH_TIMEOUT(completed.count() > 0, 10000);
         QVERIFY2(completed.last()[0].toBool(), qPrintable(completed.last()[1].toString()));
         QVERIFY(runner->recordedSource()->runId() != firstRun);
@@ -3118,14 +3146,6 @@ private slots:
         auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>();
         QVERIFY(runner);
         QSignalSpy complete(runner, &s7studio::LocalSchemaRunner::runCompleted);
-        auto runSaved = [&] {
-            return dialogAction("action.run", [](QDialog* dialog) {
-                auto* buttons = dialog->findChild<QDialogButtonBox*>();
-                if (!buttons) return false;
-                QTest::mouseClick(buttons->button(QDialogButtonBox::Ok), Qt::LeftButton);
-                return true;
-            });
-        };
         TeachingScopes scopes;
         openTeachingScopes({"output_scope"}, scopes);
         QVERIFY(!QTest::currentTestFailed());
@@ -3160,7 +3180,7 @@ private slots:
             [&](s7studio::RunState state) {
                 if (state == s7studio::RunState::Running) runner->pause();
             });
-        QVERIFY(runSaved());
+        QVERIFY(startRun());
         disconnect(pause);
         QTRY_VERIFY(runner->isPaused());
         editTeachingNumber("mid_db", "value", 6);
@@ -3170,7 +3190,7 @@ private slots:
         action("action.resume")->trigger();
         checkRun("-9", 4671);
         QVERIFY(!QTest::currentTestFailed());
-        QVERIFY(runSaved());
+        QVERIFY(startRun());
         checkRun("6", 5439);
     }
     void educationAudioEcho() {
@@ -3269,14 +3289,14 @@ private slots:
         }
     }
     void gstreamerAudioProvider() {
-        const auto provider = qgetenv("S7_GSTREAMER_PROVIDER_LIBRARY");
+        const auto provider = qgetenv("S7_HARDWARE_PROVIDER_PATH");
         if (!QFileInfo(QString::fromLocal8Bit(provider)).isFile())
             QSKIP("The optional GStreamer provider module is unavailable");
         QTemporaryDir work;
         QVERIFY(work.isValid());
         const auto previous = QDir::currentPath();
         const auto restore = qScopeGuard([&] {
-            qputenv("S7_GSTREAMER_PROVIDER_LIBRARY", provider);
+            qputenv("S7_HARDWARE_PROVIDER_PATH", provider);
             QDir::setCurrent(previous);
         });
         QVERIFY(QDir::setCurrent(work.path()));
@@ -3294,23 +3314,18 @@ private slots:
         QVERIFY(input.open(QIODevice::WriteOnly));
         QCOMPARE(input.write(pcm), qint64(pcm.size()));
         input.close();
-        qunsetenv("S7_GSTREAMER_PROVIDER_LIBRARY");
+        qunsetenv("S7_HARDWARE_PROVIDER_PATH");
         QVERIFY(fileAction("action.open", path));
         QVERIFY(!QFile::exists("gs_a1_output.s16"));
         auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>();
         QVERIFY(runner);
         QSignalSpy complete(runner, &s7studio::LocalSchemaRunner::runCompleted);
-        QVERIFY(dialogAction("action.run", [](QDialog* dialog) {
-            auto* buttons = dialog->findChild<QDialogButtonBox*>();
-            if (!buttons) return false;
-            QTest::mouseClick(buttons->button(QDialogButtonBox::Ok), Qt::LeftButton);
-            return true;
-        }));
+        QVERIFY(startRun());
         QTRY_VERIFY_WITH_TIMEOUT(!complete.empty(), 10000);
         QVERIFY(!complete.last()[0].toBool());
-        QVERIFY(complete.last()[1].toString().contains("S7_GSTREAMER_PROVIDER_LIBRARY"));
+        QVERIFY(complete.last()[1].toString().contains("S7_HARDWARE_PROVIDER_PATH"));
         QVERIFY(!QFile::exists("gs_a1_output.s16"));
-        qputenv("S7_GSTREAMER_PROVIDER_LIBRARY", provider);
+        qputenv("S7_HARDWARE_PROVIDER_PATH", provider);
         runTeachingProfile(.01, 48000);
         QVERIFY(!QTest::currentTestFailed());
         QFile output("gs_a1_output.s16");
@@ -4605,7 +4620,7 @@ private slots:
             QTest::mouseClick(buttons->button(QDialogButtonBox::Ok), Qt::LeftButton);
             return true;
         };
-        QVERIFY(dialogAction("action.run", acceptSavedRun));
+        QVERIFY(configureAndRun(acceptSavedRun));
         QTRY_VERIFY_WITH_TIMEOUT(!completed.isEmpty(), 10000);
         QVERIFY2(completed.last()[0].toBool(), qPrintable(completed.last()[1].toString()));
         checkCapture(false);
@@ -4630,7 +4645,7 @@ private slots:
         manager = window_->findChild<s7studio::viewers::ViewerManager*>(); QVERIFY(manager);
         scope = dynamic_cast<s7studio::ui::ScopeViewWindow*>(manager->openObserver("Scope", "scope")); QVERIFY(scope);
         completed.clear();
-        QVERIFY(dialogAction("action.run", acceptSavedRun));
+        QVERIFY(configureAndRun(acceptSavedRun));
         QTRY_VERIFY_WITH_TIMEOUT(!completed.isEmpty(), 10000);
         QVERIFY2(completed.last()[0].toBool(), qPrintable(completed.last()[1].toString()));
         checkCapture(true);
@@ -4688,7 +4703,7 @@ private slots:
         auto* runner=window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
         QSignalSpy completed(runner,&s7studio::LocalSchemaRunner::runCompleted);
         auto acceptRun = [&](bool edited, bool changeRate=false) {
-            return dialogAction("action.run",[&](QDialog* dialog) {
+            return configureAndRun([&](QDialog* dialog) {
                 auto* duration=dialog->findChild<QDoubleSpinBox*>("run.duration");
                 auto* rate=dialog->findChild<QDoubleSpinBox*>("run.frequency");
                 auto* buttons=dialog->findChild<QDialogButtonBox*>();
@@ -4843,7 +4858,7 @@ private slots:
         auto* runner=window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
         QSignalSpy completed(runner,&s7studio::LocalSchemaRunner::runCompleted);
         auto acceptRun = [&] {
-            return dialogAction("action.run",[&](QDialog* dialog) {
+            return configureAndRun([&](QDialog* dialog) {
                 auto* duration=dialog->findChild<QDoubleSpinBox*>("run.duration");
                 auto* rate=dialog->findChild<QDoubleSpinBox*>("run.frequency");
                 auto* buttons=dialog->findChild<QDialogButtonBox*>();
@@ -4973,7 +4988,7 @@ private slots:
         auto* runner=window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
         QSignalSpy completed(runner,&s7studio::LocalSchemaRunner::runCompleted);
         auto acceptRun = [&] {
-            return dialogAction("action.run",[&](QDialog* dialog) {
+            return configureAndRun([&](QDialog* dialog) {
                 auto* duration=dialog->findChild<QDoubleSpinBox*>("run.duration");
                 auto* rate=dialog->findChild<QDoubleSpinBox*>("run.frequency");
                 auto* buttons=dialog->findChild<QDialogButtonBox*>();
@@ -5103,7 +5118,7 @@ private slots:
         auto* runner=window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
         QSignalSpy completed(runner,&s7studio::LocalSchemaRunner::runCompleted);
         auto acceptRun = [&] {
-            return dialogAction("action.run",[&](QDialog* dialog) {
+            return configureAndRun([&](QDialog* dialog) {
                 auto* duration=dialog->findChild<QDoubleSpinBox*>("run.duration");
                 auto* rate=dialog->findChild<QDoubleSpinBox*>("run.frequency");
                 auto* buttons=dialog->findChild<QDialogButtonBox*>();
@@ -5224,7 +5239,7 @@ private slots:
         auto* runner=window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
         QSignalSpy completed(runner,&s7studio::LocalSchemaRunner::runCompleted);
         auto acceptRun = [&] {
-            return dialogAction("action.run",[&](QDialog* dialog) {
+            return configureAndRun([&](QDialog* dialog) {
                 auto* duration=dialog->findChild<QDoubleSpinBox*>("run.duration");
                 auto* rate=dialog->findChild<QDoubleSpinBox*>("run.frequency");
                 auto* buttons=dialog->findChild<QDialogButtonBox*>();
@@ -5352,7 +5367,7 @@ private slots:
         auto* runner=window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
         QSignalSpy completed(runner,&s7studio::LocalSchemaRunner::runCompleted);
         auto acceptRun = [&] {
-            return dialogAction("action.run",[&](QDialog* dialog) {
+            return configureAndRun([&](QDialog* dialog) {
                 auto* duration=dialog->findChild<QDoubleSpinBox*>("run.duration");
                 auto* rate=dialog->findChild<QDoubleSpinBox*>("run.frequency");
                 auto* buttons=dialog->findChild<QDialogButtonBox*>();
@@ -5524,7 +5539,7 @@ private slots:
         QSignalSpy completed(runner,&s7studio::LocalSchemaRunner::runCompleted);
         auto run=[&](double rate,bool changeRate=false) {
             completed.clear();
-            QVERIFY(dialogAction("action.run",[&](QDialog* dialog) {
+            QVERIFY(configureAndRun([&](QDialog* dialog) {
                 auto* duration=dialog->findChild<QDoubleSpinBox*>("run.duration");
                 auto* frequency=dialog->findChild<QDoubleSpinBox*>("run.frequency");
                 auto* buttons=dialog->findChild<QDialogButtonBox*>();
@@ -5721,7 +5736,7 @@ private slots:
         auto* runner=window_->findChild<s7studio::LocalSchemaRunner*>();QVERIFY(runner);
         QSignalSpy completed(runner,&s7studio::LocalSchemaRunner::runCompleted);
         auto run=[&] {
-            completed.clear();QVERIFY(dialogAction("action.run",[&](QDialog* dialog) {
+            completed.clear();QVERIFY(configureAndRun([&](QDialog* dialog) {
                 auto* duration=dialog->findChild<QDoubleSpinBox*>("run.duration");
                 auto* frequency=dialog->findChild<QDoubleSpinBox*>("run.frequency");
                 auto* buttons=dialog->findChild<QDialogButtonBox*>();
@@ -6101,7 +6116,7 @@ private slots:
         };
         auto* runner=window_->findChild<s7studio::LocalSchemaRunner*>();QVERIFY(runner);QSignalSpy complete(runner,&s7studio::LocalSchemaRunner::runCompleted);
         auto run=[&] {
-            complete.clear();QVERIFY(dialogAction("action.run",[&](QDialog* dialog) {
+            complete.clear();QVERIFY(configureAndRun([&](QDialog* dialog) {
                 auto* duration=dialog->findChild<QDoubleSpinBox*>("run.duration");auto* frequency=dialog->findChild<QDoubleSpinBox*>("run.frequency");
                 auto* buttons=dialog->findChild<QDialogButtonBox*>();if(!duration || !frequency || !buttons || duration->value()!=seconds || frequency->value()!=100) return false;
                 QTest::mouseClick(buttons->button(QDialogButtonBox::Ok),Qt::LeftButton);return true;
@@ -6235,7 +6250,7 @@ private slots:
         openViewers();auto* runner=window_->findChild<s7studio::LocalSchemaRunner*>();QVERIFY(runner);
         QSignalSpy completed(runner,&s7studio::LocalSchemaRunner::runCompleted);
         auto run=[&] {
-            completed.clear();QVERIFY(dialogAction("action.run",[](QDialog* dialog) {
+            completed.clear();QVERIFY(configureAndRun([](QDialog* dialog) {
                 auto* rate=dialog->findChild<QDoubleSpinBox*>("run.frequency");auto* duration=dialog->findChild<QDoubleSpinBox*>("run.duration");
                 auto* buttons=dialog->findChild<QDialogButtonBox*>();if(!rate || !duration || !buttons || rate->value()!=128 || duration->value()!=4) return false;
                 buttons->button(QDialogButtonBox::Ok)->click();return true;
@@ -6478,7 +6493,7 @@ private slots:
         openScopes();auto* runner=window_->findChild<s7studio::LocalSchemaRunner*>();QVERIFY(runner);
         QSignalSpy completed(runner,&s7studio::LocalSchemaRunner::runCompleted);
         auto run=[&] {
-            completed.clear();QVERIFY(dialogAction("action.run",[](QDialog* dialog) {
+            completed.clear();QVERIFY(configureAndRun([](QDialog* dialog) {
                 auto* rate=dialog->findChild<QDoubleSpinBox*>("run.frequency");auto* duration=dialog->findChild<QDoubleSpinBox*>("run.duration");
                 auto* buttons=dialog->findChild<QDialogButtonBox*>();if(!rate || !duration || !buttons || rate->value()!=8 || duration->value()!=2) return false;
                 QTest::mouseClick(buttons->button(QDialogButtonBox::Ok),Qt::LeftButton);return true;
@@ -6599,7 +6614,7 @@ private slots:
         openScope();auto* runner=window_->findChild<s7studio::LocalSchemaRunner*>();QVERIFY(runner);
         QSignalSpy completed(runner,&s7studio::LocalSchemaRunner::runCompleted);
         auto run=[&] {
-            completed.clear();QVERIFY(dialogAction("action.run",[](QDialog* dialog) {
+            completed.clear();QVERIFY(configureAndRun([](QDialog* dialog) {
                 auto* duration=dialog->findChild<QDoubleSpinBox*>("run.duration");auto* rate=dialog->findChild<QDoubleSpinBox*>("run.frequency");
                 auto* buttons=dialog->findChild<QDialogButtonBox*>();if (!duration || !rate || !buttons || duration->value()!=2 || rate->value()!=128) return false;
                 QTest::mouseClick(buttons->button(QDialogButtonBox::Ok),Qt::LeftButton);return true;
@@ -6783,7 +6798,7 @@ private slots:
         QVERIFY(runner);
         QSignalSpy samples(runner, &s7studio::LocalSchemaRunner::recordingAdvanced);
         QSignalSpy completed(runner, &s7studio::LocalSchemaRunner::runCompleted);
-        QVERIFY(configure("action.run", -1));
+        QVERIFY(configureAndRun(-1));
         QTRY_VERIFY(runner->isRunning());
         QTRY_VERIFY(samples.count() > 0);
         QVERIFY(action("action.pause")->isEnabled()); action("action.pause")->trigger();
@@ -6806,7 +6821,7 @@ private slots:
         if (auto* phase = dynamic_cast<s7studio::ui::PhasePortraitViewWindow*>(viewer)) QVERIFY(phase->points().isEmpty());
         if (auto* phase = dynamic_cast<s7studio::ui::PhaseTrajectory3DViewWindow*>(viewer)) QVERIFY(phase->points().isEmpty());
         completed.clear();
-        QVERIFY(configure("action.run", diagram.startsWith("linear/") ? 10 : 1));
+        QVERIFY(configureAndRun(diagram.startsWith("linear/") ? 10 : 1));
         QTRY_VERIFY_WITH_TIMEOUT(completed.count() > 0, 10000);
         QVERIFY(completed.last().at(0).toBool());
         if (auto* scope = dynamic_cast<s7studio::ui::ScopeViewWindow*>(viewer)) {
@@ -6865,7 +6880,7 @@ private slots:
         auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
         auto* panel = window_->findChild<s7studio::ui::ObserversPanel*>(); QVERIFY(panel);
         QSignalSpy completed(runner, &s7studio::LocalSchemaRunner::runCompleted);
-        QVERIFY(configure("action.run", 8, analysisRate));
+        QVERIFY(configureAndRun(8, analysisRate));
         QTRY_VERIFY_WITH_TIMEOUT(!completed.empty(), 15000);
         QVERIFY(completed.last().at(0).toBool());
         auto* viewer = dynamic_cast<s7studio::viewers::TimeFrequencyWindow*>(manager->openObserver("TimeFrequency", "map"));
@@ -7059,7 +7074,7 @@ private slots:
                 dialog->reject();
             }
         });
-        QVERIFY(configure("action.run", seconds, std::round(1 / dt * 1e6) / 1e6));
+        QVERIFY(configureAndRun(seconds, std::round(1 / dt * 1e6) / 1e6));
         dismiss.start();
         // A refused run (see the Problems panel) never starts a worker.
         QTRY_VERIFY2(runner->isRunning() || completed.count() > 0 || !dialogs.isEmpty(), "the run did not start");
@@ -7270,7 +7285,7 @@ private slots:
         QVERIFY(!viewers.isEmpty());
         auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
         QSignalSpy completed(runner, &s7studio::LocalSchemaRunner::runCompleted);
-        QVERIFY(configure("action.run", -1, std::round(1 / dt * 1e6) / 1e6));
+        QVERIFY(configureAndRun(-1, std::round(1 / dt * 1e6) / 1e6));
         QTRY_VERIFY2(runner->isRunning() || completed.count() > 0, "the run did not start");
         QVERIFY2(completed.isEmpty(), qPrintable(completed.isEmpty() ? QString() : completed.last().value(1).toString()));
         const auto base = QString(diagram).replace('/', '_').remove(".s7diagram");
@@ -7598,6 +7613,8 @@ private slots:
     void runToolbarPresentation() {
         auto* toolbar = window_->findChild<QToolBar*>("toolbar.run"); QVERIFY(toolbar);
         QCOMPARE(toolbar->actions().size(), 6);
+        auto* configure = action("action.runConfiguration"); QVERIFY(configure);
+        QCOMPARE(toolbar->actions().indexOf(configure), toolbar->actions().indexOf(action("action.stop")) + 1);
         // Real hover must show descriptions even when a button is disabled.
         const auto checkTooltip = [&](QAction* command) {
             auto* button = qobject_cast<QToolButton*>(toolbar->widgetForAction(command));
@@ -7629,7 +7646,16 @@ private slots:
         // Hover needs a sustained run, without unrelated full-run recording I/O.
         QVERIFY(scene()->addElement({"source", "Constant", {{"value", 1.0}}, {}, {}, "Source"}, {0, 0}));
         auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
-        QVERIFY(configure("action.run", -1)); QTRY_VERIFY(runner->isRunning());
+        QVERIFY(modalWorkflow([&] { QTest::mouseClick(toolbar->widgetForAction(configure), Qt::LeftButton); }, [](QDialog* dialog) {
+            if (dialog->objectName() != QStringLiteral("dialog.runConfiguration")) return false;
+            dialog->findChild<QDoubleSpinBox*>("run.duration")->setValue(-1);
+            dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
+            return true;
+        }));
+        QCOMPARE(runner->state(), s7studio::RunState::Idle);
+        QVERIFY(!modalWorkflow([&] { QTest::mouseClick(toolbar->widgetForAction(action("action.run")), Qt::LeftButton); },
+            [](QDialog* dialog) { dialog->reject(); return true; }));
+        QTRY_VERIFY(runner->isRunning());
         QTRY_VERIFY(!action("action.run")->isEnabled());
         checkTooltip(action("action.run"));
         capture(toolbar, "run-toolbar-running", true);
@@ -7648,16 +7674,25 @@ private slots:
     }
     void keyboardRunShortcuts() {
         QVERIFY(fileAction("action.open", QString(S7_GUI_EXAMPLES_DIR) + "/linear/rlc_step_symplectic.s7diagram"));
+        const auto saved = window_->currentDocument();
         window_->raise(); window_->activateWindow();
         QVERIFY(QTest::qWaitForWindowActive(window_.get()));
         auto* view = editor()->findChild<QGraphicsView*>(); QVERIFY(view); view->setFocus();
-        QVERIFY(modalWorkflow([view] { QTest::keyClick(view->viewport(), Qt::Key_F5); }, [](QDialog* dialog) {
-            if (!dialog->findChild<QDoubleSpinBox*>("run.duration")) return false;
+        QVERIFY(modalWorkflow([view] { QTest::keyClick(view->viewport(), Qt::Key_R, Qt::ControlModifier | Qt::ShiftModifier); }, [](QDialog* dialog) {
+            auto* duration = dialog->findChild<QDoubleSpinBox*>("run.duration");
+            if (!duration) return false;
+            duration->setValue(-1);
             dialog->reject(); return true;
         }));
+        QCOMPARE(window_->currentDocument(), saved);
         auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
         QVERIFY(!runner->isRunning());
-        QVERIFY(configure("action.run", -1)); QTRY_VERIFY(runner->isRunning());
+        QVERIFY(configureDuration(-1));
+        window_->activateWindow(); QVERIFY(QTest::qWaitForWindowActive(window_.get()));
+        view->setFocus();
+        QVERIFY(!modalWorkflow([view] { QTest::keyClick(view->viewport(), Qt::Key_F5); },
+            [](QDialog* dialog) { dialog->reject(); return true; }));
+        QTRY_VERIFY(runner->isRunning());
         window_->activateWindow(); QVERIFY(QTest::qWaitForWindowActive(window_.get()));
         view->setFocus(); QTest::keyClick(view->viewport(), Qt::Key_F5, Qt::ShiftModifier);
         QTRY_VERIFY(!runner->isRunning());
@@ -7668,7 +7703,7 @@ private slots:
         auto node = scene()->elementNode("state"); QVERIFY(node);
         auto broken = node->element(); broken.type = "UnavailableEngineeringPlugin";
         scene()->changeElement(node, broken);
-        QVERIFY(configure("action.run", 1));
+        QVERIFY(configureAndRun(1));
         QTRY_VERIFY(!runner->isRunning());
         auto* problems = window_->findChild<s7studio::ui::ProblemsPanel*>(); QVERIFY(problems);
         QTRY_VERIFY(problems->errorCount() > 0);
@@ -7702,11 +7737,7 @@ private slots:
         if (runFirst) {
             auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
             QSignalSpy completed(runner, &s7studio::LocalSchemaRunner::runCompleted);
-            QVERIFY(dialogAction("action.run", [](QDialog* dialog) {
-                auto* buttons = dialog->findChild<QDialogButtonBox*>();
-                if (!buttons) return false;
-                buttons->button(QDialogButtonBox::Ok)->click(); return true;
-            }));
+            QVERIFY(startRun());
             QTRY_VERIFY_WITH_TIMEOUT(!completed.empty(), 15000);
             QVERIFY(completed.last().at(0).toBool());
         }
@@ -7850,7 +7881,7 @@ private slots:
             R"({"name":"one","element":"one","port":0},{"name":"far","element":"far_gain","port":0})");
         QVERIFY(!path.isEmpty()); QVERIFY(fileAction("action.open", path));
         QSignalSpy completed(studio.runner, &s7studio::LocalSchemaRunner::runCompleted);
-        QVERIFY(configure("action.run", 0.5, 100));
+        QVERIFY(configureAndRun(0.5, 100));
         QTRY_VERIFY_WITH_TIMEOUT(!completed.empty(), 10000);
         QVERIFY2(completed.last()[0].toBool(), qPrintable(completed.last()[1].toString()));
         QCOMPARE(studio.runner->completedTicks(), 50L);
@@ -7870,7 +7901,7 @@ private slots:
                 {"from_element":"receive","from_port":0,"to_element":"out","to_port":0})",
             R"({"name":"out","element":"out","port":0})");
         QVERIFY(!path.isEmpty()); QVERIFY(fileAction("action.open", path));
-        QVERIFY(configure("action.run", 0.5, 100));
+        QVERIFY(configureAndRun(0.5, 100));
         QTRY_VERIFY2_WITH_TIMEOUT(studio.log->toPlainText().contains("Cannot start run: NetSink 'send' on node 11111111"),
                                   qPrintable(studio.log->toPlainText()), 15000);
         QVERIFY(!studio.runner->isRunning()); QVERIFY(completed.empty());
@@ -7917,7 +7948,7 @@ private slots:
         QVERIFY2(!log->toPlainText().contains("[deploy] 33333333"), "the embedded node is paired, not deployed to");
 
         QSignalSpy completed(studio.runner, &s7studio::LocalSchemaRunner::runCompleted);
-        QVERIFY(configure("action.run", 0.5, 100));
+        QVERIFY(configureAndRun(0.5, 100));
         QTRY_VERIFY2_WITH_TIMEOUT(!completed.empty(), qPrintable(studio.log->toPlainText()), 20000);
         QVERIFY2(completed.last()[0].toBool(), qPrintable(completed.last()[1].toString() + '\n' + studio.log->toPlainText()));
         QCOMPARE(studio.runner->completedTicks(), 50L);
@@ -7937,7 +7968,7 @@ private slots:
                 {"id":"out","type":"Gain","params":{"factor":1},%1})").arg(studio.here),
             studio.farWire + R"(,{"from_element":"receive","from_port":0,"to_element":"out","to_port":0})", "");
         QVERIFY(!path.isEmpty()); QVERIFY(fileAction("action.open", path));
-        QVERIFY(configure("action.run", 0.5, 100));
+        QVERIFY(configureAndRun(0.5, 100));
         QTRY_VERIFY2(studio.log->toPlainText().contains("NetSource 'receive' on this Studio has no sink with its stream_id"),
                      qPrintable(studio.log->toPlainText()));
         QVERIFY(!studio.runner->isRunning()); QVERIFY(completed.empty());

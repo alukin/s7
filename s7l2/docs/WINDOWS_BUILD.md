@@ -1,6 +1,6 @@
 # Building S7 for Windows
 
-The Windows release profile includes PortAudio sound elements and excludes SDR
+The Windows 0.3.0 build profile includes PortAudio sound elements and excludes SDR
 elements/providers (`S7_BUILD_SDR=OFF`, `S7_PORTAUDIO=ON`, `S7_PIPEWIRE=OFF`,
 `S7_SOAPYSDR=OFF`). Linux retains sound and SDR. The Windows artifact remains a
 portable folder/ZIP built by the existing cross-build workflow. The earlier
@@ -12,6 +12,8 @@ cross-compiles for MinGW-w64 (UCRT) against libstdc++ and MSYS2 UCRT64 dependenc
 Regression tests run under Wine; the target is Windows 10 or later. Cross-builds
 and Wine tests need no Windows machine; native device/desktop qualification uses
 Windows.
+See the [0.3.0 work plan](RELEASE_0.3.0_WORKPLAN.md#candidate-and-release-decision--h7)
+for the current qualification status.
 
 In short, from the project root: `./build_for_windows --test` (fetches the sysroot on the first run, builds in `build-win/`, runs the tests), `./run_on_wine s7studio`, and `./build_for_windows --package` for `dist/s7-windows/`. The rest of this page is what these scripts do.
 

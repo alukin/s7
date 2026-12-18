@@ -6,7 +6,7 @@
 #   --no-gui-tests skip Xvfb/Mesa/drag tools and disable the native GUI regression suite
 #   --no-spectral  skip plugin prerequisites; Studio still requires FFTW
 #   --no-video    skip FFmpeg development packages for the headless s7video codec backend
-#   --no-gstreamer skip GStreamer development packages for the opt-in s7gstreamer adapters
+#   --no-gstreamer skip GStreamer development files, tools and media plugins
 #   --no-hardware skip public PortAudio, PipeWire and SoapySDR development packages
 #   --no-extras    skip optional build, plotting and AppDir packaging tools
 #   --windows      also the Windows cross toolchain: Clang/LLVM 22, Wine (docs/WINDOWS_BUILD.md)
@@ -121,9 +121,19 @@ if (( WITH_VIDEO )); then
   PACKAGES+=(libavcodec-dev libavutil-dev libswscale-dev)
 fi
 
-# s7gstreamer: core, app/audio/video libraries and the raw parsers its tests use.
+# GStreamer development libraries, raw parsers, camera input and GL preview.
 if (( WITH_GSTREAMER )); then
-  PACKAGES+=(libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-plugins-base)
+  PACKAGES+=(
+    libgstreamer1.0-dev
+    libgstreamer-plugins-base1.0-dev
+    gstreamer1.0-tools
+    gstreamer1.0-plugins-base
+    gstreamer1.0-plugins-good
+    gstreamer1.0-gl
+  )
+  if (( WITH_HARDWARE )); then
+    PACKAGES+=(gstreamer1.0-pipewire)
+  fi
 fi
 # Optional helpers: faster builds, sample plotting and tools/linux/package.sh.
 if (( WITH_EXTRAS )); then

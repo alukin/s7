@@ -222,6 +222,11 @@ void DiagramEditor::editSelectedElement() {
 
 DiagramEditor::~DiagramEditor() = default;
 
+void DiagramEditor::setModelTimeStepSource(std::function<double()> source)
+{
+    _scene->setModelTimeStepSource(std::move(source));
+}
+
 void DiagramEditor::clearDiagram()
 {
     pageFrame_ = nullptr; // deleted with the scene's content

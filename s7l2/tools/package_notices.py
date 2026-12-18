@@ -22,6 +22,13 @@ def build_id(path):
     return match[1] if match else None
 
 
+LINUX_LICENSE_FALLBACKS = {
+    'xcb-util-keysyms-0.4.1-9.fc44.src.rpm': ('xcb-util-keysyms-0.4.1.COPYING', 'xcb-util-keysyms/COPYING'),
+    'xcb-util-keysyms-0.4.1-10.fc45.src.rpm': ('xcb-util-keysyms-0.4.1.COPYING', 'xcb-util-keysyms/COPYING'),
+    'jxrlib-1.4.7-2.fc45.src.rpm': ('jxrlib-1.4.7.LICENSE', 'jxrlib/LICENSE'),
+}
+
+
 def linux_notices(output, notices):
     """Inventory the actual deployed ELF files, matching full Qt paths and build IDs.
 
@@ -73,27 +80,20 @@ def linux_notices(output, notices):
             license_files += [Path(p) for p in files if p.startswith('/usr/share/doc/')
                               and Path(p).name.lower().startswith(('copying', 'license', 'copyright'))
                               and Path(p).is_file()]
-            if not license_files and source_rpm in {
-                    'xcb-util-keysyms-0.4.1-9.fc44.src.rpm',
-                    'xcb-util-keysyms-0.4.1-10.fc45.src.rpm'}:
-                fallback = Path(__file__).parent / 'linux/notices/xcb-util-keysyms-0.4.1.COPYING'
-                destination = notices / 'system/xcb-util-keysyms/COPYING'
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(fallback, destination)
-                packages[name] = {'version': version, 'source_rpm': source_rpm,
-                                  'notices': ['xcb-util-keysyms/COPYING']}
-                inventory.append({'binary': relative, 'build_id': identity, 'package': name,
-                                  'notices': ['system/xcb-util-keysyms/COPYING']})
-                continue
-            if not license_files:
+            if license_files:
+                license_paths = [path.relative_to('/usr/share').as_posix() for path in license_files]
+            elif source_rpm in LINUX_LICENSE_FALLBACKS:
+                fallback, relative_notice = LINUX_LICENSE_FALLBACKS[source_rpm]
+                license_files = [Path(__file__).parent / 'linux/notices' / fallback]
+                license_paths = [relative_notice]
+            else:
                 raise RuntimeError(f'No installed license files for {name} ({relative})')
-            for path in license_files:
-                destination = notices / 'system' / path.relative_to('/usr/share')
+            for path, relative_notice in zip(license_files, license_paths):
+                destination = notices / 'system' / relative_notice
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(path, destination)
             packages[name] = {'version': version, 'source_rpm': source_rpm,
-                              'notices': [str(p.relative_to('/usr/share'))
-                                          for p in license_files]}
+                              'notices': license_paths}
         inventory.append({'binary': relative, 'build_id': identity, 'package': name,
                           'notices': ['system/' + p for p in packages[name]['notices']]})
     (notices / 'inventory.json').write_text(json.dumps(inventory, indent=2) + '\n')

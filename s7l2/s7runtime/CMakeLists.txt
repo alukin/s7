@@ -3,9 +3,13 @@
 
 # Plugin discovery and loading (PLUGIN_INTERFACE.md), shared by nodes, Studio and tools.
 add_library(s7plugins STATIC src/plugin_loader.cpp)
-target_include_directories(s7plugins PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_include_directories(s7plugins PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 target_link_libraries(s7plugins PUBLIC s7core Boost::json ${CMAKE_DL_LIBS})
 s7_enable_project_warnings(s7plugins)
+install(TARGETS s7plugins EXPORT s7coreTargets ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT s7sdk)
+install(FILES include/s7/plugin_loader.hpp DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/s7 COMPONENT s7sdk)
 
 # The S7 node (ADR-030): used by the headless s7runtime executable, its tests
 # and Studio's embedded node.
@@ -19,7 +23,6 @@ target_include_directories(s7node PUBLIC
     ${PROJECT_SOURCE_DIR}/s7net/include
     ${PROJECT_SOURCE_DIR}/s7io/include
     ${PROJECT_SOURCE_DIR}/s7transport/include
-    ${PROJECT_SOURCE_DIR}/s7hardware/include # LiveRun: device-paced runs through the hardware plugin (headers only)
 )
 target_link_libraries(s7node PUBLIC
     s7core
@@ -27,6 +30,7 @@ target_link_libraries(s7node PUBLIC
     s7transport
     s7io
     s7plugins
+    s7hardware
     Boost::json
     Boost::system
     Threads::Threads

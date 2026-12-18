@@ -1,6 +1,10 @@
 # S7 SDR and Digital Communications — MIT-aligned laboratory track
 
-**SDR01–SDR24 have saved graphs, headless numerical checks and native Studio evidence.** Physical RF and release-candidate qualification remain open. Each lab directory includes its guide, and the verification matrix records the measurements and remaining gates. This is an independent S7 teaching track aligned with MIT subject topics. [Course map](COURSE_MAP.md) · [Verification matrix](VERIFICATION_MATRIX.md).
+**SDR01–SDR24 have saved graphs, headless numerical checks and native Studio evidence.**
+The 0.3.0 work plan uses offline evidence for SDR08–SDR21 and named receiver
+and link profiles for hardware qualification. The verification matrix
+records development results and candidate checks. [Course map](COURSE_MAP.md) ·
+[Verification matrix](VERIFICATION_MATRIX.md)
 
 **Students:** open a lab by clicking its diagram link in the lab guide in
 Studio Help. Studio copies the lab, with its data files, to

@@ -6,8 +6,10 @@ SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
 
 This separate plugin library connects saved S7 graphs to GStreamer 1.x pipelines
 for 0.3.0 gate H6 ([contract](../docs/RELEASE_0.3.0_GSTREAMER.md)). It is built
-against an installed S7 SDK, in the same way as `s7video`. The main S7 build,
-packages and tests have no GStreamer dependency.
+against the installed 0.3 S7 SDK using the adapter sources and the GStreamer
+development packages. Live duplex also uses the SDK's optional PipeWire
+support and the PipeWire development package. Native Linux packages include
+the adapters and recommend their runtime libraries and base and PipeWire plugins.
 
 | Artifact | Role |
 | --- | --- |
@@ -23,9 +25,19 @@ ctest --test-dir build -R s7gstreamer_sdk_smoke --output-on-failure
 ```
 
 `tools/test_gstreamer_sdk.sh BUILD SOURCE WORK` installs the SDK from `BUILD`,
-builds `s7video` (when FFmpeg is present) and this project, and runs five
-tests. The script exits 77 when GStreamer development packages are missing.
-None of the tests opens a device.
+builds `s7video` when FFmpeg is present, and builds this project from an
+isolated copy of its sources. Its smoke checks use offline fixtures. The
+script exits 77 when GStreamer development packages are missing.
+
+The Linux dependency installers include the camera and GL preview plugins.
+For a manual camera or PipeWire check, verify the installed elements first.
+
+```sh
+gst-inspect-1.0 --exists v4l2src
+gst-inspect-1.0 --exists glimagesink
+gst-inspect-1.0 --exists pipewiresrc
+gst-inspect-1.0 --exists pipewiresink
+```
 
 ## Audio: saved diagrams with backend `gstreamer`
 
@@ -49,7 +61,7 @@ cd s7gstreamer/examples   # the saved diagrams use paths relative to the working
 s7hw --run gs_a1_identity.s7diagram --frames 17 --provider-library <prefix>/lib/s7/providers/libs7gstreamer-provider.so
 ```
 
-For Studio, set `S7_GSTREAMER_PROVIDER_LIBRARY` to the installed provider's
+For Studio, set `S7_HARDWARE_PROVIDER_PATH` to the installed provider's
 absolute path before starting `s7studio`. Open the saved diagram and select
 Run with the graph's rate and the fixture's duration. Studio opens and
 validates the diagram without loading the provider or activating a device.
@@ -57,8 +69,8 @@ An explicit run reports a missing provider when the variable is unset or the
 module cannot be loaded. The configured path belongs to the host environment.
 
 - **Activation.** Preparing parses and links the fragments without a state
-  change. `s7hw --check` does not load the provider at all. Pipelines start
-  only from `s7hw --run`.
+  change. Pipelines start during device-paced execution. `s7hw --check`
+  validates the graph and hardware profile before any provider is loaded.
 - **Permitted elements.** Fragments may name file, raw-parser,
   deterministic test-source and explicitly named device elements. The list
   is in `src/gst_common.cpp`. Decoders, `auto*` choosers and nested bins are

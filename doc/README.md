@@ -4,6 +4,10 @@ Language-neutral documentation of S7: what it is, its computational model and ar
 
 Paths such as `s7l2/s7runtime/...` in these documents are relative to the repository root.
 
+For the current C++ source version and tested application profiles, see the
+[0.3.0 release notes](../s7l2/docs/RELEASE_0.3.0_NOTES.md). The
+[release roadmap](../s7l2/docs/RELEASE_ROADMAP.md) tracks future work.
+
 ## Concepts and architecture
 
 | Document | Content |
@@ -16,7 +20,7 @@ Paths such as `s7l2/s7runtime/...` in these documents are relative to the reposi
 | [S7_Architectural_Decisions.md](S7_Architectural_Decisions.md) | Architectural decisions and explicitly proposed ADRs |
 | [S7_Runtime_Architecture.md](S7_Runtime_Architecture.md) | Runtime pipeline: validate → compile → execute → observe |
 | [S7_Observation_Architecture.md](S7_Observation_Architecture.md) | Read-only observation subsystem, probes, Studio as observation client |
-| [S7_Sample_Rate_Model.md](S7_Sample_Rate_Model.md) | Proposed design: rate/`dt` as an inferred port property, mirroring the type system (not implemented) |
+| [S7_Sample_Rate_Model.md](S7_Sample_Rate_Model.md) | Rate inference, explicit resampling, exact model time and open clock-domain work |
 | [S7_Hardware_IO_Contract.md](S7_Hardware_IO_Contract.md) | Accepted sound/SDR I/O direction, initial implementation scope, ownership, clocks and faults; limited live evidence |
 | [Hardware I/O live tests](../s7l2/docs/HARDWARE_IO_LIVE_TESTS.md) | Initial audio/radio experiments, two-host digital audio, failure fixes and qualification limits |
 

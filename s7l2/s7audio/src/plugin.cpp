@@ -8,36 +8,34 @@
 #include <s7/sdr.hpp>
 #endif
 #include <algorithm>
-#include <cstdlib>
 
 namespace {
 using namespace s7::hardware;
 
-std::unique_ptr<Provider> resolve(std::string_view name, [[maybe_unused]] bool keep_sdr_active) {
+std::unique_ptr<Provider> builtin_provider(std::string_view name, [[maybe_unused]] bool keep_sdr_active) {
     const auto audio = s7::audio::backends();
     if (std::ranges::find(audio, name) != audio.end()) return s7::audio::provider(name);
-    if (name == "gstreamer") {
-        const auto* path = std::getenv("S7_GSTREAMER_PROVIDER_LIBRARY");
-        if (!path || !*path)
-            throw std::invalid_argument("hardware backend unavailable: gstreamer. "
-                                        "Set S7_GSTREAMER_PROVIDER_LIBRARY to the installed provider module.");
-        auto provider = ProviderModule(path).create(name);
-        if (!provider) throw std::invalid_argument("S7_GSTREAMER_PROVIDER_LIBRARY does not provide the gstreamer backend");
-        return provider;
-    }
 #if defined(S7_WITH_SDR)
     const auto sdr = s7::sdr::backends();
     if (std::ranges::find(sdr, name) != sdr.end()) return s7::sdr::provider(name, keep_sdr_active);
 #endif
-    throw std::invalid_argument("hardware backend unavailable: " + std::string(name));
+    return nullptr;
 }
 
 class PublicLiveRun final : public LiveRun {
 public:
-    explicit PublicLiveRun(s7::ExecutableGraph graph) : run_(std::move(graph)) {}
+    PublicLiveRun(s7::ExecutableGraph graph, std::span<const std::filesystem::path> paths)
+        : run_(std::move(graph)), paths_(paths.begin(), paths.end()) {}
     s7::NodeRuntime& runtime() noexcept override { return run_.runtime(); }
     std::string prepare(bool keep_sdr_active) override {
-        run_.prepare([keep_sdr_active](std::string_view name) { return resolve(name, keep_sdr_active); });
+        std::optional<ProviderModules> modules;
+        run_.prepare([&](std::string_view name) -> std::unique_ptr<Provider> {
+            if (auto provider = builtin_provider(name, keep_sdr_active)) return provider;
+            if (!modules) modules.emplace(paths_);
+            if (auto provider = modules->create(name)) return provider;
+            throw std::invalid_argument("hardware backend unavailable: " + std::string(name) +
+                                        ". Configure the provider library with S7_HARDWARE_PROVIDER_PATH.");
+        });
         const auto& d = run_.descriptor();
         auto description = d.actual.backend + " " + d.actual.device + " at " + d.actual.rate.to_string();
         for (const auto& [key, value] : d.backend_details) {
@@ -57,17 +55,19 @@ public:
     }
 private:
     Run run_;
+    std::vector<std::filesystem::path> paths_;
 };
 }
 
-extern "C" s7::hardware::LiveRun* s7_create_live_run_v2(s7::ExecutableGraph& graph, s7::Rate rate) {
+extern "C" s7::hardware::LiveRun* s7_create_live_run_v3(s7::ExecutableGraph& graph, s7::Rate rate,
+    std::span<const std::filesystem::path> paths) {
     if (!has_hardware_boundary(graph)) return nullptr;
     const auto config = graph_profile(graph);
     if (config.request.direction == Direction::Playback && config.boundary_type != "AudioSink")
         throw std::invalid_argument("Use s7hw for explicit SDR transmission.");
     if (config.graph_rate != rate)
         throw std::invalid_argument("Set the model step rate to " + config.graph_rate.to_string() + " for this hardware run.");
-    return new PublicLiveRun(std::move(graph));
+    return new PublicLiveRun(std::move(graph), paths);
 }
 
 namespace s7::audio {

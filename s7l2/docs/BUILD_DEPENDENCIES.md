@@ -25,6 +25,7 @@ first CMake configuration; Windows cross builds have a separate toolchain.
 | Native Studio GUI regression suite | Qt Test/Quick Test support, Xvfb, Mesa software OpenGL and xdotool | `--no-gui-tests`, or `--no-studio` |
 | External spectral plugin | Single-precision FFTW development files | `--no-spectral`; Studio still needs FFTW |
 | Headless `s7video` codec backend | FFmpeg codec, utility and pixel conversion development files | `--no-video` |
+| GStreamer adapters | GStreamer development files, `gst-inspect-1.0`, and plugins for raw media, camera input and GL preview. Hardware-enabled installs include the GStreamer PipeWire plugin. | `--no-gstreamer` |
 | Public hardware providers | PortAudio, native PipeWire/SPA and SoapySDR development files | `--no-hardware` |
 | Extra tools | Ninja, gnuplot, curl, patchelf and binutils for build/plotting/AppDir preparation | `--no-extras` |
 
@@ -36,7 +37,8 @@ three public providers are available. The scripts install no private provider
 and do not discover or activate hardware.
 
 For distribution-native RPM/DEB builds, add `--native-packages`. This installs
-the package generator's tools independently of `--no-extras`; see
+the package generator's tools independently of `--no-extras`. Keep the
+FFmpeg and GStreamer dependencies enabled for the native package build. See
 [native Linux packages](NATIVE_LINUX_PACKAGES.md) for the build and installed
 verification workflow.
 
@@ -47,7 +49,7 @@ workspace API. Installing only the headers can silently omit this codec.
 For a minimal headless development environment:
 
 ```sh
-tools/install_deps_ubuntu.sh --no-studio --no-spectral --no-video --no-hardware --no-extras
+tools/install_deps_ubuntu.sh --no-studio --no-spectral --no-video --no-gstreamer --no-hardware --no-extras
 # Or use install_deps_fedora.sh with the same options.
 cmake -S . -B build-headless -DS7_BUILD_STUDIO=OFF \
   -DS7_PORTAUDIO=OFF -DS7_PIPEWIRE=OFF -DS7_SOAPYSDR=OFF

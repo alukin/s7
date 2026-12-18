@@ -34,6 +34,16 @@ with tempfile.TemporaryDirectory() as tmp:
                      for n in range(5) for y in (1, 2) for x in (1, 2, 3))
     assert export(5, "whole.gray") == expected
     assert export(2, "prefix.gray") == expected[:12]
+    diagram = json.loads((lab/"br_v.s7diagram").read_bytes())
+    diagram["schema"].pop("dt", None)
+    diagram["schema"]["elements"].append(dict(id="independent", type="Constant", params=dict(value=1.0)))
+    save("br_v.s7diagram", diagram)
+    assert export(2, "document-rate.gray") == expected[:12]
+    diagram["schema"]["elements"].pop()
+    diagram["dt"] = 0.02
+    save("br_v.s7diagram", diagram)
+    export(1, "conflicting-rate.gray", "Model-time rate")
+    shutil.copyfile(lab/"br_v.s7diagram", work/"br_v.s7diagram")
     export(6, "past-end.gray", "End of packed video")
     manifest = json.loads((lab/"br_v_capture.json").read_bytes())
     for key, value in [("format", "yuy2_limited"), ("frame_rate", [24,1]), ("width", 4)]:

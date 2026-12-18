@@ -2,10 +2,10 @@
 
 S7 can build distribution-native RPMs and DEBs with CPack. These install under
 `/usr` and use the distribution's Qt, audio, SDR and other shared libraries.
-Build separately on each target distribution; a Fedora binary is not an Ubuntu
-binary. The initial qualified targets are Fedora 45 x86-64 and Ubuntu 26.04 LTS
-amd64. Ubuntu 26.10 is selectable by the container helper but is not covered by
-the initial package verification below.
+Build separately on each target distribution. Fedora 45 x86-64 and
+Ubuntu 26.04 LTS amd64 passed development package checks and are the
+0.3.0 qualification targets. Ubuntu 26.10 is selectable by the helper
+for development builds.
 
 These are upstream binary packages for local installation. They are unsigned
 and are not submissions to the Fedora or Ubuntu archives. Publishing a signed
@@ -14,8 +14,8 @@ work. The private AD936x provider is excluded.
 
 ## Packages
 
-Since 0.2.1 (an internal build for checking packages; 0.3.0 is the first public
-release with this layout) there are three packages:
+The 0.3.0 packages use the three-package layout rehearsed in the internal
+0.2.1 builds.
 
 | Package | Contents |
 | --- | --- |
@@ -33,7 +33,7 @@ stacks, which it only **recommends**:
 | Optional files | Recommended libraries | Without them |
 | --- | --- | --- |
 | Video element plugin `libs7video-elements.so` | FFmpeg (`libavcodec`, `libavutil`, `libswscale`) | Every other plugin loads. Each run prints `Failed to load plugin …/libs7video-elements.so: libavcodec…`, and video elements are unavailable |
-| GStreamer provider `libs7gstreamer-provider.so`, `s7gst-video` | GStreamer core and base libraries; base elements recommended, good plugins (camera `v4l2src`) suggested | `s7hw --provider-library …/libs7gstreamer-provider.so` and `s7gst-video` fail and name the missing `libgst…` library |
+| GStreamer provider `libs7gstreamer-provider.so`, `s7gst-video` | GStreamer core and base libraries, base elements and the PipeWire plugin are recommended. Camera input and GL preview plugins are suggested. | `s7hw --provider-library …/libs7gstreamer-provider.so` and `s7gst-video` fail and name the missing `libgst…` library |
 
 dnf and apt install recommended packages by default. To leave them out, use
 `dnf --setopt=install_weak_deps=False` or `apt --no-install-recommends`. The
@@ -52,8 +52,8 @@ private AD936x provider.
 ### Upgrading from 0.2.0
 
 0.2.0 shipped six packages: `s7-libs`, `s7-runtime`, `s7-hardware`,
-`s7-analysis`, `s7-studio` and `s7-devel`/`s7-dev`. The `s7` package of 0.2.1 and later
-replaces the first four: on Fedora it `Obsoletes` and `Provides` them; on Ubuntu
+`s7-analysis`, `s7-studio` and `s7-devel`/`s7-dev`. The 0.3.0 `s7` package
+replaces the first four. On Fedora it `Obsoletes` and `Provides` them. On Ubuntu
 it `Replaces`, `Breaks` and `Provides` them, versioned. Installing the new
 packages with `dnf install ./*.rpm` or `apt install ./*.deb` removes the old
 ones in the same transaction. A script that installs `s7-runtime` by name still

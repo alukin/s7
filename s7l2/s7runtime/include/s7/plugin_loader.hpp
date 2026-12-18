@@ -58,6 +58,8 @@ public:
     // Get the full loaded plugin metadata.
     [[nodiscard]] std::vector<LoadedPluginInfo> loaded_plugin_info() const;
     [[nodiscard]] void* loaded_symbol(std::string_view plugin, const char* symbol) const;
+    // Finds a host capability exported by exactly one loaded plugin.
+    [[nodiscard]] void* loaded_symbol(const char* symbol) const;
 
     // Removes every plugin's element types from the registry it registered
     // into, then unloads the libraries. Elements created from them must be

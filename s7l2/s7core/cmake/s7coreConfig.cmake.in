@@ -13,6 +13,7 @@ if (NOT TARGET Boost::system)
     target_link_libraries(Boost::system INTERFACE Boost::headers)
 endif()
 find_dependency(ZLIB)
+find_dependency(Threads)
 
 include("${CMAKE_CURRENT_LIST_DIR}/s7coreTargets.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/S7EmbedMetadata.cmake")

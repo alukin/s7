@@ -31,12 +31,6 @@
 
 namespace s7::deployment {
 
-// Output port types from type inference over the diagram's schema, built
-// with the registered element types. Throws std::invalid_argument if the
-// schema cannot be built or its types do not resolve.
-[[nodiscard]] auto infer_output_types(const boost::json::object& diagram,
-                                      const ElementRegistry& registry = ElementRegistry::instance()) -> OutputTypeLookup;
-
 // Sends one control request to a node and returns its response; throws if
 // the node cannot be reached.
 using ControlRequester = std::function<boost::json::object(const RuntimeNode& node, const boost::json::object& request)>;
@@ -93,7 +87,6 @@ struct DeployResult {
 };
 
 [[nodiscard]] auto deploy_diagram(boost::json::object diagram,
-                                  const OutputTypeLookup& output_types,
                                   const ControlRequester& request,
                                   const DeployOptions& options = {},
                                   const ElementRegistry& registry = ElementRegistry::instance()) -> DeployResult;

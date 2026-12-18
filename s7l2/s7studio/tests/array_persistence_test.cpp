@@ -331,6 +331,8 @@ void check_network_arrays()
 void check_insert_network_boundary()
 {
     DiagramScene scene;
+    scene.setSavedModelTimeStep(0.002);
+    scene.setModelTimeStepSource([] { return 0.001; });
     const char* a = "aaaaaaaa-0000-4000-8000-000000000001";
     const char* b = "bbbbbbbb-0000-4000-8000-000000000002";
     const auto add = [&](const char* id, const char* type, object params, const char* node, int x, int y = 0) {
@@ -364,13 +366,17 @@ void check_insert_network_boundary()
     const auto receive = scene.elementNode("x_receive");
     require(sink && receive && sink->element().type == "NetSink" && sink->element().placement == a &&
                 receive->element().placement == b && sink->element().params.at("type") == "I16" &&
-                sink->element().params.at("stream_id") == receive->element().params.at("stream_id"),
-            "a typed NetSink / NetSource pair, placed on the two nodes");
+                sink->element().params.at("stream_id") == receive->element().params.at("stream_id") &&
+                sink->element().params.at("sample_rate") == value(array{1000, 1}) &&
+                receive->element().params.at("sample_rate") == value(array{1000, 1}) &&
+                sink->element().params.at("timestamps") == value(array{"MODEL_TIME"}),
+            "the placed NetSink / NetSource pair uses the document's current model time");
     require(insertNetworkBoundary(scene, wireInto("h")).isEmpty(), "boundary inserted on x -> h");
     require(!scene.elementNode("x_send_2") && !scene.elementNode("x_receive_2"), "the sink and B's source are reused");
     require(insertNetworkBoundary(scene, wireInto("unpack")).isEmpty(), "boundary inserted on the vector wire");
     const auto arraySink = scene.elementNode("v_send");
     require(arraySink && arraySink->element().type == "NetArraySink" && arraySink->element().params.at("shape") == value(array{3}) &&
+                arraySink->element().params.at("sample_rate") == value(array{1000, 1}) &&
                 scene.elementNode("v_receive")->element().type == "NetArraySource",
             "a vector wire gets a NetArraySink / NetArraySource pair with its shape");
     std::set<std::string> connections;

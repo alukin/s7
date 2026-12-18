@@ -7,6 +7,7 @@
 #include <chrono>
 #include <format>
 #include <fstream>
+#include <limits>
 #include <iomanip>
 #include <sstream>
 #include <stdexcept>
@@ -709,22 +710,25 @@ auto ControlPlane::restore_deployment() -> RestoreOutcome
             throw std::invalid_argument("configuration.diagram must be an object");
         }
         const auto& diagram = diagram_value->as_object();
-        auto node_schema = deployment::extract_node_schema(diagram, descriptor_.node_uuid);
-        const auto step_ns = deployment::model_time_step_ns(diagram);
-        auto staged = options_.deployment_host->stage(node_part(diagram, descriptor_.node_uuid));
+        auto part = node_part(diagram, descriptor_.node_uuid);
+        auto staged = options_.deployment_host->stage(part);
         // Back on the deployment's grid: the next slot of its original
         // activation time (the steps missed while down are not caught up).
-        std::optional<std::int64_t> activate_at;
+        DeploymentActivation activation;
         if (const auto* at = record.if_contains("activate_at_ns"); at && at->is_int64()) {
+            const auto origin = at->as_int64();
+            if (origin < 0) throw std::invalid_argument("Saved activation precedes the UTC epoch");
             const auto now = clock::utc_now_ns();
-            if (at->as_int64() > now) {
-                activate_at = at->as_int64();
-            } else if (step_ns) {
-                const auto missed = (now - at->as_int64() + *step_ns - 1) / *step_ns;
-                activate_at = at->as_int64() + missed * *step_ns;
+            if (origin > now) activation.at_utc_ns = origin;
+            if (const auto rate = part.model_time_rate) {
+                const auto offset = rate->step_time_ns(rate->first_step_at_ns(now - origin));
+                if (offset > std::numeric_limits<std::int64_t>::max() - origin)
+                    throw std::overflow_error("Restored activation time is out of range");
+                activation.at_utc_ns = origin + offset;
+                activation.grid_origin_utc_ns = origin;
             }
         }
-        options_.deployment_host->activate(*staged, activate_at);
+        options_.deployment_host->activate(*staged, activation);
 
         std::lock_guard<std::mutex> lock(mutex_);
         active_ = ActiveDeployment{
@@ -736,7 +740,7 @@ auto ControlPlane::restore_deployment() -> RestoreOutcome
             .prepare_token = {},
             .configuration = config,
             .diagram = diagram,
-            .node_schema = std::move(node_schema),
+            .node_schema = std::move(part.schema),
             .restored = true,
             .activate_at_ns = record.if_contains("activate_at_ns") && record.at("activate_at_ns").is_int64()
                                   ? std::optional<std::int64_t>{record.at("activate_at_ns").as_int64()}
@@ -1435,7 +1439,7 @@ auto ControlPlane::handle_commit_deployment(const boost::json::object& request) 
     }
 
     try {
-        options_.deployment_host->activate(*prepared.staged, activate_at);
+        options_.deployment_host->activate(*prepared.staged, {.at_utc_ns = activate_at});
     } catch (const std::exception& ex) {
         record_outcome_locked(prepared, "failed");
         prepared_.erase(prepared_it);

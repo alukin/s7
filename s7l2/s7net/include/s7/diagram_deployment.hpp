@@ -33,6 +33,7 @@
 
 #include "s7/rate.hpp"
 #include "s7/element_registry.hpp"
+#include "s7/schema.hpp"
 #include "s7/signal_types.hpp"
 #include "s7/stream_protocol.hpp"
 #include "s7/transport.hpp"
@@ -99,10 +100,6 @@ struct StreamDescriptor {
 // The nodes elements are placed on, in order of first appearance.
 [[nodiscard]] auto placed_nodes(const boost::json::object& diagram) -> std::vector<std::string>;
 
-// Output port types of an element of the diagram's schema (from type
-// inference over the whole schema); nothing if unknown.
-using OutputTypeLookup = std::function<std::optional<SignalType>(const std::string& element, std::size_t port)>;
-
 // Before deploying (Studio, s7ctl): every element is placed on a listed node,
 // no connection crosses nodes, the diagram has no `streams` list (generated
 // stream ends are gone; tools/update_diagrams.py migrates), and the explicit
@@ -113,21 +110,23 @@ using OutputTypeLookup = std::function<std::optional<SignalType>(const std::stri
 // network boundary", s7ctl insert-boundaries, tools/update_diagrams.py):
 // replaces connections between elements on different nodes -- all of them, or
 // those `selected` accepts -- by explicit boundary pairs. Per producing output
-// port: one NetSink on its node and one NetSource with the same new stream_id
-// on each consuming node, typed with the port's type (from `output_type`).
-// With the diagram's dt the stream is sampled at exactly 1 / dt and stamped
-// with MODEL_TIME, otherwise with the producer's PROCESSING_TIME. A `streams`
+// port: one sink on its node and one source on each consuming node. The
+// resolved port descriptor selects scalar or whole-array endpoints. Existing
+// endpoints for the port and stream are reused.
+// With the diagram's dt the stream is sampled at exactly 1 / dt. Scalar
+// streams use MODEL_TIME with dt and PROCESSING_TIME without it. A `streams`
 // list saved by an earlier version is consumed: a producing port keeps its
 // stream's id and settings. The new elements are placed on their nodes but
 // get no Studio layout. On any error the diagram is unchanged.
 struct BoundaryInsertion {
     std::vector<std::string> errors;
     std::vector<std::string> inserted; // ids of the new elements, sinks first
+    std::vector<Connection> added_connections;
 };
 using ConnectionFilter = std::function<bool(const std::string& from_element, std::size_t from_port,
                                             const std::string& to_element, std::size_t to_port)>;
-[[nodiscard]] auto insert_network_boundaries(boost::json::object& diagram, const OutputTypeLookup& output_type,
-                                             const ConnectionFilter& selected = {}) -> BoundaryInsertion;
+[[nodiscard]] auto insert_network_boundaries(boost::json::object& diagram, const ConnectionFilter& selected = {},
+                                             const ElementRegistry& registry = ElementRegistry::instance()) -> BoundaryInsertion;
 
 // Validate the complete flattened graph, then derive outgoing-first static
 // orders over all node fragments and send-before-receive stream edges. Runs

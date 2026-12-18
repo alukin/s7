@@ -14,6 +14,7 @@
 #include <unordered_set>
 #include "s7/schema_library.hpp"
 #include "s7/validation.hpp"
+#include "s7/type_inference.hpp"
 #include "s7/resampler.hpp"
 
 namespace s7::deployment {
@@ -21,6 +22,33 @@ namespace s7::deployment {
 namespace json = boost::json;
 
 namespace {
+
+struct BoundaryType {
+    BoundaryKind kind;
+    bool sink;
+};
+
+auto boundary_type(const std::string_view type) -> std::optional<BoundaryType>
+{
+    if (type == "NetSink") return BoundaryType{BoundaryKind::Packet, true};
+    if (type == "NetSource") return BoundaryType{BoundaryKind::Packet, false};
+    if (type == "NetFrameSink") return BoundaryType{BoundaryKind::Frame, true};
+    if (type == "NetFrameSource") return BoundaryType{BoundaryKind::Frame, false};
+    if (type == "NetArraySink") return BoundaryType{BoundaryKind::Array, true};
+    if (type == "NetArraySource") return BoundaryType{BoundaryKind::Array, false};
+    return std::nullopt;
+}
+
+// Parameters both ends of a pair must agree on, when both set them.
+auto shared_parameters(const BoundaryKind kind) -> std::vector<const char*>
+{
+    switch (kind) {
+    case BoundaryKind::Packet: return {"type", "max_elements_per_packet", "sample_rate", "timestamps"};
+    case BoundaryKind::Frame: return {"type", "channels", "frame_rate", "encoding", "max_frames_per_packet"};
+    case BoundaryKind::Array: return {"type", "shape", "max_arrays_per_packet", "sample_rate"};
+    }
+    return {};
+}
 
 auto string_field(const json::object& object, const char* key, const std::string& what) -> std::string
 {
@@ -449,7 +477,47 @@ auto check_network_boundaries(const json::object& diagram) -> std::vector<std::s
     return errors;
 }
 
-auto insert_network_boundaries(json::object& diagram, const OutputTypeLookup& output_type, const ConnectionFilter& selected)
+namespace {
+
+struct OutputDescriptor {
+    SignalType type;
+    std::optional<ArrayDescriptor> array;
+};
+
+auto resolve_outputs(const json::object& definition, const ElementRegistry& registry)
+    -> std::unordered_map<std::string, std::vector<OutputDescriptor>>
+{
+    const auto schema = SchemaLibraryLoader::build_schema(definition, registry);
+    auto flattened = detail::flatten_schema(schema, true);
+    if (!flattened.errors.empty()) throw std::invalid_argument(flattened.errors.front());
+    const auto& flat = *flattened.schema;
+    auto resolved = TypeResolver::resolve(flat);
+    if (!resolved.ok()) throw std::invalid_argument(resolved.errors.front());
+
+    std::unordered_map<std::string, std::vector<OutputDescriptor>> outputs;
+    for (std::size_t index = 0; index < flat.elements().size(); ++index) {
+        const auto& spec = flat.elements()[index];
+        auto element = resolved.instances[index] ? std::move(resolved.instances[index]) : resolved.factories[index]();
+        auto& ports = outputs[spec.id];
+        for (const auto& port : element->output_ports()) {
+            const auto* shape = port.array_descriptor;
+            if (spec.array_metadata) {
+                const auto& declared = spec.array_metadata->output_ports[port.index].array;
+                if (declared) shape = &*declared;
+            }
+            ports.push_back({port.type, shape ? std::optional{*shape} : std::nullopt});
+        }
+    }
+    for (const auto& [id, aliases] : flattened.nested_outputs) {
+        auto& ports = outputs[id];
+        for (const auto& alias : aliases) ports.push_back(outputs.at(alias).front());
+    }
+    return outputs;
+}
+
+} // namespace
+
+auto insert_network_boundaries(json::object& diagram, const ConnectionFilter& selected, const ElementRegistry& registry)
     -> BoundaryInsertion
 {
     BoundaryInsertion result;
@@ -474,7 +542,7 @@ auto insert_network_boundaries(json::object& diagram, const OutputTypeLookup& ou
         std::size_t port{};
         std::string node;
         std::vector<std::string> consumer_nodes; // first appearance order
-        SignalType type{SignalType::F64};
+        OutputDescriptor output{SignalType::F64, std::nullopt};
     };
     std::vector<Producer> producers;
     std::vector<bool> replaced(connections.size(), false);
@@ -493,13 +561,7 @@ auto insert_network_boundaries(json::object& diagram, const OutputTypeLookup& ou
         replaced[i] = true;
         auto it = std::ranges::find_if(producers, [&](const Producer& p) { return p.element == c.from_element && p.port == c.from_port; });
         if (it == producers.end()) {
-            Producer producer{c.from_element, c.from_port, from->second, {}, SignalType::F64};
-            if (const auto type = output_type ? output_type(c.from_element, c.from_port) : std::nullopt) {
-                producer.type = *type;
-            } else {
-                result.errors.push_back("The type of " + c.from_element + ":" + std::to_string(c.from_port) + " is not known.");
-            }
-            producers.push_back(std::move(producer));
+            producers.push_back(Producer{c.from_element, c.from_port, from->second, {}});
             it = std::prev(producers.end());
         }
         if (std::ranges::find(it->consumer_nodes, to->second) == it->consumer_nodes.end()) {
@@ -507,6 +569,28 @@ auto insert_network_boundaries(json::object& diagram, const OutputTypeLookup& ou
         }
     }
     if (!result.errors.empty()) {
+        return result;
+    }
+
+    if (producers.empty() && !diagram.contains("streams")) return result;
+
+    try {
+        if (!producers.empty()) {
+            const auto outputs = resolve_outputs(diagram_schema(diagram), registry);
+            for (auto& producer : producers) {
+                const auto found = outputs.find(producer.element);
+                if (found == outputs.end() || producer.port >= found->second.size())
+                    throw std::invalid_argument("The type of " + producer.element + ":" + std::to_string(producer.port) + " is not known.");
+                producer.output = found->second[producer.port];
+                if (producer.output.array &&
+                    (producer.output.array->mjpeg() || producer.output.array->rank() == 0 ||
+                     producer.output.array->byte_size() > wire::kMaxPayloadBytes))
+                    throw std::invalid_argument("The array at " + producer.element + ":" + std::to_string(producer.port) +
+                                                " cannot be sent as a whole numeric array in one network packet.");
+            }
+        }
+    } catch (const std::exception& ex) {
+        result.errors.push_back(ex.what());
         return result;
     }
 
@@ -528,6 +612,23 @@ auto insert_network_boundaries(json::object& diagram, const OutputTypeLookup& ou
         // Unknown nodes are reported by check_network_boundaries; names fall back to a counter.
     }
 
+    std::unordered_map<std::string, const json::object*> existing_elements;
+    std::unordered_map<std::string, wire::StreamId> existing_streams;
+    try {
+        for (const auto& value : diagram_schema(diagram).at("elements").as_array()) {
+            const auto& element = value.as_object();
+            const auto id = std::string(element.at("id").as_string());
+            existing_elements.emplace(id, &element);
+            const auto* type = element.if_contains("type");
+            if (!type || !type->is_string() || !boundary_type(type->as_string())) continue;
+            const auto* params = element.if_contains("params");
+            const auto* stream = params && params->is_object() ? params->as_object().if_contains("stream_id") : nullptr;
+            if (stream && stream->is_string())
+                existing_streams.emplace(id, wire::parse_stream_id(std::string(stream->as_string())));
+        }
+    } catch (const std::exception& ex) {
+        return {.errors = {ex.what()}};
+    }
     auto copy = diagram;
     auto& schema = copy.contains("schema") ? copy["schema"].as_object() : copy;
     auto& elements = schema["elements"].as_array();
@@ -535,9 +636,16 @@ auto insert_network_boundaries(json::object& diagram, const OutputTypeLookup& ou
     for (std::size_t i = 0; i < connections.size(); ++i) {
         if (!replaced[i]) kept.push_back(schema.at("connections").as_array()[i]);
     }
+    const auto add_connection = [&](const std::string& from, std::size_t output, const std::string& to, std::size_t input) {
+        kept.push_back(connection_json(from, output, to, input));
+        result.added_connections.push_back({from, output, to, input});
+    };
     std::unordered_set<std::string> reused;
     std::vector<std::string> sources;
     for (const auto& producer : producers) {
+        const auto kind = producer.output.array ? BoundaryKind::Array : BoundaryKind::Packet;
+        const auto* sink_type = producer.output.array ? "NetArraySink" : "NetSink";
+        const auto* source_type = producer.output.array ? "NetArraySource" : "NetSource";
         StreamDescriptor stream;
         stream.stream_id = wire::random_stream_id();
         if (rate) {
@@ -548,44 +656,86 @@ auto insert_network_boundaries(json::object& diagram, const OutputTypeLookup& ou
         }
         for (const auto& old : previous) {
             if (old.producer.element == producer.element && old.producer.port == producer.port &&
-                old.producer.node_uuid == producer.node && old.data_type == producer.type &&
+                old.producer.node_uuid == producer.node && old.data_type == producer.output.type &&
                 !reused.contains(wire::to_string(old.stream_id))) {
                 stream = old; // the saved stream keeps its id and settings
                 reused.insert(wire::to_string(old.stream_id));
                 break;
             }
         }
-        const auto stream_id = wire::to_string(stream.stream_id);
         json::array roles;
         for (const auto& declaration : stream.timestamps) roles.emplace_back(wire::to_string(declaration.role));
-        json::object shared{{"stream_id", stream_id},
-                            {"type", std::string(signal_type_name(producer.type))},
-                            {"max_elements_per_packet", stream.max_elements_per_packet},
-                            {"timestamps", roles}};
+        json::object shared{{"stream_id", wire::to_string(stream.stream_id)},
+                            {"type", std::string(signal_type_name(producer.output.type))}};
+        if (const auto& descriptor = producer.output.array) {
+            json::array shape;
+            for (const auto extent : descriptor->extents()) shape.emplace_back(extent);
+            shared["shape"] = std::move(shape);
+        } else {
+            shared["max_elements_per_packet"] = stream.max_elements_per_packet;
+            shared["timestamps"] = std::move(roles);
+        }
         if (stream.sample_rate) {
             shared["sample_rate"] = json::array{stream.sample_rate->numerator, stream.sample_rate->denominator};
         }
+
         const auto base = producer.element + (producer.port == 0 ? std::string{} : "_" + std::to_string(producer.port));
-        auto sink_params = shared;
-        sink_params["max_batch_latency_ms"] = stream.max_batch_latency_ms;
-        sink_params["send_log_max_packets"] = stream.send_log_max_packets;
-        sink_params["max_block_ms"] = stream.max_block_ms;
-        const auto sink = unique_id(base + "_send");
-        elements.push_back(json::object{{"id", sink}, {"type", "NetSink"}, {"node", producer.node}, {"params", std::move(sink_params)}});
-        kept.push_back(connection_json(producer.element, producer.port, sink, 0));
-        result.inserted.push_back(sink);
+        const json::object* existing_sink = nullptr;
+        for (const auto& c : connections) {
+            if (c.from_element != producer.element || c.from_port != producer.port || c.to_port != 0 ||
+                placement.at(c.to_element) != producer.node) continue;
+            const auto* element = existing_elements.at(c.to_element);
+            const auto* type = element->if_contains("type");
+            if (!type || *type != sink_type) continue;
+            if (existing_sink)
+                return {.errors = {"Several network sinks already use output " + base + "."}};
+            existing_sink = element;
+        }
+        if (existing_sink) {
+            const auto id = existing_streams.find(std::string(existing_sink->at("id").as_string()));
+            if (id == existing_streams.end())
+                return {.errors = {"The existing network sink for " + base + " needs a stream_id."}};
+            stream.stream_id = id->second;
+            const auto& saved = existing_sink->at("params").as_object();
+            shared = {{"stream_id", wire::to_string(stream.stream_id)}};
+            for (const auto* key : shared_parameters(kind)) {
+                if (const auto* value = saved.if_contains(key)) shared[key] = *value;
+            }
+        } else {
+            auto sink_params = shared;
+            sink_params["max_batch_latency_ms"] = stream.max_batch_latency_ms;
+            sink_params["send_log_max_packets"] = stream.send_log_max_packets;
+            sink_params["max_block_ms"] = stream.max_block_ms;
+            const auto sink = unique_id(base + "_send");
+            elements.push_back(json::object{{"id", sink}, {"type", sink_type}, {"node", producer.node}, {"params", std::move(sink_params)}});
+            add_connection(producer.element, producer.port, sink, 0);
+            result.inserted.push_back(sink);
+        }
         for (const auto& node : producer.consumer_nodes) {
-            auto source_params = shared;
-            source_params["max_wait_ms"] = stream.max_wait_ms;
-            if (stream.max_latency_ms) source_params["max_latency_ms"] = *stream.max_latency_ms;
-            const auto index = node_index.contains(node) ? node_index.at(node) : sources.size() + 1;
-            const auto source = unique_id(base + "_receive_" + std::to_string(index));
-            elements.push_back(json::object{{"id", source}, {"type", "NetSource"}, {"node", node}, {"params", std::move(source_params)}});
-            sources.push_back(source);
+            std::string source;
+            for (const auto& [element_id, element] : existing_elements) {
+                const auto* type = element->if_contains("type");
+                if (!type || *type != source_type || placement.at(element_id) != node) continue;
+                const auto id = existing_streams.find(element_id);
+                if (id != existing_streams.end() && id->second == stream.stream_id) {
+                    if (!source.empty())
+                        return {.errors = {"Several network sources for output " + base + " are placed on " + node + "."}};
+                    source = element_id;
+                }
+            }
+            if (source.empty()) {
+                auto source_params = shared;
+                source_params["max_wait_ms"] = stream.max_wait_ms;
+                if (kind == BoundaryKind::Packet && stream.max_latency_ms) source_params["max_latency_ms"] = *stream.max_latency_ms;
+                const auto suffix = node_index.contains(node) ? "_" + std::to_string(node_index.at(node)) : std::string{};
+                source = unique_id(base + "_receive" + suffix);
+                elements.push_back(json::object{{"id", source}, {"type", source_type}, {"node", node}, {"params", std::move(source_params)}});
+                sources.push_back(source);
+            }
             for (std::size_t i = 0; i < connections.size(); ++i) {
                 const auto& c = connections[i];
                 if (replaced[i] && c.from_element == producer.element && c.from_port == producer.port && placement.at(c.to_element) == node) {
-                    kept.push_back(connection_json(source, 0, c.to_element, c.to_port));
+                    add_connection(source, 0, c.to_element, c.to_port);
                 }
             }
         }
@@ -672,33 +822,6 @@ auto extract_node_schema(const json::object& diagram, const std::string_view nod
 }
 
 namespace {
-
-struct BoundaryType {
-    BoundaryKind kind;
-    bool sink;
-};
-
-auto boundary_type(const std::string_view type) -> std::optional<BoundaryType>
-{
-    if (type == "NetSink") return BoundaryType{BoundaryKind::Packet, true};
-    if (type == "NetSource") return BoundaryType{BoundaryKind::Packet, false};
-    if (type == "NetFrameSink") return BoundaryType{BoundaryKind::Frame, true};
-    if (type == "NetFrameSource") return BoundaryType{BoundaryKind::Frame, false};
-    if (type == "NetArraySink") return BoundaryType{BoundaryKind::Array, true};
-    if (type == "NetArraySource") return BoundaryType{BoundaryKind::Array, false};
-    return std::nullopt;
-}
-
-// Parameters both ends of a pair must agree on, when both set them.
-auto shared_parameters(const BoundaryKind kind) -> std::vector<const char*>
-{
-    switch (kind) {
-    case BoundaryKind::Packet: return {"type", "max_elements_per_packet", "sample_rate", "timestamps"};
-    case BoundaryKind::Frame: return {"type", "channels", "frame_rate", "encoding", "max_frames_per_packet"};
-    case BoundaryKind::Array: return {"type", "shape", "max_arrays_per_packet", "sample_rate"};
-    }
-    return {};
-}
 
 // A boundary parameter as the element will run with it: the diagram's value, or
 // the registered metadata default; null when neither gives one.

@@ -73,6 +73,7 @@ int main(int argc, char** argv) {
         std::uint64_t serve_seconds = 0;
         std::vector<std::string> library_paths;
         std::vector<std::filesystem::path> plugin_dirs;
+        std::vector<std::filesystem::path> provider_libraries;
         std::vector<std::string> seed_peers;
         std::filesystem::path state_dir;
         std::optional<double> step_rate_hz;
@@ -122,6 +123,14 @@ int main(int argc, char** argv) {
                 continue;
             }
 
+            if (arg == "--provider-library") {
+                if (index + 1 >= argc) {
+                    throw std::invalid_argument("Missing value after --provider-library.");
+                }
+                provider_libraries.emplace_back(argv[++index]);
+                continue;
+            }
+
             if (arg == "--seed-peer") {
                 if (index + 1 >= argc) {
                     throw std::invalid_argument("Missing value after --seed-peer.");
@@ -150,7 +159,7 @@ int main(int argc, char** argv) {
             }
 
             if (arg == "--help") {
-                std::cout << "Usage: s7runtime [--schema <file>] [--state-dir <dir>] [--library <file>]... [--plugin-dir <dir>]... [--seed-peer <url>]... [--start-net] [--serve-seconds <n>] [--serve-forever] [--step-rate <hz>]\n"
+                std::cout << "Usage: s7runtime [--schema <file>] [--state-dir <dir>] [--library <file>]... [--plugin-dir <dir>]... [--provider-library <file>]... [--seed-peer <url>]... [--start-net] [--serve-seconds <n>] [--serve-forever] [--step-rate <hz>]\n"
                           << "  --state-dir <dir>  node identity and peer cache; each node needs its own\n"
                           << "                     (default: ~/.s7runtime/default-node, for single-node development)\n"
                           << "  --step-rate <hz>   step the graph at this rate while serving; overrides\n"
@@ -190,7 +199,7 @@ int main(int argc, char** argv) {
         // A graph with hardware elements runs paced by its device through the
         // hardware plugin (ADR-030), which stays loaded while the service lives.
         service.set_live_run_factory(reinterpret_cast<s7::hardware::CreateLiveRun>(
-            plugin_loader.loaded_symbol("s7audio", s7::hardware::live_run_symbol)));
+            plugin_loader.loaded_symbol(s7::hardware::live_run_symbol)), std::move(provider_libraries));
         for (const auto& seed : seed_peers) {
             service.add_seed_peer(seed);
         }
@@ -247,10 +256,27 @@ int main(int argc, char** argv) {
         }
 
         if (service.has_simulation()) {
-            const auto step_count = service.simulation_step_count();
             try {
-                // As fast as possible, or paced by the graph's device (the node core's run, ADR-030).
-                static_cast<void>(service.run({.max_steps = step_count}, {}));
+                std::stop_source simulation_stop;
+                if (stop_requested.load()) simulation_stop.request_stop();
+                std::jthread watch_signal([&](const std::stop_token done) {
+                    while (!done.stop_requested()) {
+                        if (stop_requested.load()) {
+                            simulation_stop.request_stop();
+                            return;
+                        }
+                        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                    }
+                });
+                const auto run = service.run_startup_simulation(simulation_stop.get_token());
+                if (run) {
+                    std::cout << "runtime.executed_steps=" << run->steps << '\n';
+                    for (const auto& file : service.output_files()) {
+                        std::cout << "runtime.output_file=" << file.string() << '\n';
+                    }
+                } else {
+                    std::cout << "runtime.simulation=skipped (a deployment supersedes the startup schema)\n";
+                }
             } catch (const std::exception& ex) {
                 std::cout << "runtime.executed_steps=" << service.step_count() << '\n';
                 for (const auto& file : service.output_files()) {
@@ -258,10 +284,6 @@ int main(int argc, char** argv) {
                 }
                 std::cerr << "runtime.execution.error=" << ex.what() << '\n';
                 return 1;
-            }
-            std::cout << "runtime.executed_steps=" << step_count << '\n';
-            for (const auto& file : service.output_files()) {
-                std::cout << "runtime.output_file=" << file.string() << '\n';
             }
         }
 
@@ -271,11 +293,13 @@ int main(int argc, char** argv) {
             if (!serve_forever) {
                 deadline = std::chrono::steady_clock::now() + std::chrono::seconds(serve_seconds);
             }
-            if (definition.execution.step_rate_hz > 0.0) {
-                std::cout << "runtime.execution=stepping step_rate_hz=" << definition.execution.step_rate_hz << '\n';
-            } else {
-                std::cout << "runtime.execution=idle (set execution.step_rate_hz or --step-rate to step the startup graph; "
-                             "deployed graphs with a model-time step run in real time)\n";
+            if (!service.device_paced()) {
+                if (definition.execution.step_rate_hz > 0.0) {
+                    std::cout << "runtime.execution=stepping step_rate_hz=" << definition.execution.step_rate_hz << '\n';
+                } else {
+                    std::cout << "runtime.execution=idle (set execution.step_rate_hz or --step-rate to step the startup graph; "
+                                 "deployed graphs with a model-time step run in real time)\n";
+                }
             }
             std::cout.flush();
             const auto stats = service.serve(stop_requested, deadline, std::cout, std::cerr);

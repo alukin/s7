@@ -1,5 +1,9 @@
 # S7 0.3.0 — hardware-oriented signal-processing qualification
 
+**Pre-release source version: 0.3.0.** See the
+[release notes](RELEASE_0.3.0_NOTES.md) for the implementation and
+development evidence. The work plan tracks manual and candidate verification.
+
 **Scope revision: 2026-11-20.** This supersedes the 2026-11-18
 candidate-only introduction while preserving the historical feature research
 below. The 0.2.0 contract remains the independently qualified baseline.

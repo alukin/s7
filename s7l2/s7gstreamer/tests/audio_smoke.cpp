@@ -160,6 +160,28 @@ void finite_playback(Provider& p) {
             "drain before the frame limit is an underflow");
 }
 
+void duplex_session_lifetime(Provider& provider) {
+    auto& duplex = dynamic_cast<DuplexProvider&>(provider);
+    const auto capture = request(Direction::Capture, "audiotestsrc num-buffers=1");
+    const auto playback = request(Direction::Playback, "fakesink");
+    const auto expect_prepared = [&] {
+        const auto error = error_of([&] { duplex.prepare_duplex(capture, playback); });
+        require(error.find("already prepared") != std::string::npos, "one duplex pair at a time: " + error);
+    };
+
+    auto first = duplex.prepare_duplex(capture, playback);
+    const auto session = first.capture->descriptor().session_id;
+    expect_prepared();
+    duplex.set_frame_limit(17);
+    first.playback.reset();
+    expect_prepared();
+    first.capture.reset();
+
+    const auto next = duplex.prepare_duplex(capture, playback);
+    require(next.playback->descriptor().session_id != session, "a released pair can be replaced by a new session");
+    duplex.set_frame_limit(4);
+}
+
 // A source that opens but never delivers: timeout, then cancellation.
 void stalled_capture(Provider& p) {
     const auto fifo = work / "stall.fifo";
@@ -256,6 +278,7 @@ int main(int argc, char** argv) try {
         prepare_opens_nothing(*provider);
         partial_capture(*provider);
         finite_playback(*provider);
+        duplex_session_lifetime(*provider);
         stalled_capture(*provider);
         blocked_start(*provider);
     }

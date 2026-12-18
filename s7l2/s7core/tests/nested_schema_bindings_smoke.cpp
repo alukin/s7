@@ -623,6 +623,15 @@ void input_binding_count() {
     require(f64_output(schema, 1) == 7.0, "Rebound schema output");
 }
 
+void standalone_uses_adopted_rate() {
+    s7::Schema schema("adopted rate");
+    schema.adopt_rate(s7::Rate{2, 1});
+    schema.add_element("value", [] { return std::make_unique<s7::Constant>(3.0); });
+    schema.expose_output("out", s7::SignalType::F64, "value", 0);
+    schema.step();
+    require(f64_output(schema, 0) == 3.0, "The adopted rate seeds unpinned elements in a standalone schema");
+}
+
 // Moving a Schema keeps its exposed storage valid; move assignment must not
 // allocate (its base Element moves rather than copies).
 static_assert(std::is_nothrow_move_assignable_v<s7::Schema>);
@@ -722,6 +731,7 @@ int main() try {
     repeated_construction();
     invalid_mappings();
     input_binding_count();
+    standalone_uses_adopted_rate();
     fault_rollback();
     std::cout << "Nested schema output bindings, order, types, timing, recompilation, moves and faults passed\n";
 } catch (const std::exception& error) {

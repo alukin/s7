@@ -5,7 +5,7 @@
 // (s7audio/src/pipewire_targets.cpp and pipewire_select.cpp, compiled into
 // this module with hidden visibility).
 #include "live_pipewire.hpp"
-#include "pipewire_duplex.hpp"
+#include <s7/audio_pipewire.hpp>
 
 #include <pipewire/pipewire.h>
 

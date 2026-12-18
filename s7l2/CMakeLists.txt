@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
 cmake_minimum_required(VERSION 3.20)
-project(s7l2 VERSION 0.2.1 LANGUAGES CXX)
+project(s7l2 VERSION 0.3.0 LANGUAGES CXX)
 
 if (POLICY CMP0167)
 	cmake_policy(SET CMP0167 NEW)
@@ -190,6 +190,14 @@ if (S7_BUILD_STUDIO)
 	add_dependencies(build-tests qschematic-tests qschematic-wiresystem-tests)
 endif()
 add_subdirectory(s7core)
+# The frame-binding contract is available without the optional FFmpeg backend.
+add_library(s7packed_frame INTERFACE)
+target_include_directories(s7packed_frame INTERFACE
+    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/s7video/include>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+target_link_libraries(s7packed_frame INTERFACE s7core)
+install(TARGETS s7packed_frame EXPORT s7coreTargets)
+install(FILES s7video/include/s7video/packed_frame.hpp DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/s7video COMPONENT s7sdk)
 add_subdirectory(s7hardware)
 add_subdirectory(s7audio)
 add_subdirectory(s7io)
@@ -282,6 +290,11 @@ if((UNIX AND NOT APPLE AND NOT CMAKE_CROSSCOMPILING) OR (WIN32 AND CMAKE_CROSSCO
             --sdk-provider "${PROJECT_BINARY_DIR}/s7hardware-sdk-test/consumer/${CMAKE_SHARED_MODULE_PREFIX}test_provider${CMAKE_SHARED_MODULE_SUFFIX}"
             ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7hw>)
         set_tests_properties(s7hardware_audio_sdk_capture PROPERTIES FIXTURES_REQUIRED hardware_sdk_provider)
+        add_test(NAME s7runtime_hardware_sdk_capture COMMAND "${Python3_EXECUTABLE}"
+            "${PROJECT_SOURCE_DIR}/s7hardware/tests/audio_capture_replay.py" "${PROJECT_SOURCE_DIR}/examples/hardware/br-a"
+            --sdk-hosted "${PROJECT_BINARY_DIR}/s7hardware-sdk-test/consumer/${CMAKE_SHARED_MODULE_PREFIX}test_provider${CMAKE_SHARED_MODULE_SUFFIX}"
+            $<TARGET_FILE_DIR:s7audio_plugin> ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
+        set_tests_properties(s7runtime_hardware_sdk_capture PROPERTIES FIXTURES_REQUIRED hardware_sdk_provider)
         if(S7_BUILD_SDR)
             add_test(NAME s7hardware_iq_sdk_capture COMMAND "${Python3_EXECUTABLE}"
                 "${PROJECT_SOURCE_DIR}/s7hardware/tests/iq_capture_replay.py" "${PROJECT_SOURCE_DIR}/examples/hardware/br-s"

@@ -369,6 +369,19 @@ void* PluginLoader::loaded_symbol(std::string_view name, const char* symbol) con
     return nullptr;
 }
 
+void* PluginLoader::loaded_symbol(const char* symbol) const {
+    void* result = nullptr;
+    for (const auto& plugin : loaded_plugins_) {
+        if (auto* address = resolve_symbol(plugin.handle, symbol)) {
+            if (result && address != result) {
+                throw std::runtime_error(std::string("Several loaded plugins export ") + symbol);
+            }
+            result = address;
+        }
+    }
+    return result;
+}
+
 std::vector<PluginLoader::LoadedPluginInfo> PluginLoader::loaded_plugin_info() const {
     std::vector<LoadedPluginInfo> info;
     info.reserve(loaded_plugins_.size());

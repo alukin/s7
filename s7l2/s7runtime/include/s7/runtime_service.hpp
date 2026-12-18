@@ -126,12 +126,13 @@ struct RuntimeSchemaDefinition {
 // when it falls behind it catches up (every step runs; the lag is reported).
 // period_ns is that step rounded to ns, for reporting. Otherwise the node's
 // execution.step_rate_hz paces it on its own clock (0: not stepped).
-enum class PacingSource { Clock, Device, Receive };
+enum class PacingSource { Idle, Clock, Device, Receive };
 struct GraphPacing {
     std::optional<std::int64_t> period_ns;
     std::int64_t origin_utc_ns{};
     std::optional<Rate> rate{};
-    PacingSource source{PacingSource::Clock};
+    PacingSource source{PacingSource::Idle};
+    std::int64_t grid_slot_offset{}; // initial slot plus any slots skipped during recovery
 };
 
 struct ServeStats {
@@ -147,8 +148,9 @@ struct NodeRunOptions {
     bool keep_sdr_active{};                 // device runs: keep the SDR stream active between runs
     // Before each step of an unpaced run; may block (a pause). false ends the run.
     std::function<bool()> proceed{};
-    // After each committed step, on the stepping thread, with the graph: the
-    // observation service (ADR-030). It must not change the graph.
+    // After each committed step, on the stepping thread, with a stable graph
+    // for observation (ADR-030). May call node readers, but must not mutate
+    // or step the graph.
     std::function<void(const NodeRuntime&, std::uint64_t steps)> committed{};
     std::function<void(const std::string&)> log{};
     // Optional fast check for a proceed callback that normally does nothing.
@@ -236,11 +238,13 @@ public:
     // it now, as COMMIT_DEPLOYMENT would, without the control protocol.
     void deploy(const NodePart& part);
     // Runs the active graph on the calling thread until max_steps, until
-    // `proceed` returns false or until `stop` is requested; a graph with
+    // `proceed` returns false, `stop` is requested or the graph is replaced. A graph with
     // hardware elements is paced by its device (set_live_run_factory). Throws
     // the first failing step's error. Call deploy, run and release_graph on
     // the same thread when the graph has hardware.
     auto run(const NodeRunOptions& options, std::stop_token stop) -> NodeRunResult;
+    // A startup simulation is skipped if a deployment owns the node.
+    auto run_startup_simulation(std::stop_token stop) -> std::optional<NodeRunResult>;
     // A node that serves no data (Studio's embedded node, ADR-030: no /data
     // listener): its NetSinks discard their input, since no consumer can
     // connect. Its NetSources still connect to their producers.
@@ -251,10 +255,11 @@ public:
     void release_graph();
     // Calls `use` with the active graph (e.g. to resolve observation probes).
     void with_graph(const std::function<void(const NodeRuntime&)>& use) const;
-    // The hardware plugin's live-run entry (s7audio, hardware::live_run_symbol):
-    // a graph with hardware elements runs paced by its device. Without it such
-    // a graph is refused.
-    void set_live_run_factory(hardware::CreateLiveRun factory);
+    // The loaded hardware plugin's live-run entry (hardware::live_run_symbol):
+    // a graph with hardware elements runs paced by its device. Configure the
+    // factory and explicit provider paths before initializing or deploying.
+    void set_live_run_factory(hardware::CreateLiveRun factory,
+                              std::vector<std::filesystem::path> provider_libraries = {});
 
     // Port 0 lets the system choose. Returns the port listened on (0 if the
     // server is not enabled).
@@ -279,11 +284,14 @@ private:
         std::unique_ptr<hardware::LiveRun> live;
         NetFrameSource* pacing_input{};
         NetFrameSink* packet_output{}; // simple one-input/one-output receive-paced graph
+        bool live_started{}; // Device sessions are single-use, including failed preparation.
+        bool startup_schema{};
         [[nodiscard]] NodeRuntime* get() const { return live ? &live->runtime() : owned.get(); }
         NodeRuntime* operator->() const { return get(); }
         explicit operator bool() const { return owned || live; }
     };
     hardware::CreateLiveRun live_run_factory_{};
+    std::vector<std::filesystem::path> provider_libraries_;
     // Device runs replaced while another thread installed a graph; destroyed
     // by the thread that ran them (serve, release_graph). Guarded by graph_mutex_.
     std::vector<std::unique_ptr<hardware::LiveRun>> retired_live_;
@@ -292,11 +300,11 @@ private:
     void serve_device(std::uint64_t generation, const std::atomic<bool>& stop_requested,
                       std::optional<std::chrono::steady_clock::time_point> deadline, std::ostream& out, std::ostream& err,
                       ServeStats& stats);
-    // Declared last so the graph (and its network elements) is destroyed first.
-    // graph_mutex_ guards graph_ and is held for a whole step, which can wait
-    // for stream data up to max_wait. Control requests therefore read only
-    // state_mutex_ (short holds) and atomics. Lock order: graph_mutex_, then
-    // state_mutex_; never the reverse.
+    // An unpaced step holds both locks. Its observation callback releases
+    // graph_mutex_ for readers and keeps graph_write_mutex_ to pin the graph
+    // and its outputs. The control plane reads state_mutex_ and atomics while
+    // a step waits for data. Acquire locks in write, graph, state order.
+    std::mutex graph_write_mutex_;
     mutable std::mutex graph_mutex_;
     ActiveGraph graph_;
     mutable std::mutex state_mutex_;
@@ -309,6 +317,9 @@ private:
     NodeRuntime::RetryExactness retry_;
     std::uint64_t retry_generation_{0};
     void publish_step_state();  // called with graph_mutex_ held
+    bool publish_step_state_if_current(std::uint64_t generation);
+    auto run_active_graph(NodeRunOptions options, std::stop_token stop, bool startup_only)
+        -> std::optional<NodeRunResult>;
     std::atomic<std::int64_t> lag_ns_{0};
     std::atomic<std::int64_t> max_lag_ns_{0};
     std::atomic<std::uint64_t> grid_rebases_{0};
@@ -320,11 +331,12 @@ private:
     struct PendingGraph {
         ActiveGraph runtime;
         std::vector<transport::DataPeer> data_peers;
-        GraphPacing pacing; // origin: the activation time
+        GraphPacing pacing;
+        std::int64_t activate_at_utc_ns;
     };
     std::optional<PendingGraph> pending_;
     std::atomic<std::uint64_t> activation_revision_{};
-    // Makes `runtime` the active graph (the previous one is destroyed first).
+    // Makes `runtime` the active graph with graph_write_mutex_ held.
     void install_graph(ActiveGraph runtime, const std::vector<transport::DataPeer>& data_peers, GraphPacing pacing);
     // Installs the pending graph once its activation time has come; returns
     // whether it did.

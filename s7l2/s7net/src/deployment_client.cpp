@@ -12,8 +12,6 @@
 #include "s7/base64url.hpp"
 #include "s7/clock_sync.hpp"
 #include "s7/canonical_json.hpp"
-#include "s7/schema_library.hpp"
-#include "s7/type_inference.hpp"
 
 namespace s7::deployment {
 
@@ -186,33 +184,6 @@ auto check_data_protocols(const json::object& diagram, const std::unordered_map<
 
 } // namespace
 
-auto infer_output_types(const json::object& diagram, const ElementRegistry& registry) -> OutputTypeLookup
-{
-    auto schema_json = diagram_schema(diagram);
-    if (!schema_json.contains("connections")) {
-        schema_json["connections"] = json::array{};
-    }
-    const auto schema = SchemaLibraryLoader::build_schema(schema_json, registry);
-    auto resolved = TypeResolver::resolve(schema);
-    if (!resolved.ok()) {
-        throw std::invalid_argument("Diagram types do not resolve: " + resolved.errors.front());
-    }
-    auto types = std::make_shared<std::unordered_map<std::string, std::vector<SignalType>>>();
-    for (std::size_t index = 0; index < schema.elements().size(); ++index) {
-        auto& ports = (*types)[schema.elements()[index].id];
-        for (const auto& port : resolved.factories[index]()->output_ports()) {
-            ports.push_back(port.type);
-        }
-    }
-    return [types](const std::string& element, const std::size_t port) -> std::optional<SignalType> {
-        const auto it = types->find(element);
-        if (it == types->end() || port >= it->second.size()) {
-            return std::nullopt;
-        }
-        return it->second[port];
-    };
-}
-
 auto BeastControlRequester::operator()(const RuntimeNode& node, const json::object& request) -> json::object
 {
     auto& client = clients_[node.endpoint + "#" + node.node_uuid];
@@ -224,11 +195,10 @@ auto BeastControlRequester::operator()(const RuntimeNode& node, const json::obje
     return parse_json_precise(client->request_control_json(json::serialize(request))).as_object();
 }
 
-auto deploy_diagram(json::object diagram, const OutputTypeLookup& output_types, const ControlRequester& request,
+auto deploy_diagram(json::object diagram, const ControlRequester& request,
                     const DeployOptions& options, const ElementRegistry& registry) -> DeployResult
 {
     DeployResult result;
-    static_cast<void>(output_types); // types come from the explicit boundary elements; kept for API compatibility
     result.errors = plan_deployment(diagram, registry);
     if (!result.errors.empty()) return result;
     result.diagram = diagram;

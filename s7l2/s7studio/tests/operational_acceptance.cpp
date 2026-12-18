@@ -85,8 +85,9 @@ int main(int argc, char** argv) try {
             duration->setValue(-1); frequency->setValue(hz);
             configured = true; buttons->button(QDialogButtonBox::Ok)->click();
         });
+        action("action.runConfiguration"); require(configured, "Run configuration did not open");
         QElapsedTimer clock; clock.start();
-        action("action.run"); require(configured, "Run configuration did not open");
+        action("action.run");
         qint64 lastHeartbeat = clock.nsecsElapsed(), maxGap = 0, peakRss = rssBytes();
         QJsonArray checkpoints;
         QTimer heartbeat; heartbeat.setInterval(10);

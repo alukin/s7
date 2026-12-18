@@ -190,7 +190,7 @@ int insert_boundaries(const Arguments& args)
         throw std::invalid_argument("insert-boundaries needs one diagram file.");
     }
     auto diagram = read_json_file(args.positional[0]);
-    const auto result = s7::deployment::insert_network_boundaries(diagram, s7::deployment::infer_output_types(diagram));
+    const auto result = s7::deployment::insert_network_boundaries(diagram);
     for (const auto& error : result.errors) {
         std::cerr << "error: " << error << '\n';
     }
@@ -220,10 +220,9 @@ int deploy(const Arguments& args)
         throw std::invalid_argument("deploy needs one diagram file.");
     }
     auto diagram = read_json_file(args.positional[0]);
-    const auto types = s7::deployment::infer_output_types(diagram);
     s7::deployment::BeastControlRequester requester(args.tls);
     const auto result = s7::deployment::deploy_diagram(
-        diagram, types, [&](const auto& node, const auto& message) { return requester(node, message); },
+        diagram, [&](const auto& node, const auto& message) { return requester(node, message); },
         s7::deployment::DeployOptions{.deployment_id = args.deployment_id, .project_revision = {}, .activation_delay = {}});
     for (const auto& node : result.nodes) {
         std::cout << "node " << node.node_uuid << " " << node.endpoint << " " << node.status

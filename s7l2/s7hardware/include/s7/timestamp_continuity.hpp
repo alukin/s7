@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace s7::audio::detail {
+namespace s7::hardware {
 
 // Watches one direction's buffer timestamps for a lasting shift against the
 // frame count: a dropped or inserted period that the host did not flag.
@@ -64,4 +64,4 @@ private:
     bool started_{}, have_previous_{}, disabled_{};
 };
 
-} // namespace s7::audio::detail
+} // namespace s7::hardware

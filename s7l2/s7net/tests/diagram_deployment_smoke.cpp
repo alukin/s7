@@ -94,14 +94,14 @@ bool has_element(const json::object& schema, const std::string& id)
     return false;
 }
 
-json::object& element_params(json::object& diagram, const std::string& id)
+json::object& element_params(json::object& diagram, std::string_view id)
 {
     for (auto& element : diagram.at("schema").as_object().at("elements").as_array()) {
         if (element.as_object().at("id").as_string() == id) {
             return element.as_object()["params"].as_object();
         }
     }
-    throw std::runtime_error("no element " + id);
+    throw std::runtime_error("no element " + std::string(id));
 }
 
 json::object params_of(const json::object& schema, const std::string& id)
@@ -267,15 +267,34 @@ void test_insert_boundaries()
         ] }
     })json").as_object();
     expect(!deployment::check_network_boundaries(wired).empty(), "the wired diagram is refused");
-    auto types = deployment::infer_output_types(wired);
 
     // Only the selected wire.
     auto one = wired;
-    auto only_h = deployment::insert_network_boundaries(one, types, [](const auto&, auto, const std::string& to, auto) { return to == "h"; });
+    auto only_h = deployment::insert_network_boundaries(one, [](const auto&, auto, const std::string& to, auto) { return to == "h"; });
     expect(only_h.errors.empty() && only_h.inserted == std::vector<std::string>{"x_send", "x_receive_3"}, "one wire, one pair");
     expect(deployment::check_network_boundaries(one).size() == 2, "the other wires still cross nodes");
+    element_params(one, "x_send")["max_elements_per_packet"] = 128;
+    element_params(one, "x_receive_3")["max_elements_per_packet"] = 128;
+    const auto extended = deployment::insert_network_boundaries(one);
+    expect(extended.errors.empty() && extended.inserted == std::vector<std::string>{"x_receive_2"} &&
+               extended.added_connections.size() == 2, "both B wires reuse the existing stream through one new source");
+    expect(element_params(one, "x_receive_2").at("max_elements_per_packet") == 128 &&
+               deployment::check_network_boundaries(one).empty(), "the new source inherits the custom stream configuration");
 
-    auto inserted = deployment::insert_network_boundaries(wired, types);
+    // Alternate UUID spellings name the same endpoint on node C.
+    element_params(one, "x_send")["stream_id"] = kStream;
+    element_params(one, "x_receive_2")["stream_id"] = kStream;
+    element_params(one, "x_receive_3")["stream_id"] = "5E4D3C2B-1A09-4F8E-8D7C-6B5A49382716";
+    auto& schema = one.at("schema").as_object();
+    schema.at("elements").as_array().push_back(json::object{{"id", "h2"}, {"type", "Gain"}, {"node", kC}});
+    schema.at("connections").as_array().push_back(json::object{
+        {"from_element", "x"}, {"from_port", 0}, {"to_element", "h2"}, {"to_port", 0}});
+    const auto same_stream = deployment::insert_network_boundaries(one);
+    expect(same_stream.errors.empty() && same_stream.inserted.empty() && same_stream.added_connections.size() == 1 &&
+               same_stream.added_connections.front().from_element == "x_receive_3" &&
+               deployment::check_network_boundaries(one).empty(), "an existing source is reused by UUID identity");
+
+    auto inserted = deployment::insert_network_boundaries(wired);
     expect(inserted.errors.empty(), "inserted: " + joined(inserted.errors));
     expect(inserted.inserted == std::vector<std::string>{"x_send", "x_receive_2", "x_receive_3"},
            "one sink per producing port, one source per consuming node");
@@ -285,7 +304,7 @@ void test_insert_boundaries()
            "typed and sampled at 1 / dt: " + json::serialize(sink));
     const auto b = deployment::extract_node_schema(wired, kB);
     expect(b.at("connections").as_array().size() == 2, "B's source feeds both of its consumers once");
-    const auto again = deployment::insert_network_boundaries(wired, types);
+    const auto again = deployment::insert_network_boundaries(wired);
     expect(again.errors.empty() && again.inserted.empty(), "nothing left to insert");
 
     // A 'streams' list from an earlier version is consumed; its id and settings are kept.
@@ -301,11 +320,42 @@ void test_insert_boundaries()
         "producer": { "node_uuid": "aaaaaaaa-0000-4000-8000-000000000001", "element": "x", "port": 0 },
         "consumers": [ { "node_uuid": "bbbbbbbb-0000-4000-8000-000000000002", "element": "g", "port": 0 } ],
         "max_elements_per_packet": 480, "timestamps": [ { "role": "PROCESSING_TIME", "clock_domain": "utc" } ] })")};
-    const auto migrated = deployment::insert_network_boundaries(old, deployment::infer_output_types(old));
+    const auto migrated = deployment::insert_network_boundaries(old);
     expect(migrated.errors.empty() && !old.contains("streams"), "the streams list is consumed");
     expect(element_params(old, "x_send").at("stream_id") == kStream && element_params(old, "x_receive_2").at("max_elements_per_packet") == 480,
            "the saved stream keeps its id and settings");
     expect(deployment::check_network_boundaries(old).empty(), "the migrated diagram is accepted");
+}
+
+void test_insert_array_boundaries()
+{
+    auto diagram = make_diagram();
+    diagram["dt"] = 0.001;
+    diagram["schema"] = json::parse(R"({
+        "name":"array-wire",
+        "elements":[
+            {"id":"left","type":"Constant","params":{"value":1.0,"type":"F64"},"node":"aaaaaaaa-0000-4000-8000-000000000001"},
+            {"id":"right","type":"Constant","params":{"value":2.0,"type":"F64"},"node":"aaaaaaaa-0000-4000-8000-000000000001"},
+            {"id":"pack","type":"PackVector","params":{"components":2,"type":"F64"},"node":"aaaaaaaa-0000-4000-8000-000000000001"},
+            {"id":"unpack","type":"UnpackVector","params":{"components":2,"type":"F64"},"node":"bbbbbbbb-0000-4000-8000-000000000002"}
+        ],
+        "connections":[
+            {"from_element":"left","from_port":0,"to_element":"pack","to_port":0},
+            {"from_element":"right","from_port":0,"to_element":"pack","to_port":1},
+            {"from_element":"pack","from_port":0,"to_element":"unpack","to_port":0}
+        ]
+    })");
+    const auto plan = deployment::insert_network_boundaries(diagram);
+    expect(plan.errors.empty() && plan.inserted == std::vector<std::string>{"pack_send", "pack_receive_2"},
+           "inserted both array endpoints: " + joined(plan.errors));
+    for (const auto& id : plan.inserted) {
+        const auto& params = element_params(diagram, id);
+        expect(params.at("type") == "F64" && params.at("shape") == json::array{2} &&
+               params.at("sample_rate") == json::array{1000, 1}, "each array endpoint keeps the resolved shape and rate");
+    }
+    const auto errors = deployment::plan_causal_schedule(diagram);
+    expect(errors.empty() && deployment::explicit_boundaries(diagram).front().kind == deployment::BoundaryKind::Array,
+           "the converted array graph validates and schedules: " + joined(errors));
 }
 
 // Stream timing is the boundary elements' own parameters (sample_rate,
@@ -589,6 +639,7 @@ try {
     test_placement_and_refusals();
     test_node_parts();
     test_insert_boundaries();
+    test_insert_array_boundaries();
     test_timing();
     test_descriptor_fixtures();
     test_nested_boundaries();

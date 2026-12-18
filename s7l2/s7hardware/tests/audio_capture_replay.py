@@ -3,6 +3,7 @@
 """Exercise the installed host entry point without resolving a physical provider."""
 import copy
 import json
+import os
 from pathlib import Path
 import signal
 import subprocess
@@ -35,6 +36,17 @@ def verify(command, lab, work):
         assert [(int(n), float(v)) for n, v in rows] == list(enumerate(expected[:count]))
 
     run("--check", graph)
+    studio_model = copy.deepcopy(model)
+    studio_model["schema"].pop("dt", None)
+    studio_model["schema"]["elements"].append(
+        dict(id="independent", type="Constant", params=dict(value=1.0)))
+    studio_graph = work / "studio-model-step.s7diagram"
+    studio_graph.write_text(json.dumps(studio_model))
+    run("--check", studio_graph)
+    studio_model["schema"]["elements"].pop()
+    studio_model["dt"] = 1 / 44100
+    studio_graph.write_text(json.dumps(studio_model))
+    run("--check", studio_graph, error="Set the model step rate to 48000")
     run("--check", graph, "--audio-input", "portaudio", "br-a-offline-selector")
     run("--run", graph, "--frames", 11, error="hardware backend unavailable: unbound")
     run("--run", graph, "--frames", 11, "--audio-input", "portaudio", "unused", "--replay-audio", source,
@@ -137,10 +149,60 @@ def sdk_roundtrip(command, lab, provider, work):
     file.unlink()
     run("--replay-audio", "captured.json")
     assert file.read_bytes() == initial and graph.read_bytes() == original
+    env = {**os.environ, "S7_HARDWARE_PROVIDER_PATH": str(work / "unused-fallback-provider")}
     listing = subprocess.run([*command, "--devices", "sdk-test", "--provider-library", str(provider)],
-                             cwd=work, capture_output=True, text=True, timeout=20)
+                             cwd=work, env=env, capture_output=True, text=True, timeout=20)
     assert listing.returncode == 0 and listing.stdout == \
         "sdk-test\tbr-a-stereo\tHeadset (@bthhfenum.sys,#2;%1 Hands-Free%0  ;(RZ) x)\tfixture\n", listing
+
+
+def sdk_hosted_runtime(command, lab, provider, plugin_dir, work):
+    schema = json.loads((lab / "capture.s7diagram").read_text())["schema"]
+    capture = next(element for element in schema["elements"] if element["id"] == "capture")
+    capture["params"].update(backend="sdk-test", device="br-a-stereo")
+    schema["simulation"] = dict(sample_rate_hz=48000, periods=11, frequency_hz=48000)
+    path = work / "hosted.json"
+    path.write_text(json.dumps(schema))
+    output = work / "processed.dat"
+    expected = [(.25 if n == 0 else ((n-1)%8)/8) + (n%4)/8 for n in range(11)]
+    for from_environment in (False, True):
+        env = os.environ.copy()
+        env.pop("S7_HARDWARE_PROVIDER_PATH", None)
+        args = [*command, "--schema", str(path), "--state-dir", str(work / "state"),
+                "--plugin-dir", str(plugin_dir)]
+        if from_environment:
+            env["S7_HARDWARE_PROVIDER_PATH"] = str(provider)
+        else:
+            env["S7_HARDWARE_PROVIDER_PATH"] = str(work / "unused-fallback-provider")
+            args += ["--provider-library", str(provider), "--serve-seconds", "1"]
+        result = subprocess.run(args, cwd=work, env=env, capture_output=True, text=True, timeout=20)
+        assert result.returncode == 0 and "runtime.executed_steps=11" in result.stdout, result
+        if not from_environment:
+            assert "device session ended; waiting for deployment" in result.stdout, result
+            assert "runtime.execution.error=" not in result.stderr, result
+        rows = [line.split() for line in output.read_text().splitlines() if not line.startswith("#")]
+        assert [(int(n), float(v)) for n, v in rows] == list(enumerate(expected))
+        output.unlink()
+
+    if len(command) == 1 and os.name == "posix":
+        capture["params"]["device"] = "br-a-slow-start"
+        path.write_text(json.dumps(schema))
+        args = [*command, "--schema", str(path), "--state-dir", str(work / "state"),
+                "--plugin-dir", str(plugin_dir), "--provider-library", str(provider), "--start-net"]
+        with subprocess.Popen(args, cwd=work, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as process:
+            try:
+                for line in process.stdout:
+                    if "Network Services Ready" in line:
+                        break
+                else:
+                    raise AssertionError("The node exited before startup")
+                time.sleep(0.1)
+                process.send_signal(signal.SIGINT)
+                log, _ = process.communicate(timeout=5)
+                assert process.returncode == 0 and "runtime.executed_steps=0" in log, log
+            finally:
+                if process.poll() is None:
+                    process.kill()
 
 
 def start_cancellation(command, lab, provider, work):
@@ -190,5 +252,7 @@ if __name__ == "__main__":
             sdk_roundtrip(sys.argv[4:], Path(sys.argv[1]), Path(sys.argv[3]), Path(tmp))
             if len(sys.argv[4:]) == 1:  # SIGINT delivery needs a native POSIX s7hw, not an emulator.
                 start_cancellation(sys.argv[4:], Path(sys.argv[1]), Path(sys.argv[3]), Path(tmp))
+        elif sys.argv[2:3] == ["--sdk-hosted"]:
+            sdk_hosted_runtime(sys.argv[5:], Path(sys.argv[1]), Path(sys.argv[3]), Path(sys.argv[4]), Path(tmp))
         else:
             verify(sys.argv[2:], Path(sys.argv[1]), Path(tmp))

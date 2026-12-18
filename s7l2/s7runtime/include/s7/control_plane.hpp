@@ -87,6 +87,12 @@ struct NodePart {
     std::string receive_from{}; // a paired NetFrameSource selected as the pacing input
 };
 
+struct DeploymentActivation {
+    std::optional<std::int64_t> at_utc_ns;
+    // Restoring a deployment starts on a later slot of its original grid.
+    std::optional<std::int64_t> grid_origin_utc_ns{};
+};
+
 // Runs deployed configurations on behalf of the control plane.
 class DeploymentHost {
 public:
@@ -98,10 +104,10 @@ public:
     [[nodiscard]] virtual auto stage(const NodePart& part) -> std::unique_ptr<StagedConfiguration> = 0;
 
     // Makes the staged configuration the running graph: now, or at
-    // activate_at_ns (UTC), until which the previous graph keeps running. With
-    // a model-time step the new graph's real-time grid starts at that moment
-    // (or now). On failure throws and leaves the previously active graph running.
-    virtual void activate(StagedConfiguration& staged, std::optional<std::int64_t> activate_at_ns) = 0;
+    // activation.at_utc_ns, until which the previous graph keeps running. With
+    // a model-time step the grid starts there unless an existing origin is supplied.
+    // On failure throws and leaves the previously active graph running.
+    virtual void activate(StagedConfiguration& staged, DeploymentActivation activation) = 0;
 
     // Whether the active graph is being stepped: "stepping" or "not_stepping".
     [[nodiscard]] virtual auto execution_state() const -> std::string = 0;

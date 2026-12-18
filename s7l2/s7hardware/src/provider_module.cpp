@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 #include <s7/hardware_plugin.hpp>
 #include <s7/platform.hpp>
+#include <cstdlib>
 namespace s7::hardware {
 struct ProviderModule::Impl {
     void* library{};
@@ -84,5 +85,40 @@ std::unique_ptr<Provider> ProviderModule::create(std::string_view backend) const
     if (!p) return {};
     if (dynamic_cast<DuplexProvider*>(p.get())) return std::make_unique<ModuleDuplexProvider>(impl_,std::move(p));
     return std::make_unique<ModuleProvider>(impl_,std::move(p));
+}
+
+ProviderModules::ProviderModules(std::span<const std::filesystem::path> paths)
+    : paths_(paths.begin(), paths.end()) {}
+
+std::unique_ptr<Provider> ProviderModules::create(std::string_view backend) {
+    for (const auto& module : modules_) {
+        if (auto provider = module.create(backend)) return provider;
+    }
+    // Discover libraries in precedence order. A matching provider does not
+    // depend on any fallback library later in the search path.
+    for (auto index = modules_.size(); index < paths_.size(); ++index) {
+        auto& module = modules_.emplace_back(paths_[index]);
+        if (auto provider = module.create(backend)) return provider;
+    }
+    return nullptr;
+}
+
+std::vector<std::filesystem::path> provider_library_paths(std::vector<std::filesystem::path> paths) {
+    const auto* env = std::getenv("S7_HARDWARE_PROVIDER_PATH");
+    if (!env) return paths;
+#if defined(_WIN32)
+    constexpr char separator = ';';
+#else
+    constexpr char separator = ':';
+#endif
+    std::string_view remaining(env);
+    while (!remaining.empty()) {
+        const auto end = remaining.find(separator);
+        const auto path = remaining.substr(0, end);
+        if (!path.empty()) paths.emplace_back(path);
+        if (end == std::string_view::npos) break;
+        remaining.remove_prefix(end + 1);
+    }
+    return paths;
 }
 } // namespace s7::hardware

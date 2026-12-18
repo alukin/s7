@@ -3,7 +3,7 @@
 //
 // PipeWire duplex target selection, free of libpipewire calls: shared by the
 // native duplex session and the GStreamer provider's live duplex profile.
-#include "pipewire_duplex.hpp"
+#include <s7/audio_pipewire.hpp>
 
 #include <optional>
 #include <stdexcept>

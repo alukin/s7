@@ -68,7 +68,7 @@ def check(args):
     teaching = check_teaching_assets('/usr/share/s7')
     env = os.environ.copy()
     for name in ('LD_LIBRARY_PATH', 'QT_PLUGIN_PATH', 'QML2_IMPORT_PATH', 'QML_IMPORT_PATH', 'S7_PLUGIN_PATH',
-                 'S7_GSTREAMER_PROVIDER_LIBRARY', 'GST_PLUGIN_PATH', 'GST_PLUGIN_PATH_1_0',
+                 'S7_HARDWARE_PROVIDER_PATH', 'GST_PLUGIN_PATH', 'GST_PLUGIN_PATH_1_0',
                  'GST_PLUGIN_SYSTEM_PATH', 'GST_PLUGIN_SYSTEM_PATH_1_0', 'GST_REGISTRY', 'GST_REGISTRY_1_0'):
         env.pop(name, None)
     results = []
@@ -146,7 +146,7 @@ def check(args):
 project(installed_sdk LANGUAGES CXX)
 enable_testing()
 add_subdirectory("${S7_SDK_SOURCE}" fixture)
-find_package(s7hardware 0.2 CONFIG REQUIRED)
+find_package(s7hardware 0.3 CONFIG REQUIRED)
 add_executable(backends backends.cpp)
 target_link_libraries(backends PRIVATE s7::s7audio s7::s7sdr)
 add_test(NAME compiled_backends COMMAND backends)

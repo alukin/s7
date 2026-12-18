@@ -543,6 +543,15 @@ void SchemaLibraryLoader::add_element(Schema& schema, const std::string& id, con
     schema.add_element(make_element_spec(id, *descriptor, params));
 }
 
+boost::json::object schema_document_payload(boost::json::object document)
+{
+    const auto* kind = document.if_contains("document_kind");
+    if (!kind || *kind != "s7.diagram") return document;
+    auto schema = std::move(document.at("schema").as_object());
+    if (const auto* dt = document.if_contains("dt"); dt && !dt->is_null()) schema["dt"] = *dt;
+    return schema;
+}
+
 auto SchemaLibraryLoader::build_schema(const boost::json::value& schema_json, const ElementRegistry& registry) -> Schema
 {
     if (!schema_json.is_object()) {

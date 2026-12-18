@@ -84,6 +84,9 @@ int main() {
             promoter.note_current_thread();
             promoter.note_current_thread(); // Later calls do nothing.
             const auto r = promoter.wait_for_result(3000);
+            const auto repeated = promoter.wait_for_result(3000);
+            check(repeated.method == r.method && repeated.priority == r.priority && repeated.detail == r.detail,
+                  "completion can be read repeatedly");
             policy = policy_of(tid);
             check(r.granted() ? realtime_policy(policy) : policy == SCHED_OTHER, "the promoter's result matches the thread");
             check(r.granted() == (granted_by != rt::Method::None && granted_by != rt::Method::Disabled),
@@ -91,6 +94,10 @@ int main() {
         });
         callback.join();
     }
+    std::thread([] {
+        rt::Promoter promoter(rt::Role::DeviceIo, "callback thread stopped immediately");
+        promoter.note_current_thread();
+    }).join();
 
     // The safety net: a RealtimeKit-promoted thread that stops blocking gets
     // SIGXCPU at the soft RLIMIT_RTTIME and drops to normal scheduling

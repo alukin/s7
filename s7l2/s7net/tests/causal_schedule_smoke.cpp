@@ -39,7 +39,7 @@ j::object loop(std::size_t memory,bool nested,bool third) {
     return {{"runtime_nodes",runtimes},{"dt",.001},{"schema",j::object{{"name","loop"},{"dt",.001},{"elements",elements},{"connections",connections}}}};
 }
 // The loops are drawn with wires between nodes; the explicit editing action places their boundaries.
-void assign(j::object& d) {auto r=deployment::insert_network_boundaries(d,deployment::infer_output_types(d));expect(r.errors.empty(),r.errors.empty()?"":r.errors.front());}
+void assign(j::object& d) {auto r=deployment::insert_network_boundaries(d);expect(r.errors.empty(),r.errors.empty()?"":r.errors.front());}
 void plan(j::object& d) {assign(d);auto e=deployment::plan_causal_schedule(d);expect(e.empty(),e.empty()?"":e.front());}
 void run(j::object d,const std::vector<std::string>& observed,const std::vector<double>& initial,bool ramp) {
     plan(d);
@@ -117,7 +117,7 @@ int main() try {
     assign(invalid);const auto before=j::serialize(invalid);const auto errors=deployment::plan_causal_schedule(invalid);
     expect(!errors.empty() && j::serialize(invalid)==before,"invalid graph mutated or accepted");
     expect(errors.front().find("state")!=std::string::npos && errors.front().find("network boundaries")!=std::string::npos,"cycle diagnostic missing elements/boundaries: "+errors.front());
-    int requests=0;const auto result=deployment::deploy_diagram(invalid,deployment::infer_output_types(invalid),[&](const auto&,const auto&)->j::object{++requests;return {};});
+    int requests=0;const auto result=deployment::deploy_diagram(invalid,[&](const auto&,const auto&)->j::object{++requests;return {};});
     expect(!result.committed && !result.errors.empty() && requests==0,"invalid cycle reached a node");
     auto direct_state=loop(0,false,false);
     direct_state.at("schema").at("elements").as_array()[0].as_object()["type"]="Accumulator";

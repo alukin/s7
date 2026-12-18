@@ -17,3 +17,8 @@ Source RPM SHA-256:
 
 Fedora's binary RPM omits this notice. The collector uses this fallback only
 for these exact source RPM identities and still checks the deployed ELF build ID.
+
+`jxrlib-1.4.7.LICENSE` is copied verbatim from `jxrlib-1.4.7.tar.gz` in the
+[Fedora 45 source RPM](https://kojipkgs.fedoraproject.org/packages/jxrlib/1.4.7/2.fc45/src/jxrlib-1.4.7-2.fc45.src.rpm).
+The source RPM SHA-256 is `38a195286641b213a3df48c12285e3602db37a468d5619db97b1ce807cd9941b`.
+The Fedora binary RPM omits this license for `libjpegxr` and `libjxrglue`.

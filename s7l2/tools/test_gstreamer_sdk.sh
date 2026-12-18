@@ -23,7 +23,7 @@ if ! pkg-config --exists "${modules[@]/%/ >= 1.24}"; then
     exit 77
 fi
 # Only this script's own subdirectories are replaced.
-rm -rf "$work/sdk" "$work/video" "$work/build"
+rm -rf "$work/sdk" "$work/video" "$work/build" "$work/source"
 for component in s7libs s7hardware s7sdk; do
     cmake --install "$build" --component "$component" --prefix "$work/sdk" >/dev/null
 done
@@ -39,8 +39,14 @@ if pkg-config --exists 'libavcodec >= 61' 'libavutil >= 59' 'libswscale >= 8'; t
 else
     echo "FFmpeg development packages missing: the GS-V1 graph test will not be registered."
 fi
-cmake -S "$source_dir/s7gstreamer" -B "$work/build" -DCMAKE_PREFIX_PATH="$work/sdk" \
-      -DCMAKE_CXX_COMPILER="${CXX:-c++}" "${flags[@]}"
+# Build the adapter sources with no sibling modules in the source tree.
+cp -R "$source_dir/s7gstreamer" "$work/source"
+cmake -S "$work/source" -B "$work/build" -DCMAKE_PREFIX_PATH="$work/sdk" \
+    -DS7GST_TEST_PCM="$source_dir/education/mit-audio/AU02/stereo.pcm16.txt" \
+    -DCMAKE_CXX_COMPILER="${CXX:-c++}" "${flags[@]}"
 cmake --build "$work/build" --parallel 2
-ctest --test-dir "$work/build" --output-on-failure
+# The staged s7hw has no install RPATH when built for native packages.
+libdir=$(sed -n 's/^CMAKE_INSTALL_LIBDIR:PATH=//p' "$build/CMakeCache.txt")
+LD_LIBRARY_PATH="$work/sdk/$libdir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+    ctest --test-dir "$work/build" --output-on-failure
 cmake --install "$work/build" --prefix "$work/sdk" >/dev/null

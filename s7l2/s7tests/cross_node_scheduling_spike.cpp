@@ -113,8 +113,7 @@ auto run(const std::string& name, bool memory_on_b, bool nested, bool independen
     // the nodes run it with explicit boundaries in place of those wires.
     const auto wired = diagram(memory_on_b, nested, independent);
     auto input = wired;
-    const auto types = s7::deployment::infer_output_types(input);
-    require(s7::deployment::insert_network_boundaries(input, types).errors.empty(), "boundaries placed");
+    require(s7::deployment::insert_network_boundaries(input).errors.empty(), "boundaries placed");
     for (auto& value : input.at("schema").at("elements").as_array()) {
         auto& e = value.as_object();
         const auto type = std::string(e.at("type").as_string());

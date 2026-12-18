@@ -314,6 +314,20 @@ qt_add_resources(s7studio_app s7studio_help
         ${PROJECT_SOURCE_DIR}/docs/STUDIO_OBSERVERS_DOCK.md
         ${PROJECT_SOURCE_DIR}/docs/NUMERICAL_VALIDATION_MATRIX.md
         ${PROJECT_SOURCE_DIR}/docs/RELEASE_0.2.0_NOTES.md
+        ${PROJECT_SOURCE_DIR}/docs/RELEASE_0.3.0_NOTES.md
+        ${PROJECT_SOURCE_DIR}/docs/INSTALL.md
+        ${PROJECT_SOURCE_DIR}/docs/RELEASE_0.3.0.md
+        ${PROJECT_SOURCE_DIR}/docs/RELEASE_0.3.0_GSTREAMER.md
+        ${PROJECT_SOURCE_DIR}/docs/RELEASE_0.3.0_WORKPLAN.md
+        ${PROJECT_SOURCE_DIR}/docs/HARDWARE_IO.md
+        ${PROJECT_SOURCE_DIR}/docs/HARDWARE_IO_LIVE_TESTS.md
+        ${PROJECT_SOURCE_DIR}/docs/VIDEO_IO_FRAME_DESIGN.md
+        ${PROJECT_SOURCE_DIR}/docs/VIDEO_IO_FULL_HD.md
+        ${PROJECT_SOURCE_DIR}/docs/OPEN_PROBLEMS.md
+        ${PROJECT_SOURCE_DIR}/docs/NATIVE_LINUX_PACKAGES.md
+        ${PROJECT_SOURCE_DIR}/docs/WINDOWS_BUILD.md
+        ${PROJECT_SOURCE_DIR}/s7gstreamer/README.md
+        ${PROJECT_SOURCE_DIR}/tools/linux/NOTES.md
         ${S7STUDIO_EXAMPLE_HELP}
         ${S7STUDIO_EDUCATION_HELP}
 )
@@ -668,7 +682,7 @@ if(S7_BUILD_GUI_REGRESSION_TESTS)
         set_tests_properties(s7studio_gui_gstreamer_audio PROPERTIES LABELS "gui;qt-regression"
             FIXTURES_REQUIRED gstreamer_sdk SKIP_RETURN_CODE 77 TIMEOUT 60
             SKIP_REGULAR_EXPRESSION "The optional GStreamer provider module is unavailable"
-            ENVIRONMENT "S7_GSTREAMER_PROVIDER_LIBRARY=${gstreamer_sdk}/providers/libs7gstreamer-provider.so;S7_PLUGIN_PATH=${gstreamer_sdk}/plugins")
+            ENVIRONMENT "S7_HARDWARE_PROVIDER_PATH=${gstreamer_sdk}/providers/libs7gstreamer-provider.so;S7_PLUGIN_PATH=${gstreamer_sdk}/plugins")
     endif()
     add_test(NAME s7studio_gui_sdr_ofdm
         COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/run_gui_test.py"

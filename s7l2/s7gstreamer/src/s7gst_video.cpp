@@ -133,10 +133,7 @@ int main(int argc, char** argv) try {
     s7::register_builtin_elements(registry);
     s7::PluginLoader loader;
     if (!loader.load_plugin(plugin, registry)) throw std::runtime_error("Cannot load the video element plugin: " + plugin);
-    const auto document = read_json(diagram);
-    const auto& root = document.as_object();
-    const auto* kind = root.if_contains("document_kind");
-    const auto& schema_json = kind && *kind == "s7.diagram" ? root.at("schema").as_object() : root;
+    const auto schema_json = s7::schema_document_payload(read_json(diagram).as_object());
     const auto& params = element_params(schema_json, source, "PackedFrameSource");
     const s7video::PackedLayout layout{s7video::packed_format(params.at("format").as_string()),
                                        params.at("width").to_number<std::int64_t>(),
@@ -144,9 +141,13 @@ int main(int argc, char** argv) try {
                                        params.at("stride").to_number<std::int64_t>()};
     const auto rate = s7::Rate::from_hz(params.at("frame_rate").to_number<double>());
 
-    auto graph = s7::Compiler::compile(s7::SchemaLibraryLoader::build_schema(schema_json));
+    const auto schema = s7::SchemaLibraryLoader::build_schema(schema_json);
+    auto graph = s7::Compiler::compile(schema);
     auto* binding = dynamic_cast<s7video::PackedFrameBinding*>(graph.elements.at(source).get());
     if (!binding) throw std::invalid_argument("Source element does not accept a host-bound frame reader");
+    s7::NodeRuntime runtime(std::move(graph));
+    if (runtime.graph_rate() != rate) throw std::invalid_argument("GStreamer video requires one graph rate matching the frame rate.");
+    runtime.set_model_time_rate(schema.rate().value_or(rate));
     const auto checked_frames = check ? 1 : frames;
     auto reader = std::make_unique<s7gst::GstPackedFrameReader>(
         s7gst::parse_fragment(input_fragment, s7gst::Media::Video, s7gst::Role::Source, allow_conversion), layout, rate,
@@ -161,7 +162,6 @@ int main(int argc, char** argv) try {
     } else {
         binding->bind(std::move(reader));
     }
-    s7::NodeRuntime runtime(std::move(graph));
     const auto* descriptor = runtime.array_output_descriptor(output, 0);
     if (!descriptor || descriptor->rank() != 2 || descriptor->type() != s7::SignalType::U8)
         throw std::invalid_argument("Output element port 0 must be a rank-two U8 image");

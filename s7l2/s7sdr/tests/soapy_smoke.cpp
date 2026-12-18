@@ -109,12 +109,21 @@ struct StereoCapture {
     std::vector<std::array<float, 2>> samples;
     std::size_t prefill_at_start{};
     std::size_t starts{};
+    bool drained{};
 };
 
-class TestPlayback final : public Stream {
+class TestPlayback final : public Stream, public FinitePlayback {
 public:
     TestPlayback(const Request& request, StereoCapture& captured)
         : Stream(describe(request)), captured_(captured) {}
+    void set_frame_limit(std::uint64_t frames) override { frame_limit_ = frames; }
+    DrainResult drain_playback(Deadline, std::stop_token stop) override {
+        if (stop.stop_requested() || cancelled()) return {Status::Cancelled};
+        if (state() != State::Running || frame_limit_ == 0 || captured_.samples.size() != frame_limit_)
+            return {Status::BackendError};
+        captured_.drained = true;
+        return {};
+    }
 private:
     static Descriptor describe(const Request& request) {
         Descriptor descriptor;
@@ -140,6 +149,7 @@ private:
         return {count, Status::Ok, 0, {}};
     }
     StereoCapture& captured_;
+    std::uint64_t frame_limit_{};
 };
 
 class TestAudioProvider final : public Provider {
@@ -189,7 +199,7 @@ void test_fm_receiver() {
             throw std::runtime_error("Completed run still owns the Soapy device");
         if (result.status != Status::Ok || result.graph_frames != frames || result.transferred_frames != frames ||
             result.playback_frames != 48000 || captured.samples.size() != result.playback_frames ||
-            captured.starts != 1 || captured.prefill_at_start != 69 || !trace.automatic)
+            captured.starts != 1 || captured.prefill_at_start != 69 || !captured.drained || !trace.automatic)
             throw std::runtime_error("FM receiver did not complete stereo Soapy capture and playback");
     }
     trace.fm = false;

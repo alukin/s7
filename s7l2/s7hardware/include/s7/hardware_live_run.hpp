@@ -3,6 +3,7 @@
 #pragma once
 
 #include <s7/hardware.hpp>
+#include <filesystem>
 
 namespace s7::hardware {
 
@@ -20,8 +21,8 @@ public:
 // Returns null and leaves graph intact for a graph without hardware.
 // Otherwise consumes the graph, validates its profile and creates an offline
 // run. Call prepare, execute and destroy on the same execution thread.
-inline constexpr auto live_run_symbol = "s7_create_live_run_v2";
-using CreateLiveRun = LiveRun* (*)(ExecutableGraph&, Rate);
+inline constexpr auto live_run_symbol = "s7_create_live_run_v3";
+using CreateLiveRun = LiveRun* (*)(ExecutableGraph&, Rate, std::span<const std::filesystem::path> provider_libraries);
 
 struct AudioInputDevice {
     std::string backend, selector, label;

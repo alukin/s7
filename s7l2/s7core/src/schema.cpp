@@ -275,10 +275,9 @@ void Schema::ensure_compiled_runtime()
                                " input bindings; call bind_inputs() after exposing inputs.");
     }
 
+    const auto effective_rate = rate_ ? rate_ : parent_rate_;
     Schema executable{name_};
-    if (rate_) {
-        executable.set_rate(*rate_);
-    }
+    if (effective_rate) executable.set_rate(*effective_rate);
     for (const auto& spec : elements_) {
         executable.add_element(spec);
     }
@@ -313,17 +312,17 @@ void Schema::ensure_compiled_runtime()
     // must equal this schema's own rate or, without one, the parent's.
     // With Resamplers inside, other domains may differ; the runtime's
     // model-time check below covers them.
-    if (const auto expected = rate_ ? rate_ : parent_rate_; expected && graph.domain_links.empty()) {
+    if (effective_rate && graph.domain_links.empty()) {
         for (const auto& [id, element] : graph.elements) {
-            if (const auto declared=element->declared_rate(); declared && *declared!=*expected)
-                throw std::invalid_argument("Schema '"+name_+"' "+(rate_ ? "rate" : "parent graph rate "+expected->to_string())
+            if (const auto declared=element->declared_rate(); declared && *declared!=*effective_rate)
+                throw std::invalid_argument("Schema '"+name_+"' "+(rate_ ? "rate" : "parent graph rate "+effective_rate->to_string())
                                             +" conflicts with internal element '"+id+"' at "+declared->to_string()+".");
         }
     }
     auto runtime = std::make_unique<NodeRuntime>(std::move(graph));
     // The nested runtime steps at this schema's rate; its model time lets it
     // schedule any rate domains joined by Resamplers inside it.
-    if (const auto own = rate_ ? rate_ : parent_rate_) runtime->set_model_time_rate(*own);
+    if (effective_rate) runtime->set_model_time_rate(*effective_rate);
 
     // Resolve each exposed output once. The binding addresses storage of an
     // element owned by runtime, which stays at its heap address until the

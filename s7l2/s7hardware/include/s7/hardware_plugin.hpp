@@ -17,6 +17,19 @@ private:
     struct Impl;
     std::shared_ptr<Impl> impl_;
 };
+
+class ProviderModules {
+public:
+    explicit ProviderModules(std::span<const std::filesystem::path> paths);
+    std::unique_ptr<Provider> create(std::string_view backend);
+private:
+    std::vector<std::filesystem::path> paths_;
+    std::vector<ProviderModule> modules_;
+};
+
+// Explicit libraries come first, followed by S7_HARDWARE_PROVIDER_PATH
+// (colon-separated on Unix, semicolon-separated on Windows).
+std::vector<std::filesystem::path> provider_library_paths(std::vector<std::filesystem::path> explicit_paths = {});
 } // namespace s7::hardware
 // Export from an external module:
 // extern "C" s7::hardware::Provider* s7_hardware_provider_v2(const char* backend);

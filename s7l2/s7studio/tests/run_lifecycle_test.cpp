@@ -246,7 +246,8 @@ private slots:
         using enum s7studio::RunState;
         hardwareTrace.preparedOn = {};
         hardwareTrace.closedOnWorker.store(false);
-        runner_->setHardwareFactory([](s7::ExecutableGraph& graph, s7::Rate rate) -> s7::hardware::LiveRun* {
+        runner_->setHardwareFactory([](s7::ExecutableGraph& graph, s7::Rate rate,
+                                      std::span<const std::filesystem::path>) -> s7::hardware::LiveRun* {
             return new TestHardwareRun(std::move(graph), rate);
         });
         s7studio::ui::ModelRunController controller(runner_.get());

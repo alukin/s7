@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 // SPDX-License-Identifier: LGPL-3.0-or-later
 #include "callback_stream.hpp"
-#include "timestamp_continuity.hpp"
+#include <s7/timestamp_continuity.hpp>
 #include <s7/hardware_live_run.hpp>
 #include <s7/realtime.hpp>
 #include <portaudio.h>
@@ -14,7 +14,7 @@
 namespace s7::audio {
 using namespace hardware;
 namespace {
-using detail::TimestampContinuity;
+using hardware::TimestampContinuity;
 // native_error of a ContinuityLost found from input timestamps: PortAudio
 // set no flag (its flags are bits up to 0x10, so this value is distinct).
 constexpr int timestamp_shift = 256;

@@ -1,8 +1,10 @@
 # MIT-aligned Audio DSP and Low-Latency Sound Effects in S7
 
-**AU01 has a verified offline WAV identity diagram. AU02 has offline duplex
-regressions and PortAudio device checks. Student qualification remains open.**
-See the [verification matrix](VERIFICATION_MATRIX.md) for the evidence.
+**AU01–AU12 have saved diagrams and development verification.** The
+evidence includes offline WAV and duplex checks, buffered audio loopbacks,
+and maintainer acceptance of the BOMGE live guitar trial. See the
+[verification matrix](VERIFICATION_MATRIX.md) for the measured profiles
+and candidate checks.
 
 **Students:** open a lab by clicking its diagram link in the lab guide in
 Studio Help. Studio copies the lab, with its data files, to

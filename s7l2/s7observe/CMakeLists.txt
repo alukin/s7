@@ -8,10 +8,12 @@ add_library(s7observe STATIC
 
 target_include_directories(s7observe PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-    $<INSTALL_INTERFACE:include>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
-target_link_libraries(s7observe PUBLIC s7core)
+target_link_libraries(s7observe PUBLIC s7core PRIVATE Threads::Threads)
+install(TARGETS s7observe EXPORT s7coreTargets ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT s7sdk)
+install(DIRECTORY include/s7 DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} COMPONENT s7sdk)
 
 s7_add_test_executable(s7observe_smoke
     tests/observe_smoke.cpp

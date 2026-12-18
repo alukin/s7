@@ -6,6 +6,7 @@
 #   --no-studio  skip s7studio (no Qt needed)
 #   --no-hardware build without audio/SoapySDR dependencies
 #   --test       run the tests after building
+# Refreshes the optional analysis plugins if they were previously installed in this build.
 # Set S7_BUILD_JOBS to override the conservative default of 2 compile jobs.
 # Dependencies: tools/install_deps_ubuntu.sh. Compiler: set CXX (e.g. CXX=clang++-22) on the first build.
 
@@ -43,6 +44,10 @@ if [ ! -f "$BUILD/CMakeCache.txt" ] && command -v ninja > /dev/null; then
 fi
 cmake -S . -B "$BUILD" "${ARGS[@]}"
 cmake --build "$BUILD" --parallel "$JOBS"
+ANALYSIS_PLUGINS="$BUILD/analysis-plugins/install/lib/s7/plugins"
+if [[ -f "$ANALYSIS_PLUGINS/libs7spectral.so" || -f "$ANALYSIS_PLUGINS/libs7wavelet.so" ]]; then
+    S7_BUILD_JOBS="$JOBS" tools/build_analysis_plugins.sh "$BUILD"
+fi
 if (( TEST )); then
     cmake --build "$BUILD" --target build-tests --parallel "$JOBS"
     ctest --test-dir "$BUILD" --output-on-failure --parallel "$JOBS"

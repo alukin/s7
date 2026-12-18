@@ -159,10 +159,10 @@ auto MainWindow::embeddedRunPart(QString& problem) -> std::optional<EmbeddedRunP
     return part;
 }
 
-void MainWindow::checkProducersThenRun(EmbeddedRunPart part, const bool keepSdrActive)
+void MainWindow::checkProducersThenRun(EmbeddedRunPart part)
 {
     if (part.received.empty()) {
-        startLocalRun(std::move(part), keepSdrActive);
+        startLocalRun(std::move(part));
         return;
     }
     const auto tls = headlessNodesPanel_->clientTls();
@@ -220,13 +220,13 @@ void MainWindow::checkProducersThenRun(EmbeddedRunPart part, const bool keepSdrA
                 }
             }
         },
-        [this, problems, shared, keepSdrActive] {
+        [this, problems, shared] {
             if (!problems->isEmpty()) {
                 for (const auto& problem : *problems) runPanel_->append(QStringLiteral("Cannot start run: ") + problem);
                 toolWindows_->show(runDock_);
                 return;
             }
-            startLocalRun(std::move(*shared), keepSdrActive);
+            startLocalRun(std::move(*shared));
         });
 }
 
@@ -261,7 +261,6 @@ void MainWindow::deployToNodes()
         }
     }
     boost::json::object deployment;
-    s7::deployment::OutputTypeLookup types;
     try {
         deployment = diagram::deploymentDiagram(diagram::DiagramDocument::fromJson(currentDocument()), known);
         if (s7::deployment::placed_nodes(deployment).empty()) {
@@ -270,7 +269,6 @@ void MainWindow::deployToNodes()
                                                     "(nodes come from the Headless Nodes tool window)."));
             return;
         }
-        types = diagram::studioOutputTypes(deployment);
     } catch (const std::exception& ex) {
         QMessageBox::warning(this, QStringLiteral("Deploy"), QStringLiteral("The diagram cannot be deployed: %1").arg(ex.what()));
         return;
@@ -287,9 +285,9 @@ void MainWindow::deployToNodes()
     toolWindows_->show(deployDock_);
     auto result = std::make_shared<s7::deployment::DeployResult>();
     startNetworkTask(
-        [result, service = networkService_, deployment, types, tls, options](const std::atomic_bool& cancelled) {
+        [result, service = networkService_, deployment, tls, options](const std::atomic_bool& cancelled) {
             try {
-                *result = service->deploy(deployment, types, tls, cancelled, options);
+                *result = service->deploy(deployment, tls, cancelled, options);
             } catch (const std::exception& ex) {
                 if (cancelled.load()) throw;
                 result->errors.push_back(ex.what());
