@@ -63,7 +63,8 @@ $$
 $$
 
 Neither element has causal priority. The initialized states suffice.
-The [formal model](../../doc/S7_Formal_Model.md) gives the following oracle.
+The [formal model](../../doc/S7_Formal_Model.md#closed-ab-example) gives the
+derivation and the following oracle.
 
 | Publication | Visible pair | Staged pair |
 | --- | --- | --- |
@@ -71,11 +72,12 @@ The [formal model](../../doc/S7_Formal_Model.md) gives the following oracle.
 | 2 | (1, −1) | (0, −2) |
 | 3 | (0, −2) | (−2, −2) |
 | 4 | (−2, −2) | (−4, 0) |
+| 5 | (−4, 0) | (−4, 4) |
 
 Immediate in-place updates would create an undeclared dependency.
-Updating A first would already give (0, −1) after two transitions.
-That is a negative test for the scheduler. It is not a reported S7 bug.
-Checking just the first transition misses this error. A diagram with
+Updating A first in place yields the correct first transition by coincidence
+and gives (0, −1) after the second. Updating B first in place gives (0, −1)
+after the first transition. These are negative controls for SF04. A diagram with
 external arithmetic can also mask a publication leak if all next values
 are computed before staging. SF04 therefore tests direct memory-to-memory
 reads inside `step()` as well as the standard diagram. The identity
