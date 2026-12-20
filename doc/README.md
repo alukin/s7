@@ -14,6 +14,7 @@ For the current C++ source version and tested application profiles, see the
 |---|---|
 | [S7_VISION.md](S7_VISION.md) | Why S7 exists, goals and non-goals |
 | [Scientific foundations and acknowledgements](SCIENTIFIC_FOUNDATIONS_AND_ACKNOWLEDGEMENTS.md) | Scholarly sources, MIT teaching materials, references and credits |
+| [Scientific foundations: applicability and sources](S7_Scientific_Foundations_Sources.md) | Annotated primary sources and their applicability to S7 execution and physical models |
 | [S7_Formal_Model.md](S7_Formal_Model.md) | Computational model: Element, Schema, Connection, State, causal memory |
 | [S7_Architecture_Overview.md](S7_Architecture_Overview.md) | Core principles and architectural invariants |
 | [S7_Terminology.md](S7_Terminology.md) | Official glossary |
