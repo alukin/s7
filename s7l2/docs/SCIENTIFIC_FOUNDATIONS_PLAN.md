@@ -4,7 +4,8 @@
 
 **Functional scope stays frozen until 1.0.0.** Preserve the existing
 roadmap. Complete the core work below and record a reviewed GO before
-starting 0.4.0 development. All tasks are open. This revision supersedes
+starting 0.4.0 development. Track progress in the
+[evidence record](SCIENTIFIC_FOUNDATIONS_EVIDENCE.md). This revision supersedes
 the earlier SF00–SF06 numbering. Use the IDs below for new evidence.
 
 ## Release boundary
