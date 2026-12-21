@@ -426,13 +426,143 @@ semantics. Full semantic equivalence requires equal sequences of graph
 outputs and abstract instance states at corresponding boundaries. A
 restricted probe trace supports a comparison of those selected values.
 
-For the local case, the claim to establish is that admissible schedules
-produce identical published values and abstract states when transitions are
-deterministic and single-valued, inputs are stable during each activation,
-and dependencies account for effects shared between instances. The proof
-obligations concern existence of a successful transition, uniqueness of its
-result and independence from admissible order. See the
-[scientific foundations work plan](../s7l2/docs/SCIENTIFIC_FOUNDATIONS_PLAN.md#sf03--chatgpt--establish-the-local-theorem).
+------------------------------------------------------------------------
+
+# Local determinism
+
+Fix a finite, validated, flattened graph of ordinary elements on one node
+in one rate domain. Fix its parameters, resolved rate, initial state,
+external input tuple $u[n]$ for each index $n$, activation policy and
+arithmetic semantics. In this case each graph step activates every instance
+once. A successful step pairs $y[n]$ with $s[n+1]$ at the boundary defined
+above. The theorem concerns those pairs. A probe trace is a projection of
+the published values at those same boundaries.
+
+## Conditions for existence
+
+Every required input has a unique compatible driver or a value supplied by
+the fixed execution profile. Initial states exist, and each causal memory
+has a defined initial publication. The graph of same-step precedence has
+only direct-feedthrough instances as vertices. It has a directed edge from a
+direct producer to a direct consumer when the declared wiring requires the
+producer's current value. A conservative edge can impose precedence even
+for a step at which that particular value has no effect. Validation requires
+this graph to be acyclic.
+
+Each transition and publication needed for the specified prefix must be
+defined and terminate successfully on its reachable inputs and states.
+Required resources and the publication boundary must be available to
+complete that prefix. These conditions are additional to graph validation.
+
+**Existence.** A finite acyclic precedence graph has a topological order:
+repeatedly take a vertex with no incoming edge among the remaining vertices.
+If none existed, following incoming edges within the finite remainder would
+repeat a vertex and yield a cycle. First publish each causal memory's value
+for $s[n]$. In the topological order, each direct instance can now obtain its
+full input tuple from $u[n]$, current memory publications and earlier direct
+outputs. The memory activations then have all their inputs. With the stated
+completion and resource conditions, the graph step can commit. Starting at
+$s[0]$ and repeating the construction gives existence for any prefix on
+which those conditions continue to hold.
+
+## Conditions for uniqueness and schedule independence
+
+Each successful local transition is a single-valued function of its own
+state and declared input tuple. Every instance owns its mutable state. Wires
+provide read-only access to the bound value. Elements share information
+through declared dependencies. Ambient mutable state, unsupplied device
+values and effect orderings outside the graph fall outside this theorem.
+Fix all arithmetic choices that can affect the result, including precision,
+evaluation order within an element, rounding and overflow behavior.
+
+In an admissible schedule, a direct producer publishes its current output
+before a dependent direct consumer activates. Memory publishes $P_i(s_i[n])$
+for the entire step, including during memory activations. A memory's work
+for the next step is staged without changing that current publication.
+Commit makes the staged continuation the input state of the next step and
+leaves the values for index $n$ available to boundary observations.
+
+**Uniqueness of a successful result.** Fix $s[n]$ and $u[n]$. These determine
+the external and memory input values. Give each direct vertex a depth equal
+to the longest path ending at it in the same-step graph. At depth zero, no
+direct input depends on another direct vertex, so its entire input tuple,
+output and next state are fixed. Suppose these values are fixed at every
+depth less than $d$. The direct producers of a depth-$d$ vertex all have
+smaller depth. Its input tuple is fixed by theirs and by the external and
+memory values, so both its output and next state are fixed as well. This
+determines the direct result at every depth. Finally every memory sees the
+same routed values because these direct results are fixed and the old memory
+publications remain stable. Its own next state and staged output are then
+fixed. Thus there is at most one successful boundary pair $(y[n],s[n+1])$.
+
+**Independence from admissible order.** Follow any admissible schedule.
+Induct on the direct activations already taken. At the next activation,
+its required direct predecessors have run and produced the values just
+determined by depth. Its external and memory inputs have the same values
+as in that construction. It therefore takes the same transition, even if
+independent vertices ran in another order. At the memory phase, advancing
+one memory changes only its own next state and staged output. Every later
+memory still reads the same current publications and uses its own state for
+index $n$. This makes their order immaterial to the successful boundary.
+For a run of successful steps, induction on $n$ starts from the common
+$s[0]$ and uses equality of $s[n+1]$ after each step to prove equality of the
+whole successful output and state prefix. Arbitrary probe selections from
+those boundaries therefore agree. Incidental logging order or elapsed time
+need their own equivalence contract if they are observable requirements.
+
+Immediate publication breaks the stable-memory premise. In the [A/B
+example](#closed-ab-example), on step 2 with A first, B needs A's published
+$1$. If it receives A's freshly staged $0$, B stages $-1$ in place of $-2$.
+The direct graph was valid throughout this example. The violation is in the
+memory visibility rule.
+
+## Inheritance through schema composition
+
+In a finite nested schema, expand the innermost instance first. Give each
+leaf a qualified identifier and its own initialized state. Exposed ports
+forward values along typed wire paths. Replacing such a path by a connection
+to its driving output preserves the routed input tuple. If that driver and
+its consumer are direct, the path enforces the same precedence after the
+aliases are removed. If the driver is causal memory, the consumer still
+reads the current publication. No alias introduces an activation or makes
+the current input depend on staged next state. Repeat this argument at each
+nesting level, preserving the declared rate constraints and names used for
+observations. The validated expansion then has the same leaf transitions,
+effective driver bindings and initial states as the inlined graph, up to
+instance correspondence. The local theorem applies to that expansion.
+
+A feedback path through a nested delay can satisfy the cycle rule, while a
+second path through a direct gain can close an instantaneous cycle. The
+presence of the delay elsewhere in the nested schema cannot make the direct
+path admissible. See [ADR-024](S7_Architectural_Decisions.md#adr-024).
+
+## Scope of the result
+
+- **Coupled numerical regions.** To apply the local result to a region as a
+  single transition, first establish its accepted endpoint semantics under
+  fixed current publications and held inputs. Its trial values must remain
+  inside the trial computation and restoration must preserve the outer
+  publication boundary. An accepted endpoint does not establish uniqueness
+  of a root or convergence of the iteration for every admitted graph. See
+  the [coupled integration contract](../s7l2/docs/COUPLED_INTEGRATION.md#eligible-regions-and-failures).
+- **Rate changes.** A domain can use this local result when given a fixed
+  input and activation sequence. Inter-domain sampling, held values and the
+  schedule of domain commits need the [rate-domain contract](S7_Sample_Rate_Model.md#83-rate-domains-and-the-resampler).
+  A multi-domain run step can partially commit before a fault in a later domain.
+- **Failures and external effects.** The theorem covers successful prefixes.
+  Published-output restoration and retry exactness have the narrower
+  [ADR-021](S7_Architectural_Decisions.md#adr-021) and
+  [ADR-029](S7_Architectural_Decisions.md#adr-029) guarantees. Private state,
+  physical outputs and device inputs require their own recovery or replay
+  contracts.
+- **Distributed execution.** Per-node determinism for a fixed delivered input
+  history is a local claim. Progress with bounded queues, identical delivered
+  prefixes, crash recovery and any global commit claim require results for
+  the actual [deployment and transport profile](../s7l2/docs/DISTRIBUTED_CAUSAL_SCHEDULE.md#initial-boundaries).
+
+The [conformance handoff](../s7l2/docs/SCIENTIFIC_FOUNDATIONS_REVIEW.md#sf04-conformance-handoff)
+maps the premises to validation checks, runtime invariants, element
+obligations and test oracles.
 
 ------------------------------------------------------------------------
 

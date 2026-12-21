@@ -113,6 +113,79 @@ invalid under the existing rules, even if simultaneous equations have a
 unique solution. Retain both as regression coverage. Neither warrants
 redesign or a new solver.
 
+## SF04 conformance handoff
+
+The [SF03 theorem](../../doc/S7_Formal_Model.md#local-determinism) applies
+to successful ordinary steps in one local rate domain. The obligations below
+identify what SF04 should verify against the implementation.
+
+| Premise | Enforcement or obligation | SF04 evidence |
+| --- | --- | --- |
+| Each required input has one compatible driver. Flattening preserves the effective driver, rate constraints and observation identity. | `flatten_schema` expands each instance under qualified IDs. `ConnectionRulesValidator` checks references, port types and driver counts. The compiler resolves port aliases to the driving output. [Flattening](../s7core/src/flatten.cpp), [validation](../s7core/src/validation.cpp), [compiler](../s7core/src/compiler.cpp) | Reuse `s7core_nested_flattening_smoke` for inlining equivalence, mixed direct/memory paths and an unconnected exposed input. Reuse `s7core_smoke` for type mismatches. |
+| The direct graph is acyclic. Each step executes all direct elements in dependency order before ordinary memory updates. | `CycleRulesValidator` rejects direct cycles and direct self-loops. `CausalScheduler` orders the checked graph. The compiler checks the completeness and dependency order of any supplied `causal_order`. [Validation](../s7core/src/validation.cpp), [compiler](../s7core/src/compiler.cpp), [runtime](../s7core/src/runtime.cpp) | Reuse `s7core_causal_order_smoke` and the instantaneous-cycle regressions. Execute the two branch orders below and confirm that a join placed before a producer is rejected. |
+| Initial state is defined and each transition is single-valued, with instance-owned state and fixed input and arithmetic semantics. | Element factories and initialization supply state. Elements must use their declared inputs and private history. Validation checks declared structure. Transition determinism, input stability, initialization of scalar outputs and the absence of hidden shared effects are obligations of the element and its execution profile. [Element contract](../s7core/include/s7/element.hpp), [element guide](ELEMENT_DEV_GUIDE.md) | Check first publication, a fresh runtime from the same initial state, and isolation of independent instances. Inspect how the fixture holds external input for each step. Equal probe traces support the selected observables only. |
+| Memory updates leave the current publication available to later activations. A successful boundary advances the staged continuation. | `NodeRuntime::step_domain` publishes the current slot, stages each scalar memory output, restores that element's published output before the next activation and advances the staging index on success. Array memory has its own slot path. [Runtime](../s7core/src/runtime.cpp) | Check the exact A/B publications and peer reads below, record actual activation order and run the disposable restoration mutation. Reuse `s7core_array_memory_smoke` for its mixed scalar/array case. |
+| The prefix can complete, and probes sample the completed boundary. Coupled solves and retry have their own contracts. | A successful step requires defined, terminating element operations and sufficient resources. Probes read the completed boundary on the stepping thread. Rollback covers the outputs and stages specified by ADR-021, with retry exactness scoped by ADR-029. [Observation service](../s7observe/src/observe.cpp), [ADR-021](../../doc/S7_Architectural_Decisions.md#adr-021), [ADR-029](../../doc/S7_Architectural_Decisions.md#adr-029) | Reuse `s7observe_smoke` and `s7core_step_rollback_smoke`. Under the separate numerical contract, exercise trial isolation and a documented nonconvergence case with the existing trapezoid and coupled integration fixtures. |
+
+For A/B, use F64 in one resolved rate domain. The table gives exact results
+for both activation orders. In the diagram with arithmetic outside the
+memories, wire the next-A and next-B columns into initialized delays. In
+the direct-memory fixture, log the peer input from inside each `step()`
+before writing its candidate. Each memory computes its own update using
+its current state and that peer input. Compare in chronological order of
+completed steps, with the first publication at logical index zero.
+
+| Completed step | Published `(A, B)` | A reads B | B reads A | Staged `(next A, next B)` |
+| --- | --- | --- | --- | --- |
+| 1 | `(1, 0)` | `0` | `1` | `(1, −1)` |
+| 2 | `(1, −1)` | `−1` | `1` | `(0, −2)` |
+| 3 | `(0, −2)` | `−2` | `0` | `(−2, −2)` |
+| 4 | `(−2, −2)` | `−2` | `−2` | `(−4, 0)` |
+| 5 | `(−4, 0)` | `0` | `−4` | `(−4, 4)` |
+
+Check the actual update orders. `build_domain` groups memories by whether
+their complete state is published. Use memories in the same group when
+exercising both orders. A recurrence that publishes in place gives
+`(0, −1)` after the first transition with B first and after the second with
+A first. In the restoration mutation, the first wrong read with B first
+is A reading `−1` at step 1. With A first, it is B reading `0` at step 2.
+The diagram with external arithmetic computes its delay inputs before the
+memory phase and can miss that defect. [Runtime](../s7core/src/runtime.cpp)
+
+For the direct-feedthrough DAG, hold `u` at `2, −1, 0, 3` on successive
+steps. Branch `L = 2u` and branch `R = u + 3` read the same producer. The
+join computes `D = L − R` with the operands wired in that order. Execute
+both `producer, L, R, D` and `producer, R, L, D`, after any independent
+constant sources. Compare all three columns exactly in F64.
+
+| Completed step | `L` | `R` | `D` |
+| --- | --- | --- | --- |
+| 1 | `4` | `5` | `−1` |
+| 2 | `−2` | `2` | `−4` |
+| 3 | `0` | `3` | `−3` |
+| 4 | `6` | `6` | `0` |
+
+Two implementation details need review in SF04. The comment on
+`Element::step()` describes memory outputs as published together after the
+memory phase. For scalar outputs, that boundary commits the staging slot.
+The values remain staged until the next step starts. Trace the two points
+explicitly against the formal model. [Element contract](../s7core/include/s7/element.hpp),
+[runtime](../s7core/src/runtime.cpp)
+
+Scalar inputs bind to output storage. A self-feedback input can therefore
+alias the memory's own output while its `step()` runs. The theorem requires
+stable current inputs, so an element with such a binding must read the old
+value before replacing the output or hold a local copy. The runtime restores
+the output after the call. Verify the existing self-feedback fixture and
+report any supported element that rereads its changed output through such
+a binding. This storage alias is distinct from the cross-element publication
+check above.
+
+The proofs cover boundary values under their stated assumptions. Unique
+roots for coupled solves, progress on bounded queues, distributed commit
+and retry of arbitrary private state or external effects remain outside
+the local result and require their profile-specific evidence.
+
 ## From diagram to physical prediction
 
 For each selected diagram document the physical boundary, assumptions,

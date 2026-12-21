@@ -416,17 +416,18 @@ This information is used by the Scheduler.
 
 ## Cycle Analysis
 
-Compiler identifies:
-
-    Strongly Connected Components
-
-within the Functional Graph.
+Validation flattens the schema and identifies strongly connected components
+in the direct-feedthrough subgraph. Its edges connect direct-feedthrough
+producers and consumers. An edge through a Causal Memory Element carries a
+published value from prior state and adds no same-step precedence.
 
 ------------------------------------------------------------------------
 
 ## Causal Memory Verification
 
-Every cyclic component must contain at least one Causal Memory Element.
+Every feedback cycle must pass through a Causal Memory Element. Validation
+rejects any component of the direct-feedthrough subgraph with more than one
+vertex, and any direct-feedthrough vertex with a self-loop.
 
 Valid:
 
@@ -484,14 +485,12 @@ Parallel execution must not alter semantics.
 
 ## Determinism
 
-Given:
-
-- identical inputs
-- identical initial states
-
-the Runtime should produce identical outputs and states.
-
-Subject to scheduler guarantees.
+In one ordinary local rate domain, fixed initial state, input history,
+activation and arithmetic give equal published outputs and resulting state
+at every successful step boundary under all admissible schedules. This
+requires deterministic element transitions, private state and stable
+published inputs. The [local theorem](S7_Formal_Model.md#local-determinism)
+states those conditions and the separate conditions for successful execution.
 
 ------------------------------------------------------------------------
 
