@@ -443,7 +443,7 @@ public:
         register_output(0, port_names::out, Type, &output_value_);
     }
 
-    // Writes the next step's output; NodeRuntime publishes it after the step.
+    // Writes the candidate that NodeRuntime publishes at the next step.
     void step() override
     {
         const auto input = read_input<value_type>(0);
@@ -819,8 +819,8 @@ private:
 /// acceleration depends only on position (and time); an acceleration that
 /// also depends on velocity (damping) loses the symplectic property. Still
 /// only first-order accurate, not an exact conservation law.
-/// Causal memory (outputs hold [n] during the step; NodeRuntime publishes
-/// [n+1] after). Floating-point and complex floating-point types.
+/// Causal memory. NodeRuntime publishes the staged outputs at the start of
+/// the next step. Floating-point and complex floating-point types.
 template <SignalType Type>
 class SymplecticIntegratorT final : public Element {
 public:
@@ -843,7 +843,7 @@ public:
         register_output(1, "velocity", Type, &velocity_);
     }
 
-    // Writes the next step's outputs; NodeRuntime publishes them after the step.
+    // Writes the candidates that NodeRuntime publishes at the next step.
     void step() override
     {
         detail::integrator_step_size(dt_);

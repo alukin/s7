@@ -83,6 +83,41 @@ std::array<double, 2> state_of(const s7::NodeRuntime& runtime, Model model) {
     return {runtime.real_output_of("q"), runtime.real_output_of("i")};
 }
 
+class IndependentCounter final : public s7::Element {
+public:
+    IndependentCounter() : Element("IndependentCounter", true) {
+        register_output(0, "out", s7::SignalType::F64, &output_);
+    }
+
+    void step() override { output_ = ++activations_; }
+
+private:
+    unsigned int activations_{};
+    double output_{};
+};
+
+void trial_isolation() {
+    // A derivative trial changes x and rhs internally. A disconnected direct
+    // element in the same domain must run only in the ordinary causal pass.
+    for (const Method method : {Method::Trapezoid, Method::GaussLegendre}) {
+        const Case test{Model::RC, .1, 1, 0, 1, 0};
+        auto schema = graph(test, method);
+        schema.set_rate(s7::Rate::from_hz(10));
+        schema.add_element("counter", [] { return std::make_unique<IndependentCounter>(); });
+        auto compiled = s7::Compiler::compile(schema);
+        require(compiled.domains.size() == 1, "Trial isolation requires a shared rate domain");
+        s7::NodeRuntime runtime(std::move(compiled));
+        for (int step = 1; step <= 3; ++step) {
+            runtime.step();
+            const double published = runtime.real_output_of("x");
+            require(runtime.real_output_of("rhs") == -published,
+                    "A trial derivative escaped at the successful publication boundary");
+            require(runtime.real_output_of("counter") == step,
+                    "A trial advanced an independent direct element");
+        }
+    }
+}
+
 std::array<double, 2> exact(const Case& test, double t) {
     if (test.model == Model::Oscillator)
         return {test.initial_first*std::cos(t)+test.initial_second*std::sin(t),
@@ -671,6 +706,7 @@ void rate_domain_stages() {
 } // namespace
 
 int main() try {
+    trial_isolation();
     substep_equivalence();
     gl_transition_and_convergence();
     nonlinear_gauss_reference();

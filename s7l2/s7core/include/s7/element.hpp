@@ -166,11 +166,13 @@ public:
     // direct feedthrough (stateful or not) run in topological order, so their
     // outputs are visible downstream in the same step. Causal-memory elements
     // (Feedthrough::None) run afterwards: step() writes the output for the
-    // next step from the current inputs, and NodeRuntime keeps all causal-memory
-    // outputs at their pre-step values until every one has run, then publishes
-    // them together. An element's private state may advance during step(), but
-    // must not be shared with another element as an implicit communication
-    // channel.
+    // next step from the current inputs. NodeRuntime keeps the current
+    // publications visible to later activations and commits the staged values
+    // on success. The next step publishes those values before evaluation.
+    // A scalar self-feedback input can alias this element's output storage.
+    // Read that input before changing the output. Private state may advance
+    // during step(), but must not serve as an implicit communication channel
+    // between elements.
     // Implicit integrators can additionally implement TrapezoidIntegration;
     // NodeRuntime uses that coupled stage instead of their ordinary step().
     virtual void step() = 0;

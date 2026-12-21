@@ -23,7 +23,7 @@ PreviousValue::PreviousValue(RealValue initial_value)
 }
 
 void PreviousValue::step() {
-    // Writes the next step's output; NodeRuntime publishes it after the step.
+    // Writes the candidate that NodeRuntime publishes at the next step.
     output_value_ = read_input<RealValue>(0);
 }
 

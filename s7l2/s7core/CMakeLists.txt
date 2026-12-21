@@ -204,6 +204,12 @@ add_test(NAME s7core_step_rollback_smoke COMMAND s7core_step_rollback_smoke)
 s7_add_test_executable(s7core_causal_order_smoke tests/causal_order_smoke.cpp)
 target_link_libraries(s7core_causal_order_smoke PRIVATE s7core)
 add_test(NAME s7core_causal_order_smoke COMMAND s7core_causal_order_smoke)
+
+s7_add_test_executable(s7core_local_conformance_smoke tests/local_conformance_smoke.cpp)
+target_link_libraries(s7core_local_conformance_smoke PRIVATE s7core)
+add_test(NAME s7core_local_conformance_ab COMMAND s7core_local_conformance_smoke AB)
+add_test(NAME s7core_local_conformance_ba COMMAND s7core_local_conformance_smoke BA)
+
 s7_add_test_executable(s7core_platform_smoke tests/platform_smoke.cpp)
 target_link_libraries(s7core_platform_smoke PRIVATE s7core)
 add_test(NAME s7core_platform_smoke COMMAND s7core_platform_smoke)
