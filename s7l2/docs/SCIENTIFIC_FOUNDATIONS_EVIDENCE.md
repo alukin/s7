@@ -91,10 +91,11 @@ sheets and error budgets.
 | SF02 · Definitions of execution, physical model and numerical realization | [Formal model](../../doc/S7_Formal_Model.md#execution-physical-model-and-numerical-realization), [admissible schedules](../../doc/S7_Formal_Model.md#evaluation-semantics), [closed A/B example](../../doc/S7_Formal_Model.md#closed-ab-example) and [sample indexing](../../doc/S7_Formal_Model.md#numerical-realization-and-sample-indexing). | Checked the documented five publications and next states by exact integer evaluation in both memory orders. Checked both in-place negative controls, the two admissible branch orders and the first two step-to-sample index pairs. The formal model and review tables agree. | Complete. These are document-level checks of the definition and oracle. Runtime conformance of the new fixture is SF04. |
 | SF03 · Local determinism | [Local theorem](../../doc/S7_Formal_Model.md#local-determinism) and [SF04 conformance handoff](SCIENTIFIC_FOUNDATIONS_REVIEW.md#sf04-conformance-handoff). The proof fixes initialized instance state, input history, activation and arithmetic in one ordinary local rate domain. It establishes existence under the stated completion conditions, uniqueness of the successful boundary pair, schedule independence and inheritance by flattening. | Exact integer evaluation checks all five A/B publications, both peer inputs and both staged values in both orders, the first divergent reads under in-place updates, and all three direct-branch outputs under both admissible orders. | Proof and handoff complete. Independent proof review is pending. The selected C++ cases are recorded under [SF04](#sf04-local-runtime-conformance). |
 | SF04 · Local runtime conformance | [Implementation trace and test record](#sf04-local-runtime-conformance). | Both actual memory activation orders, both feedthrough branch orders, independent instances, reconstruction from initial state, a publication-visibility mutation, and scoped trial and rollback regressions. | Complete for the planned cases. 12 tests passed at the recorded source revision. Independent reproduction is pending under SF08. |
+| SF05 · Physical predictions | [LC oscillator and RC decay prediction sheets](SCIENTIFIC_FOUNDATIONS_PREDICTIONS.md) with fixed fixture hashes, signed port mappings, continuous solutions, exact Gauss updates, sample alignment and error budgets. | The repository's static diagram validator passed for both files. A 75-digit decimal calculation checked the exact maps against direct solutions of the linear two-stage equations, confirmed the predicted refinement intervals and checked both sign perturbations. | Prediction and oracle handoff complete. SF06 owns measured numerical errors and SF07 owns the reproducible saved runs and physical evidence. |
 | SF07 · Interpretation of physical evidence | [Review](SCIENTIFIC_FOUNDATIONS_REVIEW.md#from-diagram-to-physical-prediction) and [hardware I/O contract](HARDWARE_IO.md). | The H8 measurements below establish named capture and replay results. Analytical or independently measured physical observables require matched units, range, calibration, alignment and uncertainty. | Historical measurements inventoried. No new bench measurement in SF00. The selected physical prediction and claim-by-claim experimental accuracy assessment are pending. |
 | SF08–SF09 · Independent reproduction and compiler readiness | [Reproduction and review](SCIENTIFIC_FOUNDATIONS_PLAN.md#sf08--codex--reproduce-and-prepare-independent-review) and [GO/HOLD criteria](SCIENTIFIC_FOUNDATIONS_PLAN.md#sf09--chatgpt--assess-limitations-and-compiler-readiness). | This clean-worktree baseline establishes the starting test record. Future comparison requires exact discrete decisions and independently justified numerical bounds. | Pending SF04 and SF07, independent proof/oracle review, reproduced critical tests and a recorded maintainer decision. Codex's SF00 run is not an independent review. |
 
-The Gauss oscillator and RC discharge are existing F64 candidates for SF05.
+SF05 selected the existing F64 Gauss oscillator and RC discharge diagrams.
 The scalar decay fixture is included to locate the current harness coverage.
 
 | Fixture | SHA-256 | Existing observations |
@@ -206,7 +207,10 @@ ctest --test-dir build-sf04 --no-tests=error --output-on-failure \
 
 ## Handoff
 
-SF05 can proceed from the [formal model's numerical realization and sample indexing](../../doc/S7_Formal_Model.md#numerical-realization-and-sample-indexing).
-Specify the oscillator and decay predictions, independent discrete references,
-and aligned observations before SF06 compares traces. SF08 should reproduce
-the selected SF04 suite and review the proof and acceptance boundaries.
+SF06 can implement the independent maps and run the three refinement rates
+using the [SF05 prediction sheets](SCIENTIFIC_FOUNDATIONS_PREDICTIONS.md).
+Use both oscillator ports, the RC derivative probe for signed power, and
+physical sample index `n=k-1`. Run the sign perturbations in disposable
+copies and compare each run against the frozen error budgets. SF07 should
+use the saved 1 kHz configuration for the diagram experiments. SF08 should
+reproduce the selected SF04 suite and review the acceptance boundaries.
