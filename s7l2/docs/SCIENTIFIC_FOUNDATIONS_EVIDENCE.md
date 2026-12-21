@@ -89,7 +89,8 @@ sheets and error budgets.
 | SF00.6 · Conservative oscillator and dissipative decay | [Numerical test methodology](../../doc/S7_Numerical_Modeling_Test_Plan.md#5-stage-1-----linear-systems-from-simple-checks-to-large-coupled-models), [simulation model](SIMULATION_MODEL.md#accuracy-and-examples), [reference formulas](../s7tests/linear_reference.hpp) and [integrator contracts](INTEGRATORS.md). | `s7tests_linear_examples_smoke` checks the saved Gauss oscillator at `h=0.001 s` against `cos(1)` at publication 1001 with error `<1e-9`. The saved normalized RC discharge starts at `1 V` with zero drive and `RC=1 s`. Its `state:0` is compared with `exp(−(k−1)h)` for 10 s, with max error `<0.05` and Euler/Symplectic refinement ratio in `(1.8, 2.2)` at `h=0.001` and `0.0005 s`. `s7core_coupled_integration_smoke` checks F64 Gauss oscillator refinement at `h=0.2, 0.1, 0.05 s`, relative energy drift `<1e-9` and long-run phase error `<2e-5 rad` at `h=0.1 s`, and lossless RLC energy drift `<1e-10`. [`s7tests_symplectic_oscillator_smoke`](../s7tests/symplectic_oscillator_smoke.cpp) verifies expected Euler amplitude growth and bounded symplectic amplitude. | Existing numerical coverage. The saved oscillator and RC diagrams are fixture candidates for SF05. SF05 must commit independent predictions and unit assumptions. SF06 still needs aligned three-rate, per-observable budgets on the selected diagrams, including dissipated-power sign, roundoff and solver error, and a perturbation the checks detect. SF07 owns the end-to-end audit of the selected diagrams and physical claims. |
 | SF01 · Applicability of scientific results | [Annotated primary sources and applicability](../../doc/S7_Scientific_Foundations_Sources.md). Each entry identifies the source assumptions and the relevant S7 contract. | Source review distinguishes initialized recurrences, ideal FIFO denotations, bounded progress, physical power balance and numerical approximation. It includes the fair/maximal execution conditions and the restrictions on bounded Kahn network scheduling. | Complete. The formal model uses the literature boundaries. |
 | SF02 · Definitions of execution, physical model and numerical realization | [Formal model](../../doc/S7_Formal_Model.md#execution-physical-model-and-numerical-realization), [admissible schedules](../../doc/S7_Formal_Model.md#evaluation-semantics), [closed A/B example](../../doc/S7_Formal_Model.md#closed-ab-example) and [sample indexing](../../doc/S7_Formal_Model.md#numerical-realization-and-sample-indexing). | Checked the documented five publications and next states by exact integer evaluation in both memory orders. Checked both in-place negative controls, the two admissible branch orders and the first two step-to-sample index pairs. The formal model and review tables agree. | Complete. These are document-level checks of the definition and oracle. Runtime conformance of the new fixture is SF04. |
-| SF03 · Local determinism | [Local theorem](../../doc/S7_Formal_Model.md#local-determinism) and [SF04 conformance handoff](SCIENTIFIC_FOUNDATIONS_REVIEW.md#sf04-conformance-handoff). The proof fixes initialized instance state, input history, activation and arithmetic in one ordinary local rate domain. It establishes existence under the stated completion conditions, uniqueness of the successful boundary pair, schedule independence and inheritance by flattening. | Exact integer evaluation checks all five A/B publications, both peer inputs and both staged values in both orders, the first divergent reads under in-place updates, and all three direct-branch outputs under both admissible orders. These are documentation oracles for SF04. Existing runtime coverage is recorded in SF00.1–SF00.4. | Proof and handoff complete. Independent proof review and runtime conformance are pending. The handoff records the scalar self-feedback aliasing obligation and the `Element::step()` publication wording to reconcile. |
+| SF03 · Local determinism | [Local theorem](../../doc/S7_Formal_Model.md#local-determinism) and [SF04 conformance handoff](SCIENTIFIC_FOUNDATIONS_REVIEW.md#sf04-conformance-handoff). The proof fixes initialized instance state, input history, activation and arithmetic in one ordinary local rate domain. It establishes existence under the stated completion conditions, uniqueness of the successful boundary pair, schedule independence and inheritance by flattening. | Exact integer evaluation checks all five A/B publications, both peer inputs and both staged values in both orders, the first divergent reads under in-place updates, and all three direct-branch outputs under both admissible orders. | Proof and handoff complete. Independent proof review is pending. The selected C++ cases are recorded under [SF04](#sf04-local-runtime-conformance). |
+| SF04 · Local runtime conformance | [Implementation trace and test record](#sf04-local-runtime-conformance). | Both actual memory activation orders, both feedthrough branch orders, independent instances, reconstruction from initial state, a publication-visibility mutation, and scoped trial and rollback regressions. | Complete for the planned cases. 12 tests passed at the recorded source revision. Independent reproduction is pending under SF08. |
 | SF07 · Interpretation of physical evidence | [Review](SCIENTIFIC_FOUNDATIONS_REVIEW.md#from-diagram-to-physical-prediction) and [hardware I/O contract](HARDWARE_IO.md). | The H8 measurements below establish named capture and replay results. Analytical or independently measured physical observables require matched units, range, calibration, alignment and uncertainty. | Historical measurements inventoried. No new bench measurement in SF00. The selected physical prediction and claim-by-claim experimental accuracy assessment are pending. |
 | SF08–SF09 · Independent reproduction and compiler readiness | [Reproduction and review](SCIENTIFIC_FOUNDATIONS_PLAN.md#sf08--codex--reproduce-and-prepare-independent-review) and [GO/HOLD criteria](SCIENTIFIC_FOUNDATIONS_PLAN.md#sf09--chatgpt--assess-limitations-and-compiler-readiness). | This clean-worktree baseline establishes the starting test record. Future comparison requires exact discrete decisions and independently justified numerical bounds. | Pending SF04 and SF07, independent proof/oracle review, reproduced critical tests and a recorded maintainer decision. Codex's SF00 run is not an independent review. |
 
@@ -132,11 +133,80 @@ bundled replay fixtures exercise the same contracts with synthetic inputs.
 Access to original physical recordings and calibration records would be needed
 to reproduce the physical comparisons independently.
 
+## SF04 local runtime conformance
+
+**SF04 complete.** Tested C++ source `64e9746bdaf227b883db6c72eb4d3f8608ee31f1`
+on 2026-12-21 in an isolated snapshot. Fedora Linux 45 x86-64,
+GCC 16.2.1, CMake 4.3.0 and Ninja 1.13.2, Release with Studio disabled.
+The fixtures use fixed inputs and no random seed. Codex ran and inspected
+the tests. Independent reproduction and review remain SF08 deliverables.
+
+The implementation trace below uses the [SF03 local theorem](../../doc/S7_Formal_Model.md#local-determinism)
+and the [independent A/B and direct-branch oracles](SCIENTIFIC_FOUNDATIONS_REVIEW.md#sf04-conformance-handoff).
+
+| Obligation | Implementation and executable check |
+| --- | --- |
+| Effective driver and rate constraints survive flattening. | `check_schema_impl` expands nested instances before resolving types and rates. `ConnectionRulesValidator` checks port references, compatible types and driver counts. `Compiler::compile_impl` binds consumers to the ultimate driver behind each forwarding port. The nested fixture exercises mixed paths, inlining and invalid ports. The new fixture rejects two compatible sources connected to one input. [Flattening](../s7core/src/flatten.cpp), [validator](../s7core/src/validation.cpp), [compiler](../s7core/src/compiler.cpp), [nesting tests](../s7core/tests/nested_flattening_smoke.cpp), [local fixture](../s7core/tests/local_conformance_smoke.cpp) |
+| Direct dependencies determine the admissible orders. | `CycleRulesValidator` forms SCCs only in the direct-feedthrough subgraph. `CausalScheduler` topologically sorts the direct elements. Explicit orders must contain every direct element exactly once and preserve every dependency. `s7core_smoke` and `s7core_causal_order_smoke` cover the rejection paths. The new fixture records both interchangeable branch orders, compares all three outputs and rejects a join scheduled before its right input. [Validator](../s7core/src/validation.cpp), [compiler](../s7core/src/compiler.cpp), [local fixture](../s7core/tests/local_conformance_smoke.cpp) |
+| Initialization, instance ownership and held inputs. | The factories create fresh state for each compilation. The direct-branch fixture changes its external sample between steps. The A/B fixture interleaves two separately compiled runtimes and recompiles the same schema to reproduce the trace from initialization. For arbitrary elements, single-valued transitions and stable inputs remain obligations of the element and profile. [Element contract](../s7core/include/s7/element.hpp), [local fixture](../s7core/tests/local_conformance_smoke.cpp) |
+| Staging preserves the current memory publication. | `build_domain` groups memory elements by whether their complete state is published, then builds the matching output ranges. The two test memories are in the same group. `step_domain` publishes the current slot, runs the causal and numerical phases, stages each scalar candidate and restores that memory's output before the next activation. It selects the new slot on success. Its values become visible at the start of the next step. The tests record actual calls, inputs and staged values in both orders. The existing mixed array/scalar memory test covers its separate slot path. [Runtime](../s7core/src/runtime.cpp), [local fixture](../s7core/tests/local_conformance_smoke.cpp), [array fixture](../s7core/tests/array_memory_smoke.cpp) |
+| Publication, observation and failure limits. | The observation service reads on the stepping thread. `roll_back_step` restores the previous publication and retains the staged continuation from the last successful step. The fault and repeat handlers apply the narrower ADR-029 contract to private state. The passing path and the scoped failure paths are exercised separately by the observation and rollback regressions. [Runtime](../s7core/src/runtime.cpp), [observation](../s7observe/tests/observe_smoke.cpp), [rollback](../s7core/tests/step_rollback_smoke.cpp) |
+| Numerical trials use a separate contract. | Trapezoid and Gauss–Legendre capture trial outputs, replay only the allowed derivative region and restore the captured values before exposing the boundary. The RC isolation test checks exact published `rhs = -x` and one increment per outer step for a disconnected stateful element in the same rate domain. The trapezoid fixture explicitly reaches the 64-iteration nonconvergence error with `h=1` and derivative `-4x`, preserves the initial publication and step count over two failed attempts, and separately checks a recoverable failure against the accepted endpoint. The Gauss–Legendre tests check failed solves and retry with a held input. [Runtime](../s7core/src/runtime.cpp), [trapezoid fixture](../s7core/tests/trapezoid_smoke.cpp), [coupled fixture](../s7core/tests/coupled_integration_smoke.cpp) |
+
+Scalar self-feedback binds directly to the producer's output storage, which
+can also be the element's own storage. The comments on `Element::step()`
+now distinguish staging from publication and require reading an aliased
+input before changing the output. The built-in Delay self-loop checks
+three publications of its initial value. The inspected scalar memory
+implementations read their inputs before overwriting affected outputs.
+The same obligation applies to plugins. [Element contract](../s7core/include/s7/element.hpp),
+[delay and integrators](../s7core/include/s7/elements.hpp),
+[state space](../s7core/src/state_space.cpp), [self-loop test](../s7core/tests/core_smoke.cpp)
+
+Both A/B fixtures ran in the observed orders A then B and B then A. The
+direct-memory fixture checked the actual peer reads. The arithmetic fixture
+checked the values delivered to the production delays. All five publications
+matched exactly in F64 at 1 kHz, including the fifth pair `(-4, 0)`.
+All staged values matched, both traces repeated from a fresh compilation,
+and interleaved runtimes retained independent state. The four held-input
+steps of the acyclic graph produced the exact same three branch and join
+values in both observed branch orders. The compiler rejected the invalid
+join order and validation rejected a second driver.
+
+The independent in-place recurrence first staged the wrong pair `(0, -1)`
+at step 2 with A first and step 1 with B first. A disposable build separately
+tested the real runtime by skipping the immediate restoration of the first
+memory's scalar output in `NodeRuntime::step_domain`. Staging and the
+per-element output ranges were kept intact. Both tests exited with failure
+at the first predicted peer read.
+
+| Observed order | First failing step in the disposable build | Peer read |
+| --- | --- | --- |
+| A then B | 2 | B read `0`, expected `1`. |
+| B then A | 1 | A read `-1`, expected `0`. |
+
+After restoration and rebuild, **12 passed, zero failures, zero skips**.
+The restored runtime source matched the committed source byte for byte.
+The observed traces, JUnit reports and disposable patch were kept locally.
+These checks establish conformance for the exercised schedules and fixtures
+within the stated execution and solver contracts.
+
+Reproduce the selected headless regression suite from the repository root:
+
+```sh
+cmake -S s7l2 -B build-sf04 -G Ninja -DCMAKE_BUILD_TYPE=Release -DS7_BUILD_STUDIO=OFF
+cmake --build build-sf04 --parallel 4 --target \
+  s7core_local_conformance_smoke s7core_smoke s7core_array_memory_smoke \
+  s7core_nested_flattening_smoke s7core_causal_order_smoke s7core_step_rollback_smoke \
+  s7core_trapezoid_smoke s7core_coupled_integration_smoke s7core_integrators_smoke \
+  s7core_sampling_state_space_smoke s7observe_smoke
+ctest --test-dir build-sf04 --no-tests=error --output-on-failure \
+  -R '^(s7core_(local_conformance_(ab|ba)|smoke|array_memory_smoke|nested_flattening_smoke|causal_order_smoke|step_rollback_smoke|trapezoid_smoke|coupled_integration_smoke|integrators_smoke|sampling_state_space_smoke)|s7observe_smoke)$'
+```
+
 ## Handoff
 
-SF04 can start from the [conformance handoff](SCIENTIFIC_FOUNDATIONS_REVIEW.md#sf04-conformance-handoff).
-Use the exact oracles under the [SF03 hypotheses](../../doc/S7_Formal_Model.md#local-determinism)
-and credit the named existing regressions. The forced-order traces, direct
-memory-to-memory reads, and disposable restoration mutation are pending.
-Record any unexercised premise or schedule. SF05 can specify the physical
-fixtures and sample alignment before SF06 compares traces or chooses tolerances.
+SF05 can proceed from the [formal model's numerical realization and sample indexing](../../doc/S7_Formal_Model.md#numerical-realization-and-sample-indexing).
+Specify the oscillator and decay predictions, independent discrete references,
+and aligned observations before SF06 compares traces. SF08 should reproduce
+the selected SF04 suite and review the proof and acceptance boundaries.
