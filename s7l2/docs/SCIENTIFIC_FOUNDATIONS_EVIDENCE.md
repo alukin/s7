@@ -92,6 +92,7 @@ sheets and error budgets.
 | SF03 · Local determinism | [Local theorem](../../doc/S7_Formal_Model.md#local-determinism) and [SF04 conformance handoff](SCIENTIFIC_FOUNDATIONS_REVIEW.md#sf04-conformance-handoff). The proof fixes initialized instance state, input history, activation and arithmetic in one ordinary local rate domain. It establishes existence under the stated completion conditions, uniqueness of the successful boundary pair, schedule independence and inheritance by flattening. | Exact integer evaluation checks all five A/B publications, both peer inputs and both staged values in both orders, the first divergent reads under in-place updates, and all three direct-branch outputs under both admissible orders. | Proof and handoff complete. Independent proof review is pending. The selected C++ cases are recorded under [SF04](#sf04-local-runtime-conformance). |
 | SF04 · Local runtime conformance | [Implementation trace and test record](#sf04-local-runtime-conformance). | Both actual memory activation orders, both feedthrough branch orders, independent instances, reconstruction from initial state, a publication-visibility mutation, and scoped trial and rollback regressions. | Complete for the planned cases. 12 tests passed at the recorded source revision. Independent reproduction is pending under SF08. |
 | SF05 · Physical predictions | [LC oscillator and RC decay prediction sheets](SCIENTIFIC_FOUNDATIONS_PREDICTIONS.md) with fixed fixture hashes, signed port mappings, continuous solutions, exact Gauss updates, sample alignment and error budgets. | The repository's static diagram validator passed for both files. A 75-digit decimal calculation checked the exact maps against direct solutions of the linear two-stage equations, confirmed the predicted refinement intervals and checked both sign perturbations. | Prediction and oracle handoff complete. SF06 owns measured numerical errors and SF07 owns the reproducible saved runs and physical evidence. |
+| SF06 · Numerical realization | [Gauss conformance test](../s7tests/gauss_predictions_smoke.cpp) and [numerical results](#sf06-oscillator-and-rc-numerical-conformance). | The 5, 10, and 20 Hz rates gave fourth-order LC phase and RC voltage convergence at the same physical endpoint. The saved 1 kHz integration rate met the discrete, energy, power and alignment budgets. Both reversed signs failed the original state comparison at step 2. | Complete. Five selected headless tests passed at the recorded revision. |
 | SF07 · Interpretation of physical evidence | [Review](SCIENTIFIC_FOUNDATIONS_REVIEW.md#from-diagram-to-physical-prediction) and [hardware I/O contract](HARDWARE_IO.md). | The H8 measurements below establish named capture and replay results. Analytical or independently measured physical observables require matched units, range, calibration, alignment and uncertainty. | Historical measurements inventoried. No new bench measurement in SF00. The selected physical prediction and claim-by-claim experimental accuracy assessment are pending. |
 | SF08–SF09 · Independent reproduction and compiler readiness | [Reproduction and review](SCIENTIFIC_FOUNDATIONS_PLAN.md#sf08--codex--reproduce-and-prepare-independent-review) and [GO/HOLD criteria](SCIENTIFIC_FOUNDATIONS_PLAN.md#sf09--chatgpt--assess-limitations-and-compiler-readiness). | This clean-worktree baseline establishes the starting test record. Future comparison requires exact discrete decisions and independently justified numerical bounds. | Pending SF04 and SF07, independent proof/oracle review, reproduced critical tests and a recorded maintainer decision. Codex's SF00 run is not an independent review. |
 
@@ -205,12 +206,101 @@ ctest --test-dir build-sf04 --no-tests=error --output-on-failure \
   -R '^(s7core_(local_conformance_(ab|ba)|smoke|array_memory_smoke|nested_flattening_smoke|causal_order_smoke|step_rollback_smoke|trapezoid_smoke|coupled_integration_smoke|integrators_smoke|sampling_state_space_smoke)|s7observe_smoke)$'
 ```
 
+## SF06 oscillator and RC numerical conformance
+
+**SF06 complete.** Tested source
+`64bae5b8d592bcf3317ce9be2f317745215f83ed` on 2026-12-21 in an isolated
+Release build with Studio disabled. Fedora 45 x86-64, GCC 16.2.1,
+CMake 4.3.0 and Ninja 1.13.2. The saved files matched the SHA-256 values
+in the [SF05 prediction sheets](SCIENTIFIC_FOUNDATIONS_PREDICTIONS.md).
+The oracles and acceptance budgets were committed in `27d6421` before
+these runs. Codex ran and inspected the tests. SF08 owns independent
+reproduction and review.
+
+The harness loads each diagram into a fresh one-rate runtime and checks
+each publication's step, nanosecond timestamp, finite F64 probes and
+accepted solver residual. It samples from initialization through physical
+$T=1\ \mathrm{s}$ with $n=k-1$, matches the two traces at the six common
+physical times for each refinement pair, and evaluates the SF05 formulas
+in 50-digit decimal arithmetic. The LC error uses the normalized
+two-dimensional Euclidean norm and the RC error is absolute voltage in V.
+The test checks both the pointwise discrete allowance $B_n$ and its sum
+with the exact discretization gap against the continuous solution. It
+records maximum and RMS errors from both comparisons.
+[Test source](../s7tests/gauss_predictions_smoke.cpp),
+[frozen budgets](SCIENTIFIC_FOUNDATIONS_PREDICTIONS.md#error-budgets-and-falsification)
+
+| Fixture | Rate (Hz) | Discrete max | Discrete RMS | Continuous max | Continuous RMS | Max relative discrete |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| LC | 5 | $9.79\times10^{-17}$ | $6.33\times10^{-17}$ | $2.217\times10^{-6}$ | $1.342\times10^{-6}$ | $9.79\times10^{-17}$ |
+| LC | 10 | $1.06\times10^{-16}$ | $6.55\times10^{-17}$ | $1.388\times10^{-7}$ | $8.212\times10^{-8}$ | $1.06\times10^{-16}$ |
+| LC | 20 | $1.57\times10^{-16}$ | $1.19\times10^{-16}$ | $8.679\times10^{-9}$ | $5.073\times10^{-9}$ | $1.57\times10^{-16}$ |
+| LC | 1000 | $1.54\times10^{-15}$ | $7.42\times10^{-16}$ | $2.84\times10^{-15}$ | $1.51\times10^{-15}$ | $1.54\times10^{-15}$ |
+| RC | 5 | $5.96\times10^{-17}$ | $3.09\times10^{-17}$ | $8.195\times10^{-7}$ | $6.246\times10^{-7}$ | $8.89\times10^{-17}$ |
+| RC | 10 | $4.91\times10^{-17}$ | $2.67\times10^{-17}$ | $5.112\times10^{-8}$ | $3.922\times10^{-8}$ | $9.89\times10^{-17}$ |
+| RC | 20 | $2.27\times10^{-13}$ | $1.03\times10^{-13}$ | $3.194\times10^{-9}$ | $2.459\times10^{-9}$ | $6.16\times10^{-13}$ |
+| RC | 1000 | $1.59\times10^{-15}$ | $9.32\times10^{-16}$ | $2.06\times10^{-15}$ | $1.31\times10^{-15}$ | $3.10\times10^{-15}$ |
+
+| Rate (Hz) | LC endpoint $(x,y)$ | LC phase lag (rad) | LC max relative energy drift | RC endpoint (V) | RC effective time constant (s) |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 5 | $(0.540304171350,\ 0.841469786993)$ | $2.2169313\times10^{-6}$ | $1.15\times10^{-16}$ | 0.367880260629 | 1.000002227518 |
+| 10 | $(0.540302422670,\ 0.841470909811)$ | $1.3880622\times10^{-7}$ | $1.70\times10^{-16}$ | 0.367879492296 | 1.000000138972 |
+| 20 | $(0.540302313172,\ 0.841470980119)$ | $8.6792638\times10^{-9}$ | $3.10\times10^{-16}$ | 0.367879444365 | 1.000000008681 |
+| 1000 | $(0.540302305868,\ 0.841470984808)$ | $2.843\times10^{-15}$ | $9.98\times10^{-16}$ | 0.367879441171 | 1.000000000000 |
+
+RC voltage decreased at every evolved publication and stayed positive.
+The observed derivative gave negative capacitor power at every sample,
+with zero measured balance discrepancy in the normalized calculation.
+At $T=1\ \mathrm{s}$ its power ranged from about $-0.13533589\ \mathrm W$
+at 5 Hz to $-0.13533528\ \mathrm W$ at 1 kHz. All four effective time
+constants lay within their voltage-derived intervals. The LC phase agreed
+with the discrete rotation within $1.51\times10^{-15}\ \mathrm{rad}$
+over all rates.
+
+| Refinement | LC phase order | Predicted interval | RC voltage order | Predicted interval |
+| --- | ---: | --- | ---: | --- |
+| 5 to 10 Hz | 3.997420 | [3.997290, 3.997550] | 4.002574 | [4.002398, 4.002750] |
+| 10 to 20 Hz | 3.999356 | [3.995240, 4.003483] | 4.000746 | [3.995054, 4.006254] |
+
+The exact discrete-to-continuous gap accounts for the leading refinement
+error. The observed discrete discrepancy includes iteration and roundoff,
+whose separate allowances are in SF05. The maximum normalized accepted
+residual was 0.940688 for RC at 20 Hz, and its state discrepancy remained
+within the pointwise budget. At 1 kHz the SF05 discretization predictions
+at one second are $1.389\times10^{-15}$ rad and $5.109\times10^{-16}$ V.
+The measured discrete discrepancies are comparable in magnitude and the
+tests use this rate for discrete conformance, signs and alignment.
+
+Reversing the feedback sign in memory gave the first wrong LC state
+at step 2, with $x=1.020066665923$ and relative energy drift 0.081072.
+Reversing the RC sign gave $+1\ \mathrm W$ at the initial publication
+and the first wrong voltage at step 2, $1.221402214022\ \mathrm V$.
+The original state maps rejected both perturbations and the values agreed
+with the independent growing-mode maps. The separate Euler and symplectic
+regression reproduced the intended Euler amplitude growth (maximum
+relative error $2.94\times10^{-12}$ against its own map) and bounded
+symplectic amplitude of 0.99975–1.00025 over 50,000 steps.
+
+From the repository root:
+
+```sh
+cmake -S s7l2 -B build-sf06 -G Ninja -DCMAKE_BUILD_TYPE=Release -DS7_BUILD_STUDIO=OFF
+cmake --build build-sf06 --parallel 4 --target s7tests_gauss_predictions_smoke \
+  s7tests_linear_examples_smoke s7tests_symplectic_oscillator_smoke \
+  s7core_coupled_integration_smoke s7core_trapezoid_smoke
+ctest --test-dir build-sf06 --no-tests=error --output-on-failure -V \
+  -R '^(s7tests_(gauss_predictions|linear_examples|symplectic_oscillator)_smoke|s7core_(coupled_integration|trapezoid)_smoke)$'
+```
+
+**Five passed, zero failures, zero skips.** The detailed command output
+and JUnit report were retained locally.
+
 ## Handoff
 
-SF06 can implement the independent maps and run the three refinement rates
-using the [SF05 prediction sheets](SCIENTIFIC_FOUNDATIONS_PREDICTIONS.md).
-Use both oscillator ports, the RC derivative probe for signed power, and
-physical sample index `n=k-1`. Run the sign perturbations in disposable
-copies and compare each run against the frozen error budgets. SF07 should
-use the saved 1 kHz configuration for the diagram experiments. SF08 should
-reproduce the selected SF04 suite and review the acceptance boundaries.
+SF07 can run the saved 1 kHz configurations for all 10,000 completed
+steps using the [SF05 prediction sheets](SCIENTIFIC_FOUNDATIONS_PREDICTIONS.md).
+The final physical sample is at 9.999 s. Use the [SF06 1 kHz results](#sf06-oscillator-and-rc-numerical-conformance)
+as a comparison through physical time 1 s, then audit the existing
+capture/replay evidence against an independent physical observation.
+SF08 should reproduce the selected SF04 and SF06 suites and review the
+acceptance boundaries.
