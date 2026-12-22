@@ -4,9 +4,8 @@ The [0.3.0 preview](RELEASE_0.3.0_NOTES.md) is published and its
 qualification is complete for the documented preview scope.
 
 **Functional scope is frozen until 1.0.0.** Preserve the milestones below.
-Defer new features outside this roadmap. Before starting 0.4.0 development,
-complete the [scientific foundations plan](SCIENTIFIC_FOUNDATIONS_PLAN.md)
-and record a reviewed GO decision. See the [revised review](SCIENTIFIC_FOUNDATIONS_REVIEW.md).
+Defer new features outside this roadmap. The maintainer approved starting
+0.4.0 compiler development on 2026-12-22. See the [SF09 GO decision](SCIENTIFIC_FOUNDATIONS_EVIDENCE.md#sf09-compiler-entry-assessment).
 
 **Product vision:** S7 is a design and verification environment where the
 saved diagram is the authoritative specification. S7's dynamic reference

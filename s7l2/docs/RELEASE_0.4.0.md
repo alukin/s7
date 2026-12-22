@@ -1,12 +1,12 @@
 # S7 0.4.0 — preliminary native compiler notes
 
-**Status: planning (2026-11-20); not implemented or release-qualified.**
+**Development approved on 2026-12-22.** Implementation and release qualification remain open.
 See the [roadmap](RELEASE_ROADMAP.md) and
 [0.3.0 H8 capture/replay evidence](RELEASE_0.3.0_WORKPLAN.md#h8-bridge-qualification),
 accepted for the 0.3.0 preview.
 
-Development requires a reviewed GO decision under the
-[scientific foundations plan](SCIENTIFIC_FOUNDATIONS_PLAN.md).
+The [SF09 GO decision](SCIENTIFIC_FOUNDATIONS_EVIDENCE.md#sf09-compiler-entry-assessment) follows the
+[independent SF08 review](SCIENTIFIC_FOUNDATIONS_SF08_REVIEW.md).
 
 ## Main goal
 

@@ -2,6 +2,8 @@
 
 [Work plan](SCIENTIFIC_FOUNDATIONS_PLAN.md) · [Revised review](SCIENTIFIC_FOUNDATIONS_REVIEW.md)
 
+**2026-12-22 · [SF09 GO](#sf09-compiler-entry-assessment)** — Oleksiy Lukin approved starting 0.4.0 compiler development after the [independent SF08 review](SCIENTIFIC_FOUNDATIONS_SF08_REVIEW.md).
+
 ## SF00 baseline
 
 **SF00 complete.**
@@ -20,7 +22,7 @@ were enabled by auto-detection. The installed SDK test dependencies include
 FFTW 3.3.10, GStreamer 1.28.10 and FFmpeg libavcodec 63.1.103.
 C++ test executables registered through `s7_add_test_executable`
 retain assertions in Release. Codex inspected and ran the baseline. The
-independent review is pending under SF08.
+independent critical-case results are recorded under [SF08](#independent-review-record).
 
 From a clean checkout at the pinned revision, use a fresh `build` directory:
 
@@ -89,13 +91,13 @@ sheets and error budgets.
 | SF00.6 · Conservative oscillator and dissipative decay | [Numerical test methodology](../../doc/S7_Numerical_Modeling_Test_Plan.md#5-stage-1-----linear-systems-from-simple-checks-to-large-coupled-models), [simulation model](SIMULATION_MODEL.md#accuracy-and-examples), [reference formulas](../s7tests/linear_reference.hpp) and [integrator contracts](INTEGRATORS.md). | `s7tests_linear_examples_smoke` checks the saved Gauss oscillator at `h=0.001 s` against `cos(1)` at publication 1001 with error `<1e-9`. The saved normalized RC discharge starts at `1 V` with zero drive and `RC=1 s`. Its `state:0` is compared with `exp(−(k−1)h)` for 10 s, with max error `<0.05` and Euler/Symplectic refinement ratio in `(1.8, 2.2)` at `h=0.001` and `0.0005 s`. `s7core_coupled_integration_smoke` checks F64 Gauss oscillator refinement at `h=0.2, 0.1, 0.05 s`, relative energy drift `<1e-9` and long-run phase error `<2e-5 rad` at `h=0.1 s`, and lossless RLC energy drift `<1e-10`. [`s7tests_symplectic_oscillator_smoke`](../s7tests/symplectic_oscillator_smoke.cpp) verifies expected Euler amplitude growth and bounded symplectic amplitude. | Existing numerical coverage. The saved oscillator and RC diagrams are fixture candidates for SF05. SF05 must commit independent predictions and unit assumptions. SF06 still needs aligned three-rate, per-observable budgets on the selected diagrams, including dissipated-power sign, roundoff and solver error, and a perturbation the checks detect. SF07 owns the end-to-end audit of the selected diagrams and physical claims. |
 | SF01 · Applicability of scientific results | [Annotated primary sources and applicability](../../doc/S7_Scientific_Foundations_Sources.md). Each entry identifies the source assumptions and the relevant S7 contract. | Source review distinguishes initialized recurrences, ideal FIFO denotations, bounded progress, physical power balance and numerical approximation. It includes the fair/maximal execution conditions and the restrictions on bounded Kahn network scheduling. | Complete. The formal model uses the literature boundaries. |
 | SF02 · Definitions of execution, physical model and numerical realization | [Formal model](../../doc/S7_Formal_Model.md#execution-physical-model-and-numerical-realization), [admissible schedules](../../doc/S7_Formal_Model.md#evaluation-semantics), [closed A/B example](../../doc/S7_Formal_Model.md#closed-ab-example) and [sample indexing](../../doc/S7_Formal_Model.md#numerical-realization-and-sample-indexing). | Checked the documented five publications and next states by exact integer evaluation in both memory orders. Checked both in-place negative controls, the two admissible branch orders and the first two step-to-sample index pairs. The formal model and review tables agree. | Complete. These are document-level checks of the definition and oracle. Runtime conformance of the new fixture is SF04. |
-| SF03 · Local determinism | [Local theorem](../../doc/S7_Formal_Model.md#local-determinism) and [SF04 conformance handoff](SCIENTIFIC_FOUNDATIONS_REVIEW.md#sf04-conformance-handoff). The proof fixes initialized instance state, input history, activation and arithmetic in one ordinary local rate domain. It establishes existence under the stated completion conditions, uniqueness of the successful boundary pair, schedule independence and inheritance by flattening. | Exact integer evaluation checks all five A/B publications, both peer inputs and both staged values in both orders, the first divergent reads under in-place updates, and all three direct-branch outputs under both admissible orders. | Proof and handoff complete. Independent proof review is pending. The selected C++ cases are recorded under [SF04](#sf04-local-runtime-conformance). |
-| SF04 · Local runtime conformance | [Implementation trace and test record](#sf04-local-runtime-conformance). | Both actual memory activation orders, both feedthrough branch orders, independent instances, reconstruction from initial state, a publication-visibility mutation, and scoped trial and rollback regressions. | Complete for the planned cases. 12 tests passed at the recorded source revision. Independent reproduction is pending under SF08. |
+| SF03 · Local determinism | [Local theorem](../../doc/S7_Formal_Model.md#local-determinism) and [SF04 conformance handoff](SCIENTIFIC_FOUNDATIONS_REVIEW.md#sf04-conformance-handoff). The proof fixes initialized instance state, input history, activation and arithmetic in one ordinary local rate domain. It establishes existence under the stated completion conditions, uniqueness of the successful boundary pair, schedule independence and inheritance by flattening. | Exact integer evaluation checks all five A/B publications, both peer inputs and both staged values in both orders, the first divergent reads under in-place updates, and all three direct-branch outputs under both admissible orders. | Proof and handoff complete. The independent review confirmed the conditional proof. The selected C++ cases are recorded under [SF04](#sf04-local-runtime-conformance). |
+| SF04 · Local runtime conformance | [Implementation trace and test record](#sf04-local-runtime-conformance). | Both actual memory activation orders, both feedthrough branch orders, independent instances, reconstruction from initial state, a publication-visibility mutation, and scoped trial and rollback regressions. | Complete for the planned cases. 12 tests passed at the recorded source revision. SF08 reproduced the critical cases. |
 | SF05 · Physical predictions | [LC oscillator and RC decay prediction sheets](SCIENTIFIC_FOUNDATIONS_PREDICTIONS.md) with fixed fixture hashes, signed port mappings, continuous solutions, exact Gauss updates, sample alignment and error budgets. | The repository's static diagram validator passed for both files. A 75-digit decimal calculation checked the exact maps against direct solutions of the linear two-stage equations, confirmed the predicted refinement intervals and checked both sign perturbations. | Prediction and oracle handoff complete. SF06 owns measured numerical errors and SF07 owns the reproducible saved runs and physical evidence. |
 | SF06 · Numerical realization | [Gauss conformance test](../s7tests/gauss_predictions_smoke.cpp) and [numerical results](#sf06-oscillator-and-rc-numerical-conformance). | The 5, 10, and 20 Hz rates gave fourth-order LC phase and RC voltage convergence at the same physical endpoint. The saved 1 kHz integration rate met the discrete, energy, power and alignment budgets. Both reversed signs failed the original state comparison at step 2. | Complete. Five selected headless tests passed at the recorded revision. |
 | SF07 · Saved experiments and physical evidence | [Saved experiments and audit](#sf07-saved-diagram-experiments-and-physical-evidence), [hardware I/O contract](HARDWARE_IO.md). | Both saved 10-second Gauss diagrams met the SF05 bounds. FN07 reproduced matched circuit and spring traces. Two offline BR-A replays matched the sample oracle and exported identical bytes. | Complete. The H8 records support the named profiles within their recorded limits. LC, RC and analog accuracy claims without independent measurements remain unvalidated. |
-| SF08 · Clean reproduction and review | [Reproduction record](#sf08-clean-reproduction-and-review) and [differential fixtures](SCIENTIFIC_FOUNDATIONS_DIFFERENTIAL.md). | The clean headless suite passed all 228 tests. Gauss summaries and BR-A export matched SF07. Pinned differential cases include exact decisions, scoped failures and frozen bounds for approximate outputs. | Author reproduction complete. Independent reviewer findings and critical-case reproduction pending. |
-| SF09 · Compiler readiness | [Assessment and recommendation](#sf09-compiler-entry-assessment). | Claim-by-claim review against the scientific foundations entry criteria, including accepted H8 evidence. | **HOLD** pending independent SF08 review and a recorded maintainer decision. |
+| SF08 · Clean reproduction and review | [Reproduction record](#sf08-clean-reproduction-and-review) and [differential fixtures](SCIENTIFIC_FOUNDATIONS_DIFFERENTIAL.md). | The clean headless suite passed all 228 tests. Gauss summaries and BR-A export matched SF07. Pinned differential cases include exact decisions, scoped failures and frozen bounds for approximate outputs. | Complete. The independent reviewer passed all 21 selected tests twice and detected both intentional failures. [Review record](#independent-review-record). |
+| SF09 · Compiler readiness | [Assessment and recommendation](#sf09-compiler-entry-assessment). | Claim-by-claim review against the scientific foundations entry criteria, including accepted H8 evidence. | **GO** for 0.4.0 compiler development. Oleksiy Lukin, 2026-12-22. |
 
 SF05 selected the existing F64 Gauss oscillator and RC discharge diagrams.
 The scalar decay fixture is included to locate the current harness coverage.
@@ -142,7 +144,7 @@ to reproduce the physical comparisons independently.
 on 2026-12-21 in an isolated snapshot. Fedora Linux 45 x86-64,
 GCC 16.2.1, CMake 4.3.0 and Ninja 1.13.2, Release with Studio disabled.
 The fixtures use fixed inputs and no random seed. Codex ran and inspected
-the tests. Independent reproduction and review remain SF08 deliverables.
+the tests. See [SF08](#independent-review-record) for the independent reproduction.
 
 The implementation trace below uses the [SF03 local theorem](../../doc/S7_Formal_Model.md#local-determinism)
 and the [independent A/B and direct-branch oracles](SCIENTIFIC_FOUNDATIONS_REVIEW.md#sf04-conformance-handoff).
@@ -215,8 +217,7 @@ Release build with Studio disabled. Fedora 45 x86-64, GCC 16.2.1,
 CMake 4.3.0 and Ninja 1.13.2. The saved files matched the SHA-256 values
 in the [SF05 prediction sheets](SCIENTIFIC_FOUNDATIONS_PREDICTIONS.md).
 The oracles and acceptance budgets were committed in `27d6421` before
-these runs. Codex ran and inspected the tests. SF08 owns independent
-reproduction and review.
+these runs. Codex ran and inspected the tests. The [independent review](#independent-review-record) reproduced these cases.
 
 The harness loads each diagram into a fresh one-rate runtime and checks
 each publication's step, nanosecond timestamp, finite F64 probes and
@@ -431,29 +432,37 @@ source, both focused tests passed.
 
 ### Independent review record
 
-| Required independent evidence | Status |
-| --- | --- |
-| Reviewer identity and revision | Pending. The implementation and author reproduction are by Codex. |
-| Review of local proof and assumptions | Pending. Check the successful-prefix conditions, stable memory reads, flattening and the limits on failure, coupled and distributed execution. [SF03 theorem](../../doc/S7_Formal_Model.md#local-determinism) |
-| Review of the independent oracles and budgets | Pending. Check the A/B peer reads, signed oscillator wiring, RC power sign, aligned sample indices, iteration and rounding bounds, and coarse-rate order intervals. [SF03 oracles](SCIENTIFIC_FOUNDATIONS_REVIEW.md#sf04-conformance-handoff), [SF05 sheets](SCIENTIFIC_FOUNDATIONS_PREDICTIONS.md) |
-| Independent repetitions and discrepancy dispositions | Pending. Record the commands, toolchain, results and disposition for each disagreement. The critical cases include the actual A/B orders and mutation, nested and rollback checks, trial isolation, Gauss refinement, full saved profiles and BR-A replay. |
+**SF08 complete, 2026-12-22.** ChatGPT (Codex), in a separate review
+session without authorship of the work, reviewed packet `adba9b7` and
+tested clean detached source `06f755328bd03255f2a27ca5c227f3ef56dc1830`.
+The [review report](SCIENTIFIC_FOUNDATIONS_SF08_REVIEW.md) includes the
+[commands and independent calculations](SCIENTIFIC_FOUNDATIONS_SF08_REVIEW.md#reproduction-appendix).
+The independent build used Debian 13 x86-64, GCC 15.3, Boost 1.83,
+CMake 4.5.1, Ninja 1.13.2 and Python 3.12.16 in headless Release mode.
 
-The reviewer should check out the pinned source, reproduce the critical
-cases and record the executed commands and results alongside the proof
-and oracle review. For the restoration negative control, use a
-disposable copy, leaving the output range metadata and next-slot write
-intact. Suppress only the current-slot restoration for memory activation
-index zero in `NodeRuntime::step_domain`. Compare the first bad read with
-the [SF04 evidence](#sf04-local-runtime-conformance), then restore and
-rerun the two tests.
+| Check | Independent result |
+| --- | --- |
+| Local proof | Confirmed for successful ordinary local steps under the stated initialization, schedule, visibility, ownership and flattening assumptions. Failure, coupled solves and distributed execution retain separate contracts. |
+| Critical cases | 21 passed, 0 failed, 0 skipped before and after restoration. Both A/B orders, nested validation, rollback and trial isolation passed. The 228-test run above remains the author's result. |
+| Disposable mutation | Suppressing only the first memory's immediate scalar restoration caused B to read 0 instead of 1 at AB step 2 and A to read −1 instead of 0 at BA step 1. Both tests passed after byte-for-byte source restoration and rebuild. |
+| Independent maps and budgets | The 60-digit stage solve confirmed the signed maps and order intervals. LC phase and RC voltage refined at fourth order over 5, 10 and 20 Hz. At 1 kHz the predicted gaps are below the implementation allowance. |
+| Saved runs and BR-A | Both 10,000-step profiles ended at physical sample 9,999 with model timestamp 10 s. All 28 summary lines repeated exactly across the two independent runs. Two file-only exports matched all 11 frames and the SF07 hash. |
+
+**Disposition.** No critical checks remain open. Two nonblocking editorial
+items remain. Clarify that the uniqueness proof starts with external inputs
+and current memory publications. Relabel the LC scope channel `v` in a
+future fixture revision because it taps normalized negative current.
+The harness uses the correct ports. Preserve the pinned fixture and budgets.
 
 ## SF09 compiler entry assessment
 
-Recommend **HOLD** for 0.4.0 compiler development. The outstanding
-engineering evidence is **SF08 independent review and reproduction**.
-The maintainer decision is pending. Assessment by Codex for reference
-source `06f755328bd03255f2a27ca5c227f3ef56dc1830`.
-[Entry criteria](SCIENTIFIC_FOUNDATIONS_PLAN.md#sf09--chatgpt--assess-limitations-and-compiler-readiness)
+**Maintainer decision — GO, 2026-12-22.** Oleksiy Lukin accepted the
+[independent recommendation](SCIENTIFIC_FOUNDATIONS_SF08_REVIEW.md)
+and approved starting [0.4.0 compiler development](RELEASE_0.4.0.md)
+within the declared scope. This supersedes the provisional HOLD in
+`adba9b7` after completion of SF08. The evidence applies to the pinned
+reference above. Later runtime changes and generated code require their
+own verification.
 
 | Claims | Assessment |
 | --- | --- |
@@ -462,17 +471,12 @@ source `06f755328bd03255f2a27ca5c227f3ef56dc1830`.
 | SF04 | The tested C++ local schedules, nested paths, publication, observation and scoped failure cases conform to their checks. The restoration control detects the first predicted bad peer read in both orders. |
 | SF05 and SF06 | The pinned analytical and discrete predictions are in place. The measured LC phase and RC voltage errors have fourth-order refinement at the three coarse rates. The 1 kHz checks cover discrete conformance, energy, power and time alignment. |
 | SF07 and accepted H8 | Both full ideal-model runs and the offline BR-A replay passed. Historical measurements support the named preview profiles within their limits. Experimental LC, RC and analog-accuracy claims stay labeled unvalidated where independent measurements are missing. |
-| SF08 | All 228 headless tests passed in the clean author reproduction, and the repeated Gauss and BR-A results agreed with SF07. The reviewer record still needs the independent proof and oracle findings, the independent runs and dispositions for any disagreements. |
-
-The smallest step toward a reviewed GO is for a separate reviewer to
-complete the SF08 record, including the pinned critical cases, and for
-the maintainer to record the resulting entry decision. The accepted H8
-preview scope remains the physical-evidence prerequisite. Any additional
-physical accuracy claim requires the compatible independent measurements
-identified in SF07.
+| SF08 | Independent critical-case reproduction and review complete. Both negative controls failed at the predicted reads. No blocking discrepancy remains. |
 
 ## Handoff
 
-Use the [SF08 independent review record](#independent-review-record) to
-record the next evidence. The [SF09 recommendation](#sf09-compiler-entry-assessment)
-remains HOLD until that review and the maintainer's entry decision.
+Use the [differential fixtures](SCIENTIFIC_FOUNDATIONS_DIFFERENTIAL.md)
+for the compiler's supported subset. Check each implementation against
+the independent oracles as well as against the other implementation.
+Compiler equivalence and release qualification remain to be demonstrated.
+The accepted H8 preview scope and physical accuracy limits remain unchanged.

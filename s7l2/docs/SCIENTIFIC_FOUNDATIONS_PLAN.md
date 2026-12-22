@@ -3,9 +3,8 @@
 18 December 2026 · [Revised review](SCIENTIFIC_FOUNDATIONS_REVIEW.md) · [Roadmap](RELEASE_ROADMAP.md)
 
 **Functional scope stays frozen until 1.0.0.** Preserve the existing
-roadmap. Complete the core work below and record a reviewed GO before
-starting 0.4.0 development. Track progress in the
-[evidence record](SCIENTIFIC_FOUNDATIONS_EVIDENCE.md). This revision supersedes
+roadmap. The maintainer approved 0.4.0 compiler development on 2026-12-22
+after the independent review. See the [SF09 GO decision](SCIENTIFIC_FOUNDATIONS_EVIDENCE.md#sf09-compiler-entry-assessment). This revision supersedes
 the earlier SF00–SF06 numbering. Use the IDs below for new evidence.
 
 ## Release boundary
