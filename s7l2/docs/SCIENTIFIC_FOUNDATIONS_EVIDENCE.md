@@ -94,7 +94,8 @@ sheets and error budgets.
 | SF05 · Physical predictions | [LC oscillator and RC decay prediction sheets](SCIENTIFIC_FOUNDATIONS_PREDICTIONS.md) with fixed fixture hashes, signed port mappings, continuous solutions, exact Gauss updates, sample alignment and error budgets. | The repository's static diagram validator passed for both files. A 75-digit decimal calculation checked the exact maps against direct solutions of the linear two-stage equations, confirmed the predicted refinement intervals and checked both sign perturbations. | Prediction and oracle handoff complete. SF06 owns measured numerical errors and SF07 owns the reproducible saved runs and physical evidence. |
 | SF06 · Numerical realization | [Gauss conformance test](../s7tests/gauss_predictions_smoke.cpp) and [numerical results](#sf06-oscillator-and-rc-numerical-conformance). | The 5, 10, and 20 Hz rates gave fourth-order LC phase and RC voltage convergence at the same physical endpoint. The saved 1 kHz integration rate met the discrete, energy, power and alignment budgets. Both reversed signs failed the original state comparison at step 2. | Complete. Five selected headless tests passed at the recorded revision. |
 | SF07 · Saved experiments and physical evidence | [Saved experiments and audit](#sf07-saved-diagram-experiments-and-physical-evidence), [hardware I/O contract](HARDWARE_IO.md). | Both saved 10-second Gauss diagrams met the SF05 bounds. FN07 reproduced matched circuit and spring traces. Two offline BR-A replays matched the sample oracle and exported identical bytes. | Complete. The H8 records support the named profiles within their recorded limits. LC, RC and analog accuracy claims without independent measurements remain unvalidated. |
-| SF08–SF09 · Independent reproduction and compiler readiness | [Reproduction and review](SCIENTIFIC_FOUNDATIONS_PLAN.md#sf08--codex--reproduce-and-prepare-independent-review) and [GO/HOLD criteria](SCIENTIFIC_FOUNDATIONS_PLAN.md#sf09--chatgpt--assess-limitations-and-compiler-readiness). | This clean-worktree baseline establishes the starting test record. Future comparison requires exact discrete decisions and independently justified numerical bounds. | Pending SF04 and SF07, independent proof/oracle review, reproduced critical tests and a recorded maintainer decision. Codex's SF00 run is not an independent review. |
+| SF08 · Clean reproduction and review | [Reproduction record](#sf08-clean-reproduction-and-review) and [differential fixtures](SCIENTIFIC_FOUNDATIONS_DIFFERENTIAL.md). | The clean headless suite passed all 228 tests. Gauss summaries and BR-A export matched SF07. Pinned differential cases include exact decisions, scoped failures and frozen bounds for approximate outputs. | Author reproduction complete. Independent reviewer findings and critical-case reproduction pending. |
+| SF09 · Compiler readiness | [Assessment and recommendation](#sf09-compiler-entry-assessment). | Claim-by-claim review against the scientific foundations entry criteria, including accepted H8 evidence. | **HOLD** pending independent SF08 review and a recorded maintainer decision. |
 
 SF05 selected the existing F64 Gauss oscillator and RC discharge diagrams.
 The scalar decay fixture is included to locate the current harness coverage.
@@ -372,7 +373,7 @@ from repository inputs. The original BOMGE capture is represented in
 the available record by its hash and measured summary. It differs from
 the checked-in synthetic replay fixture.
 
-Reproduce the four selected tests from a configured headless build:
+Run the four selected tests from a configured headless build.
 
 ```sh
 cmake --build build --parallel 4 --target s7tests_gauss_predictions_smoke s7tests_education_physics s7hw
@@ -383,9 +384,95 @@ ctest --test-dir build --no-tests=error --output-on-failure -V \
 **Four passed, zero failures, zero skips.** Detailed output, JUnit and
 the two offline replay exports were retained locally.
 
+## SF08 clean reproduction and review
+
+Use the detached source at `06f755328bd03255f2a27ca5c227f3ef56dc1830`.
+The [differential fixtures](SCIENTIFIC_FOUNDATIONS_DIFFERENTIAL.md) pin the
+exact cases, per-observable approximate bounds, failure behavior and
+first-divergence reporting for future compiler work.
+
+**Author reproduction complete.** On 2026-12-22 the full headless suite
+reported **228 passed, zero failures, zero skips** in 285.31 seconds.
+The four new CTest cases since the SF00 baseline are the two A/B orders,
+the Gauss refinement checks and the Gauss saved profiles. The full run
+also covered nested bindings, rollback, numerical trial isolation and
+the capture/replay regressions, including the audio, I/Q, video and
+GStreamer SDK checks. The console log and JUnit report were retained
+locally.
+
+The author used Fedora 45 x86-64, GCC 16.2.1, CMake 4.3.0, Ninja 1.13.2
+and Python 3.15.3. Build from the pinned checkout with the isolated
+Python packages used in the [SF00 baseline](#sf00-baseline).
+
+```sh
+cmake -S s7l2 -B build-sf08 -G Ninja -DCMAKE_BUILD_TYPE=Release -DS7_BUILD_STUDIO=OFF
+cmake --build build-sf08 --parallel 4 --target build-tests
+sf08_python="$PWD/build-sf08/python"
+sf08_site=$(PYTHONUSERBASE="$sf08_python" python3 -c 'import site; print(site.getusersitepackages())')
+python3 -m pip install --no-cache-dir --target "$sf08_site" \
+  h2==4.4.1 hpack==4.2.0 hyperframe==6.1.0
+PYTHONUSERBASE="$sf08_python" PYTHONDONTWRITEBYTECODE=1 ctest --test-dir build-sf08 \
+  --no-tests=error --output-on-failure --output-junit sf08.xml -j 2
+```
+
+The fresh build began at `f901acb`, then switched to the tested revision
+and rebuilt the changed test before running CTest. Git reported a clean
+tracked tree at the tested revision. The environment probe also saw
+untracked logs, the isolated Python package directory and other
+temporary run files in the scratch checkout. The direct clean reruns
+reproduced all 28 SF07 Gauss refinement and saved-profile result lines
+exactly. The clean BR-A export matched the SF07 SHA-256.
+
+The author repeated the SF04 restoration mutation in a separate
+disposable copy with the same pinned runtime and test sources. In A-then-B
+order, B read 0 at step 2 where the oracle gives 1. In B-then-A order, A
+read −1 at step 1 where the oracle gives 0. After restoring the original
+source, both focused tests passed.
+
+### Independent review record
+
+| Required independent evidence | Status |
+| --- | --- |
+| Reviewer identity and revision | Pending. The implementation and author reproduction are by Codex. |
+| Review of local proof and assumptions | Pending. Check the successful-prefix conditions, stable memory reads, flattening and the limits on failure, coupled and distributed execution. [SF03 theorem](../../doc/S7_Formal_Model.md#local-determinism) |
+| Review of the independent oracles and budgets | Pending. Check the A/B peer reads, signed oscillator wiring, RC power sign, aligned sample indices, iteration and rounding bounds, and coarse-rate order intervals. [SF03 oracles](SCIENTIFIC_FOUNDATIONS_REVIEW.md#sf04-conformance-handoff), [SF05 sheets](SCIENTIFIC_FOUNDATIONS_PREDICTIONS.md) |
+| Independent repetitions and discrepancy dispositions | Pending. Record the commands, toolchain, results and disposition for each disagreement. The critical cases include the actual A/B orders and mutation, nested and rollback checks, trial isolation, Gauss refinement, full saved profiles and BR-A replay. |
+
+The reviewer should check out the pinned source, reproduce the critical
+cases and record the executed commands and results alongside the proof
+and oracle review. For the restoration negative control, use a
+disposable copy, leaving the output range metadata and next-slot write
+intact. Suppress only the current-slot restoration for memory activation
+index zero in `NodeRuntime::step_domain`. Compare the first bad read with
+the [SF04 evidence](#sf04-local-runtime-conformance), then restore and
+rerun the two tests.
+
+## SF09 compiler entry assessment
+
+Recommend **HOLD** for 0.4.0 compiler development. The outstanding
+engineering evidence is **SF08 independent review and reproduction**.
+The maintainer decision is pending. Assessment by Codex for reference
+source `06f755328bd03255f2a27ca5c227f3ef56dc1830`.
+[Entry criteria](SCIENTIFIC_FOUNDATIONS_PLAN.md#sf09--chatgpt--assess-limitations-and-compiler-readiness)
+
+| Claims | Assessment |
+| --- | --- |
+| SF00 and SF01 | Baseline and applicability record available. Bounded execution progress, physical approximations and numerical convergence require their own hypotheses and evidence. |
+| SF02 and SF03 | Formal model and conditional proof cover successful ordinary local transitions with fixed inputs, initialization, activation and arithmetic. A/B shows why stable publication matters. Coupled solves, retry and distributed behavior retain their stated profile boundaries. |
+| SF04 | The tested C++ local schedules, nested paths, publication, observation and scoped failure cases conform to their checks. The restoration control detects the first predicted bad peer read in both orders. |
+| SF05 and SF06 | The pinned analytical and discrete predictions are in place. The measured LC phase and RC voltage errors have fourth-order refinement at the three coarse rates. The 1 kHz checks cover discrete conformance, energy, power and time alignment. |
+| SF07 and accepted H8 | Both full ideal-model runs and the offline BR-A replay passed. Historical measurements support the named preview profiles within their limits. Experimental LC, RC and analog-accuracy claims stay labeled unvalidated where independent measurements are missing. |
+| SF08 | All 228 headless tests passed in the clean author reproduction, and the repeated Gauss and BR-A results agreed with SF07. The reviewer record still needs the independent proof and oracle findings, the independent runs and dispositions for any disagreements. |
+
+The smallest step toward a reviewed GO is for a separate reviewer to
+complete the SF08 record, including the pinned critical cases, and for
+the maintainer to record the resulting entry decision. The accepted H8
+preview scope remains the physical-evidence prerequisite. Any additional
+physical accuracy claim requires the compatible independent measurements
+identified in SF07.
+
 ## Handoff
 
-SF08 should reproduce the SF04 through SF07 suites from the pinned
-source, check the independent oracles and review the acceptance
-boundaries. SF09 evaluates the resulting evidence against the compiler
-entry criteria.
+Use the [SF08 independent review record](#independent-review-record) to
+record the next evidence. The [SF09 recommendation](#sf09-compiler-entry-assessment)
+remains HOLD until that review and the maintainer's entry decision.
