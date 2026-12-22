@@ -93,7 +93,7 @@ sheets and error budgets.
 | SF04 · Local runtime conformance | [Implementation trace and test record](#sf04-local-runtime-conformance). | Both actual memory activation orders, both feedthrough branch orders, independent instances, reconstruction from initial state, a publication-visibility mutation, and scoped trial and rollback regressions. | Complete for the planned cases. 12 tests passed at the recorded source revision. Independent reproduction is pending under SF08. |
 | SF05 · Physical predictions | [LC oscillator and RC decay prediction sheets](SCIENTIFIC_FOUNDATIONS_PREDICTIONS.md) with fixed fixture hashes, signed port mappings, continuous solutions, exact Gauss updates, sample alignment and error budgets. | The repository's static diagram validator passed for both files. A 75-digit decimal calculation checked the exact maps against direct solutions of the linear two-stage equations, confirmed the predicted refinement intervals and checked both sign perturbations. | Prediction and oracle handoff complete. SF06 owns measured numerical errors and SF07 owns the reproducible saved runs and physical evidence. |
 | SF06 · Numerical realization | [Gauss conformance test](../s7tests/gauss_predictions_smoke.cpp) and [numerical results](#sf06-oscillator-and-rc-numerical-conformance). | The 5, 10, and 20 Hz rates gave fourth-order LC phase and RC voltage convergence at the same physical endpoint. The saved 1 kHz integration rate met the discrete, energy, power and alignment budgets. Both reversed signs failed the original state comparison at step 2. | Complete. Five selected headless tests passed at the recorded revision. |
-| SF07 · Interpretation of physical evidence | [Review](SCIENTIFIC_FOUNDATIONS_REVIEW.md#from-diagram-to-physical-prediction) and [hardware I/O contract](HARDWARE_IO.md). | The H8 measurements below establish named capture and replay results. Analytical or independently measured physical observables require matched units, range, calibration, alignment and uncertainty. | Historical measurements inventoried. No new bench measurement in SF00. The selected physical prediction and claim-by-claim experimental accuracy assessment are pending. |
+| SF07 · Saved experiments and physical evidence | [Saved experiments and audit](#sf07-saved-diagram-experiments-and-physical-evidence), [hardware I/O contract](HARDWARE_IO.md). | Both saved 10-second Gauss diagrams met the SF05 bounds. FN07 reproduced matched circuit and spring traces. Two offline BR-A replays matched the sample oracle and exported identical bytes. | Complete. The H8 records support the named profiles within their recorded limits. LC, RC and analog accuracy claims without independent measurements remain unvalidated. |
 | SF08–SF09 · Independent reproduction and compiler readiness | [Reproduction and review](SCIENTIFIC_FOUNDATIONS_PLAN.md#sf08--codex--reproduce-and-prepare-independent-review) and [GO/HOLD criteria](SCIENTIFIC_FOUNDATIONS_PLAN.md#sf09--chatgpt--assess-limitations-and-compiler-readiness). | This clean-worktree baseline establishes the starting test record. Future comparison requires exact discrete decisions and independently justified numerical bounds. | Pending SF04 and SF07, independent proof/oracle review, reproduced critical tests and a recorded maintainer decision. Codex's SF00 run is not an independent review. |
 
 SF05 selected the existing F64 Gauss oscillator and RC discharge diagrams.
@@ -295,12 +295,97 @@ ctest --test-dir build-sf06 --no-tests=error --output-on-failure -V \
 **Five passed, zero failures, zero skips.** The detailed command output
 and JUnit report were retained locally.
 
+## SF07 saved diagram experiments and physical evidence
+
+**SF07 complete.** Tested source
+`06f755328bd03255f2a27ca5c227f3ef56dc1830` on 2026-12-22 in the isolated
+SF06 build, with the same Release, Studio-disabled configuration.
+The [SF05 hashes and ports](SCIENTIFIC_FOUNDATIONS_PREDICTIONS.md) identify
+both fixtures. The test reads the saved outer period and duration, uses the
+production schema loader and checks every publication with the same
+independent maps and budgets as SF06.
+[Test source](../s7tests/gauss_predictions_smoke.cpp)
+
+Both profiles ran 10,000 steps at 1 kHz. The final model timestamp was
+`10000000000` ns, with the published physical state at
+`9999000000` ns. The LC fixture used initial state $(1,0)$, zero drive and
+ports `eulerintegrator_1:0` and `eulerintegrator_2:0`. The RC fixture used
+initial voltage 1 V, held source 0 V and ports `state:0`, `source:0` and
+`derivative:0`. Both checked the source every step. The first 1,001 samples
+and their normalized residuals matched fresh one-second runs bit for bit.
+All four 1 kHz summary lines from the new short runs matched the retained
+SF06 report exactly.
+
+| Fixture | Final published state | Max / RMS discrete error | Max / RMS continuous error | Largest accepted normalized residual |
+| --- | --- | --- | --- | ---: |
+| LC, normalized Euclidean norm | $(-0.8396151305609,-0.5431817674896)$ | $3.43\times10^{-15}$ / $1.69\times10^{-15}$ | $1.26\times10^{-14}$ / $8.10\times10^{-15}$ | $8.39\times10^{-5}$ |
+| RC, absolute voltage | $4.544535239978\times10^{-5}\ \mathrm V$ | $1.59\times10^{-15}$ / $3.15\times10^{-16}\ \mathrm V$ | $2.06\times10^{-15}$ / $4.93\times10^{-16}\ \mathrm V$ | $6.27\times10^{-5}$ |
+
+The LC relative energy drift stayed within $5.89\times10^{-15}$ and the
+maximum phase discrepancy from the discrete rotation was
+$2.35\times10^{-15}$ rad. RC voltage decreased at every evolved
+publication. Capacitor power stayed negative, reaching
+$-2.06528\times10^{-9}$ W at the final sample, with zero measured normalized
+power-balance discrepancy. The sign controls from SF06 reproduced.
+They distinguish a wrong model from a kernel discrepancy because the
+perturbed graphs agree with the independent growing-mode maps while
+failing the unchanged model's oracles.
+
+The [FN07 fixture](../education/labs/FN07-physical-analogy/fn07_physical_analogy.s7diagram)
+(SHA-256 `cb67d1fec1d7f767a63815e9384367648e58972aeb52ad0bf026c890b9427037`)
+compares a driven damped RLC circuit and a spring. Use time
+$s=2t$ with natural frequency $2\ \mathrm{s^{-1}}$, position scales
+$q_*=0.25\ \mathrm C$ and $x_*=0.25\ \mathrm m$, and rate scales
+$2q_*=0.5\ \mathrm A$ and $2x_*=0.5\ \mathrm{m/s}$. Both normalized
+systems start at rest and obey $u''+0.25u'+u=1$, with primes in $s$.
+All paired forward-Euler outputs were exactly equal over the saved 100 Hz
+run and within $10^{-10}$ of the discrete oracle. The largest dimensional
+first-state errors against the ideal continuous trajectory were 0.00767479
+and 0.00374709 at 100 and 200 Hz, respectively. Increasing circuit
+resistance alone broke the match as predicted.
+[FN07 derivation](../education/labs/FN07-physical-analogy/README.md),
+[test](../s7tests/education_physics_smoke.cpp)
+
+### Replay and measurement audit
+
+For BR-A, two offline runs of `s7hw --run <capture.s7diagram> --replay-audio <stereo.json> --frames 11`
+used the pinned graph and recording [listed under H8](#accepted-030-h8-evidence).
+Validate the output against $y[n]=L[n-1]-R[n]/2$ with $L[-1]=0.25$.
+All 11 indexed F32 results were exact, with zero playback frames and
+byte-identical `processed.dat` exports, SHA-256
+`8c7e4ea053133b27f95735d92970e8a351a2f079962137f38113fa770440c0d4`.
+Both sessions started at frame zero in separate scratch directories.
+The regression also tests partial reads and explicit faults.
+[BR-A contract](HARDWARE_IO.md#h8-br-a--single-model-f32-capture-and-replay),
+[test oracle](../s7hardware/tests/audio_capture_replay.py)
+
+| Claim | Evidence and supported range | Physical accuracy status |
+| --- | --- | --- |
+| LC phase and energy, RC time constant and signed power | Numerical support for the stated ideal models, initial conditions and saved rates. The full runs use computed state and derivative probes. | Experimental accuracy unvalidated. An independent circuit comparison needs calibrated voltage and current, measured component values and parasitics, aligned release or switching time, and uncertainty in magnitude, phase and timing for the tested range. |
+| BR-A deterministic stereo processing | The offline test covers the 11-frame synthetic sequence at 48 kHz. The retained BOMGE record reports 4,800 delivered F32 frames at 48 kHz, 38 transfers, exact replay parity and agreement with arithmetic on those same samples. The H8 table records its source base and local changes. | Analog amplitude, phase and absolute clock accuracy unvalidated. The BOMGE capture has unknown hardware timestamp and clock domain. The arithmetic check uses captured digital samples as its input. |
+| BOMGE analog identity loopback | The retained `native-headroom128`, 64-frame block, 128-frame queue cases report marker offsets of 399–400 sample frames at nominal 48 kHz, or 8.3125–8.3333 ms, including the configured startup behavior. [Bench record](performance/bomge_audio_2026-12-14.json) | Supports that setup's reported sampled offsets. One sample represents about 20.83 µs at the nominal rate. A calibrated physical latency or gain claim would need an independent timebase, calibrated source and acquisition, channel gain and skew, alignment to analog launch and arrival and an uncertainty budget at the named levels and frequencies. |
+| BR-S and BR-V accepted capture profiles | The [H8 record](#accepted-030-h8-evidence) pins the recorded revisions and limits for the named C32 receiver and packed-frame cases. It covers the reported FIR/sample checks and the grayscale conversion of captured codes. | RF amplitude, absolute sample timing, scene luminance and display latency remain unvalidated. Those claims need independent calibrated measurements of their respective inputs, outputs and latency boundaries. |
+
+The retained H8 evidence applies to the preview profiles as accepted.
+The numerical LC and RC claims and BR-A fixture replay can be reproduced
+from repository inputs. The original BOMGE capture is represented in
+the available record by its hash and measured summary. It differs from
+the checked-in synthetic replay fixture.
+
+Reproduce the four selected tests from a configured headless build:
+
+```sh
+cmake --build build --parallel 4 --target s7tests_gauss_predictions_smoke s7tests_education_physics s7hw
+ctest --test-dir build --no-tests=error --output-on-failure -V \
+  -R '^(s7tests_(gauss_(predictions_smoke|saved_profiles)|education_physics)|s7hardware_audio_capture_replay)$'
+```
+
+**Four passed, zero failures, zero skips.** Detailed output, JUnit and
+the two offline replay exports were retained locally.
+
 ## Handoff
 
-SF07 can run the saved 1 kHz configurations for all 10,000 completed
-steps using the [SF05 prediction sheets](SCIENTIFIC_FOUNDATIONS_PREDICTIONS.md).
-The final physical sample is at 9.999 s. Use the [SF06 1 kHz results](#sf06-oscillator-and-rc-numerical-conformance)
-as a comparison through physical time 1 s, then audit the existing
-capture/replay evidence against an independent physical observation.
-SF08 should reproduce the selected SF04 and SF06 suites and review the
-acceptance boundaries.
+SF08 should reproduce the SF04 through SF07 suites from the pinned
+source, check the independent oracles and review the acceptance
+boundaries. SF09 evaluates the resulting evidence against the compiler
+entry criteria.
