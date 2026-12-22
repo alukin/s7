@@ -29,7 +29,7 @@ are explicit integrator and function/state networks.
   startup demonstration remains the fallback when no recent diagram opens.
 - `2int_osc.s7diagram`: a two-integrator oscillator; inspect the Scope and
   observe forward Euler's outward amplitude drift.
-- [Gauss–Legendre oscillator](../examples/2int_osc_gauss.s7diagram): the same
+- [Gauss–Legendre oscillator](../examples/2int_osc_gauss_v2.s7diagram): the same
   connected ideal-integrator equations with the production coupled
   fourth-order method. Its two temporary stages are not diagram states.
 - `symplectic_osc_live.s7diagram`: an Euler–Cromer oscillator showing

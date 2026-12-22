@@ -17,7 +17,7 @@ the relevant Euler diagram (for example, set both RLC integrators to 8),
 and select the desired **outer** Studio Run rate. The integrators follow that
 rate; their stored `dt` fields are legacy metadata. Only the internal state
 solve uses the outer period divided by `substeps`; Scope samples remain
-one per outer step. The [two-integrator oscillator Gauss diagram](../2int_osc_gauss.s7diagram)
+one per outer step. The [two-integrator oscillator Gauss diagram](../2int_osc_gauss_v2.s7diagram)
 uses the same principle of coupled states without an inserted Delay. The
 [production numerical contract](../../docs/COUPLED_INTEGRATION.md) gives
 eligibility, held-input and solver limits. The resonant-drive example is

@@ -83,7 +83,7 @@ New diagrams designed specifically for teaching; see the
 | Diagram | Guide |
 |---|---|
 | [Two-integrator oscillator](2int_osc.s7diagram) | [Starter guide](STARTER_EXAMPLES.md) |
-| [Gauss–Legendre oscillator](2int_osc_gauss.s7diagram) | [Starter guide](STARTER_EXAMPLES.md) |
+| [Gauss–Legendre oscillator](2int_osc_gauss_v2.s7diagram) | [Starter guide](STARTER_EXAMPLES.md) · [Pinned SF08 fixture](2int_osc_gauss.s7diagram) |
 | [2D phase portrait](2int_osc_phase_portrait.s7diagram) | [Experiment notes](2int_osc_phase_portrait.md) |
 | [3D helix](3int_helix_phase_trajectory.s7diagram) | [Experiment notes](3int_helix_phase_trajectory.md) |
 | [Editor demonstration](demo1.s7diagram) | [Starter guide](STARTER_EXAMPLES.md) |

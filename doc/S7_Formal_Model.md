@@ -483,27 +483,29 @@ Commit makes the staged continuation the input state of the next step and
 leaves the values for index $n$ available to boundary observations.
 
 **Uniqueness of a successful result.** Fix $s[n]$ and $u[n]$. These determine
-the external and memory input values. Give each direct vertex a depth equal
-to the longest path ending at it in the same-step graph. At depth zero, no
-direct input depends on another direct vertex, so its entire input tuple,
-output and next state are fixed. Suppose these values are fixed at every
-depth less than $d$. The direct producers of a depth-$d$ vertex all have
-smaller depth. Its input tuple is fixed by theirs and by the external and
-memory values, so both its output and next state are fixed as well. This
-determines the direct result at every depth. Finally every memory sees the
-same routed values because these direct results are fixed and the old memory
-publications remain stable. Its own next state and staged output are then
-fixed. Thus there is at most one successful boundary pair $(y[n],s[n+1])$.
+the external inputs and current memory publications. Give each direct vertex
+a depth equal to the longest path ending at it in the same-step graph.
+At depth zero, no direct input depends on another direct vertex, so its
+entire input tuple, output and next state are fixed. Suppose these values
+are fixed at every depth less than $d$. The direct producers of a depth-$d$
+vertex all have smaller depth. Their outputs, the external inputs and
+current memory publications fix its input tuple. That tuple and its fixed
+local state determine its output and next state at each depth. Finally
+every memory sees the same routed values because these direct results are
+fixed and the old memory publications remain stable. Its own next state and
+staged output are then fixed. Thus there is at most one successful boundary
+pair $(y[n],s[n+1])$.
 
 **Independence from admissible order.** Follow any admissible schedule.
 Induct on the direct activations already taken. At the next activation,
 its required direct predecessors have run and produced the values just
-determined by depth. Its external and memory inputs have the same values
-as in that construction. It therefore takes the same transition, even if
-independent vertices ran in another order. At the memory phase, advancing
-one memory changes only its own next state and staged output. Every later
-memory still reads the same current publications and uses its own state for
-index $n$. This makes their order immaterial to the successful boundary.
+determined by depth. The external inputs and memory publications it reads
+also have the same values as in that construction. It therefore takes the
+same transition, even if independent vertices ran in another order. At
+the memory phase, advancing one memory changes only its own next state
+and staged output. Every later memory still reads the same current
+publications and uses its own state for index $n$. This makes their order
+immaterial to the successful boundary.
 For a run of successful steps, induction on $n$ starts from the common
 $s[0]$ and uses equality of $s[n+1]$ after each step to prove equality of the
 whole successful output and state prefix. Arbitrary probe selections from

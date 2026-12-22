@@ -448,11 +448,13 @@ CMake 4.5.1, Ninja 1.13.2 and Python 3.12.16 in headless Release mode.
 | Independent maps and budgets | The 60-digit stage solve confirmed the signed maps and order intervals. LC phase and RC voltage refined at fourth order over 5, 10 and 20 Hz. At 1 kHz the predicted gaps are below the implementation allowance. |
 | Saved runs and BR-A | Both 10,000-step profiles ended at physical sample 9,999 with model timestamp 10 s. All 28 summary lines repeated exactly across the two independent runs. Two file-only exports matched all 11 frames and the SF07 hash. |
 
-**Disposition.** No critical checks remain open. Two nonblocking editorial
-items remain. Clarify that the uniqueness proof starts with external inputs
-and current memory publications. Relabel the LC scope channel `v` in a
-future fixture revision because it taps normalized negative current.
-The harness uses the correct ports. Preserve the pinned fixture and budgets.
+**Disposition.** Both editorial findings are resolved. The
+[uniqueness proof](../../doc/S7_Formal_Model.md#conditions-for-uniqueness-and-schedule-independence)
+identifies the external inputs and current memory publications as its
+starting values. The [revised LC example](../examples/2int_osc_gauss_v2.s7diagram)
+labels the Scope channel `−i/I*` for normalized negative current.
+The [pinned SF08 fixture](../examples/2int_osc_gauss.s7diagram) remains the
+reference for the recorded test results and budgets.
 
 ## SF09 compiler entry assessment
 

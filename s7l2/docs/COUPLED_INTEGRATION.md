@@ -43,7 +43,7 @@ have no fabricated method counters
 in that result. The estimate excludes allocator metadata/capacity and the
 compiled graph; it is not peak process memory.
 
-The editable [oscillator](../examples/2int_osc_gauss.s7diagram),
+The editable [oscillator](../examples/2int_osc_gauss_v2.s7diagram),
 [RC charging](../examples/linear/rc_charge_gauss.s7diagram),
 [RC discharging](../examples/linear/rc_discharge_gauss.s7diagram), and
 [RLC step](../examples/linear/rlc_step_gauss.s7diagram) diagrams use this
