@@ -1,7 +1,8 @@
 # MIT SDR curriculum — verification and qualification matrix
 
-**Planning record: 2026-11-20. No SDR lab is qualified by the existence of
-this document.** The base is [S7 LAB_STANDARD](../LAB_STANDARD.md).
+The maintainer accepted the recorded SDR evidence for the 0.3.0 preview.
+See the [preview decision](../../docs/RELEASE_0.3.0_WORKPLAN.md#candidate-and-release-decision--h7).
+The base is [S7 LAB_STANDARD](../LAB_STANDARD.md).
 Use one row per lab ID; preserve previously observed failures and distinguish
 machine-independent numeric facts from physical device evidence.
 
@@ -38,12 +39,12 @@ claimed, not assume numerically recorded samples match rendering.
 
 ## Current curriculum qualification ledger
 
-| Batch | Lab IDs | Status | Next independently checkable milestone |
+| Batch | Lab IDs | Recorded status | Preview scope and planned RF work |
 | --- | --- | --- | --- |
-| A: I/Q and RF fundamentals | SDR01–SDR07 | Seven saved labs exercised headlessly and in Studio on Fedora 45 | Qualify advertised RX modes and repeat on pinned release packages |
-| B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR15 exercised headlessly and in native Studio, including matched-filter timing and aligned BER/SER counters | Repeat the simulation, I/Q replay and Studio checks on the 0.3.0 candidate |
-| C: Synchronization and OFDM | SDR16–SDR21 | SDR16–SDR21 synchronization, channel estimation, equalization and pilot-aided OFDM exercised headlessly and in native Studio | Repeat the simulation, I/Q replay and Studio checks on the 0.3.0 candidate |
-| D: Physical receiver and advanced bench | SDR22–SDR24 | Finite link, DF17 decoding and independent clock comparison verified offline and in native Studio | Repeat saved-diagram checks on the 0.3.0 candidate. Calibrated cable measurements, independent RF recordings, live RX and measured two-radio timing are scheduled for [0.5.0](../../docs/RELEASE_0.5.0.md#physical-rf-qualification). |
+| A: I/Q and RF fundamentals | SDR01–SDR07 | Seven saved labs exercised headlessly and in Studio on Fedora 45 | Named RX bench profiles below. |
+| B: Waveforms/detectors | SDR08–SDR15 | SDR08–SDR15 exercised headlessly and in native Studio, including matched-filter timing and aligned BER/SER counters | Simulation, I/Q replay and Studio checks. |
+| C: Synchronization and OFDM | SDR16–SDR21 | SDR16–SDR21 synchronization, channel estimation, equalization and pilot-aided OFDM exercised headlessly and in native Studio | Simulation, I/Q replay and Studio checks. |
+| D: Physical receiver and advanced bench | SDR22–SDR24 | Finite link, DF17 decoding and independent clock comparison verified offline and in native Studio | Calibrated cable measurements, independent RF recordings, live RX and measured two-radio timing are scheduled for [0.5.0](../../docs/RELEASE_0.5.0.md#physical-rf-qualification). |
 
 On 2026-12-15, all 38 SDR development regressions passed. Both LibreSDRs
 and the USB ADALM-PLUTO delivered public-provider C32 and native CI12
@@ -55,11 +56,9 @@ SDR08–SDR21 coax exercises are optional for 0.3.0.
 The focused SDR08–SDR21 rerun on `36fdb9a` passed all 14 lab verifiers,
 both Studio cases and the spectral SDK fixture.
 
-There are **24 planned lab IDs**, and **zero new qualified SDR diagrams**
-as of creation. Existing MIT-EE and generic hardware examples are
-implementation references only. Update the ledger by lab when real tests
-are committed; include failure status or explicit blocked reasons.
-No automatic addition to S7 0.2.0 release gates.
+The ledger covers all 24 lab IDs. Existing MIT-EE and generic hardware
+examples are implementation references. Update the ledger by lab when
+new tests are committed and record any failures or blocked checks.
 
 ## Numerical measurement conventions to freeze
 
@@ -179,7 +178,7 @@ ctest --test-dir build-release -R '^s7io_sdr_receiver$' -V
 
 The Studio workflow `educationSdrReceiver` ran the saved diagram, changed I gain to 8, saved and reopened the edited diagram, and checked both spectra and all exported codes. The 512-bin display measured the ±6 kHz lines within 0.03 dB of the expected separation. The gain-8 capture also shows distortion at ±18 kHz. The initial run exposed a duration precision mismatch. The saved profile now uses 0.021333334 seconds so the nine-decimal run dialog includes all 1,024 steps. Repeat with `ctest --test-dir build-release -R s7studio_gui_education_media --output-on-failure`.
 
-Live RX still needs a named radio, a known input, gain and rate readback, and a continuity record. Release-candidate qualification remains open.
+The separate H4 bench documents the named RX profiles. This lab result covers the offline fixture.
 
 ## SDR05 · Heterodyne frequency translation
 
@@ -191,7 +190,7 @@ ctest --test-dir build-release -R '^s7io_sdr_heterodyne$' --output-on-failure
 
 The Studio case `educationSdrReceiver:SDR05` ran the saved diagram, edited the oscillator sign, saved and reopened it, then verified both output WAVs. Its signed 512-bin spectrum measured both tone levels within 0.015 dB of −12.94 and −24.08 dBFS at the four predicted frequencies. Repeat with `ctest --test-dir build-release -R s7studio_gui_education_media --output-on-failure`.
 
-Live receiver gain, tuning and sample-rate readback, capture continuity, and pinned release-candidate evidence remain open.
+Live receiver gain, tuning, sample-rate readback and capture continuity belong to the separate H4 bench record.
 
 ## SDR06 · FIR channel selection and decimation
 
@@ -204,7 +203,7 @@ The [saved diagram, fixture and verifier](SDR06/README.md) exercise a production
 
 The first Studio run sampled the held output at the 48 kHz model step. The saved profile uses the 12 kHz output cadence so each spectrum sample corresponds to one new output. The Studio case `educationSdrReceiver:SDR06` verified the two-sided 512-bin display (23.4375 Hz per bin), edited the tuning, saved and reopened the diagram, and verified both exported files. The +1.5 kHz bin agreed with each predicted amplitude within 0.05 dB.
 
-The unfiltered column measures the mixed input sampled at every fourth index. All line amplitudes use the last 512 output positions. Live RX and pinned release-candidate qualification remain open.
+The unfiltered column measures the mixed input sampled at every fourth index. All line amplitudes use the last 512 output positions. This lab result covers the offline fixture.
 
 ```sh
 ctest --test-dir build-release -R '^(s7io_sdr_decimation|s7studio_gui_education_media)$' --output-on-failure
@@ -219,7 +218,7 @@ The [saved graph, stepped I/Q fixture and verifier](SDR07/README.md) compare eac
 | 0.46 | 480–490 | 21.214 dB |
 | 0.32 | 480–488 | 15.296 dB |
 
-On Fedora 45, the same checks passed in the build tree and from a relocated Linux install of the runtime and SDK components. The Studio case `educationSdrGainControl` verified the gain and detected level at the amplitude jump and at recovery from silence, together with their units and trace lengths. It reran the exported-sample oracle after editing, saving and reopening the graph. The reported gain is a linear amplitude ratio. Device gain readback, calibrated physical levels and release-candidate evidence remain open.
+On Fedora 45, the same checks passed in the build tree and from a relocated Linux install of the runtime and SDK components. The Studio case `educationSdrGainControl` verified the gain and detected level at the amplitude jump and at recovery from silence, together with their units and trace lengths. It reran the exported-sample oracle after editing, saving and reopening the graph. The reported gain is a linear amplitude ratio. Device gain readback and calibrated physical levels are outside this lab result.
 
 ```sh
 ctest --test-dir build-release -R '^(s7io_sdr_gain_control|s7studio_gui_education_media)$' --output-on-failure
@@ -365,16 +364,16 @@ Swapping the pilot references raised EVM to 199.998%. A one-sample timing error 
 
 The [bench, TX fixture and comparison procedure](SDR22/README.md) exercised 1,536 I/Q pairs per run. For imposed offsets of +750 and −1,500 Hz the receiver estimated +750.0012 and −1,500.0011 Hz. Pilot gain was −12.0412 and −12.0406 dB. Held-out QPSK RMS EVM was 0.0180% and 0.0175%. Every received pair matched the complex rotation within final PCM rounding.
 
-The comparator read the same bursts from prefixed capture files using an independent sample index. It rejected an incomplete burst, a clipped capture, a missing pilot, insufficient path attenuation, a nonfinite calibration field and a pilot power discrepancy outside the stated uncertainty. Studio measured the two spectral peaks and reopened the edited diagram. A relocated native runtime/SDK reproduced the results. The offline and Studio checks await the 0.3.0 candidate. Physical power, waveform, normal shutdown and cancellation measurements are scheduled for 0.5.0.
+The comparator read the same bursts from prefixed capture files using an independent sample index. It rejected an incomplete burst, a clipped capture, a missing pilot, insufficient path attenuation, a nonfinite calibration field and a pilot power discrepancy outside the stated uncertainty. Studio measured the two spectral peaks and reopened the edited diagram. A relocated native runtime/SDK reproduced the results. Physical power, waveform, normal shutdown and cancellation measurements are scheduled for 0.5.0.
 
 ## SDR23 · Mode S frame timing and DF17 parity
 
 The [receiver and oracle](SDR23/README.md) checked all 2,000 event and octet pairs of an original synthetic I/Q recording. The published DF17 example and an independently generated test frame passed at samples 247 and 487, with a third acceptance at 1719. A bit flip failed parity at 739. A 56-bit DF11 frame completed at 877 as unsupported. A malformed pulse pair and a discontinuity aborted their respective frames. A malformed preamble produced no start and a truncated tail produced no acceptance.
 
-A second record with a correctly checksummed 112-bit DF18 frame confirmed that long format and zero remainder alone do not qualify a frame as DF17. Noise-only input produced no events. The compiler rejected a 1 MHz graph against the decoder's 2 MHz requirement. A relocated runtime and radio plugin reproduced the offline results. Native Studio ran the saved receiver, reopened the edited threshold and verified the accepted and suppressed event traces. The offline and Studio checks await the 0.3.0 candidate. Independent RF I/Q and live antenna RX are scheduled for 0.5.0.
+A second record with a correctly checksummed 112-bit DF18 frame confirmed that long format and zero remainder alone do not qualify a frame as DF17. Noise-only input produced no events. The compiler rejected a 1 MHz graph against the decoder's 2 MHz requirement. A relocated runtime and radio plugin reproduced the offline results. Native Studio ran the saved receiver, reopened the edited threshold and verified the accepted and suppressed event traces. Independent RF I/Q and live antenna RX are scheduled for 0.5.0.
 
 ## SDR24 · Independent receiver clocks
 
 The [clock comparison](SDR24/README.md) exercised five pairs of independently sampled synthetic records. All 9,600 pairs of power and complex cross-product values per run matched direct I/Q arithmetic within one final PCM rounding. For injected rates of +400 and −650 ppm, the estimates were +397.7 ± 15.4 and −648.3 ± 11.0 ppm (one fit standard error). Carrier offsets were +24.992 and −47.995 Hz. The zero-offset control produced +0.025 ppm. The saved run had 0.1905 samples of residual timing jitter.
 
-Independent pilot envelopes failed the correlation gate. Independent per-block phase resets retained the envelope-based rate estimate while reducing corrected phase consistency from 0.99999 to 0.39707. With only frame indices, arrival-time difference remained unknown. Synthetic frame-zero epochs with a shared reference yielded 2,209.44 µs, with 1.78 µs fit standard error and a separate 0.50 µs epoch error bound. The comparator rejected unshared clock domains, host arrival provenance and incomplete continuity. Native Studio verified increased power error after editing and reopening the delay. The relocated runtime/SDK reproduced the estimates. The offline and Studio checks await the 0.3.0 candidate. Physical two-radio drift, RF phase and latency measurements are scheduled for 0.5.0.
+Independent pilot envelopes failed the correlation gate. Independent per-block phase resets retained the envelope-based rate estimate while reducing corrected phase consistency from 0.99999 to 0.39707. With only frame indices, arrival-time difference remained unknown. Synthetic frame-zero epochs with a shared reference yielded 2,209.44 µs, with 1.78 µs fit standard error and a separate 0.50 µs epoch error bound. The comparator rejected unshared clock domains, host arrival provenance and incomplete continuity. Native Studio verified increased power error after editing and reopening the delay. The relocated runtime/SDK reproduced the estimates. Physical two-radio drift, RF phase and latency measurements are scheduled for 0.5.0.

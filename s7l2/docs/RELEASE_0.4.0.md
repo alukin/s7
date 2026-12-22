@@ -2,7 +2,8 @@
 
 **Status: planning (2026-11-20); not implemented or release-qualified.**
 See the [roadmap](RELEASE_ROADMAP.md) and
-[0.3.0 H8 capture/replay prerequisite](RELEASE_0.3.0_WORKPLAN.md#h8-bridge-qualification).
+[0.3.0 H8 capture/replay evidence](RELEASE_0.3.0_WORKPLAN.md#h8-bridge-qualification),
+accepted for the 0.3.0 preview.
 
 Development requires a reviewed GO decision under the
 [scientific foundations plan](SCIENTIFIC_FOUNDATIONS_PLAN.md).

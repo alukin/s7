@@ -1,5 +1,10 @@
 # S7 0.3.0 work plan — hardware-oriented correctness and timing
 
+**Preview qualification complete.** The maintainer accepted the available
+evidence for the published 0.3.0 preview. See the
+[release decision](#candidate-and-release-decision--h7) and the
+[release notes](RELEASE_0.3.0_NOTES.md) for the evidence and known limits.
+
 **Scope decision, 2026-11-20 (planning; implementation not claimed):**
 The maintainer selected **all 24 MIT-SDR and all 12 MIT-Audio labs** as
 mandatory 0.3.0 release targets. Add a **small, preliminary video smoke suite**
@@ -14,22 +19,11 @@ deterministic capture/replay for audio, IQ and whole-frame video. This
 prepares the native compiler without requiring it in 0.3.0.
 H0–H7 remain unchanged.
 
-This plan owns the 0.3.0 **qualification matrix**, subject to the formal
-[release contract](RELEASE_0.3.0.md). Preserve the
-[0.2.0 release gates](RELEASE_0.2.0_WORKPLAN.md) and don't retrospectively
-mark their tests passed. Completed 0.2.0 content is a regression baseline.
-The ongoing 0.3.0 feature/backlog research remains in RELEASE_0.3.0.md.
+This record retains the original qualification matrix and engineering plan
+alongside the preview decision. The [0.2.0 release results](RELEASE_0.2.0_WORKPLAN.md)
+provide the regression baseline. See the [0.3.0 scope](RELEASE_0.3.0.md).
 
-## Remaining work
-
-**The source version is 0.3.0. Manual and package qualification are open.**
-At `2424189`, Linux headless CI passed 216/216 tests. All 24 SDR and 12
-audio lab IDs have saved diagrams and lab-specific verification records.
-VID01–VID04 and the three live-to-replay profiles have development
-evidence. The latest published baseline is v0.2.0.
-[Release notes](RELEASE_0.3.0_NOTES.md) ·
-[CI run](https://github.com/alukin/s7/actions/runs/48047439436) ·
-[Package results](NATIVE_LINUX_PACKAGES.md#three-package-check-021-2026-12-05)
+## Qualification evidence
 
 ### H0 closed on the strict BOMGE profile (2026-12-11)
 
@@ -45,15 +39,15 @@ Two features have independent backlog entries:
 [audio gap concealment](OPEN_PROBLEMS.md#audio-gap-concealment) and
 [coordinated same-stream recovery](OPEN_PROBLEMS.md#coordinated-same-stream-recovery).
 
-### Start now
+### Development checks
 
-| Gates | Work | Evidence needed to finish |
+| Gates | Recorded result | Evidence |
 | --- | --- | --- |
-| H6 · GStreamer live audio | The buffered BOMGE development profile passed GS-A2 bypass and one-effect trials under normal and stressed load after the startup reserve and reporting fixes. A deliberate stall and loss of the PipeWire device profile produced explicit errors. Studio exercised the installed module and the missing-provider diagnostic. | Repeat the audio, video and installed tests on one pinned candidate. [GS-A2 contract](RELEASE_0.3.0_GSTREAMER.md#mandatory-acceptance-tests) |
-| H5/H8 · Camera replay | The local UVC camera captured 24 raw YUY2 frames through the saved GS-V2 diagram. The recording preserved layout, sequence and PTS. Replay through the same diagram matched the live output and independent pixel reference. The measured rate was 14.94 frames/s and median output handoff was 31.99 ms. | Repeat VID01–VID04 and the live-to-file BR-V check on the candidate. [BR-V replay](VIDEO_IO_FRAME_DESIGN.md#br-v-packed-frame-replay) · [Capture evidence](performance/br_v_webcam_2026-12-14.json) |
-| H1/H2/H6/H7 · Installed workflows | GS-X passed on development RPMs and DEBs through fresh, minimal and upgrade installs. Installed Studio matched 480 stereo frames on each platform. The suite checked optional dependency diagnostics and offline validation. A staged build without GStreamer reported the missing backend. [Package checks](NATIVE_LINUX_PACKAGES.md#gs-x-development-package-check-2026-12-14) | Repeat GS-X on the pinned candidate. Complete the installed lab guide and diagram run/edit/rerun evidence. [SDR ledger](../education/mit-sdr/VERIFICATION_MATRIX.md) · [Audio ledger](../education/mit-audio/VERIFICATION_MATRIX.md) |
+| H6 · GStreamer live audio | The buffered BOMGE development profile passed GS-A2 bypass and one-effect trials under normal and stressed load after the startup reserve and reporting fixes. A deliberate stall and loss of the PipeWire device profile produced explicit errors. Studio exercised the installed module and the missing-provider diagnostic. | [GStreamer evidence](RELEASE_0.3.0_GSTREAMER.md) |
+| H5/H8 · Camera replay | The local UVC camera captured 24 raw YUY2 frames through the saved GS-V2 diagram. The recording preserved layout, sequence and PTS. Replay through the same diagram matched the live output and independent pixel reference. The measured rate was 14.94 frames/s and median output handoff was 31.99 ms. | [BR-V replay](VIDEO_IO_FRAME_DESIGN.md#br-v-packed-frame-replay) · [Capture evidence](performance/br_v_webcam_2026-12-14.json) |
+| H1/H2/H6/H7 · Installed workflows | GS-X passed on development RPMs and DEBs through fresh, minimal and upgrade installs. Installed Studio matched 480 stereo frames on each platform. The suite checked optional dependency diagnostics and offline validation. A staged build without GStreamer reported the missing backend. | [Package checks](NATIVE_LINUX_PACKAGES.md#gs-x-development-package-check-2026-12-14) · [SDR ledger](../education/mit-sdr/VERIFICATION_MATRIX.md) · [Audio ledger](../education/mit-audio/VERIFICATION_MATRIX.md) |
 
-### Schedule the two physical benches independently
+### Physical bench results
 
 1. **Audio — H2/H3/H6/H8.** The buffered BOMGE profile passed five-minute
    AU02 analog loopbacks under normal and stressed load at 30.48 ms and
@@ -62,8 +56,8 @@ Two features have independent backlog entries:
    physical BR-A capture and replay on the same saved diagram matched their
    independent sample reference. The maintainer accepted the AU06 and AU12
    live guitar checks after hearing the guitar and overdrive in Studio.
-   Retain the offline 4× clipping check and run the remaining audio gates
-   on the candidate. [Guitar acceptance](HARDWARE_IO_LIVE_TESTS.md#bomge-live-guitar-acceptance-2026-12-15) ·
+   The 4× clipping check has offline reference evidence.
+   [Guitar acceptance](HARDWARE_IO_LIVE_TESTS.md#bomge-live-guitar-acceptance-2026-12-15) ·
    [BOMGE evidence](HARDWARE_IO_LIVE_TESTS.md#bomge-buffered-pipewire-profile-2026-12-14) ·
    [Audio measurement profile](../education/mit-audio/REALTIME_PROFILE.md)
 2. **Radio — H1/H4/H8.** All 38 SDR regressions passed on `36fdb9a`.
@@ -71,26 +65,23 @@ Two features have independent backlog entries:
    RX, format, cancellation, restart and physical C32 BR-S capture/replay
    checks. The shielded LibreSDR link delivered known pilots and QPSK in
    both directions. SDR08–SDR21 qualify through the saved graphs and
-   independent offline checks. Repeat the required checks on the pinned
-   candidate.
+   independent offline checks.
    [RF profiles](../education/mit-sdr/HARDWARE_PROFILES.md) ·
    [Bench evidence](HARDWARE_IO_LIVE_TESTS.md#public-sdr-provider-and-br-s-bench-2026-12-15) ·
    [Pluto–LibreSDR antenna results](HARDWARE_IO_LIVE_TESTS.md#pluto-and-libresdr-shielded-link-2026-12-15)
 
 ### Candidate and release decision — H7
 
-Use the 0.3.0 source for manual verification. Pin one candidate commit
-for package qualification and record its SHA and package checksums. Run
-the full numeric, transport, headless, Studio and SDK regressions and the
-0.2.0 baseline checks. Repeat the required lab, hardware, replay and video
-profiles with that candidate. Exercise fresh, minimal, upgrade and
-relocated installations, including Fedora 45 RPMs and Ubuntu 26.04 DEBs,
-and record the supported Windows/Wine results with their actual platform.
-For every H0–H8 row retain the command, graph/fixture hashes, host,
-expected and observed results, and limitations. Publish only when every
-mandatory row has candidate evidence or the maintainer has explicitly
-revised the contract. The bench schedule and H0 measurements determine
-when a release date can be set.
+The maintainer accepted the tagged regression and package results together
+with the earlier physical audio, SDR and camera bench results as sufficient
+to complete 0.3.0 preview qualification. The published `v0.3.0` tag points
+to `f4cec1e`. The release reports 312 Linux CTest passes, Fedora and Ubuntu
+installation checks, package relocation checks and Windows regressions
+under Wine. The physical bench results apply to their recorded revisions
+and setups. Native Windows desktop and device verification remains outside
+the qualified preview scope. The release page lists package checksums and
+the limits of the published profiles.
+[Tagged build and verification](https://github.com/alukin/s7/releases/tag/v0.3.0)
 
 ## Implementation kickoff (historical, 2026-12-03)
 
@@ -153,7 +144,7 @@ SDR23 independent Mode S RF recording and live antenna reception, and
 SDR24 measured two-radio timing are scheduled under
 [0.5.0 physical RF qualification](RELEASE_0.5.0.md#physical-rf-qualification).
 
-## Gate matrix
+## Original gate matrix
 
 | ID | Mandatory 0.3.0 gate | Scope | Required evidence |
 | --- | --- | --- | --- |
@@ -167,11 +158,9 @@ SDR24 measured two-radio timing are scheduled under
 | **H8** | **Backend-neutral model and capture/replay** | Separate provider/model/host boundaries and same-diagram replay/live audio, IQ/SDR and video | BR-A/BR-S/BR-V independent numerical checks, type/rate/sequence/timing provenance and explicit no-device/fault tests; no generated C++ required |
 | **H7** | Release candidate and interoperability | All above on pinned candidate SHA, Linux baseline, independent platform profiles as implemented | Installed/relocated package, no accidental device opening, full C++ numeric regressions, negative/interrupt tests, exact commands and evidence ledger |
 
-**Release decision:** a blocked named lab or unqualified mandatory gate blocks
-0.3.0 until fixed. A later explicit maintainer decision may revise the
-scope; do **not** silently count a synthetic simulation as a physical TX,
-DAC output as actual presentation, a code review as a passing test,
-or a video tool spike as a shipped S7 element.
+The [release decision](#candidate-and-release-decision--h7) records the
+evidence the maintainer accepted for the preview. Evaluate each recorded
+result using its actual test setup and tested revision.
 
 ## Four preliminary video tests
 
@@ -231,11 +220,11 @@ Contract and exit criteria:
    never automatically activate physical I/O, especially output/TX.
 5. Record platform, commands, tested source SHA, fixtures, expected/actual
    outputs, limits and opt-in physical results in the evidence ledger.
-   The release remains blocked until BR-A, BR-S and BR-V are qualified.
-   **A 0.4.0 C++ compiler is explicitly out of scope.**
+   The [status ledger](#status-ledger) links to the BR-A, BR-S and BR-V
+   results accepted for the preview.
 
 
-## Work order and dependent engineering changes
+## Original work order and dependent engineering changes
 
 ### Phase A — device and graph contracts, recorded fixtures, fake backends
 
@@ -365,18 +354,18 @@ Contract and exit criteria:
 
 ## Status ledger
 
-| Item | Recorded status | Next test milestone |
-| --- | --- | --- |
-| SDR01–SDR24 | All 24 lab IDs have saved graphs, headless numerical checks and native Studio evidence. The two LibreSDRs and USB Pluto passed the H4 receive checks. Both LibreSDRs passed shielded-link trials. [SDR verification matrix](../education/mit-sdr/VERIFICATION_MATRIX.md) | Repeat the offline lab checks and the H4 bench profiles on pinned release artifacts. |
-| AU01–AU12 | All 12 labs have lab-specific evidence. The BOMGE record adds standalone stereo playback, sustained native AU02, base-rate AU06 clipping and physical AU12 effects. The maintainer accepted the live guitar checks. [Audio verification matrix](../education/mit-audio/VERIFICATION_MATRIX.md) | Repeat the required audio regressions on the candidate. |
-| VID01 | Exact RGB24 and YUY2 grayscale crops verified on Fedora 45 with the installed plugin and saved schema. [Fixture and evidence](VIDEO_IO_FRAME_DESIGN.md#vid01-packed-frame-fidelity) | Repeat on release candidate |
-| VID02 | Finite replay, timestamps, bounded observation, early stop, final drain, truncation and rate conflict verified on Fedora 45. [Evidence](VIDEO_IO_FRAME_DESIGN.md#vid02-finite-frame-lifecycle) | Repeat on release candidate |
-| VID03 | HP 5MP UVC camera, YUY2 640×480 at 30/s, through `s7gst-video` and the saved [GS-V2 model](../s7gstreamer/examples/gs_v2_camera.s7diagram) on the Ubuntu host and the Fedora 45 VM. Negotiated caps, frame continuity, measured rate, frame age (34.2 ms median at output handoff), a `glimagesink` viewer, busy, missing and permission-denied devices, unplug and recovery recorded. [Evidence](RELEASE_0.3.0_GSTREAMER.md#implementation-status-2026-12-04) | Repeat on release candidate |
-| VID04 | Raw profile through GStreamer appsink/appsrc (GS-V1): exact RGB24 and YUY2 reconstruction against independent pixel math, padded GRAY8 output, converters refused unless explicitly allowed and then reported, end of stream, stall, SIGINT cancellation, missing element and missing input. No codec is permitted, so no lossy metric applies. [Evidence](RELEASE_0.3.0_GSTREAMER.md#implementation-status-2026-12-04) | Repeat on release candidate |
-| GStreamer audio and video | [Installed GS-A1, GS-V1 and GS-X](NATIVE_LINUX_PACKAGES.md#gs-x-development-package-check-2026-12-14) passed on Fedora and Ubuntu development packages. GS-V2 passed on both with the HP webcam. The buffered BOMGE GS-A2 profile passed on Fedora 45. | Repeat the full H6 matrix on the pinned candidate. |
-| H8 hardware/model boundary and replay | BR-A F32 stereo passed on a physical BOMGE capture with byte-identical replay. BR-S C32 I/Q from both LibreSDRs and the USB Pluto matched byte-identical replay and the independent FIR oracle. [BR-S bench evidence](HARDWARE_IO_LIVE_TESTS.md#public-sdr-provider-and-br-s-bench-2026-12-15). [BR-V](VIDEO_IO_FRAME_DESIGN.md#br-v-packed-frame-replay) passed on the local UVC camera with the same saved diagram in live capture and file replay. | Pinned candidate qualification. |
-| Hardware-oriented runtime | [Proposed ADR-031](../../doc/S7_Architectural_Decisions.md#adr-031) records same-clock duplex and independent slower playback. Fake duplex tests cover clock/session admission and partial progress. [Capture block transport](LOCAL_AUDIO_LOOP_DESIGN.md#capture-blocks-spanning-network-packets) covers short tails and exhausted credit. [Loopback mTLS equalizer](LOCAL_AUDIO_LOOP_DESIGN.md#equalizer-peer-on-a-local-mtls-connection) verifies 513 drained PCM frames through the two-phase duplex host and receive-paced headless peer. The [capture block deadline](LOCAL_AUDIO_LOOP_DESIGN.md#strict-return-deadline) stops a blocked uplink or stalled return before playback | [Two-process host measurements and fresh-ID restart](LOCAL_AUDIO_LOOP_DESIGN.md#timing-investigation-and-deadline-recovery-2026-12-10) are available. Review L1, qualify VM and physical timing, coordinated frame recovery and explicit concealment |
-| Candidate release artifacts | Not prepared | Gate-specific evidence pinned to the same source and package revision |
+| Item | Recorded status |
+| --- | --- |
+| SDR01–SDR24 | All 24 lab IDs have saved graphs, headless numerical checks and native Studio evidence. The two LibreSDRs and USB Pluto passed the H4 receive checks. Both LibreSDRs passed shielded-link trials. [SDR verification matrix](../education/mit-sdr/VERIFICATION_MATRIX.md) |
+| AU01–AU12 | All 12 labs have lab-specific evidence. The BOMGE record adds standalone stereo playback, sustained native AU02, base-rate AU06 clipping and physical AU12 effects. The maintainer accepted the live guitar checks. [Audio verification matrix](../education/mit-audio/VERIFICATION_MATRIX.md) |
+| VID01 | Exact RGB24 and YUY2 grayscale crops verified on Fedora 45 with the installed plugin and saved schema. [Fixture and evidence](VIDEO_IO_FRAME_DESIGN.md#vid01-packed-frame-fidelity) |
+| VID02 | Finite replay, timestamps, bounded observation, early stop, final drain, truncation and rate conflict verified on Fedora 45. [Evidence](VIDEO_IO_FRAME_DESIGN.md#vid02-finite-frame-lifecycle) |
+| VID03 | HP 5MP UVC camera, YUY2 640×480 at 30/s, through `s7gst-video` and the saved [GS-V2 model](../s7gstreamer/examples/gs_v2_camera.s7diagram) on the Ubuntu host and the Fedora 45 VM. Negotiated caps, frame continuity, measured rate, frame age (34.2 ms median at output handoff), a `glimagesink` viewer, busy, missing and permission-denied devices, unplug and recovery recorded. [Evidence](RELEASE_0.3.0_GSTREAMER.md#implementation-status-2026-12-04) |
+| VID04 | Raw profile through GStreamer appsink/appsrc (GS-V1): exact RGB24 and YUY2 reconstruction against independent pixel math, padded GRAY8 output, converters refused unless explicitly allowed and then reported, end of stream, stall, SIGINT cancellation, missing element and missing input. No codec is permitted, so no lossy metric applies. [Evidence](RELEASE_0.3.0_GSTREAMER.md#implementation-status-2026-12-04) |
+| GStreamer audio and video | [Installed GS-A1, GS-V1 and GS-X](NATIVE_LINUX_PACKAGES.md#gs-x-development-package-check-2026-12-14) passed on Fedora and Ubuntu development packages. GS-V2 passed on both with the HP webcam. The buffered BOMGE GS-A2 profile passed on Fedora 45. |
+| H8 hardware/model boundary and replay | BR-A F32 stereo passed on a physical BOMGE capture with byte-identical replay. BR-S C32 I/Q from both LibreSDRs and the USB Pluto matched byte-identical replay and the independent FIR oracle. [BR-S bench evidence](HARDWARE_IO_LIVE_TESTS.md#public-sdr-provider-and-br-s-bench-2026-12-15). [BR-V](VIDEO_IO_FRAME_DESIGN.md#br-v-packed-frame-replay) passed on the local UVC camera with the same saved diagram in live capture and file replay. |
+| Hardware-oriented runtime | [Proposed ADR-031](../../doc/S7_Architectural_Decisions.md#adr-031) records same-clock duplex and independent slower playback. Fake duplex tests cover clock/session admission and partial progress. [Capture block transport](LOCAL_AUDIO_LOOP_DESIGN.md#capture-blocks-spanning-network-packets) covers short tails and exhausted credit. [Loopback mTLS equalizer](LOCAL_AUDIO_LOOP_DESIGN.md#equalizer-peer-on-a-local-mtls-connection) verifies 513 drained PCM frames through the two-phase duplex host and receive-paced headless peer. The [capture block deadline](LOCAL_AUDIO_LOOP_DESIGN.md#strict-return-deadline) stops a blocked uplink or stalled return before playback. [Two-process host measurements and fresh-ID restart](LOCAL_AUDIO_LOOP_DESIGN.md#timing-investigation-and-deadline-recovery-2026-12-10). |
+| Published preview artifacts | Linux and Windows packages and SHA-256 checksums are available for `v0.3.0`. [Published assets](https://github.com/alukin/s7/releases/tag/v0.3.0) |
 
 The [native compiler (0.4.0)](RELEASE_0.4.0.md),
 [distributed coherence (0.5.0)](RELEASE_0.5.0.md) and

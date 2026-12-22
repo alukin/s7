@@ -33,8 +33,8 @@ implementation and Studio.
 | [Scientific foundations review](SCIENTIFIC_FOUNDATIONS_REVIEW.md) | Causal semantics, physical predictions and evidence limits |
 | [Scientific foundations plan](SCIENTIFIC_FOUNDATIONS_PLAN.md) | ChatGPT and Codex responsibilities, evidence and decision before 0.4.0 |
 | [RELEASE_ROADMAP.md](RELEASE_ROADMAP.md) | Hardware, native compilation, coherence, ARM deployment beta, GA |
-| [RELEASE_0.3.0_NOTES.md](RELEASE_0.3.0_NOTES.md) | Current pre-release source, features, development evidence and known limits |
-| [RELEASE_0.3.0.md](RELEASE_0.3.0.md), [work plan](RELEASE_0.3.0_WORKPLAN.md), [GStreamer](RELEASE_0.3.0_GSTREAMER.md) | Hardware, SDR/audio/video labs, GStreamer and H8 capture/replay |
+| [RELEASE_0.3.0_NOTES.md](RELEASE_0.3.0_NOTES.md) | Published preview, verification and known limits |
+| [RELEASE_0.3.0.md](RELEASE_0.3.0.md), [qualification record](RELEASE_0.3.0_WORKPLAN.md), [GStreamer](RELEASE_0.3.0_GSTREAMER.md) | Hardware, SDR/audio/video labs, GStreamer and H8 capture/replay |
 | [RELEASE_0.3.0_RUNTIME_PARALLELISM.md](RELEASE_0.3.0_RUNTIME_PARALLELISM.md) | Facts, candidate approaches and open decisions for within-node parallel execution |
 | [RELEASE_0.4.0.md](RELEASE_0.4.0.md), [0.5.0](RELEASE_0.5.0.md), [0.6.0](RELEASE_0.6.0.md) | Native C++ generation, distributed coherence, ARM Linux deployment beta |
 | [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) | Longer-term backlog (phases 2–5) and the 0.1.x development record |

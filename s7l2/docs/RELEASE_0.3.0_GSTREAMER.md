@@ -1,5 +1,8 @@
 # S7 0.3.0 — mandatory GStreamer audio and video integration
 
+The maintainer accepted the GStreamer evidence below for the published
+0.3.0 preview. See the [preview decision](RELEASE_0.3.0_WORKPLAN.md#candidate-and-release-decision--h7).
+
 **Accepted release objective: 2026-11-20.** The synthetic GS-A1 and GS-V1
 paths have been implemented in the separate [s7gstreamer](../s7gstreamer/README.md)
 library and pass on the Ubuntu development host and the Fedora 45 VM
@@ -10,8 +13,8 @@ permission denial, unplug and recovery (2026-12-05). GS-A2 live duplex
 bypass, one-effect and native-comparison runs were done on the BOMGE.
 In the 2026-12-13 comparison, GStreamer kept continuous audio in 5 of 10
 bypass runs against native PipeWire's 10 of 10, with every loss flagged.
-The buffered follow-up below establishes the development profile for
-candidate qualification. [Initial comparison](performance/gs_a2_native_comparison_bomge_2026-12-13.json)
+The buffered follow-up below records the tested development profile.
+[Initial comparison](performance/gs_a2_native_comparison_bomge_2026-12-13.json)
 
 On 2026-12-14, Studio ran the saved GS-A1 identity diagram through the
 installed provider on Fedora 45. All 480 signed stereo frames matched the
@@ -23,7 +26,7 @@ GS-X passed on the Fedora 45 and Ubuntu 26.04 development packages. The
 fresh, minimal and upgrade checks covered the installed media tools, Studio
 Run, missing optional dependencies and offline validation. The main build
 was also staged without the GStreamer adapters and reported that backend
-unavailable on an explicit run. Repeat GS-X on the pinned candidate.
+unavailable on an explicit run.
 [Install evidence](NATIVE_LINUX_PACKAGES.md#gs-x-development-package-check-2026-12-14)
 
 The buffered BOMGE profile passed four 25-second GS-A2 analog tests, with
@@ -35,8 +38,8 @@ in strict mode. The final strict-mode bypass ran for 20 seconds per load
 at 38.9583 ms with a stable analog return and zero emergency output.
 Removing the BOMGE PipeWire profile ended the run with a target-loss error.
 GStreamer also printed a caps diagnostic during removal. Restoring Pro
-Audio let the same graph run again. Repeat the named profile
-on the release candidate. [Bench evidence](performance/bomge_audio_2026-12-14.json)
+Audio let the same graph run again.
+[Bench evidence](performance/bomge_audio_2026-12-14.json)
 
 The maintainer requires GStreamer as an **S7 production integration for
 both audio and video**, not merely as a helper in a video test harness.
@@ -329,16 +332,14 @@ whole frames written and `poll error 1: Invalid argument`. The first new
 30-frame run after `/dev/video0` returned succeeded 1.8 s later, including
 the run itself. The device ACL was restored before that run.
 
-Still open for H6:
+Earlier H6 findings before the buffered bench and package checks above:
 
 - GS-A2 continuity: playback gaps at normal load and capture cycles lost
   under CPU load, neither seen with native PipeWire duplex on the same
   interface ([open problems](OPEN_PROBLEMS.md#audio-device-path-continuity)).
-- GS-X installed and native package checks, a Studio route and missing
-  optional plugin cases beyond the element checks. Cancellation during start
-  and stop is done for the audio provider and `s7gst-video` (ADR-032,
-  2026-12-07).
-- Repeating every gate on the pinned release candidate.
+- Cancellation during start and stop was implemented for the audio provider
+  and `s7gst-video` (ADR-032, 2026-12-07), ahead of the installed package
+  and Studio checks.
 
 ## Mandatory acceptance tests
 
@@ -357,7 +358,7 @@ admitted and delivered, sample rate and PTS provenance, queue allocation,
 CPU and latency distribution. A visually correct video or audible audio
 alone is not enough.
 
-## Delivery sequence
+## Original delivery sequence
 
 1. Design review of GStreamer adapter interface alongside S7 audio
    duplex and video whole-frame ownership contracts; decide one
@@ -374,7 +375,5 @@ alone is not enough.
    smoke case may reuse GS-V1 evidence but **must not replace
    GS-A1/GS-A2**.
 
-The S7 0.3.0 release is blocked if either mandatory audio or video
-GStreamer path lacks the above acceptance evidence. Any change to
-causal execution, port data ownership or media clock semantics
-requires a reviewed architecture decision and regression tests.
+Changes to causal execution, port data ownership or media clock semantics
+require a reviewed architecture decision and regression tests.

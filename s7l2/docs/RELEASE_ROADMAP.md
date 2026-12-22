@@ -1,6 +1,7 @@
 # S7 product and release roadmap — 0.2.0 through 1.0.0
 
-The [0.3.0 preview](RELEASE_0.3.0_NOTES.md) is available.
+The [0.3.0 preview](RELEASE_0.3.0_NOTES.md) is published and its
+qualification is complete for the documented preview scope.
 
 **Functional scope is frozen until 1.0.0.** Preserve the milestones below.
 Defer new features outside this roadmap. Before starting 0.4.0 development,
@@ -16,8 +17,8 @@ of the execution backend.
 
 | Version | Purpose | Principal outcome | Status |
 | --- | --- | --- | --- |
-| **0.2.0** | **Verify and document** | Numerical/educational validation, useful two-host causal execution, reliable Studio, **mandatory array-valued local vector ports/wires, Waterfall and basic Video Player**, plus diagram/viewer printing (G4/P) to PDF and physical printers; reproducible packages | [Released December 2, 2026](RELEASE_0.2.0_NOTES.md) |
-| **0.3.0** | **Bridge to reality** | 24 SDR labs, 12 audio labs, four video smoke tests, GStreamer audio/video, device pacing and deterministic capture/replay across provider/model/host boundaries | [Preview and evidence](RELEASE_0.3.0_NOTES.md). Final qualification open. |
+| **0.2.0** | **Verify and document** | Numerical/educational validation, useful two-host causal execution, reliable Studio, **mandatory array-valued local vector ports/wires, Waterfall and basic Video Player**, plus diagram/viewer printing (G4/P) to PDF and physical printers; reproducible packages | [Preview released December 2, 2026](RELEASE_0.2.0_NOTES.md) |
+| **0.3.0** | **Bridge to reality** | 24 SDR labs, 12 audio labs, four video smoke tests, GStreamer audio/video, device pacing and deterministic capture/replay across provider/model/host boundaries | [Preview released December 18, 2026](RELEASE_0.3.0_NOTES.md). Preview qualification complete. |
 | **0.4.0** | **Compile the model** | Local diagram -> validated/typed causal IR -> efficient C++ source and native executable; differential verification against S7 reference runtime | Preliminary |
 | **0.5.0** | **Distributed coherence** | Explicit physical clock/coherence relationships, timing uncertainty, multi-domain signal processing and distributed sensing experiments | Preliminary |
 | **0.6.0** | **Pre-GA integration beta** | Compile, build, deploy and run a real S7 DSP model on named ARM Linux hardware with microphone or SDR input | Preliminary |
@@ -35,8 +36,8 @@ Windows evidence was collected under Wine.
 **0.3.0 — Hardware-connected processing.** Development results cover
 the 24 SDR and 12 audio labs, four video checks, GStreamer audio and
 video, and device-paced capture/replay through the same saved models.
-The [H0–H8 work plan](RELEASE_0.3.0_WORKPLAN.md) tracks manual and
-candidate qualification.
+The [H0–H8 qualification record](RELEASE_0.3.0_WORKPLAN.md) documents
+the maintainer's release decision, evidence and limits.
 
 **0.4.0 — S7 native compiler.** A supported local diagram is the
 source specification; compile into optimized C++ and native binaries,
@@ -103,8 +104,8 @@ may be added only with truthful evidence.
 
 ## Release naming
 
-**Beta is not General Availability.** 0.6.0 is a **pre-GA beta** (with
-optional `v0.6.0-beta.N` preview tags). `v1.0.0` is GA only after
+**All 0.x releases are previews.** The 0.6.0 preview is the ARM deployment
+beta and may have interim `v0.6.0-beta.N` tags. `v1.0.0` marks GA after
 supported-platform, reproducible-build, API/format, security, stability
 and documentation gates have passed. No 1.0 date is promised.
 

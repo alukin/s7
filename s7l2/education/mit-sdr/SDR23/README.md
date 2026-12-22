@@ -25,4 +25,4 @@ The [verifier](check_frames.py) reconstructs the seeded I/Q recording and gap ma
 python3 check_frames.py /absolute/path/to/s7runtime --plugin-dir /absolute/path/to/s7/plugins
 ```
 
-The bundled I/Q is generated offline with bounded additive noise and one sample per half-bit. Independently recorded RF, asynchronous sampling phase, antenna reception and release-candidate qualification remain open. The diagram, fixtures and verifier use GPL-3.0-or-later. This guide uses CC-BY-4.0. Original S7 work by Oleksiy Lukin and S7 contributors.
+The bundled I/Q is generated offline with bounded additive noise and one sample per half-bit. Independent RF recordings and live antenna reception are scheduled for [0.5.0](../../../docs/RELEASE_0.5.0.md#physical-rf-qualification). The bundled fixture uses a fixed sampling phase. The diagram, fixtures and verifier use GPL-3.0-or-later. This guide uses CC-BY-4.0. Original S7 work by Oleksiy Lukin and S7 contributors.

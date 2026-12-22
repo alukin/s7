@@ -1,6 +1,8 @@
 # MIT Audio — independent numerical and real-time verification
 
-**AU01 has a verified PCM16 WAV round trip. AU02 has an offline duplex regression and finite PortAudio device checks. Analog latency and student qualification remain open.**
+The maintainer accepted the recorded audio evidence for the 0.3.0 preview.
+The results below apply to the settings and revisions recorded for each
+check. See the [preview decision](../../docs/RELEASE_0.3.0_WORKPLAN.md#candidate-and-release-decision--h7).
 
 All qualification follows the shared [LAB_STANDARD](../LAB_STANDARD.md).
 A saved graph is the object under test, not a hand-coded substitute.
@@ -59,22 +61,22 @@ or perceptual comparisons use blinded/seeded trials only when a
 meaningful quantitative claim needs them; subjective sound quality
 does not replace objective correctness.
 
-## Initial qualification ledger
+## Development verification ledger
 
-| Labs | Status | Initial qualified milestone |
+| Labs | Recorded status | Documented limits and follow-up |
 | --- | --- | --- |
-| AU02 | Offline identity and delay passed. The buffered native PipeWire BOMGE profile completed two five-minute analog loopbacks, at 30.48 ms under normal load and 28.31 ms under CPU stress. | Sustained under-10-ms target, student workflow and candidate evidence open. |
-| AU01 | PCM16 identity and offscreen stereo spectrum passed. Standalone BOMGE playback and separate analog capture verified both channels and 48,000 frames between markers. Listener confirmed clean, audible MP3-Audio playback at −24 dBFS. | Candidate and remaining student checks open. |
+| AU02 | Offline identity and delay passed. The buffered native PipeWire BOMGE profile completed two five-minute analog loopbacks, at 30.48 ms under normal load and 28.31 ms under CPU stress. | Sustained under-10-ms operation and student workflow coverage are follow-up checks. |
+| AU01 | PCM16 identity and offscreen stereo spectrum passed. Standalone BOMGE playback and separate analog capture verified both channels and 48,000 frames between markers. Listener confirmed clean, audible MP3-Audio playback at −24 dBFS. | Additional student workflow checks are follow-up work. |
 | AU03 | Three-band tone EQ and Studio edit/resume/rerun verified. Fixed gains and a graph-driven mid-band change from −9 to +3 dB matched file replay of the BOMGE input and held analog timing. | Interactive gain changes and their audible transients remain open. |
-| AU04 | Offline 480-sample echo and dry bypass passed. Studio edit and rerun matched both references. A finite BOMGE echo run matched file replay and held analog timing. | Candidate evidence open. |
-| AU07 | Gate, compressor and sample-peak limiter verified at 48 kHz, including Studio edits. At bench-adjusted thresholds all three BOMGE renders matched file replay and held analog timing. | Candidate evidence open. |
-| AU06 | Hard and tanh clipping verified sample by sample in files, native Studio, fake duplex and the buffered BOMGE analog cable loop at 48 kHz under normal and stressed load. The offline 4× hard clip also matches an independent oracle and a twice-folded prediction. The maintainer accepted the live guitar check. | Repeat the base-rate and 4× offline regressions on the candidate. |
-| AU05 | Stereo comb/all-pass impulse and decay verified in files, native Studio and fake duplex. A finite BOMGE reverb run matched file replay and held analog timing. | Candidate evidence open. |
-| AU08 | Modulated chorus and feedback flanger verified with file, native Studio and fake duplex runs. Both BOMGE effect outputs matched file replay and held analog timing. | Candidate evidence open. |
-| AU09 | Tremolo sidebands and vibrato pitch verified in finite files, Studio and fake duplex. Both BOMGE effect outputs matched file replay and held analog timing. Vibrato passed on retry after a server xrun at startup. | Candidate evidence open. |
-| AU10 | Linear resampling and short-time overlap-add checked with tones, chirps and transients in files, Studio and fake duplex | Physical audio and candidate qualification open |
-| AU11 | Direct and overlap-save file renders checked against direct convolution and quadratic DFT | Optional live and release-candidate qualification open |
-| AU12 | Drive, tone and echo verified in files, native Studio and simulated duplex. The BOMGE bypass, tone, echo and combined profiles passed normal and stressed analog runs at `256:512`. The drive-only route passed both loads at `512:1024` after server xruns at the smaller profile. The maintainer accepted the live guitar check. | Repeat the graph and effect regressions on the candidate. |
+| AU04 | Offline 480-sample echo and dry bypass passed. Studio edit and rerun matched both references. A finite BOMGE echo run matched file replay and held analog timing. | — |
+| AU07 | Gate, compressor and sample-peak limiter verified at 48 kHz, including Studio edits. At bench-adjusted thresholds all three BOMGE renders matched file replay and held analog timing. | — |
+| AU06 | Hard and tanh clipping verified sample by sample in files, native Studio, fake duplex and the buffered BOMGE analog cable loop at 48 kHz under normal and stressed load. The offline 4× hard clip also matches an independent oracle and a twice-folded prediction. The maintainer accepted the live guitar check. | — |
+| AU05 | Stereo comb/all-pass impulse and decay verified in files, native Studio and fake duplex. A finite BOMGE reverb run matched file replay and held analog timing. | — |
+| AU08 | Modulated chorus and feedback flanger verified with file, native Studio and fake duplex runs. Both BOMGE effect outputs matched file replay and held analog timing. | — |
+| AU09 | Tremolo sidebands and vibrato pitch verified in finite files, Studio and fake duplex. Both BOMGE effect outputs matched file replay and held analog timing. Vibrato passed on retry after a server xrun at startup. | — |
+| AU10 | Linear resampling and short-time overlap-add checked with tones, chirps and transients in files, Studio and fake duplex | Physical audio coverage is follow-up work. |
+| AU11 | Direct and overlap-save file renders checked against direct convolution and quadratic DFT | Live coverage is optional. |
+| AU12 | Drive, tone and echo verified in files, native Studio and simulated duplex. The BOMGE bypass, tone, echo and combined profiles passed normal and stressed analog runs at `256:512`. The drive-only route passed both loads at `512:1024` after server xruns at the smaller profile. The maintainer accepted the live guitar check. | — |
 
 [BOMGE measurements and settings](../../docs/performance/bomge_audio_2026-12-14.json).
 
@@ -282,31 +284,31 @@ A seeded multi-tone input matched sample by sample too. A run with a 6th-order f
 
 The [saved lab](AU05/README.md) exercised five bounded 48 kHz profiles, each with 9,600 stereo frames. Every PCM sample matched the independent convolution within final rounding. Comb A's measured gain per round trip gave 74.537 ms to fall 60 dB at gain 0.75 and 15.468 ms at gain 0.25. The finite diffused/undiffused wet energy ratios were 1.000000 and 0.999987. Signed overlapping impulses and nonzero delay history verified feedback polarity and initial state. Unstable feedback at 1.125 produced 289 clipped channel samples in a file-only run.
 
-Native Studio checked both wet traces and the rendered stereo WAV before and after saving and reopening the gain edit. The relocated native runtime/SDK reproduced all five renders. The fake duplex comparison ran the same DSP graph for the saved and signed inputs, checked all 9,600 delivered and drained frames across three chunk sizes, and matched the offline render exactly. Physical duplex performance and candidate qualification remain open.
+Native Studio checked both wet traces and the rendered stereo WAV before and after saving and reopening the gain edit. The relocated native runtime/SDK reproduced all five renders. The fake duplex comparison ran the same DSP graph for the saved and signed inputs, checked all 9,600 delivered and drained frames across three chunk sizes, and matched the offline render exactly. The separate BOMGE bench above documents the tested physical profile.
 
 ## AU08 · Modulated fractional delay
 
 The [chorus and flanger lab](AU08/README.md) checks a long moving chorus tap and a short feedback flanger at 48 kHz. All 12,000 stereo frames in each of eight successful profiles matched absolute-index interpolation and the explicit feedback recurrence within final PCM rounding. The ninth profile rejected an out-of-range delay. The fractional impulse split 3:1 at samples 24 and 25. A 333⅓ Hz tone measured 6,928 peak PCM codes at delay 24 and zero at delay 72. A 1 kHz tone canceled at delay 24. An abrupt 24-to-72 sample switch produced a 3,199-code discontinuity.
 
-Native Studio checked both LFO traces and output files before and after reopening the fixed-delay edit. A relocated native runtime/SDK reproduced the file checks. The saved and polarity-inverted profiles matched the fake duplex device at all three capture chunk sizes, including the final drained sample. Physical sound-card performance and release-candidate qualification remain open.
+Native Studio checked both LFO traces and output files before and after reopening the fixed-delay edit. A relocated native runtime/SDK reproduced the file checks. The saved and polarity-inverted profiles matched the fake duplex device at all three capture chunk sizes, including the final drained sample. The separate BOMGE bench above documents the tested physical profile.
 
 ## AU09 · Tremolo and vibrato
 
 The [saved graph](AU09/README.md) uses one oscillator to control gain on the left and fractional sample delay on the right. Seven successful profiles matched every sample of both 12,000-frame PCM renders within final rounding. At 4 Hz, the 1 kHz carrier acquired tremolo sidebands at 996 and 1,004 Hz with 1,536 codes peak each. The right channel's rising zero crossings gave a pitch range of 974.876–1,025.137 Hz. At 8 Hz the sideband spacing doubled and pitch ranged from 949.763 to 1,050.269 Hz. Negative starting phase, reduced depths and independent zero-depth controls passed. The eighth case rejected a negative delay.
 
-Native Studio checked both control traces and both rendered channels before and after reopening the 8 Hz edit. The relocated native runtime/SDK reproduced the file results. The saved, fast and negative-phase runs matched all drained samples of the fake stereo duplex device at three capture chunk sizes. Physical performance and release-candidate qualification remain open.
+Native Studio checked both control traces and both rendered channels before and after reopening the 8 Hz edit. The relocated native runtime/SDK reproduced the file results. The saved, fast and negative-phase runs matched all drained samples of the fake stereo duplex device at three capture chunk sizes. The separate BOMGE bench above documents the tested physical profile.
 
 ## AU10 · Pitch shifting and time stretching
 
 The [saved lab](AU10/README.md) compared causal delayed reads with independent whole-record resampling and triangular frame synthesis. Seven successful profiles matched all 12,000 stereo samples within PCM rounding. The linear path measured 750 Hz at double duration. Overlap-add retained the 1,500 Hz tone at double duration or shifted it to 2,250 Hz at either double or original duration. Compressing marker spacing from 20 to 16 ms preserved the 1,500 Hz granular tone while resampling raised it to 1,875 Hz. Playback chirp frequency error stayed below 0.86 Hz in the measured interior.
 
-The saved granular impulse occupied a 193-sample span, falling to 65 samples with a shorter hop. An incompatible hop produced cancellation at equal-weight crossovers. Identity reproduced both delayed channels exactly. A forward read without sufficient buffered input faulted the graph. Native Studio verified the saved and reopened pitch edit. A relocated native installation reproduced the file checks. Three fake duplex chunk sizes reproduced the stretch, pitch-edited and compression renders through final drain. Physical and release-candidate qualification remain open.
+The saved granular impulse occupied a 193-sample span, falling to 65 samples with a shorter hop. An incompatible hop produced cancellation at equal-weight crossovers. Identity reproduced both delayed channels exactly. A forward read without sufficient buffered input faulted the graph. Native Studio verified the saved and reopened pitch edit. A relocated native installation reproduced the file checks. Three fake duplex chunk sizes reproduced the stretch, pitch-edited and compression renders through final drain. Physical performance for these profiles remains unmeasured.
 
 ## AU11 · FFT block convolution
 
 The [AU11 lab](AU11/README.md) records 960 stereo PCM samples at 48 kHz. The saved eight-sample block adds seven ticks of delay. The four-sample block adds three. Both filters cancel the steady 6 kHz tone. The final signed impulse retains its complete tail. A nine-tap asymmetric filter spans multiple seven-sample blocks, and a single-sample block exercises zero added delay. The direct reference bounds every PCM error to half a count. The SDK smoke test retries every tick with a changed input, including ticks that run a transform.
 
-Native Studio opened the saved graph, changed the block size from eight to four, saved and reopened the edit, and verified the strobe on every tick and both impulse arrivals. Native Linux verification used the out-of-tree spectral SDK fixture and a relocated runtime/plugin install. Physical device latency, sustained load and release-candidate packaging remain open.
+Native Studio opened the saved graph, changed the block size from eight to four, saved and reopened the edit, and verified the strobe on every tick and both impulse arrivals. Native Linux verification used the out-of-tree spectral SDK fixture and a relocated runtime/plugin install. Physical device latency and sustained load for this profile remain unmeasured.
 
 ## AU12 · Guitar pedalboard
 

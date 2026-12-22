@@ -77,7 +77,8 @@ Map the [formal model](../../doc/S7_Formal_Model.md),
 [runtime architecture](../../doc/S7_Runtime_Architecture.md),
 [simulation semantics](SIMULATION_MODEL.md), [diagram tests](VISUAL_NUMERICAL_TESTS_PLAN.md)
 and [0.3.0 evidence](RELEASE_0.3.0_NOTES.md) to actual source, test
-names and commands. Check the existing H8 prerequisite separately.
+names and commands. Inventory the accepted 0.3.0 H8 evidence with its
+tested revisions and limits.
 Pin the baseline revision and run the relevant headless tests unchanged.
 
 **Done when** every claim below has an evidence row, existing coverage
@@ -227,8 +228,8 @@ Record missing measurements explicitly. No new device integration.
 
 **Done when** each physical claim is either supported within a quantified
 range or explicitly marked unvalidated and excluded from qualified claims.
-Replay alone cannot qualify physical accuracy. Missing mandatory H8
-evidence remains a blocker under its existing contract.
+Independent physical measurements are required for claims of experimental
+accuracy. Record the tested revisions and limits of the accepted H8 evidence.
 
 ## SF08 — Codex · Reproduce and prepare independent review
 
@@ -262,8 +263,8 @@ failed claim IDs and smallest corrective work. Future compiler agreement
 with the runtime cannot replace independent scientific evidence.
 
 New physical measurements and optional examples do not block entry.
-Existing H8 obligations remain in force. Unvalidated physical predictions
-must stay outside claims of experimental accuracy.
+Use the accepted H8 evidence within its documented limits. Limit claims of
+experimental accuracy to validated physical predictions.
 
 ## Optional fundamental research
 

@@ -1,8 +1,8 @@
 # S7 0.3.0 — hardware-oriented signal-processing qualification
 
-**Pre-release source version: 0.3.0.** See the
-[release notes](RELEASE_0.3.0_NOTES.md) for the implementation and
-development evidence. The work plan tracks manual and candidate verification.
+**0.3.0 preview qualification is complete.** See the
+[release notes](RELEASE_0.3.0_NOTES.md) and the
+[maintainer's release decision](RELEASE_0.3.0_WORKPLAN.md#candidate-and-release-decision--h7).
 
 **Scope revision: 2026-11-20.** This supersedes the 2026-11-18
 candidate-only introduction while preserving the historical feature research
@@ -31,10 +31,9 @@ viewers **0.2.0 deliverables**. This changes the 0.3.0 baseline, not its
 mandatory hardware, camera, codec or GStreamer acceptance gates. A viewer
 showing synthetic frames is not a production video capture/decoder pipeline.
 
-The [0.3.0 qualification work plan](RELEASE_0.3.0_WORKPLAN.md) is the
-authoritative **live gate matrix**, engineering phases, tests, required
-evidence and exclusions. No gate is declared passed merely by this planning
-revision. The laboratories' own course maps and numerical oracles remain
+The [0.3.0 qualification record](RELEASE_0.3.0_WORKPLAN.md) documents
+the planned gates, the evidence collected and the accepted preview scope.
+The laboratories' own course maps and numerical oracles remain
 in [MIT-SDR](../education/mit-sdr/COURSE_MAP.md) and
 [MIT-Audio](../education/mit-audio/COURSE_MAP.md); all share the
 [educational verification standard](../education/LAB_STANDARD.md).

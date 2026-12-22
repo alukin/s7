@@ -2,8 +2,8 @@
 
 **Status: planning (2026-11-20), not implemented.**
 The maintainer's target is a real compiled S7 application on Linux-based
-SDR or a Raspberry Pi with microphones. This is a **pre-GA beta**, not
-General Availability. See the [roadmap](RELEASE_ROADMAP.md).
+SDR or a Raspberry Pi with microphones. The 0.6.0 preview is the
+**ARM deployment beta**. See the [roadmap](RELEASE_ROADMAP.md).
 
 ## Principal acceptance scenario
 

@@ -1,9 +1,9 @@
 # S7 0.3.0 release notes
 
-**Preview release.** Download the Linux and Windows packages and see
-verification results for the tagged build on the
-[S7 0.3.0 preview release page](https://github.com/alukin/s7/releases/tag/v0.3.0). The bench results below describe
-the development builds and equipment used in those trials.
+**Preview qualification is complete.** The maintainer accepted the tagged
+build verification and the documented development bench evidence for 0.3.0.
+Download the Linux and Windows packages and see the tagged build results on
+the [S7 0.3.0 preview release page](https://github.com/alukin/s7/releases/tag/v0.3.0).
 
 ## Installation
 
@@ -51,8 +51,8 @@ from 0.2.0 and start Studio for the first time.
 - Fedora 45 and Ubuntu 26.04 development packages passed the fresh,
   minimal and upgrade checks. The UVC camera recording replayed through
   the same saved diagram and matched an independent pixel reference.
-  The [candidate checklist](RELEASE_0.3.0_WORKPLAN.md#candidate-and-release-decision--h7)
-  records the remaining release qualification.
+  The [release decision](RELEASE_0.3.0_WORKPLAN.md#candidate-and-release-decision--h7)
+  records the accepted evidence and its limits.
 - The [Windows build](WINDOWS_BUILD.md) is a Linux cross-build with Wine
   regression coverage. Its profile includes PortAudio and omits SDR.
   Native Windows device and desktop verification is separate.
@@ -67,8 +67,8 @@ cmake --build build --parallel 2
 ./build/s7studio/s7studio --version
 ```
 
-For package and hardware verification, use the pinned source revision
-and the profiles in the [0.3.0 work plan](RELEASE_0.3.0_WORKPLAN.md).
+For published package checks and reproducible bench profiles, see the
+[0.3.0 qualification record](RELEASE_0.3.0_WORKPLAN.md).
 SDK consumers should use `find_package(s7core 0.3 CONFIG REQUIRED)` or
 `find_package(s7hardware 0.3 CONFIG REQUIRED)` and rebuild out-of-tree
 plugins against the 0.3 SDK.
