@@ -185,6 +185,7 @@ s7_add_test_executable(s7tests_gauss_predictions_smoke gauss_predictions_smoke.c
 target_link_libraries(s7tests_gauss_predictions_smoke PRIVATE s7core s7observe)
 target_compile_definitions(s7tests_gauss_predictions_smoke PRIVATE S7_EXAMPLES_DIR="${PROJECT_SOURCE_DIR}/examples")
 add_test(NAME s7tests_gauss_predictions_smoke COMMAND s7tests_gauss_predictions_smoke)
+add_test(NAME s7tests_gauss_saved_profiles COMMAND s7tests_gauss_predictions_smoke --saved)
 
 s7_add_test_executable(s7tests_control_examples_smoke control_examples_smoke.cpp)
 target_link_libraries(s7tests_control_examples_smoke PRIVATE s7core s7observe)

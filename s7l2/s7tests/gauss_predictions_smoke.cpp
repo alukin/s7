@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -26,6 +27,7 @@ using Decimal = boost::multiprecision::number<boost::multiprecision::cpp_dec_flo
                                                boost::multiprecision::et_off>;
 constexpr std::array<std::size_t, 4> rates{5, 10, 20, 1000};
 constexpr std::size_t common_rate = rates.front();
+constexpr std::size_t saved_rate = rates.back();
 const Decimal epsilon = std::numeric_limits<double>::epsilon();
 
 struct Fixture {
@@ -67,10 +69,12 @@ std::vector<Sample> read_trace(const Fixture& fixture, std::size_t hz, std::size
         weight = 1;
     }
 
-    const double dt = hz == 1000 ? diagram.at("dt").to_number<double>() : 1.0 / static_cast<double>(hz);
-    diagram.at("dt") = dt;
-    s7::configure_schema_discretization(payload, dt);
-    auto graph = s7::Compiler::compile(s7tests::build_schema(diagram));
+    if (hz != saved_rate) {
+        const double dt = 1.0 / static_cast<double>(hz);
+        diagram.at("dt") = dt;
+        s7::configure_schema_discretization(payload, dt);
+    }
+    auto graph = s7::Compiler::compile(s7::SchemaLibraryLoader::build_schema(s7::schema_document_payload(std::move(diagram))));
     const s7::Rate rate{hz, 1};
     require(graph.domains.size() == 1 && graph.domains.front().rate == rate,
             fixture, hz, 0, "unexpected resolved rate");
@@ -180,22 +184,22 @@ struct Metrics {
         relative_discrete = std::max(relative_discrete, discrete_error / norm(exact_discrete));
         max_residual = std::max(max_residual, sample.residual);
         const auto stride = hz / common_rate;
-        if (n % stride == 0) comparison.aligned.at(n / stride) = {actual, exact_discrete, budget};
+        if (n <= hz && n % stride == 0) comparison.aligned.at(n / stride) = {actual, exact_discrete, budget};
     }
 
-    void print(const Fixture& fixture, std::size_t hz) const
+    void print(const Fixture& fixture, std::size_t hz, std::size_t publications) const
     {
-        std::cout << fixture.name << " " << hz << " Hz n=0.." << hz << " max_discrete=" << discrete.maximum
-                  << " rms_discrete=" << sqrt(discrete.sum_squares / (hz + 1))
+        std::cout << fixture.name << " " << hz << " Hz n=0.." << publications - 1
+                  << " max_discrete=" << discrete.maximum
+                  << " rms_discrete=" << sqrt(discrete.sum_squares / publications)
                   << " max_continuous=" << continuous.maximum
-                  << " rms_continuous=" << sqrt(continuous.sum_squares / (hz + 1))
+                  << " rms_continuous=" << sqrt(continuous.sum_squares / publications)
                   << " max_relative_discrete=" << relative_discrete << " max_residual=" << max_residual << '\n';
     }
 };
 
-Comparison check_oscillator(std::size_t hz)
+Comparison check_oscillator(std::size_t hz, const std::vector<Sample>& trace)
 {
-    const auto trace = read_trace(oscillator, hz, hz + 1);
     require(trace.front().values == std::array{1.0, 0.0, 0.0}, oscillator, hz, 1, "initial state or source changed");
     const auto h = Decimal(1) / hz;
     const auto theta = rotation_angle(h);
@@ -221,19 +225,19 @@ Comparison check_oscillator(std::size_t hz)
         max_energy_error = std::max(max_energy_error, energy_error);
         max_phase_error = std::max(max_phase_error, phase_error);
     }
-    metrics.print(oscillator, hz);
-    comparison.measured_gap = 1 - phase;
-    comparison.predicted_gap = 1 - hz * theta;
-    comparison.gap_allowance = 2 * allowance(hz);
+    metrics.print(oscillator, hz, trace.size());
+    const auto n = trace.size() - 1;
+    comparison.measured_gap = n * h - phase;
+    comparison.predicted_gap = n * h - n * theta;
+    comparison.gap_allowance = 2 * allowance(n);
     std::cout << "LC " << hz << " Hz endpoint=(" << previous.x << ", " << previous.y
               << ") phase_lag=" << comparison.measured_gap << " predicted_lag=" << comparison.predicted_gap
               << " max_phase_error=" << max_phase_error << " max_relative_energy_drift=" << max_energy_error << '\n';
     return comparison;
 }
 
-Comparison check_decay(std::size_t hz)
+Comparison check_decay(std::size_t hz, const std::vector<Sample>& trace)
 {
-    const auto trace = read_trace(decay, hz, hz + 1);
     require(trace.front().values[0] == 1, decay, hz, 1, "initial capacitor voltage changed");
     const auto h = Decimal(1) / hz;
     const auto ratio = gauss_multiplier(-h);
@@ -255,15 +259,17 @@ Comparison check_decay(std::size_t hz)
         require(power < 0 && balance_error <= 16 * epsilon, decay, hz, n + 1,
                 "capacitor power disagrees with negative resistor dissipation");
         power_error = std::max(power_error, balance_error);
-        if (n < hz) voltage_reference *= ratio;
+        if (n + 1 < trace.size()) voltage_reference *= ratio;
     }
-    const auto budget = allowance(hz);
-    const auto time_constant = -1 / log(voltage);
-    require(time_constant >= -1 / log(voltage_reference - budget) &&
-            time_constant <= -1 / log(voltage_reference + budget),
-            decay, hz, hz + 1, "time constant exceeds the frozen voltage-derived interval");
-    metrics.print(decay, hz);
-    const auto physical_voltage = exp(Decimal(-1));
+    const auto n = trace.size() - 1;
+    const auto time = n * h;
+    const auto budget = allowance(n);
+    const auto time_constant = -time / log(voltage);
+    require(time_constant >= -time / log(voltage_reference - budget) &&
+            time_constant <= -time / log(voltage_reference + budget),
+            decay, hz, trace.size(), "time constant exceeds the frozen voltage-derived interval");
+    metrics.print(decay, hz, trace.size());
+    const auto physical_voltage = exp(-time);
     comparison.measured_gap = voltage - physical_voltage;
     comparison.predicted_gap = voltage_reference - physical_voltage;
     comparison.gap_allowance = budget;
@@ -332,15 +338,46 @@ void check_sign_perturbations()
               << "RC reversed sign at step 1: power=" << initial * slope
               << ", first state failure at step 2: voltage=" << voltage << " power=" << power << '\n';
 }
+
+std::vector<Sample> saved_profile(const Fixture& fixture)
+{
+    const auto diagram = s7tests::read_json_object(std::filesystem::path(S7_EXAMPLES_DIR) / fixture.file);
+    const auto rate = s7::Rate::from_seconds(diagram.at("dt").to_number<double>());
+    const auto duration = diagram.at("studio_run").as_object().at("runtime_seconds").to_number<double>();
+    const auto publications = rate.whole_samples(duration);
+    require(rate == s7::Rate{saved_rate, 1} && publications == 10'000,
+            fixture, saved_rate, 0, "expected the saved 10 second, 1 kHz profile");
+    auto full = read_trace(fixture, saved_rate, static_cast<std::size_t>(*publications));
+    const auto prefix = read_trace(fixture, saved_rate, saved_rate + 1);
+    const auto same_bits = [](double a, double b) {
+        return std::bit_cast<std::uint64_t>(a) == std::bit_cast<std::uint64_t>(b);
+    };
+    for (std::size_t n = 0; n < prefix.size(); ++n) {
+        require(std::ranges::equal(full[n].values, prefix[n].values, same_bits) &&
+                same_bits(full[n].residual, prefix[n].residual), fixture, saved_rate, n + 1,
+                "saved run diverged from the one-second profile");
+    }
+    std::cout << fixture.name << " saved step=" << full.size() << " timestamp_ns="
+              << rate.step_time_ns(full.size()) << " physical_ns=" << rate.step_time_ns(full.size() - 1)
+              << " bitwise_prefix_samples=" << prefix.size() << '\n';
+    return full;
+}
 } // namespace
 
-int main() try {
+int main(int argc, char** argv) try {
     s7::register_builtin_elements(s7::ElementRegistry::instance());
     std::cout << std::scientific << std::setprecision(12);
+    if (argc == 2 && std::string_view(argv[1]) == "--saved") {
+        check_oscillator(saved_rate, saved_profile(oscillator));
+        check_decay(saved_rate, saved_profile(decay));
+        return 0;
+    }
+    if (argc != 1) throw std::invalid_argument("expected no arguments or --saved");
     std::array<Comparison, rates.size()> oscillator_runs, decay_runs;
     for (std::size_t i = 0; i < rates.size(); ++i) {
-        oscillator_runs[i] = check_oscillator(rates[i]);
-        decay_runs[i] = check_decay(rates[i]);
+        const auto hz = rates[i];
+        oscillator_runs[i] = check_oscillator(hz, read_trace(oscillator, hz, hz + 1));
+        decay_runs[i] = check_decay(hz, read_trace(decay, hz, hz + 1));
     }
     check_refinement(oscillator, oscillator_runs);
     check_refinement(decay, decay_runs);
