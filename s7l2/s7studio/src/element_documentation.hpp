@@ -12,6 +12,8 @@ namespace s7 { class ElementRegistry; }
 namespace s7studio::ui {
 // One plain-text presentation for registry, schema and observer documentation.
 QString elementDocumentation(const s7::ElementMetadata& metadata);
+std::optional<s7::ElementMetadata> elementConfigurationMetadata(const s7::ElementRegistry& registry, const QString& type,
+                                                               const boost::json::value& nestedSchema = {});
 QString elementDocumentation(const s7::ElementRegistry& registry, const QString& type,
                              const boost::json::value& nestedSchema = {});
 QPlainTextEdit* createElementDocumentation(const QString& text, QWidget* parent);

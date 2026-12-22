@@ -3,6 +3,7 @@
 #include "element_documentation.hpp"
 #include "viewers/viewer_registry.hpp"
 #include <s7/element_registry.hpp>
+#include <s7/schema_library.hpp>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QPlainTextEdit>
@@ -21,27 +22,6 @@ void ports(QStringList& lines, const char* title, const std::vector<s7::PortSpec
             port.type_rule.empty() ? QString::fromLatin1(s7::signal_type_name(port.type)) : text(port.type_rule),
             port.optional ? QStringLiteral(", optional") : QString(),
             port.description.empty() ? QStringLiteral("Port documentation unavailable.") : text(port.description));
-}
-void useSchema(s7::ElementMetadata& metadata, const boost::json::value& schema)
-{
-    metadata.schema_definition = schema;
-    metadata.input_ports.clear(); metadata.output_ports.clear();
-    for (const auto* key : {"exposed_inputs", "exposed_outputs"}) {
-        const auto* values = schema.as_object().if_contains(key);
-        if (!values || !values->is_array()) continue;
-        for (const auto& value : values->as_array()) if (value.is_object()) {
-            s7::PortSpec port;
-            const auto& object = value.as_object();
-            if (const auto* name = object.if_contains("name"); name && name->is_string()) port.name = name->as_string();
-            port.description = "Exposed schema signal";
-            if (const auto* signalType = object.if_contains("type"); signalType && signalType->is_string()) {
-                const auto name = std::string(signalType->as_string());
-                try { port.type = s7::parse_signal_type(name); }
-                catch (const std::exception&) { port.type_rule = "Unknown signal type: " + name; }
-            }
-            (std::string_view(key) == "exposed_inputs" ? metadata.input_ports : metadata.output_ports).push_back(port);
-        }
-    }
 }
 }
 
@@ -93,7 +73,10 @@ QString elementDocumentation(const s7::ElementMetadata& metadata)
     }
     if (metadata.schema_definition) {
         lines << "" << "Schema configuration"
-              << "This is an explicit nested network. Exposed inputs (including controller gains and time constants) are signals, not wrapper JSON parameters. Double-click opens the nested editor. Tune internal elements there; their own information describes accepted parameters.";
+              << "Double-click to open the nested network and edit its internal elements.";
+        if (!metadata.parameters.empty()) {
+            lines << "Properties sets fixed values for unwired inputs listed under JSON parameters. A wire takes precedence over the fixed value.";
+        }
         if (metadata.schema_definition->is_object()) {
             const auto& schema = metadata.schema_definition->as_object();
             if (const auto* dt = schema.if_contains("dt"))
@@ -113,23 +96,32 @@ QString elementDocumentation(const s7::ElementMetadata& metadata)
     return lines.join('\n');
 }
 
+std::optional<s7::ElementMetadata> elementConfigurationMetadata(const s7::ElementRegistry& registry, const QString& type,
+                                                              const boost::json::value& nestedSchema)
+{
+    if (const auto* viewer = viewers::ViewerRegistry::instance().find(type)) {
+        return viewer->documentation;
+    }
+    const auto* descriptor = registry.find(type.toStdString());
+    if (nestedSchema.is_object()) {
+        auto metadata = descriptor ? descriptor->metadata() : s7::ElementMetadata{};
+        metadata.type_name = type.toStdString();
+        metadata.schema_definition = nestedSchema;
+        s7::describe_schema_ports(metadata, nestedSchema.as_object());
+        return metadata;
+    }
+    if (descriptor) return descriptor->metadata();
+    return std::nullopt;
+}
+
 QString elementDocumentation(const s7::ElementRegistry& registry, const QString& type,
                              const boost::json::value& nestedSchema)
 {
+    if (const auto metadata = elementConfigurationMetadata(registry, type, nestedSchema)) {
+        return elementDocumentation(*metadata);
+    }
     if (const auto* viewer = viewers::ViewerRegistry::instance().find(type)) {
-        if (viewer->documentation) return elementDocumentation(*viewer->documentation);
         return viewer->displayName + "\n\n" + viewer->description + "\n\nParameter documentation unavailable for this observer.";
-    }
-    if (const auto* descriptor = registry.find(type.toStdString())) {
-        auto metadata = descriptor->metadata();
-        if (nestedSchema.is_object()) useSchema(metadata, nestedSchema);
-        return elementDocumentation(metadata);
-    }
-    if (nestedSchema.is_object()) {
-        s7::ElementMetadata metadata;
-        metadata.type_name = type.toStdString();
-        useSchema(metadata, nestedSchema);
-        return elementDocumentation(metadata);
     }
     return type + "\n\nDocumentation unavailable. The element's library or plugin may not be loaded.";
 }

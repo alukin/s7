@@ -36,17 +36,18 @@ namespace detail {
 // Validation, type and rate inference and the cycle check treat it like any
 // direct-feedthrough element; the compiler never steps it, binding its
 // consumers to its source instead. A nested schema with a rate of its own
-// pins it at its ports, as the schema element itself declared it.
+// pins it at its ports, as the schema element itself declared it. An unwired
+// port with a fixed value owns that value and has no incoming edge.
 class SchemaPort final : public Element {
 public:
     SchemaPort(std::string owner, const Schema::ExposedPort& port, bool input, std::size_t index,
                std::optional<Rate> rate = std::nullopt)
         : Element("SchemaPort"), owner_(std::move(owner)), name_(port.name), input_(input), index_(index),
-          rate_(rate), array_(port.array)
+          rate_(rate), array_(port.array), fixed_(port.fixed_value)
     {
         const auto* descriptor = array_ ? &*array_ : nullptr;
-        register_input(0, port_names::in, port.type, nullptr, descriptor);
-        register_output(0, port_names::out, port.type, nullptr, descriptor);
+        if (!fixed_) register_input(0, port_names::in, port.type, nullptr, descriptor);
+        register_output(0, port_names::out, port.type, fixed_ ? &*fixed_ : nullptr, descriptor);
     }
 
     [[nodiscard]] std::optional<Rate> declared_rate() const override { return rate_; }
@@ -59,6 +60,7 @@ public:
     [[nodiscard]] const std::string& name() const { return name_; }
     [[nodiscard]] bool input() const { return input_; }
     [[nodiscard]] std::size_t index() const { return index_; }
+    [[nodiscard]] bool is_fixed() const { return fixed_.has_value(); }
 
 private:
     std::string owner_;
@@ -67,6 +69,7 @@ private:
     std::size_t index_;
     std::optional<Rate> rate_;
     const std::optional<ArrayDescriptor> array_;
+    std::optional<double> fixed_;
 };
 
 // The schema compiled and checked in place of a schema with nested schemas:

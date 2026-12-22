@@ -83,8 +83,9 @@ bodies use soft family colors and show the name and type in dark matching text.
 An element with no mutable state or side effects has a **stateless** label at
 the bottom. An unmarked element may be stateful or have no declared state hint.
 
-Select a canvas element and press **F4**
-or **Enter** to edit its properties. Typed fields check values; the advanced
+Right-click a canvas element and choose **Properties…**, or select it and
+press **F4** or **Enter**. The context menu also offers **Open subsystem** for
+schema-backed elements. Typed fields check values. The advanced
 JSON editor is available for structured parameters. **Name** edits the diagram
 label while preserving the internal ID, wiring and observation connections.
 **Type**, **Library** and **Internal ID** are displayed separately. Library
@@ -100,8 +101,15 @@ documentation above the parameter editor, with an adjustable splitter and
 independent scrolling. Double-clicking a schema still opens its nested editor;
 double-clicking an observer still opens its viewer.
 
+For **PIDController**, open **Properties…** to set **kp**, **ki**, **kd**, and
+**tau**. Those values apply to unwired ports. A wire supplies the value when
+connected, and Properties lists the gains currently supplied by wires. Hover
+over a port for its role and units. Connect both the target (**reference**)
+and the process feedback (**measurement**).
+
 Toggle wire drawing with **Ctrl+W** or the drawing toolbar, then connect output
-and input connectors. Every functional input needs a driver; types must match.
+and input connectors. Each functional input needs a wire or a declared fixed
+value. Types must match.
 Insert explicit conversion elements when needed. Feedback must contain causal
 memory. Check the Problems tool window for errors before running.
 
@@ -225,7 +233,10 @@ from their own runs.
 
 For a finite run, a Scope with **Fit full run** enabled uses the configured
 duration as its time range, even when the last complete step is earlier.
-Turn off **Fit full run** to keep a manually selected range.
+To inspect an interval, left-drag across it or open **Time range…** and enter
+the start and end in seconds. Use the wheel to zoom around the pointer and
+middle-drag to pan. Manual navigation holds the chosen range through plot
+refreshes. Press **Home** or choose **Fit full run** to restore the overview.
 The Scope preview in the Observers dock uses the configured duration for a
 finite run and a rolling 20-second window for a continuous run. It reduces
 samples in that interval while preserving endpoints and peaks. Time–Frequency

@@ -1245,6 +1245,50 @@ private slots:
         QVERIFY(dialogAction("action.properties", [&](QDialog* d) { return check(d, true); }));
         QCOMPARE(window_->currentDocument(), before);
     }
+    void pidPropertiesFromDiagramMenu() {
+        using namespace s7studio;
+        QVERIFY(fileAction("action.open", QString(S7_GUI_EXAMPLES_DIR) + "/control/first_order_pid.s7diagram"));
+        auto node = scene()->elementNode("controller"); QVERIFY(node);
+        editor()->showItem(node.get());
+        QTRY_VERIFY(node->inputs().at(5)->toolTip().contains("Derivative filter time constant"));
+        auto* view = editor()->findChild<QGraphicsView*>(); QVERIFY(view);
+        const auto openMenu = [&] {
+            const auto point = view->mapFromScene(node->sceneBoundingRect().center());
+            QContextMenuEvent event(QContextMenuEvent::Mouse, point, view->viewport()->mapToGlobal(point));
+            QApplication::sendEvent(view->viewport(), &event);
+            return qobject_cast<QMenu*>(QApplication::activePopupWidget());
+        };
+        auto* menu = openMenu(); QVERIFY(menu);
+        QCOMPARE(menu->actions().size(), 2);
+        QVERIFY(menu->actions().first()->text().startsWith("Properties"));
+        QVERIFY(modalWorkflow([&] {
+            menu->setActiveAction(menu->actions().first());
+            QTest::keyClick(menu, Qt::Key_Return);
+        }, [](QDialog* dialog) {
+            auto* gain = dialog->findChild<QLineEdit*>("control.kp");
+            auto* tau = dialog->findChild<QLineEdit*>("control.tau");
+            auto* hint = dialog->findChild<QLabel*>("element.fixedInputHelp");
+            auto* buttons = dialog->findChild<QDialogButtonBox*>();
+            if (!gain || !tau || !buttons || !hint || !hint->text().contains("Currently supplied by wires: kp")) return false;
+            if (gain->text().toDouble() != 1 || tau->text().toDouble() != .01) return false;
+            gain->setText("2.5");
+            buttons->button(QDialogButtonBox::Ok)->click();
+            return !dialog->isVisible();
+        }));
+        QCOMPARE(node->element().params.at("kp").to_number<double>(), 2.5);
+        const auto path = temporary_.filePath("pid-fixed-gain.s7diagram");
+        QVERIFY(fileAction("action.saveAs", path));
+        QVERIFY(fileAction("action.open", path));
+        node = scene()->elementNode("controller"); QVERIFY(node);
+        QCOMPARE(node->element().params.at("kp").to_number<double>(), 2.5);
+        editor()->showItem(node.get());
+        auto* tabs = window_->findChild<SchemaTabs*>(); QVERIFY(tabs);
+        menu = openMenu(); QVERIFY(menu);
+        QCOMPARE(menu->actions().last()->text(), QString("Open subsystem"));
+        menu->setActiveAction(menu->actions().last());
+        QTest::keyClick(menu, Qt::Key_Return);
+        QVERIFY(tabs->activeEditor()->scene()->elementNode("i_state"));
+    }
     void editParametersSaveOpen() {
         auto* panel = window_->findChild<s7studio::ui::ElementPickerPanel*>();
         QVERIFY(panel);
@@ -1536,6 +1580,59 @@ private slots:
         QTRY_VERIFY(!tip->isVisible());
         QVERIFY(plot->bridge()->hoverMarkers.isEmpty());
         QVERIFY(readout->text().isEmpty());
+    }
+
+    void scopeTimeNavigation() {
+        s7studio::ui::ScopeViewWindow viewer(QStringLiteral("time-range-check"));
+        for (int i = 0; i <= 6000; ++i) viewer.appendSample(i * .01, std::sin(i * .01));
+        viewer.show(); viewer.raise(); viewer.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&viewer));
+        auto* plot = viewer.plotView();
+        auto* quick = plot->quickWidget(); QVERIFY(quick);
+        QTRY_COMPARE(quick->status(), QQuickWidget::Ready);
+        auto* graph = quick->rootObject()->findChild<QQuickItem*>("viewer.graphs"); QVERIFY(graph);
+        QTRY_VERIFY(graph->property("plotArea").toRectF().width() > 0);
+        auto* fit = viewer.findChild<QCheckBox*>("scope.fitFullRun"); QVERIFY(fit && fit->isChecked());
+        QCOMPARE(plot->xMax(), 60.);
+        const auto area = graph->property("plotArea").toRectF();
+        const auto start = graph->mapToScene({area.left() + .18 * area.width(), area.center().y()}).toPoint();
+        const auto end = graph->mapToScene({area.left() + .28 * area.width(), area.center().y()}).toPoint();
+        QTest::mousePress(quick, Qt::LeftButton, {}, end);
+        QTest::mouseMove(quick, start);
+        QTest::mouseRelease(quick, Qt::LeftButton, {}, start);
+        QTRY_VERIFY(!fit->isChecked());
+        QVERIFY(std::abs(plot->xMin() - 10.8) < .2);
+        QVERIFY(std::abs(plot->xMax() - 16.8) < .2);
+        const auto openMenu = [&] {
+            QContextMenuEvent context(QContextMenuEvent::Mouse, start, quick->mapToGlobal(start));
+            QApplication::sendEvent(quick, &context);
+            return qobject_cast<QMenu*>(QApplication::activePopupWidget());
+        };
+        auto* menu = openMenu(); QVERIFY(menu);
+        QCOMPARE(menu->actions().size(), 2);
+        QVERIFY(modalWorkflow([&] {
+            menu->setActiveAction(menu->actions().first());
+            QTest::keyClick(menu, Qt::Key_Return);
+        }, [](QDialog* dialog) {
+            auto* lower = dialog->findChild<QLineEdit*>("scope.rangeStart");
+            auto* upper = dialog->findChild<QLineEdit*>("scope.rangeEnd");
+            auto* buttons = dialog->findChild<QDialogButtonBox*>();
+            if (!lower || !upper || !buttons) return false;
+            lower->setText("10"); upper->setText("11");
+            buttons->button(QDialogButtonBox::Ok)->click();
+            return !dialog->isVisible();
+        }));
+        QCOMPARE(plot->xMin(), 10.);
+        QCOMPARE(plot->xMax(), 11.);
+        viewer.appendSample(60.01, 0);
+        QMetaObject::invokeMethod(&viewer, "refreshPlot", Qt::DirectConnection);
+        QCOMPARE(plot->xMin(), 10.);
+        QCOMPARE(plot->xMax(), 11.);
+        menu = openMenu(); QVERIFY(menu);
+        menu->setActiveAction(menu->actions().last());
+        QTest::keyClick(menu, Qt::Key_Return);
+        QVERIFY(fit->isChecked());
+        QCOMPARE(plot->xMax(), 60.01);
     }
 
     void scopeAnalysisWorkspace() {

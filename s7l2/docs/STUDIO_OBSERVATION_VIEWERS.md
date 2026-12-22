@@ -137,7 +137,7 @@ and presentation time when the source supplies one.
 | `ViewerRegistry` (`viewer_registry.*`) | Process-wide list of viewer types; built-ins register in `registerBuiltinViewers()`. The element picker's **Observers** category and `MainWindow` both read it. |
 | `ViewerManager` (`viewer_manager.*`) | Owns one Studio window's viewer instances keyed by (type, instance id), so a diagram can hold several viewers of one type. Creates windows only on ensure/open, binds read-only sources, refreshes bounded pages and reports preview loss; destroys windows on diagram switch/shutdown. A viewer window destroyed elsewhere is forgotten immediately. |
 | `StepAligner<N>` (`../observation/step_aligner.hpp`) | Joins N coordinate streams into points of one runtime step. Coordinates may arrive in any order; a step left incomplete after eight newer steps started is discarded and counted as dropped. |
-| `LinePlotView` (`line_plot_view.*`, `qml/LinePlot.qml`) | 2D plot: `GraphsView` with line/scatter series and a bounded density image in a `QQuickWidget`. Axis ranges, titles, legend and series are C++ state in `LinePlotView`/`LinePlotBridge`; wheel zoom (about the cursor, both axes) and drag pan are forwarded from QML to C++. |
+| `LinePlotView` (`line_plot_view.*`, `qml/LinePlot.qml`) | 2D plot with line/scatter series and a bounded density image in a `QQuickWidget`. QML forwards cursor-anchored wheel zoom, pan, and the Scope's drag selection to `LinePlotBridge`. Each viewer controls which axes the gestures affect. |
 | `TrajectoryGeometry`, `TrajectoryFrameGeometry` (`trajectory_geometry.*`, `qml/Trajectory3D.qml`) | Custom `QQuick3DGeometry`: the trajectory as one line strip, the frame as a wireframe cube with ticks. `OrbitCameraController` rotates (drag) and zooms (wheel). |
 | `quick_support.*` | Creating a viewer's `QQuickWidget`, loading its scene with required properties, and tearing it down safely. |
 
@@ -229,7 +229,7 @@ Screenshots: `S7_SCOPE_PNG`, `S7_PHASE_PORTRAIT_PNG` and `S7_PHASE_TRAJECTORY_3D
 
 Automated tests cannot judge rendering, interaction feel or GPU backends. Check on each platform build (Linux desktop, Windows):
 
-1. **Scope** — open `examples/2int_osc.s7diagram`, run 10 s at 1 kHz, open `scope_1`: a sine over 0–10 s with legend `v`. Wheel zooms about the cursor; drag pans; with **Fit full run** off the scroll bar moves the window; **Auto Y** refits values only. Save Run, rerun, Open Run: the comparison is translucent and thinner, with a dashed legend swatch. Resize and maximize: no clipping, labels readable.
+1. **Scope** — open `examples/2int_osc.s7diagram`, run 10 s at 1 kHz, open `scope_1`: a sine over 0–10 s with legend `v`. Left-drag selects a range, the wheel zooms about the cursor, and middle-drag or the scroll bar pans. **Time range…** accepts exact start and end times. Manual navigation turns off **Fit full run**. **Auto Y** fits the values in the current time window. Save Run, rerun, Open Run: the comparison is translucent and thinner, with a dashed legend swatch. Resize and maximize: no clipping, labels readable.
 2. **Several Scopes** — a diagram with two Scope observers: each window shows only its own channels; closing one leaves the other running.
 3. **Phase Portrait** — `examples/2int_osc_phase_portrait.s7diagram`, 10 s at 1 kHz: a slowly widening circle; axis titles are the X/Y probes; wheel/drag work; Clear empties it; reopening after closing shows the same trace. At 100 kHz the status says every Nth point is drawn.
 4. **3D Phase Trajectory** — `examples/3int_helix_phase_trajectory.s7diagram`, 10 s at 1 kHz: a continuous rising helix with a red newest-point marker. Drag rotates, wheel zooms, **XY** shows a circle from above, **XZ**/**YZ** show sine-like side views, **3D** resets. Tick labels and axis titles stay readable from any angle.
@@ -241,7 +241,6 @@ Automated tests cannot judge rendering, interaction feel or GPU backends. Check 
 ## Known limitations
 
 - Qt Graphs 2D line series have no dash patterns; Scope comparison overlays are told apart by translucency, width and the legend swatch instead of dashes.
-- Zoom changes both axes together; there is no box zoom or per-axis wheel zoom yet.
 - Drawn-point caps (Phase Portrait 200,000, 3D 500,000) bound rendering work; source-backed exports are independent of display trimming.
 - Time-view preparation now runs off the UI thread. The Linux GUI workflow keeps a 10 ms UI timer responsive during 30 seconds at 100 ksample/s plus 5 seconds unthrottled (8 channels); under Xvfb/software rendering its worst timer gap was 90 ms. This is a responsiveness check, not a plot-throughput or input-to-photon guarantee. A separate 30-minute synthetic acquisition soak completed at about 828,700 samples/s using one CPU core, with 33 MiB peak RSS and the fixed 20 MiB reservation. That backend soak does not exercise a runtime graph or Qt rendering. GPU desktop and native Windows rendering still need manual qualification (test 5).
 - Offscreen QML/geometry checks do not establish 3D rendering; the separate Xvfb GUI suite checks actual pixels/camera behavior when OpenGL works.
@@ -355,7 +354,10 @@ labels remain separate, with incomplete imported runs visibly marked.
 
 Focus a 2D plot to use Ctrl++ (or Ctrl+=) and Ctrl+− for zoom, Ctrl+] and Ctrl+[
 to zoom the time (horizontal) axis only, arrow keys for pan and Home to fit all
-data. In Scope and Live Oscilloscope, hovering near a drawn trace shows a value
+data. In Scope's Time tab, right-click the plot for **Set time range…** and
+**Fit full run**. With **Auto Y** on, left-drag selects time and the viewer
+fits Y to that interval. Turn **Auto Y** off to select both axes with a box.
+In Scope and Live Oscilloscope, hovering near a drawn trace shows a value
 box beside the pointer with the stored sample values and rings the samples.
 Mouse wheel/drag remain supported; these actions only change the view. Scope
 separates display controls from result save/open/comparison controls. Clear

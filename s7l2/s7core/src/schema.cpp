@@ -7,6 +7,7 @@
 #include <boost/uuid/uuid_io.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 #include <stdexcept>
 #include <utility>
@@ -91,7 +92,14 @@ void Schema::set_causal_order(std::vector<std::string> order)
 void Schema::bind_inputs(std::span<const InputBinding> bindings)
 {
     require_standalone_scalar_ports();
-    Element::bind_inputs(bindings);
+    std::vector<InputBinding> sources(bindings.begin(), bindings.end());
+    if (sources.size() == exposed_inputs_.size()) {
+        for (std::size_t i = 0; i < sources.size(); ++i) {
+            const auto& fixed = exposed_inputs_[i].fixed_value;
+            if (!sources[i] && fixed) sources[i] = &*fixed;
+        }
+    }
+    Element::bind_inputs(sources);
     bound_input_count_ = bindings.size();
     ensure_compiled_runtime();
 }
@@ -166,6 +174,10 @@ void Schema::expose_input(ExposedPort port)
     if (port.array && (port.array->rank() == 0 || port.array->type() != port.type)) {
         throw std::invalid_argument("Invalid array descriptor on exposed input '" + port.name + "'.");
     }
+    if (port.fixed_value && (port.type != SignalType::F64 || port.array || !std::isfinite(*port.fixed_value) ||
+        (port.positive_fixed_value && *port.fixed_value <= 0))) {
+        throw std::invalid_argument("Invalid fixed value on exposed input '" + port.name + "'.");
+    }
 
     const std::size_t portIndex = exposed_inputs_.size();
     exposed_inputs_.push_back(std::move(port));
@@ -185,6 +197,9 @@ void Schema::expose_output(ExposedPort port)
 {
     if (port.name.empty()) {
         throw std::invalid_argument("Schema exposed output name must not be empty.");
+    }
+    if (port.fixed_value) {
+        throw std::invalid_argument("An exposed output cannot have a fixed input value.");
     }
 
     for (const auto& existing : exposed_outputs_) {

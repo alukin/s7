@@ -5,6 +5,9 @@
 #include "viewers/viewer_print.hpp"
 #include "observation/run_metadata.hpp"
 #include <QDialog>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QLineEdit>
 #include <QComboBox>
 #include <QPlainTextEdit>
 #include <QTabWidget>
@@ -438,6 +441,11 @@ ScopeViewWindow::ScopeViewWindow(QString probeName,
     fitAllTimeCheck_->setChecked(true);
     fitAllTimeCheck_->setToolTip(QStringLiteral("Show the configured model duration for a finite run, or fit the recorded time span."));
     controls->addWidget(fitAllTimeCheck_);
+    auto* timeRangeButton = new QPushButton(QStringLiteral("Time range…"), this);
+    timeRangeButton->setObjectName(QStringLiteral("scope.timeRange"));
+    timeRangeButton->setToolTip(QStringLiteral("Enter exact start and end times. Drag on the plot to select a range, "
+                                               "use the wheel to zoom, or middle-drag to pan."));
+    controls->addWidget(timeRangeButton);
     controls->addSpacing(8);
     clearButton_ = new QPushButton(this);
     ui::compactActionButton(clearButton_, QStyle::SP_DialogResetButton, QStringLiteral("Clear display"),
@@ -489,6 +497,12 @@ ScopeViewWindow::ScopeViewWindow(QString probeName,
     rootLayout->addLayout(controls);
 
     plot_ = new viewers::LinePlotView(this);
+    plot_->bridge()->rangeSelection = true;
+    plot_->bridge()->horizontalNavigation = true;
+    plot_->setAccessibleDescription(QStringLiteral("Drag to select a time range. Use the wheel to zoom, "
+                                                  "middle-drag or arrow keys to pan, and Home to fit the full run."));
+    plot_->setContextMenuPolicy(Qt::CustomContextMenu);
+    plot_->setFitHandler([this] { fitAllTimeCheck_->setChecked(true); });
     plot_->setLegendVisible(true);
     plot_->setAxisTitles(QStringLiteral("model time (s)"), QStringLiteral("value (unit unspecified)"));
     plot_->bridge()->inspectionEnabled = true;
@@ -505,6 +519,11 @@ ScopeViewWindow::ScopeViewWindow(QString probeName,
     timeScrollBar_->setToolTip(QStringLiteral("Scroll the visible time range."));
     timeLayout->addWidget(timeScrollBar_);
     tabs_->addTab(timePage, QStringLiteral("Time"));
+    connect(tabs_, &QTabWidget::currentChanged, timeRangeButton, [timeRangeButton](int index) {
+        timeRangeButton->setVisible(index == 0);
+    });
+    connect(timeRangeButton, &QPushButton::clicked, this, &ScopeViewWindow::editTimeRange);
+    connect(plot_, &QWidget::customContextMenuRequested, this, &ScopeViewWindow::showTimePlotMenu);
     spectrum_ = new viewers::SpectrumView(tabs_);
     correlation_ = new viewers::PairAnalysisView(analysis::PairKind::Correlation, tabs_);
     trajectory_ = new viewers::PairAnalysisView(analysis::PairKind::Constellation, tabs_);
@@ -652,6 +671,16 @@ ScopeViewWindow::ScopeViewWindow(QString probeName,
         if (fitAll && hasTimeRange_) fitTimeRange();
         updateTimeScrollBar();
         setVisibleData();
+        if (autoScaleYCheck_->isChecked()) plot_->fitYToVisibleData();
+    });
+    connect(autoScaleYCheck_, &QCheckBox::toggled, this, [this](bool autoY) {
+        plot_->bridge()->horizontalNavigation = autoY;
+        emit plot_->bridge()->navigationModeChanged();
+        if (autoY) plot_->fitYToVisibleData();
+    });
+    connect(plot_, &viewers::LinePlotView::navigated, this, [this] {
+        const QSignalBlocker blocker(fitAllTimeCheck_);
+        fitAllTimeCheck_->setChecked(false);
     });
     connect(plot_, &viewers::LinePlotView::xRangeChanged, this, &ScopeViewWindow::onXRangeChanged);
     connect(plot_, &viewers::LinePlotView::hoveredPoint, this, &ScopeViewWindow::updateHover);
@@ -1080,6 +1109,7 @@ void ScopeViewWindow::onXRangeChanged()
     updateTimeScrollBar();
     if (!fitAllTimeCheck_->isChecked() && hasTimeRange_) {
         setVisibleData();
+        if (autoScaleYCheck_->isChecked()) plot_->fitYToVisibleData();
     }
 }
 
@@ -1096,6 +1126,57 @@ void ScopeViewWindow::fitTimeRange()
     }
     const QSignalBlocker blocker(plot_);
     plot_->setXRange(lower, upper > lower ? upper : lower + 1.0);
+}
+
+void ScopeViewWindow::showTimePlotMenu(const QPoint& position)
+{
+    auto* menu = new QMenu(plot_);
+    connect(menu, &QMenu::aboutToHide, menu, &QObject::deleteLater);
+    menu->addAction(QStringLiteral("Set time range…"), this, &ScopeViewWindow::editTimeRange);
+    menu->addAction(QStringLiteral("Fit full run"), this, [this] { fitAllTimeCheck_->setChecked(true); });
+    menu->popup(plot_->mapToGlobal(plot_->rect().contains(position) ? position : plot_->rect().center()));
+}
+
+void ScopeViewWindow::editTimeRange()
+{
+    QDialog dialog(this);
+    dialog.setObjectName(QStringLiteral("scope.timeRangeDialog"));
+    dialog.setWindowTitle(QStringLiteral("Set time range"));
+    auto* form = new QFormLayout(&dialog);
+    auto* start = new QLineEdit(QString::number(plot_->xMin(), 'g', 17), &dialog);
+    auto* end = new QLineEdit(QString::number(plot_->xMax(), 'g', 17), &dialog);
+    start->setObjectName(QStringLiteral("scope.rangeStart"));
+    end->setObjectName(QStringLiteral("scope.rangeEnd"));
+    form->addRow(QStringLiteral("&Start (s)"), start);
+    form->addRow(QStringLiteral("&End (s)"), end);
+    auto* error = new QLabel(&dialog);
+    error->setWordWrap(true);
+    error->hide();
+    form->addRow(error);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    form->addRow(buttons);
+    double lower = 0, upper = 0;
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, [&] {
+        bool startOk = false, endOk = false;
+        lower = start->text().toDouble(&startOk);
+        upper = end->text().toDouble(&endOk);
+        if (startOk && endOk && std::isfinite(upper - lower) && upper > lower &&
+            upper - lower > std::abs(lower) * 1e-12) {
+            dialog.accept();
+        } else {
+            error->setText(QStringLiteral("Enter finite times in seconds with the end after the start."));
+            error->show();
+        }
+    });
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    start->selectAll();
+    if (dialog.exec() == QDialog::Accepted) {
+        const QSignalBlocker blocker(fitAllTimeCheck_);
+        fitAllTimeCheck_->setChecked(false);
+        plot_->setXRange(lower, upper);
+        // An unchanged range still needs to leave full-run mode.
+        updateTimeScrollBar();
+    }
 }
 
 void ScopeViewWindow::refreshPlot()

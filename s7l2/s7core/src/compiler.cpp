@@ -150,6 +150,7 @@ ExecutableGraph Compiler::compile_impl(const Schema& nested_schema,
     // scheduled like other elements, but never stepped or kept, and every
     // consumer binds to the element output that drives them.
     std::unordered_set<std::string> schema_ports;
+    std::unordered_set<std::string> fixed_ports;
     std::unordered_map<std::string, std::pair<std::string, std::size_t>> driver; // "to:port" -> source
     for (const auto& connection : schema.connections()) {
         driver.emplace(connection.to_element + ":" + std::to_string(connection.to_port),
@@ -158,11 +159,14 @@ ExecutableGraph Compiler::compile_impl(const Schema& nested_schema,
     PrototypeMap prototypes;
     for (std::size_t index = 0; index < schema.elements().size(); ++index) {
         const auto& spec = schema.elements()[index];
-        if (dynamic_cast<const detail::SchemaPort*>(checked.elements[index].get())) {
-            prototypes.emplace(spec.id, PrototypeInfo{*checked.elements[index]});
-            schema_ports.insert(spec.id);
-            checked.elements[index].reset();
-            continue;
+        if (const auto* port = dynamic_cast<const detail::SchemaPort*>(checked.elements[index].get())) {
+            if (!port->is_fixed()) {
+                prototypes.emplace(spec.id, PrototypeInfo{*port});
+                schema_ports.insert(spec.id);
+                checked.elements[index].reset();
+                continue;
+            }
+            fixed_ports.insert(spec.id);
         }
         auto element = std::move(checked.elements[index]);
         const auto element_instance_uuid = element_instance_uuid_for(executable_graph.schema_instance_uuid, spec.id);
@@ -245,7 +249,9 @@ ExecutableGraph Compiler::compile_impl(const Schema& nested_schema,
         CausalScheduler::schedule(schema, prototypes, executable_graph.causal_order);
     // Dropping the ports keeps a valid order: each port's consumers already
     // come after its source.
-    std::erase_if(executable_graph.causal_order, [&](const std::string& id) { return schema_ports.contains(id); });
+    std::erase_if(executable_graph.causal_order, [&](const std::string& id) {
+        return schema_ports.contains(id) || fixed_ports.contains(id);
+    });
     if (const auto& requested = nested_schema.causal_order()) {
         if (requested->size() != executable_graph.causal_order.size()) {
             throw std::invalid_argument("causal_order must contain every flattened direct-feedthrough element exactly once.");
@@ -254,14 +260,16 @@ ExecutableGraph Compiler::compile_impl(const Schema& nested_schema,
         for (std::size_t i = 0; i < requested->size(); ++i) {
             const auto& id = (*requested)[i];
             const auto found = executable_graph.elements.find(id);
-            if (found == executable_graph.elements.end() || found->second->has_causal_memory() || !rank.emplace(id, i).second) {
+            if (found == executable_graph.elements.end() || fixed_ports.contains(id) ||
+                found->second->has_causal_memory() || !rank.emplace(id, i).second) {
                 throw std::invalid_argument("causal_order contains an unknown, memory or duplicate element: '" + id + "'.");
             }
         }
         for (const auto& connection : schema.connections()) {
             if (schema_ports.contains(connection.to_element) || prototypes.at(connection.to_element).has_causal_memory) continue;
             const auto from = source_of({connection.from_element, connection.from_port}).first;
-            if (!prototypes.at(from).has_causal_memory && rank.at(from) >= rank.at(connection.to_element)) {
+            if (!fixed_ports.contains(from) && !prototypes.at(from).has_causal_memory &&
+                rank.at(from) >= rank.at(connection.to_element)) {
                 throw std::invalid_argument("causal_order violates dependency '" + from + "' -> '" + connection.to_element + "'.");
             }
         }

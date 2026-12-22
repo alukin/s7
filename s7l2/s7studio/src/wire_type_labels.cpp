@@ -104,20 +104,40 @@ auto updateWireTypeLabels(DiagramScene& scene, QString* error) -> std::vector<Wi
     };
 
     for (const auto& node : scene.elementNodes()) {
-        const auto setTooltips = [&](const auto& ports, const auto& types, const QString& direction) {
+        const auto& registry = s7::ElementRegistry::instance();
+        const auto* descriptor = registry.find(node->element().type);
+        s7::ElementMetadata inlineMetadata;
+        const s7::ElementMetadata* metadata = nullptr;
+        if (node->element().schema.is_object()) {
+            try {
+                s7::describe_schema_ports(inlineMetadata, node->element().schema.as_object());
+                metadata = &inlineMetadata;
+            } catch (const std::exception& ex) {
+                if (firstError.isEmpty()) firstError = QString::fromUtf8(ex.what());
+            }
+        } else if (descriptor && descriptor->metadata().schema_definition) {
+            metadata = &descriptor->metadata();
+        }
+        const auto setTooltips = [&](const auto& ports, const auto& types, const QString& direction,
+                                     const std::vector<s7::PortSpec>* specs) {
             const auto found = types.find(node->id());
             for (std::size_t index = 0; index < ports.size(); ++index) {
                 const auto& port = ports[index];
                 auto tooltip = QStringLiteral("%1 %2").arg(direction, port->name());
-                if (found != types.end() && index < found->second.size() &&
-                    found->second[index].contains(QLatin1Char('['))) {
+                const auto* spec = specs && index < specs->size() ? &(*specs)[index] : nullptr;
+                if (found != types.end() && index < found->second.size() && !found->second[index].isEmpty() &&
+                    (spec || found->second[index].contains(QLatin1Char('[')))) {
                     tooltip += QStringLiteral(" (%1)").arg(found->second[index]);
+                } else if (spec) {
+                    tooltip += QStringLiteral(" (%1)").arg(QString::fromUtf8(s7::signal_type_name(spec->type)));
                 }
+                if (spec && !spec->description.empty()) tooltip += '\n' + QString::fromStdString(spec->description);
+                if (spec && spec->optional) tooltip += QStringLiteral("\nSet the unwired value in Properties.");
                 port->setToolTip(tooltip);
             }
         };
-        setTooltips(node->inputs(), inputTypes, QStringLiteral("input"));
-        setTooltips(node->outputs(), outputTypes, QStringLiteral("output"));
+        setTooltips(node->inputs(), inputTypes, QStringLiteral("input"), metadata ? &metadata->input_ports : nullptr);
+        setTooltips(node->outputs(), outputTypes, QStringLiteral("output"), metadata ? &metadata->output_ports : nullptr);
     }
 
     std::vector<WireTypeLabel> labels;

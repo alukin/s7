@@ -9,14 +9,17 @@
 #include "library_element.hpp"
 
 #include <qschematic/view.hpp>
+#include <s7/element_registry.hpp>
 
 #include <QEvent>
 #include <QApplication>
+#include <QContextMenuEvent>
 #include <QGraphicsRectItem>
 #include <QGraphicsItem>
 #include <QGraphicsScene>
 #include <QGraphicsView>
 #include <QKeyEvent>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QWheelEvent>
 #include <QPen>
@@ -55,6 +58,59 @@ public:
     }
 
 protected:
+    void mousePressEvent(QMouseEvent* event) override
+    {
+        if (event->button() == Qt::RightButton) {
+            cancelWireMenu_ = diagramScene_ && diagramScene_->mode() == DiagramScene::DrawMode;
+        }
+        QSchematic::View::mousePressEvent(event);
+    }
+
+    void contextMenuEvent(QContextMenuEvent* event) override
+    {
+        if (event->reason() == QContextMenuEvent::Mouse && std::exchange(cancelWireMenu_, false)) {
+            event->accept();
+            return;
+        }
+        auto* editor = qobject_cast<DiagramEditor*>(parentWidget());
+        if (!editor || !diagramScene_ || diagramScene_->mode() != QSchematic::Scene::NormalMode) {
+            QSchematic::View::contextMenuEvent(event);
+            return;
+        }
+        const bool keyboard = event->reason() == QContextMenuEvent::Keyboard;
+        ElementNode* node = nullptr;
+        if (keyboard) {
+            for (const auto& candidate : diagramScene_->elementNodes()) {
+                if (candidate->isSelected()) {
+                    node = candidate.get();
+                    break;
+                }
+            }
+        } else {
+            for (auto* item = itemAt(event->pos()); item; item = item->parentItem()) {
+                if ((node = dynamic_cast<ElementNode*>(item))) break;
+            }
+        }
+        if (!node) {
+            QSchematic::View::contextMenuEvent(event);
+            return;
+        }
+
+        const auto id = QString::fromStdString(node->id());
+        const auto type = QString::fromStdString(node->element().type);
+        auto* menu = new QMenu(this);
+        connect(menu, &QMenu::aboutToHide, menu, &QObject::deleteLater);
+        menu->addAction(QStringLiteral("Properties…"), editor, [editor, id] { emit editor->elementPropertiesRequested(id); });
+        const auto* descriptor = s7::ElementRegistry::instance().find(node->element().type);
+        if (node->element().schema.is_object() || (descriptor && descriptor->metadata().schema_definition)) {
+            menu->addAction(QStringLiteral("Open subsystem"), editor, [editor, id, type] {
+                emit editor->elementNodeDoubleClicked(id, type, 1);
+            });
+        }
+        menu->popup(keyboard ? viewport()->mapToGlobal(mapFromScene(node->sceneBoundingRect().center())) : event->globalPos());
+        event->accept();
+    }
+
     void dragEnterEvent(QDragEnterEvent* event) override { acceptLibraryDrag(event); }
     void dragMoveEvent(QDragMoveEvent* event) override { acceptLibraryDrag(event); }
     void dragLeaveEvent(QDragLeaveEvent* event) override { event->accept(); }
@@ -75,6 +131,11 @@ protected:
     // becomes the scene's DrawMode.
     void keyPressEvent(QKeyEvent* event) override
     {
+        if (event->key() == Qt::Key_Menu || (event->key() == Qt::Key_F10 && event->modifiers() == Qt::ShiftModifier)) {
+            QContextMenuEvent context(QContextMenuEvent::Keyboard, {}, {});
+            contextMenuEvent(&context);
+            return;
+        }
         if (auto* editor = qobject_cast<DiagramEditor*>(parentWidget())) {
             if (event->matches(QKeySequence::Copy)) { editor->copySelection(); return; }
             if (event->matches(QKeySequence::Cut)) { editor->cutSelection(); return; }
@@ -104,6 +165,7 @@ private:
         } else event->ignore();
     }
     DiagramScene* diagramScene_ = nullptr;
+    bool cancelWireMenu_ = false;
 };
 
 constexpr double kSceneUnitsPerMm = 96.0 / 25.4;

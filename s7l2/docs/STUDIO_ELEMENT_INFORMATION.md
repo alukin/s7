@@ -86,15 +86,15 @@ keys must be supplied even when metadata provides a suggested value.
 | Convert | from, to, mode, rounding, overflow | mode required; explicit conversion, no implicit wire conversion |
 | Resampler | order, stopband_attenuation_db, output_rate_hz | Joins two rates; optional output_rate_hz declares the output domain's rate (a decimation/interpolation stage); pass-through at equal rates; orders 0/1/2, anti-aliasing when lowering the rate |
 
-Schema library entries PhaseDifference, FirstOrderLag, RMSDetector, PIController,
-PIDController, LeadLagController and AudioEqualizer have **no wrapper parameter keys**. The source is
-`s7core/resources/schema_elements.s7library` and `schema_library.cpp`.
-Descriptions identify exposed signals, units, initial states and timing;
-information also lists internal element settings and schema dt. Controller gains,
-lag/filter time constants and equalizer band gains (dB) are signal inputs. Internal parameters belong to
-the nested elements and are documented there. Existing linear, pendulum and
-signal-measurement examples were used to check these conventions; no numerical
-research or new method is part of this increment.
+Schema library descriptions identify exposed signals, units, initial states,
+timing and internal settings. **PIDController** accepts fixed `kp`, `ki`,
+`kd`, and `tau` values in Properties or in the instance's `params` object.
+The unwired defaults are `1`, `0`, `0`, and `0.01` seconds, respectively.
+A wire takes precedence at its port. The other entries, including
+PhaseDifference, FirstOrderLag, RMSDetector, PIController, LeadLagController
+and AudioEqualizer, expose their settings through signal inputs or through
+the properties of their internal elements. Definitions are in
+`s7core/resources/schema_elements.s7library`.
 
 | Owner/type | Accepted keys | Semantic/example review |
 |---|---|---|

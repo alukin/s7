@@ -86,9 +86,9 @@ int main(int argc, char** argv)
         if (plot->xMin() != 0.0 || std::abs(plot->xMax() - previousTime) > 1e-12) {
             throw std::runtime_error("Fit full run did not show the whole run");
         }
-        for (auto* check : scope.findChildren<QCheckBox*>()) {
-            if (check->text() == QStringLiteral("Fit full run")) check->setChecked(false);
-        }
+        auto* fit = scope.findChild<QCheckBox*>(QStringLiteral("scope.fitFullRun"));
+        plot->bridge()->zoom(0.5, 0.5, 0.5);
+        if (!fit || fit->isChecked()) throw std::runtime_error("Manual zoom must turn off Fit full run");
         plot->setXRange(2.0, 3.0);
         scope.appendSample(10.0, std::sin(10.0));
         QMetaObject::invokeMethod(&scope, "refreshPlot", Qt::DirectConnection);

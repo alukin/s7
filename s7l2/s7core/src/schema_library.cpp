@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdint>
 #include <fstream>
+#include <limits>
 #include <memory>
 #include <type_traits>
 #include <sstream>
@@ -161,7 +162,8 @@ std::vector<Schema::ExposedPort> parse_exposed_ports(const boost::json::object& 
         binding.name = string_value(binding_object, "name");
         for (const auto& member : binding_object) {
             const std::string_view key = member.key();
-            if (key != "name" && key != "type" && key != "element" && key != "port" && key != "shape" && key != "packet") {
+            if (key != "name" && key != "type" && key != "element" && key != "port" &&
+                key != "shape" && key != "packet" && key != "description" && key != "fixed_value") {
                 throw std::invalid_argument("Unknown exposed port field '" + std::string(key) + "'.");
             }
         }
@@ -175,6 +177,22 @@ std::vector<Schema::ExposedPort> parse_exposed_ports(const boost::json::object& 
         }
         binding.port = non_negative_index(binding_object, "port");
         binding.array = parse_port_array(binding_object, binding.type, std::string(field) + "." + binding.name);
+        binding.description = string_value(binding_object, "description");
+        if (const auto* fixed = binding_object.if_contains("fixed_value")) {
+            const auto& settings = expect_object(*fixed, "fixed_value");
+            const auto* initial = settings.if_contains("default");
+            const auto* positive = settings.if_contains("positive");
+            if (field != "exposed_inputs" || binding.type != SignalType::F64 || binding.array ||
+                !initial || !initial->is_number() || (positive && !positive->is_bool()) ||
+                settings.size() != (positive ? 2u : 1u)) {
+                throw std::invalid_argument("Invalid fixed value for exposed input '" + binding.name + "'.");
+            }
+            binding.fixed_value = initial->to_number<double>();
+            binding.positive_fixed_value = positive && positive->as_bool();
+            if (!std::isfinite(*binding.fixed_value) || (binding.positive_fixed_value && *binding.fixed_value <= 0)) {
+                throw std::invalid_argument("Invalid fixed default for exposed input '" + binding.name + "'.");
+            }
+        }
         bindings.push_back(std::move(binding));
     }
 
@@ -183,27 +201,43 @@ std::vector<Schema::ExposedPort> parse_exposed_ports(const boost::json::object& 
 
 namespace {
 
-auto build_port_specs(const std::vector<Schema::ExposedPort>& bindings, const bool output) -> std::vector<PortSpec>
+void add_port_specs(ElementMetadata& metadata, const std::vector<Schema::ExposedPort>& bindings, const bool output)
 {
-    std::vector<PortSpec> ports;
+    auto& ports = output ? metadata.output_ports : metadata.input_ports;
     ports.reserve(bindings.size());
 
     for (const auto& binding : bindings) {
         PortSpec port;
         port.name = binding.name;
-        port.description = output
-            ? "Exposed output"
-            : "Exposed input";
+        port.description = binding.description.empty() ? (output ? "Exposed output" : "Exposed input") : binding.description;
         port.type = binding.type;
         port.array = binding.array;
-        port.optional = false;
+        port.optional = binding.fixed_value.has_value();
+        if (binding.fixed_value) {
+            ParameterSpec parameter{binding.name, "real", port.description, *binding.fixed_value, {}, {}, {}};
+            if (binding.positive_fixed_value) parameter.min_value = std::numeric_limits<double>::denorm_min();
+            metadata.parameters.push_back(std::move(parameter));
+        }
         ports.push_back(std::move(port));
     }
 
-    return ports;
 }
 
-auto build_schema_from_object(const boost::json::object& root, const ElementRegistry& registry) -> Schema
+} // namespace
+
+void describe_schema_ports(ElementMetadata& metadata, const boost::json::object& schema)
+{
+    metadata.input_ports.clear();
+    metadata.output_ports.clear();
+    metadata.parameters.clear();
+    add_port_specs(metadata, parse_exposed_ports(schema, "exposed_inputs"), false);
+    add_port_specs(metadata, parse_exposed_ports(schema, "exposed_outputs"), true);
+}
+
+namespace {
+
+auto build_schema_from_object(const boost::json::object& root, const ElementRegistry& registry,
+                              const boost::json::object& settings = {}) -> Schema
 {
     const auto name = string_value(root, "name", "schema");
     Schema schema{name};
@@ -255,6 +289,9 @@ auto build_schema_from_object(const boost::json::object& root, const ElementRegi
     }
 
     for (auto& port : parse_exposed_ports(root, "exposed_inputs")) {
+        if (port.fixed_value) {
+            if (const auto* setting = settings.if_contains(port.name)) port.fixed_value = setting->to_number<double>();
+        }
         schema.expose_input(std::move(port));
     }
     for (auto& port : parse_exposed_ports(root, "exposed_outputs")) {
@@ -268,8 +305,6 @@ auto library_element_metadata(const SchemaLibraryDefinition& library,
                               const SchemaLibraryElementDefinition& element) -> ElementMetadata
 {
     const auto& schema_root = expect_object(element.schema, "schema");
-    const auto inputs = parse_exposed_ports(schema_root, "exposed_inputs");
-    const auto outputs = parse_exposed_ports(schema_root, "exposed_outputs");
 
     ElementMetadata metadata;
     metadata.type_name = element.type_name;
@@ -279,8 +314,7 @@ auto library_element_metadata(const SchemaLibraryDefinition& library,
     metadata.version = element.version.empty() ? "1.0.0" : element.version;
     metadata.visual = {"box", "#7E57C2", 120, 60, ""};
     metadata.schema_definition = element.schema;
-    metadata.input_ports = build_port_specs(inputs, false);
-    metadata.output_ports = build_port_specs(outputs, true);
+    describe_schema_ports(metadata, schema_root);
     metadata.tags = {"schema-library"};
     metadata.library = library.name;
     return metadata;
@@ -512,8 +546,8 @@ void SchemaLibraryLoader::register_library(const SchemaLibraryDefinition& defini
         const auto schema_definition = element.schema;
         descriptors.emplace_back(
             element.type_name,
-            [schema_definition, &registry](const ElementCreationContext&) {
-                auto schema = SchemaLibraryLoader::build_schema(schema_definition, registry);
+            [schema_definition, &registry](const ElementCreationContext& context) {
+                auto schema = build_schema_from_object(schema_definition.as_object(), registry, context.params);
                 return std::make_unique<Schema>(std::move(schema));
             },
             metadata);
@@ -531,8 +565,13 @@ void SchemaLibraryLoader::add_element(Schema& schema, const std::string& id, con
                                       const ElementRegistry& registry)
 {
     if (nested_schema.is_object()) {
-        schema.add_element(id, [nested_schema, &registry] {
-            return std::make_unique<Schema>(SchemaLibraryLoader::build_schema(nested_schema, registry));
+        schema.add_element(id, [nested_schema, id, type, params, &registry] {
+            const auto& root = nested_schema.as_object();
+            ElementMetadata metadata;
+            metadata.type_name = type;
+            describe_schema_ports(metadata, root);
+            const auto settings = metadata.parameters.empty() ? boost::json::object{} : checked_params(id, metadata, params);
+            return std::make_unique<Schema>(build_schema_from_object(root, registry, settings));
         });
         return;
     }

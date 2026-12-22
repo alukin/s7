@@ -165,6 +165,27 @@ void LinePlotBridge::pan(const double dxFraction, const double dyFraction)
     if (!horizontalNavigation && dy != 0.0) view_.setYRange(view_.yMin_ + dy, view_.yMax_ + dy);
 }
 
+void LinePlotBridge::selectRange(double x0, double x1, double y0, double y1)
+{
+    if (!std::isfinite(x0) || !std::isfinite(x1) || !std::isfinite(y0) || !std::isfinite(y1) ||
+        x0 == x1 || (!horizontalNavigation && y0 == y1)) return;
+    if (x1 < x0) std::swap(x0, x1);
+    if (y1 < y0) std::swap(y0, y1);
+    const auto map = [](double lo, double hi, double fraction) {
+        return std::lerp(lo, hi, std::clamp(fraction, 0.0, 1.0));
+    };
+    const double lo = map(view_.xMin_, view_.xMax_, x0);
+    const double hi = map(view_.xMin_, view_.xMax_, x1);
+    if (hi <= lo || hi - lo <= std::abs(lo) * 1e-12) return;
+    const double bottom = map(view_.yMin_, view_.yMax_, y0);
+    const double top = map(view_.yMin_, view_.yMax_, y1);
+    emit view_.navigated();
+    view_.setXRange(lo, hi);
+    if (!horizontalNavigation && top > bottom && top - bottom > std::abs(bottom) * 1e-12) {
+        view_.setYRange(bottom, top);
+    }
+}
+
 LinePlotView::LinePlotView(QWidget* parent)
     : QWidget(parent)
 {
@@ -200,7 +221,10 @@ LinePlotView::LinePlotView(QWidget* parent)
     shortcut(Qt::Key_Right, [this] { bridge_->pan(.1, 0); });
     shortcut(Qt::Key_Up, [this] { bridge_->pan(0, .1); });
     shortcut(Qt::Key_Down, [this] { bridge_->pan(0, -.1); });
-    shortcut(Qt::Key_Home, [this] { fitAll(); });
+    shortcut(Qt::Key_Home, [this] {
+        if (fitHandler_) fitHandler_();
+        else fitAll();
+    });
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     setMinimumSize(200, 150);
@@ -228,6 +252,11 @@ void LinePlotView::setMinimumFrameInterval(int milliseconds)
     if (quick_) viewers::setMinimumFrameInterval(*quick_, milliseconds);
 }
 
+void LinePlotView::setFitHandler(std::function<void()> handler)
+{
+    fitHandler_ = std::move(handler);
+}
+
 void LinePlotView::ensureQuickScene()
 {
     if (quick_) return;
@@ -235,6 +264,12 @@ void LinePlotView::ensureQuickScene()
     auto* created = createQuickWidget();
     if (!alive) { unloadQuickScene(created); return; }
     quick_ = created;
+    if (contextMenuPolicy() == Qt::CustomContextMenu) {
+        quick_->setContextMenuPolicy(Qt::CustomContextMenu);
+        connect(quick_, &QWidget::customContextMenuRequested, this, [this](const QPoint& point) {
+            emit customContextMenuRequested(quick_->mapTo(this, point));
+        });
+    }
     viewers::setMinimumFrameInterval(*quick_, frameIntervalMs_);
     densityProvider_ = new DensityProvider;
     densityProvider_->setImage(densityImage_);

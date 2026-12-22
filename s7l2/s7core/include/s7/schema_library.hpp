@@ -37,6 +37,9 @@ struct SchemaLibraryDefinition {
 [[nodiscard]] std::vector<Schema::ExposedPort> parse_exposed_ports(
     const boost::json::object& schema, std::string_view field);
 
+// Populate the ports and unwired input settings declared by a schema definition.
+void describe_schema_ports(ElementMetadata& metadata, const boost::json::object& schema);
+
 // Extracts a runtime schema from a saved diagram or a bare schema. A diagram's
 // model-time step takes precedence over the nested schema's seed.
 [[nodiscard]] boost::json::object schema_document_payload(boost::json::object document);

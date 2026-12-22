@@ -15,6 +15,7 @@
 #include <QSizeF>
 #include <QSet>
 #include <cstdint>
+#include <functional>
 #include <utility>
 
 class QLineSeries;
@@ -42,6 +43,8 @@ class LinePlotBridge : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool inspectionEnabled MEMBER inspectionEnabled NOTIFY inspectionChanged)
+    Q_PROPERTY(bool rangeSelection MEMBER rangeSelection CONSTANT)
+    Q_PROPERTY(bool horizontalNavigation MEMBER horizontalNavigation NOTIFY navigationModeChanged)
     Q_PROPERTY(bool triggerVisible MEMBER triggerVisible NOTIFY inspectionChanged)
     Q_PROPERTY(bool cursorVisible MEMBER cursorVisible NOTIFY inspectionChanged)
     Q_PROPERTY(double cursorX MEMBER cursorX NOTIFY inspectionChanged)
@@ -93,6 +96,7 @@ public:
     [[nodiscard]] auto legend() const -> QVariantList;
 
     bool inspectionEnabled = false;
+    bool rangeSelection = false;
     bool checkableLegend = false;
     bool instrumentTheme = false;
     bool compactAxes = false, timeDivisions = false;
@@ -128,12 +132,14 @@ public:
     // fx, fy: the anchor as a fraction of the plot area from its left/bottom
     // edge; factor < 1 zooms in. horizontalNavigation preserves the Y range.
     Q_INVOKABLE void zoom(double fx, double fy, double factor);
+    Q_INVOKABLE void selectRange(double x0, double x1, double y0, double y1);
     // Moves the view by a fraction of the visible span (positive: right/up).
     Q_INVOKABLE void pan(double dxFraction, double dyFraction);
     Q_INVOKABLE void toggleLegend(int index, bool checked) { emit legendToggled(index, checked); }
     Q_INVOKABLE void selectLegend(int index) { emit legendSelected(index); }
 
 signals:
+    void navigationModeChanged();
     void channelZeroMoved(int channel, double displayValue);
     void triggerLevelMoved(double displayValue);
     void triggerPositionMoved(double percent);
@@ -216,6 +222,7 @@ public:
     [[nodiscard]] auto quickWidget() const -> QQuickWidget* { return quick_; }
     // Shortest interval between scene renders (see setMinimumFrameInterval in quick_support.hpp).
     void setMinimumFrameInterval(int milliseconds);
+    void setFitHandler(std::function<void()> handler);
 
 signals:
     // Emitted for every change of the X range, by the program or the user.
@@ -258,6 +265,7 @@ private:
     // plot with a scene reuses its series instead of replacing them.
     QList<QLineSeries*> spare_;
     int frameIntervalMs_ = 0;
+    std::function<void()> fitHandler_;
     QString xTitle_;
     QString yTitle_;
     bool legendVisible_ = false;

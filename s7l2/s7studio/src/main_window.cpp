@@ -1259,10 +1259,7 @@ void MainWindow::showElementProperties(const QString& elementId)
     const auto elementNode = scene ? scene->elementNode(elementId.toStdString()) : nullptr;
     if (!elementNode) return;
     const auto elementType = QString::fromStdString(elementNode->element().type);
-    const auto* descriptor = s7::ElementRegistry::instance().find(elementType.toStdString());
-    const auto* viewer = viewers::ViewerRegistry::instance().find(elementType);
-    const auto metadata = descriptor ? std::optional{s7::ElementMetadata(descriptor->metadata())}
-        : viewer ? viewer->documentation : std::nullopt;
+    auto metadata = ui::elementConfigurationMetadata(s7::ElementRegistry::instance(), elementType, elementNode->element().schema);
 
     QDialog dialog(this);
     dialog.setObjectName(QStringLiteral("dialog.elementProperties"));
@@ -1316,15 +1313,35 @@ void MainWindow::showElementProperties(const QString& elementId)
     nodeCombo->setAccessibleName(QStringLiteral("Deployment node"));
     nodeCombo->setToolTip(QStringLiteral("Used only when deploying to a runtime node. Local simulation does not require placement."));
     form->addRow(QStringLiteral("Deployment node"), nodeCombo);
-    if (descriptor) {
-        auto* inputs = new QLabel(portListSummary(descriptor->metadata().input_ports), details); inputs->setWordWrap(true); inputs->setTextFormat(Qt::PlainText);
-        auto* outputs = new QLabel(portListSummary(descriptor->metadata().output_ports), details); outputs->setWordWrap(true); outputs->setTextFormat(Qt::PlainText);
+    if (metadata) {
+        auto* inputs = new QLabel(portListSummary(metadata->input_ports), details); inputs->setWordWrap(true); inputs->setTextFormat(Qt::PlainText);
+        auto* outputs = new QLabel(portListSummary(metadata->output_ports), details); outputs->setWordWrap(true); outputs->setTextFormat(Qt::PlainText);
         form->addRow(QStringLiteral("Inputs"), inputs); form->addRow(QStringLiteral("Outputs"), outputs);
     }
     details->setVisible(false);
     connect(detailsButton, &QToolButton::toggled, details, &QWidget::setVisible);
     connect(detailsButton, &QToolButton::toggled, &dialog, [detailsButton](bool checked) { detailsButton->setArrowType(checked ? Qt::DownArrow : Qt::RightArrow); });
     settingsLayout->addWidget(detailsButton); settingsLayout->addWidget(details);
+    if (metadata && metadata->schema_definition && !metadata->parameters.empty()) {
+        const diagram::NetModel model(*scene);
+        QStringList wired;
+        for (auto& parameter : metadata->parameters) {
+            const auto port = std::ranges::find(metadata->input_ports, parameter.name, &s7::PortSpec::name);
+            if (port == metadata->input_ports.end() || !port->optional) continue;
+            const diagram::PortRef target{elementNode->id(), static_cast<int>(port - metadata->input_ports.begin())};
+            if (std::ranges::find(model.connections(), target, &diagram::NetConnection::to) != model.connections().end()) {
+                wired << QString::fromStdString(parameter.name);
+                parameter.description += " A wire currently supplies this input.";
+            }
+        }
+        auto text = QStringLiteral("Fixed input values apply when the corresponding ports are unwired.");
+        if (!wired.isEmpty()) text += QStringLiteral(" Currently supplied by wires: %1.").arg(wired.join(QStringLiteral(", ")));
+        auto* hint = new QLabel(text, settings);
+        hint->setObjectName(QStringLiteral("element.fixedInputHelp"));
+        hint->setTextFormat(Qt::PlainText);
+        hint->setWordWrap(true);
+        settingsLayout->addWidget(hint);
+    }
     auto* editor = new ui::ParameterEditor(metadata,
                                            elementNode->element().params, &dialog);
     settingsLayout->addWidget(editor, 1);

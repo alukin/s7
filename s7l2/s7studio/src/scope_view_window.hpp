@@ -103,6 +103,8 @@ private:
     // Creates/removes plotted series so they match the recording's series.
     void syncSeries(bool restyle);
     void fitTimeRange();
+    void editTimeRange();
+    void showTimePlotMenu(const QPoint& position);
     void setVisibleData();
     void updateStatus();
     void updateTimeScrollBar();

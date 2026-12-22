@@ -64,6 +64,47 @@ boost::json::value model(const char* type,const boost::json::array& values) {
     }
     return boost::json::object{{"name","schema_component"},{"elements",elements},{"connections",connections}};
 }
+void pid_fixed_inputs()
+{
+    auto json = model("PIDController", {.25, 0});
+    auto& component = json.at("elements").as_array().front().as_object();
+    const auto output = [](const boost::json::value& model) {
+        auto schema = s7::SchemaLibraryLoader::build_schema(model);
+        auto graph = s7::Compiler::compile(schema);
+        const auto order = graph.causal_order;
+        schema.set_causal_order(order);
+        s7::NodeRuntime runtime(s7::Compiler::compile(schema));
+        runtime.step();
+        return runtime.real_output_of("component");
+    };
+    require(std::abs(output(json) - .25) < 1e-12, "An unwired PID starts with proportional control");
+    component["params"] = {{"kp", 2.0}};
+    require(std::abs(output(json) - .5) < 1e-12, "A registered PID uses the saved fixed gain");
+    s7::configure_schema_discretization(json, .001);
+    require(std::abs(output(json) - .5) < 1e-12, "An embedded PID also uses the saved gain after rate configuration");
+    auto& connections = json.at("connections").as_array();
+    connections.push_back({{"from_element", "input0"}, {"from_port", 0}, {"to_element", "component"}, {"to_port", 2}});
+    require(std::abs(output(json) - .0625) < 1e-12, "A gain wire overrides an instance's fixed value");
+    connections.pop_back();
+    component.at("params").as_object()["tau"] = 0;
+    auto invalid = s7::SchemaLibraryLoader::build_schema(json);
+    require(!s7::Validator::validate(invalid).ok(), "A fixed derivative filter time must be positive");
+
+    auto wrapped = model("PIDController", {.25, 0, .4});
+    auto& box = wrapped.at("elements").as_array().front().as_object();
+    box["type"] = "Wrapper";
+    box["schema"] = s7::parse_json(R"({
+        "name": "Wrapper",
+        "elements": [{"id": "pid", "type": "PIDController", "params": {"kp": 2}}],
+        "exposed_inputs": [
+            {"name": "reference", "element": "pid", "port": 0},
+            {"name": "measurement", "element": "pid", "port": 1},
+            {"name": "kp", "element": "pid", "port": 2}
+        ],
+        "exposed_outputs": [{"name": "control", "element": "pid", "port": 0}]
+    })");
+    require(std::abs(output(wrapped) - .1) < 1e-12, "An enclosing schema can supply the gain with an exposed input");
+}
 void references() {
     for(double dt : {.001,.0001}) {
         for(const char* name : {"FirstOrderLag","RMSDetector","PIController","PIDController"}) {
@@ -346,6 +387,7 @@ int main() {
         require(registry.element_count()==count,"Core and bundled resource registration is idempotent");
         corrupt_gzip_library();
         oversized_gzip_library();
+        pid_fixed_inputs();
         references();controller_transients();independence_and_limits();lead_lag();audio_equalizer();precise_numbers();
         std::cout<<"Schema resource: PI/PID, lead/lag, plant lag, RMS, phase difference, independent instances, nested rates and the audio equalizer passed\n";
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}

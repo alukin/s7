@@ -459,7 +459,7 @@
     {
       "type_name": "PIDController",
       "display_name": "PIDController",
-      "description": "Controls reference minus measurement using proportional, integral and filtered derivative-on-measurement paths. Exposed F64 inputs: reference and measurement (same units), kp (output/input units), ki (output/input/second), kd (output*second/input), tau (positive derivative-filter seconds). Gains and tau are signals, not JSON parameters. control is limited to [-1,1]; unlimited exposes the pre-limit sum. Integral/filter states start at 0 with forward Euler; back-calculation gain is 10/s. Default dt=0.001 s (1 kHz); choose dt small relative to tau. No instance JSON parameters; tune internal limits, tracking and initial states in the nested editor.",
+      "description": "Controls reference minus measurement using proportional, integral and filtered derivative-on-measurement paths. Set fixed gains and filter time in Properties or wire signals to vary them during a run. The starting values implement proportional control. Integral and filter states start at zero with forward Euler. Back-calculation gain is 10/s. The default model step is 0.001 s (1 kHz). Choose a step small relative to tau. The nested editor exposes the internal limits, tracking gain and initial states.",
       "category": "control",
       "version": "1.0.0",
       "schema": {
@@ -671,37 +671,47 @@
             "name": "reference",
             "type": "F64",
             "element": "error",
-            "port": 0
+            "port": 0,
+            "description": "Target value for the measured quantity. Use the same units as measurement."
           },
           {
             "name": "measurement",
             "type": "F64",
             "element": "measurement",
-            "port": 0
+            "port": 0,
+            "description": "Measured process value fed back to the controller. Use the same units as reference."
           },
           {
             "name": "kp",
             "type": "F64",
             "element": "p",
-            "port": 1
+            "port": 1,
+            "description": "Proportional gain. Multiplies the current error (reference minus measurement). Units: output / input.",
+            "fixed_value": { "default": 1 }
           },
           {
             "name": "ki",
             "type": "F64",
             "element": "i_gain",
-            "port": 1
+            "port": 1,
+            "description": "Integral gain. Scales how fast persistent error builds the integral contribution. Units: output / (input × second).",
+            "fixed_value": { "default": 0 }
           },
           {
             "name": "kd",
             "type": "F64",
             "element": "derivative",
-            "port": 1
+            "port": 1,
+            "description": "Derivative gain. Scales the response opposing changes in the filtered measurement. Units: output × second / input.",
+            "fixed_value": { "default": 0 }
           },
           {
             "name": "tau",
             "type": "F64",
             "element": "filter_rate",
-            "port": 1
+            "port": 1,
+            "description": "Derivative filter time constant in seconds. A larger positive value smooths measurement changes more and makes the derivative respond more slowly.",
+            "fixed_value": { "default": 0.01, "positive": true }
           }
         ],
         "exposed_outputs": [
@@ -709,13 +719,15 @@
             "name": "control",
             "type": "F64",
             "element": "limit",
-            "port": 0
+            "port": 0,
+            "description": "Controller command to the plant, limited to the range −1 to 1."
           },
           {
             "name": "unlimited",
             "type": "F64",
             "element": "sum",
-            "port": 0
+            "port": 0,
+            "description": "Controller command before limiting. Compare with control to see when the actuator saturates."
           }
         ],
         "dt": 0.001

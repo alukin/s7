@@ -48,7 +48,8 @@ public:
     // schemas without a rate of their own. `pin` is this nested schema's own
     // rate when it differs from the seed around it.
     void add(const Schema& schema, const std::string& path, const std::optional<Rate>& seed,
-             const std::optional<Rate>& pin = std::nullopt)
+             const std::optional<Rate>& pin = std::nullopt,
+             const std::unordered_set<std::size_t>* wired_inputs = nullptr)
     {
         if (schema.has_array_ports() && (path.empty() || !experimental_arrays_)) {
             flat_.errors.push_back("Schema '" + (path.empty() ? schema.name() : path) +
@@ -57,6 +58,13 @@ public:
         }
         Level level{path, {}};
         std::unordered_set<std::string> ids;
+        std::unordered_map<std::string_view, std::unordered_set<std::size_t>> destinations;
+        for (const auto& connection : schema.connections()) {
+            destinations[connection.to_element].insert(connection.to_port);
+        }
+        if (!path.empty()) {
+            for (const auto& input : schema.exposed_inputs()) destinations[input.element].insert(input.port);
+        }
         for (const auto& spec : schema.elements()) {
             // Checked here, before a nested schema's id disappears into the
             // path ids of its contents.
@@ -83,7 +91,9 @@ public:
             }
             if (const auto* nested = dynamic_cast<const Schema*>(created.get())) {
                 const bool own_rate = nested->rate() && nested->rate() != seed;
-                add(*nested, id, own_rate ? nested->rate() : seed, own_rate ? nested->rate() : std::nullopt);
+                const auto wired = destinations.find(spec.id);
+                add(*nested, id, own_rate ? nested->rate() : seed, own_rate ? nested->rate() : std::nullopt,
+                    wired == destinations.end() ? nullptr : &wired->second);
                 level.nested.emplace(spec.id, Ports{nested->exposed_inputs(), nested->exposed_outputs()});
                 continue;
             }
@@ -98,7 +108,8 @@ public:
         // The SchemaPorts of this nested schema, wired to its internal ports.
         auto& outputs = flat_.nested_outputs[path];
         for (std::size_t index = 0; index < schema.exposed_inputs().size(); ++index) {
-            const auto& port = schema.exposed_inputs()[index];
+            auto port = schema.exposed_inputs()[index];
+            if (wired_inputs && wired_inputs->contains(index)) port.fixed_value.reset();
             const auto id = path + ":in:" + port.name;
             flat_.schema->add_element(id, [path, port, index, pin] {
                 return std::make_unique<SchemaPort>(path, port, true, index, pin);

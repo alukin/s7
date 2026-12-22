@@ -64,6 +64,10 @@ public:
         std::string element;
         std::size_t port{};
         std::optional<ArrayDescriptor> array{};
+        std::string description{};
+        // A scalar F64 source used when an enclosing schema leaves this input unwired.
+        std::optional<double> fixed_value{};
+        bool positive_fixed_value = false;
     };
     void expose_input(ExposedPort port);
     void expose_output(ExposedPort port);

@@ -566,7 +566,7 @@ Rectangle {
                 return
             const fx = (event.x - view.x - area.x) / area.width
             const fy = 1 - (event.y - view.y - area.y) / area.height
-            const steps = event.angleDelta.y / 120
+            const steps = event.angleDelta.y !== 0 ? event.angleDelta.y / 120 : event.pixelDelta.y / 60
             if (steps !== 0)
                 plot.zoom(fx, fy, Math.pow(0.85, steps))
         }
@@ -575,6 +575,7 @@ Rectangle {
     DragHandler {
         id: drag
         enabled: !root.markerDragging
+        acceptedButtons: plot.rangeSelection ? Qt.MiddleButton : Qt.LeftButton
         target: null
         property point last: Qt.point(0, 0)
         onActiveChanged: last = Qt.point(0, 0)
@@ -586,6 +587,45 @@ Rectangle {
             const dy = translation.y - last.y
             last = Qt.point(translation.x, translation.y)
             plot.pan(-dx / area.width, dy / area.height)
+        }
+    }
+
+    MouseArea {
+        id: rangeSelection
+        x: root.areaLeft
+        y: root.areaTop
+        width: view.plotArea.width
+        height: view.plotArea.height
+        enabled: plot.rangeSelection
+        acceptedButtons: Qt.LeftButton
+        cursorShape: Qt.CrossCursor
+        property point start: Qt.point(0, 0)
+        property point end: start
+        readonly property bool selecting: pressed && width > 0 && height > 0
+            && Math.abs(end.x - start.x) >= 6 && (plot.horizontalNavigation || Math.abs(end.y - start.y) >= 6)
+        onPressed: mouse => {
+            root.forceActiveFocus(Qt.MouseFocusReason)
+            start = Qt.point(mouse.x, mouse.y)
+            end = start
+        }
+        onPositionChanged: mouse => {
+            if (pressed) end = Qt.point(root.bounded(mouse.x, 0, width), root.bounded(mouse.y, 0, height))
+        }
+        onReleased: mouse => {
+            if (width <= 0 || height <= 0) return
+            const x = root.bounded(mouse.x, 0, width)
+            const y = root.bounded(mouse.y, 0, height)
+            if (Math.abs(x - start.x) >= 6 && (plot.horizontalNavigation || Math.abs(y - start.y) >= 6))
+                plot.selectRange(start.x / width, x / width, 1 - start.y / height, 1 - y / height)
+        }
+        Rectangle {
+            visible: rangeSelection.selecting
+            x: Math.min(rangeSelection.start.x, rangeSelection.end.x)
+            y: plot.horizontalNavigation ? 0 : Math.min(rangeSelection.start.y, rangeSelection.end.y)
+            width: Math.abs(rangeSelection.end.x - rangeSelection.start.x)
+            height: plot.horizontalNavigation ? parent.height : Math.abs(rangeSelection.end.y - rangeSelection.start.y)
+            color: "#303180ce"
+            border.color: "#3180ce"
         }
     }
 
