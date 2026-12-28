@@ -14,6 +14,25 @@ Create a repeatable candidate runner with a quick regression subset and full rel
 
 In Studio run the RC and PID surface examples, inspect traces, response estimates and slices, save and reopen results, then open CLI output. Compare parameters and selected estimates against independently reduced traces. Record screenshots and numeric evidence. Repeat a supported numerical sweep in both widths after N3, including a sub-F64 parameter difference. Check machine-readable precision separately from viewer rendering.
 
+## S2
+
+**Sampling-rate sweeps.** Extend the S1 engine with one model-rate axis in Studio and the headless CLI. Follow the [sample-rate contract](../../doc/S7_Sample_Rate_Model.md#81-one-model-time-rate-per-run). Each point is a fresh experiment with a constant rate. Keep `step()`, scheduler semantics and physical parameters unchanged. Never vary the rate during a run.
+
+### Define and execute
+
+- Support explicit positive rational Hz lists, linear ranges and geometric sequences (especially doubling). Use exact checked rate arithmetic. Preview the resolved grid, run count, per-run steps and storage estimate. Reject nonpositive rates, duplicate equivalent rates, conflicting overrides such as a simultaneous CLI `--dt`, nonterminating ranges and overflow before execution.
+- Combine rates with ordinary parameter axes as a deterministic Cartesian product. Persist the specification in the diagram. Rebuild or equivalently re-resolve every tuple from pristine state, including rate-derived coefficients and explicit resampler ratios. Preserve pinned rates, sample-count delays and fixed discrete coefficients. Flag quantities whose physical interpretation changes. Fail incompatible rate constraints before stepping with the tuple, element and conflicting rates. Do not retune hardware or insert resampling.
+- **Equal model duration** is the proposed Studio default for a new rate sweep. Define T as the span between first and last scored publications. Require T × f to be integral for every selected rate and collect 1 + T × f publications, including both endpoints. For an off-grid horizon show the conflicting rate and offer an aligned span. Never silently round. **Equal step count** preserves the existing N-call behavior. Show the actual span (N − 1)/f. Keep existing parameter-only defaults. Require one unambiguous horizon choice in the CLI.
+- Keep stored step indices and timestamp semantics explicit. The [v1 format](../s7observe/include/s7/sweep_results.hpp) labels the first sample 1/f. For relative comparisons use elapsed time from the first publication, (k − 1)/f for one-based k. Retain raw labels and document the origin. Validate the initial state with a known sequence and verify an event time against an independent trace.
+
+### Results and acceptance
+
+1. Version the result layout for unequal lengths. Save each exact rate, tuple, expected and actual publication counts, horizon mode, measurements and completion state. Read historical v1 files unchanged. Bound allocations, reject truncated data and preserve cancellation semantics. Avoid padding, truncation and implicit interpolation.
+2. Overlay traces on elapsed model time and evaluate per-run instruments over explicitly defined windows. Compare common timestamps exactly where available. Plot response versus Hz with an optional logarithmic axis and a second parameter as a surface or slice. Label units. Never compare equal indices as equal times across different rates.
+3. Add a runnable oscillator example at 10, 20 and 40 Hz over 2 seconds with two initial amplitudes. Expect six runs with 21, 41 and 81 publications per amplitude. Repeat with 21 fixed steps and verify spans of 2, 1 and 0.5 seconds. Match fresh standalone traces, including reverse order, CLI versus Studio and save/reload. Check 44100 Hz and 30000/1001 Hz over aligned spans without drift, an explicit resampler, a pinned-rate conflict, invalid grids and cancellation.
+4. In N4 run the harmonic refinement grid through this feature in F64 and F128. Match independent single-rate runs on identical publication boundaries. Preserve the original study horizon and scoring convention. If trace volume exceeds viewer limits, score headlessly in bounded batches and retain compact error-versus-rate data. Include the lifted pendulum on both sides of the separatrix as a combined parameter/rate sweep.
+5. Record commands, fixture paths, expected counts, per-rate errors, Studio screenshots and file round-trip checks. Update CLI help, the Studio guide and sweep examples. Keep solver accuracy verdicts separate from sweep reproducibility.
+
 ## N1
 
 **Gauss stage acceptance.** After B0 reproduce the [five losses and stiff control](../../s7_numeric_correctness/rk4_comparison/LOSS_INVESTIGATION.md). Evaluate the scaled residual at the accepted iterate. Distinguish success, stagnation, line-search failure, nonfinite values and exhaustion. Report controlling region, component, residual, bound and iteration count on failure. Test the 10⁻¹⁶ absolute and relative settings with 16ε allowance first. Preserve the stiff case. A small correction alone cannot authorize commit.
@@ -69,7 +88,7 @@ Work through sources, oscillators, comparators, switches, control, delay, filter
 
 ## R1
 
-After S1 and N1–N4, build headless and Studio Release candidates. Run full CTest, existing coupled, trapezoid, linear-example and scientific-foundations regressions, plus the new full qualification runner. Check default F64 workloads against B0 with identical build flags, warm-up and seven repetitions. Report medians, memory, solver work and any changed outputs. Resolve unexplained regressions and document the measured cost of stricter solves and F128.
+After S1, S2 and N1–N4, build headless and Studio Release candidates. Run full CTest, existing coupled, trapezoid, linear-example and scientific-foundations regressions, plus the new full qualification runner. Check default F64 workloads against B0 with identical build flags, warm-up and seven repetitions. Report medians, memory, solver work and any changed outputs. Resolve unexplained regressions and document the measured cost of stricter solves and F128.
 
 Use the [release tooling](../tools/release/README.md) and [prior qualification](RELEASE_0.3.0_WORKPLAN.md) for packaging. Verify version metadata, checksums, clean install, launch, sweep reload and F128 numerical smoke tests for each distributed target, including Linux and Windows. Update the user guide, element help, numerical support tables, validation matrix and release notes. Hand the 0.4.0 compiler team typed fixtures and expected diagnostics. Preserve the SF09 decision.
 
@@ -81,6 +100,7 @@ All work is pending. Update this ledger and the [release matrix](RELEASE_0.3.1.m
 | --- | --- | --- |
 | B0 | OPEN | Baselines, frozen manifest and runner |
 | S1 | OPEN | Tuple comparisons and Studio round trips |
+| S2 | OPEN | Rate grids, variable-length round trips, standalone parity and time alignment |
 | N1 | OPEN | Five certified bounds, stiff case and rejection tests |
 | N2 | OPEN | Endpoint, negative controls and replay diff |
 | N3a–c | OPEN | Registry coverage, precision tests and plugin boundaries |

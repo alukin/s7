@@ -1,14 +1,15 @@
-# S7 0.3.1 preview — parameter sweeps and numerical correctness
+# S7 0.3.1 preview — parameter and sampling-rate sweeps and numerical correctness
 
 **Planned 2026-12-28 · HOLD pending qualification.** This is the release contract. Use the [Codex work plan and evidence ledger](RELEASE_0.3.1_WORKPLAN.md) to implement and verify it. The [0.3.0 preview](RELEASE_0.3.0_NOTES.md) remains the published baseline.
 
-The maintainer added parameter sweeps and requested numerical improvements for this preview. Existing sweep examples and research prototypes supply test cases. Qualification requires evidence from the release candidate. This bounded update to the [roadmap](RELEASE_ROADMAP.md) preserves the 0.4.0 compiler GO decision.
+The maintainer added parameter sweeps and requested numerical improvements for this preview. Add sampling rate as an independent sweep axis. Existing sweep examples and research prototypes supply test cases. Qualification requires evidence from the release candidate. This bounded update to the [roadmap](RELEASE_ROADMAP.md) preserves the 0.4.0 compiler GO decision.
 
 ## Mandatory release gates
 
 | Gate | Required outcome | Status |
 | --- | --- | --- |
 | [S1](RELEASE_0.3.1_WORKPLAN.md#s1) | Studio and CLI sweeps reproduce isolated runs, including saved results and fresh state | OPEN |
+| [S2](RELEASE_0.3.1_WORKPLAN.md#s2) | Studio and CLI sampling-rate sweeps reproduce independent runs at equal model duration or equal step count, including saved results | OPEN |
 | [N1](RELEASE_0.3.1_WORKPLAN.md#n1) | F64 Gauss improves all five measured losses and retains stiff convergence, diagnostics and rollback | OPEN |
 | [N2](RELEASE_0.3.1_WORKPLAN.md#n2) | Trapezoid detects rounding cycles and recovers only verified narrow F64 cycles | OPEN |
 | [N3](RELEASE_0.3.1_WORKPLAN.md#n3) | Every applicable core element, including every integrator, summator and multiplier, supports opt-in F128 through the complete numerical path | OPEN |
