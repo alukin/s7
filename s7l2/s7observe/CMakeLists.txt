@@ -4,6 +4,8 @@
 add_library(s7observe STATIC
     src/observe.cpp
     src/array_mailbox.cpp
+    src/sweep_plan.cpp
+    src/sweep_results.cpp
 )
 
 target_include_directories(s7observe PUBLIC

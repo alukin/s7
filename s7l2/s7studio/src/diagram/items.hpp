@@ -140,6 +140,9 @@ public:
 
     // "@ <node>" under the element, empty: hidden.
     void setPlacementLabel(const QString& text);
+    void setSweepMarked(bool marked);
+    [[nodiscard]] QRectF sweepBadgeRect() const { return {width() - 49.0, height() - 31.0, 44.0, 15.0}; }
+    [[nodiscard]] bool sweepMarked() const { return sweepMarked_; }
     // Why the element cannot be built (e.g. its plugin is missing): drawn red, tooltip. Empty: none.
     void setProblem(const QString& problem);
     [[nodiscard]] const QString& problem() const { return problem_; }
@@ -162,6 +165,7 @@ private:
     std::vector<std::shared_ptr<PortConnector>> outputs_;
     QGraphicsSimpleTextItem* placementLabel_ = nullptr;
     QString problem_;
+    bool sweepMarked_ = false;
     bool geometryInitialized_ = false;
 };
 

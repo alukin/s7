@@ -47,6 +47,8 @@ namespace s7 {
 class PluginLoader;
 }
 
+namespace s7 { struct ParameterSpec; }
+
 namespace s7studio {
 
 namespace diagram {
@@ -204,6 +206,13 @@ private:
     [[nodiscard]] auto knownNodeAddresses() const -> QMap<QString, diagram::NodeAddress>;
     void checkProducersThenRun(EmbeddedRunPart part);
     void startLocalRun(std::optional<EmbeddedRunPart> part);
+    void configureSweep();
+    void showElementPropertiesFor(const QString& elementId, const QString& parameter);
+    void selectSweepParameter(const QString& elementId);
+    void editSweepParameter(const std::string& path, const s7::ParameterSpec& spec,
+                            const boost::json::value& current, const QString& title);
+    void setSweepParameters(boost::json::array axes);
+    void refreshSweepMarkers(diagram::DiagramEditor* editor);
     void applyDiscretizationFrequency(double frequencyHz);
     static auto updateSchemaDiscretizationParams(boost::json::value& schema,
                                                  double frequencyHz,
@@ -255,6 +264,7 @@ private:
     QAction* fitDiagramAction_ = nullptr;
     QAction* exitAction_ = nullptr;
     QAction* runAction_ = nullptr;
+    QAction* runSweepAction_ = nullptr;
     QAction* runParametersAction_ = nullptr;
     QAction* pauseAction_ = nullptr;
     QAction* resumeAction_ = nullptr;

@@ -30,6 +30,18 @@ diagram::DiagramEditor* SchemaTabs::activeEditor() const {
     if (auto* editor=qobject_cast<diagram::DiagramEditor*>(tabs_->currentWidget())) return editor;
     return root_;
 }
+std::string SchemaTabs::elementPath(const diagram::DiagramEditor* editor, std::string id) const
+{
+    for (auto entry = entries_.rbegin(); entry != entries_.rend(); ++entry) {
+        if (entry->editor != editor) continue;
+        id = entry->elementId + '/' + id;
+        editor = entry->parent;
+    }
+    return id;
+}
+
+void SchemaTabs::activateRoot() { tabs_->setCurrentWidget(root_); }
+
 boost::json::value SchemaTabs::payload(const Entry& entry) const {
     if (!entry.parent) return {};
     const auto node=entry.parent->scene()->elementNode(entry.elementId);

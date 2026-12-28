@@ -1,0 +1,264 @@
+{
+  "id": "oscillator_sweep",
+  "dt": 0.001,
+  "document_kind": "s7.diagram",
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 297.0,
+    "height_mm": 210.0
+  },
+  "studio_run": {
+    "runtime_seconds": 4,
+    "clear_scope_traces": true,
+    "sweep": [
+      {
+        "element": "constant_1",
+        "parameter": "value",
+        "selection": [
+          -0.5,
+          0,
+          0.5
+        ]
+      }
+    ]
+  },
+  "schema": {
+    "name": "oscillator_sweep",
+    "elements": [
+      {
+        "id": "eulerintegrator_1",
+        "type": "GaussLegendreIntegrator",
+        "params": {
+          "initial_value": 1
+        }
+      },
+      {
+        "id": "eulerintegrator_2",
+        "type": "GaussLegendreIntegrator",
+        "params": {}
+      },
+      {
+        "id": "adder_1",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ],
+          "overflow": "saturate"
+        }
+      },
+      {
+        "id": "constant_1",
+        "type": "Constant",
+        "params": {
+          "value": 0
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "eulerintegrator_1",
+        "from_port": 0,
+        "to_element": "eulerintegrator_2",
+        "to_port": 0
+      },
+      {
+        "from_element": "eulerintegrator_2",
+        "from_port": 0,
+        "to_element": "adder_1",
+        "to_port": 1
+      },
+      {
+        "from_element": "adder_1",
+        "from_port": 0,
+        "to_element": "eulerintegrator_1",
+        "to_port": 0
+      },
+      {
+        "from_element": "constant_1",
+        "from_port": 0,
+        "to_element": "adder_1",
+        "to_port": 0
+      }
+    ]
+  },
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "eulerintegrator_1",
+        "position": [
+          18,
+          14
+        ],
+        "title": "Integrator (Gauss-Legendre 2-stage)"
+      },
+      {
+        "id": "eulerintegrator_2",
+        "position": [
+          31,
+          14
+        ],
+        "title": "Integrator (Gauss-Legendre 2-stage)"
+      },
+      {
+        "id": "adder_1",
+        "position": [
+          6,
+          14
+        ]
+      },
+      {
+        "id": "constant_1",
+        "position": [
+          2,
+          5
+        ]
+      },
+      {
+        "id": "scope_1",
+        "position": [
+          44,
+          14
+        ],
+        "observer": true,
+        "type": "Scope",
+        "params": {
+          "channel_count": 1,
+          "channel_names": [
+            "−i/I*"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "adder_1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "eulerintegrator_1",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "eulerintegrator_1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "eulerintegrator_2",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "eulerintegrator_2",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "adder_1",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "constant_1",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "adder_1",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "obs5",
+        "from": {
+          "wire": "w3",
+          "at": [
+            44,
+            14
+          ]
+        },
+        "to": {
+          "port": [
+            "scope_1",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "sweep_card",
+        "position": [
+          2,
+          22
+        ],
+        "params": {
+          "text": "**Parameter sweep** · 3 runs · 4 s per run  \n**Constant input offset** · Value · -0.5, 0, 0.5  \nClick **Run Sweep** in the toolbar. Time traces with state_1 selected.",
+          "text_format": "markdown",
+          "width": 1020,
+          "height": 116,
+          "font_size": 14,
+          "fill_color": "#eaf3ff",
+          "line_color": "#4173aa",
+          "text_color": "#193b60"
+        }
+      }
+    ]
+  },
+  "probes": [
+    {
+      "name": "state_1",
+      "element": "eulerintegrator_1",
+      "port": 0,
+      "unit": "1"
+    },
+    {
+      "name": "state_2",
+      "element": "eulerintegrator_2",
+      "port": 0,
+      "unit": "1"
+    }
+  ]
+}

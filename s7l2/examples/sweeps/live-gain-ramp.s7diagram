@@ -1,0 +1,239 @@
+{
+  "id": "live_gain_ramp",
+  "dt": 0.001,
+  "document_kind": "s7.diagram",
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 297.0,
+    "height_mm": 210.0
+  },
+  "studio_run": {
+    "runtime_seconds": 12,
+    "clear_scope_traces": true
+  },
+  "schema": {
+    "name": "live_gain_ramp",
+    "dt": 0.001,
+    "elements": [
+      {
+        "id": "slope",
+        "type": "Constant",
+        "params": {
+          "value": 0.1
+        }
+      },
+      {
+        "id": "gain",
+        "type": "EulerIntegrator",
+        "params": {
+          "initial_value": 0.6
+        }
+      },
+      {
+        "id": "input",
+        "type": "Constant",
+        "params": {
+          "value": 2
+        }
+      },
+      {
+        "id": "output",
+        "type": "Multiply",
+        "params": {}
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "slope",
+        "from_port": 0,
+        "to_element": "gain",
+        "to_port": 0
+      },
+      {
+        "from_element": "input",
+        "from_port": 0,
+        "to_element": "output",
+        "to_port": 0
+      },
+      {
+        "from_element": "gain",
+        "from_port": 0,
+        "to_element": "output",
+        "to_port": 1
+      }
+    ]
+  },
+  "probes": [
+    {
+      "name": "gain",
+      "element": "gain",
+      "port": 0,
+      "unit": "1"
+    },
+    {
+      "name": "output",
+      "element": "output",
+      "port": 0,
+      "unit": "1"
+    }
+  ],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          2
+        ],
+        "params": {
+          "text": "A gain driven by a signal\nThe integrator starts at 0.6 and adds 0.1 per model second.\nMultiply uses this ramp as the gain on a constant input of 2.\nChoose Run, then open gain_scope for the gain and the output.",
+          "height": 144,
+          "width": 1000,
+          "font_size": 14
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "id": "slope",
+        "position": [
+          2,
+          13
+        ]
+      },
+      {
+        "id": "gain",
+        "position": [
+          16,
+          13
+        ]
+      },
+      {
+        "id": "input",
+        "position": [
+          16,
+          23
+        ]
+      },
+      {
+        "id": "output",
+        "position": [
+          30,
+          20
+        ]
+      },
+      {
+        "id": "gain_scope",
+        "position": [
+          44,
+          17
+        ],
+        "observer": true,
+        "type": "Scope",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "gain",
+            "output"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "slope",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gain",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "input",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "output",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "gain",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "output",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "gain",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gain_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "output",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gain_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  }
+}

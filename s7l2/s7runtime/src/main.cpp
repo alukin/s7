@@ -21,6 +21,7 @@
 
 #include "../include/s7/runtime_service.hpp"
 #include "../include/s7/plugin_loader.hpp"
+#include "simulation_cli.hpp"
 
 #include <s7/builtin_element_registry.hpp>
 #include <s7/io.hpp>
@@ -53,6 +54,9 @@ auto parse_number(const std::string& option, const char* text) -> T
 } // namespace
 
 int main(int argc, char** argv) {
+    if (argc > 1 && std::string_view(argv[1]) == "simulate") {
+        return run_simulation_cli({argv + 2, static_cast<std::size_t>(argc - 2)});
+    }
     try {
         static std::atomic<bool> stop_requested{false};
         std::signal(SIGINT, [](int) { stop_requested.store(true); });
@@ -160,6 +164,7 @@ int main(int argc, char** argv) {
 
             if (arg == "--help") {
                 std::cout << "Usage: s7runtime [--schema <file>] [--state-dir <dir>] [--library <file>]... [--plugin-dir <dir>]... [--provider-library <file>]... [--seed-peer <url>]... [--start-net] [--serve-seconds <n>] [--serve-forever] [--step-rate <hz>]\n"
+                          << "       s7runtime simulate --help  finite local experiments and CSV export\n"
                           << "  --state-dir <dir>  node identity and peer cache; each node needs its own\n"
                           << "                     (default: ~/.s7runtime/default-node, for single-node development)\n"
                           << "  --step-rate <hz>   step the graph at this rate while serving; overrides\n"

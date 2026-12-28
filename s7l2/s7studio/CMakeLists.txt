@@ -159,6 +159,7 @@ add_library(s7studio_viewers STATIC
     src/viewers/response_window.cpp src/viewers/response_window.hpp
     src/viewers/surface_plot.cpp src/viewers/surface_plot.hpp
     src/viewers/surface_window.cpp src/viewers/surface_window.hpp
+    src/viewers/sweep_window.cpp src/viewers/sweep_window.hpp
     src/viewers/observer_presentation.cpp src/viewers/observer_presentation.hpp
     src/viewers/trajectory_plot.cpp src/viewers/trajectory_plot.hpp
     src/instrument_controls.cpp src/instrument_controls.hpp
@@ -378,6 +379,7 @@ endif()
 s7_enable_project_warnings(s7studio_app)
 
 add_executable(s7studio src/main.cpp)
+add_dependencies(s7studio s7runtime)
 target_compile_definitions(s7studio PRIVATE S7STUDIO_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
     S7STUDIO_VERSION="${CMAKE_PROJECT_VERSION}")
 target_link_libraries(s7studio PRIVATE s7studio_app)
@@ -601,6 +603,7 @@ if(S7_BUILD_GUI_REGRESSION_TESTS)
     s7_add_test_executable(s7studio_gui_capture tests/gui/capture.cpp)
     target_link_libraries(s7studio_gui_capture PRIVATE Qt6::Gui)
     s7_add_test_executable(s7studio_gui_workflows_test tests/gui/workflows_test.cpp)
+    add_dependencies(s7studio_gui_workflows_test s7runtime)
     target_include_directories(s7studio_gui_workflows_test PRIVATE "${PROJECT_SOURCE_DIR}/s7tests")
     target_link_libraries(s7studio_gui_workflows_test PRIVATE s7studio_app Qt6::Test)
     target_compile_definitions(s7studio_gui_workflows_test PRIVATE

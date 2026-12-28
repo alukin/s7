@@ -1,6 +1,18 @@
 # SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
+add_executable(s7runtime src/simulation_cli.cpp)
+target_link_libraries(s7runtime PRIVATE s7observe)
+s7_enable_project_warnings(s7runtime)
+install(PROGRAMS "${PROJECT_SOURCE_DIR}/tools/analyze_sweep.py"
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/s7/tools COMPONENT s7runtime)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME s7runtime_simulation_cli
+        COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/simulation_cli.py"
+                ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
+    set_tests_properties(s7runtime_simulation_cli PROPERTIES TIMEOUT 120)
+endif()
+
 # Plugin discovery and loading (PLUGIN_INTERFACE.md), shared by nodes, Studio and tools.
 add_library(s7plugins STATIC src/plugin_loader.cpp)
 target_include_directories(s7plugins PUBLIC
@@ -39,7 +51,7 @@ target_link_libraries(s7node PUBLIC
 target_compile_definitions(s7node PUBLIC S7_PROJECT_VERSION="${PROJECT_VERSION}")
 s7_enable_project_warnings(s7node)
 
-add_executable(s7runtime src/main.cpp)
+target_sources(s7runtime PRIVATE src/main.cpp)
 target_compile_definitions(s7runtime PRIVATE
     S7RUNTIME_DEFAULT_SCHEMA_PATH="${CMAKE_CURRENT_SOURCE_DIR}/examples/schema_minimal.json"
 )

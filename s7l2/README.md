@@ -151,6 +151,48 @@ Windows binaries are cross-built on Linux with Clang and tested under Wine: `./b
 
 Runtime schema examples are in `s7runtime/examples/`. A `simulation` block runs the startup schema for `periods * model_time_rate / frequency_hz` steps. A restored deployment takes precedence over the startup simulation. The schema's `dt` sets the model-time rate when present. Startup falls back to `simulation.sample_rate_hz` or `execution.step_rate_hz`.
 
+### Local parameter sweeps
+
+```bash
+./build/s7runtime/s7runtime simulate --schema examples/sweeps/first-order-pid.s7diagram \
+  --steps 12000 --diagram-sweep \
+  --sweep-file pid.s7sweep
+```
+
+In Studio, choose **File → Open Sweep Results…** for time traces, 2D
+response curves, or 3D response surfaces. The compact file retains the
+parameter settings, model rates and native typed samples for all runs.
+For exchange with external tools, use CSV output:
+
+```bash
+./build/s7runtime/s7runtime simulate --schema examples/control/first_order_pid.s7diagram \
+  --steps 12000 --sweep 'controller:kp=[0.6,1.2,1.8]' > pid.csv
+python3 tools/analyze_sweep.py pid.csv --signal output --reference reference \
+  --window 6.001 12 --metric rmse --view curve --x controller:kp --plot pid.png
+```
+
+`simulate` runs a finite local graph with the built-in elements and any schema
+libraries passed with `--library`. It uses the schema's `dt` or the graph's
+common rate. `--dt` sets the outer model time when needed. Use `--set` for a
+fixed override or repeat `--sweep` for a Cartesian grid. Override addresses
+are `element:parameter`, with paths such as `subsystem/gain:factor` for
+children of embedded schemas. A wire continues to drive a connected input
+when a fixed input setting is overridden.
+
+Saved probes supply column names. Repeat `--probe element:port` to select
+outputs explicitly, including flattened paths such as `subsystem/gain:0`.
+CSV rows include the run number, completed step, model time in seconds, and
+the parameter values supplied for that run. Supported scalar probe types
+include all integers and F16/F32/F64 and their complex forms, with separate
+real and imaginary columns for complex probes. If a run fails, the command
+exits nonzero and rows already written remain in the output. Check the exit
+status before analyzing a sweep. See the [six sweep experiments](examples/sweeps/README.md)
+for plots and estimators. The analysis tool uses standard-library Python for
+CSV summaries and Matplotlib for plot files. Installed packages place it under
+`share/s7/tools/`.
+
+### Runtime service
+
 While serving (`--serve-forever` or `--serve-seconds`), a clock-paced startup graph steps at `execution.step_rate_hz` (also set by `--step-rate <hz>`). A completed device simulation leaves the node serving and waiting for a new deployment. A deployed diagram with a model-time step `dt` uses a UTC grid, with one step every `dt` and the same start time on all nodes. SIGINT and SIGTERM stop stepping. For two local nodes discovered by Studio, see [Local headless nodes](docs/LOCAL_HEADLESS_NODES_DEMO.md).
 
 Nodes expect NTP-synchronized clocks: a node reports its clock state in `NODE_INFO`, and diagrams are deployed only to nodes whose worst-case clock error is within their bound (`"clock": { "max_error_ms": 250 }` in the node's schema; `"assume_synchronized": true` for tests).

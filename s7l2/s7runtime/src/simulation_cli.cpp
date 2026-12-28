@@ -1,0 +1,454 @@
+// SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
+// SPDX-License-Identifier: LGPL-3.0-or-later
+#include "simulation_cli.hpp"
+
+#include <s7/builtin_element_registry.hpp>
+#include <s7/json_parse.hpp>
+#include <s7/observe.hpp>
+#include <s7/schema_library.hpp>
+#include <s7/sweep_results.hpp>
+#include <s7/sweep_plan.hpp>
+#include <boost/uuid/random_generator.hpp>
+#include <boost/uuid/uuid_io.hpp>
+
+#include <algorithm>
+#include <charconv>
+#include <chrono>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <limits>
+#include <sstream>
+#include <stdexcept>
+#include <string_view>
+#include <unordered_set>
+#if defined(_WIN32)
+#include <fcntl.h>
+#include <io.h>
+#endif
+
+namespace {
+namespace json = boost::json;
+
+struct Probe {
+    std::string name;
+    s7::ProbePoint point;
+};
+
+struct Parameter {
+    std::string address;
+    std::string element;
+    std::string name;
+    json::array values;
+    std::string label{};
+};
+
+struct Options {
+    std::filesystem::path schema;
+    std::filesystem::path sweepFile;
+    std::size_t steps{};
+    bool diagramSweep = false;
+    std::optional<double> dt;
+    std::vector<std::string> libraries;
+    std::vector<Probe> probes;
+    std::vector<Parameter> parameters;
+};
+
+std::pair<std::string_view, std::string_view> split(std::string_view text, char separator, std::string_view syntax)
+{
+    const auto pos = separator == ':' ? text.rfind(separator) : text.find(separator);
+    if (pos == std::string_view::npos || pos == 0 || pos + 1 == text.size())
+        throw std::invalid_argument("Expected " + std::string(syntax) + ", got '" + std::string(text) + "'.");
+    return {text.substr(0, pos), text.substr(pos + 1)};
+}
+
+template<class T>
+T number(std::string_view text, std::string_view option)
+{
+    T value{};
+    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+    if (error != std::errc{} || end != text.data() + text.size())
+        throw std::invalid_argument(std::string(option) + " needs a number, got '" + std::string(text) + "'.");
+    return value;
+}
+
+Options parse_options(std::span<char* const> arguments)
+{
+    Options options;
+    std::unordered_set<std::string> addresses;
+    for (std::size_t i = 0; i < arguments.size(); ++i) {
+        const std::string_view option = arguments[i];
+        if (option == "--diagram-sweep") {
+            options.diagramSweep = true;
+            continue;
+        }
+        if (option != "--schema" && option != "--steps" && option != "--dt" && option != "--library" &&
+            option != "--probe" && option != "--set" && option != "--sweep" && option != "--sweep-file")
+            throw std::invalid_argument("Unknown argument '" + std::string(option) + "'.");
+        if (++i == arguments.size()) throw std::invalid_argument("Missing value after " + std::string(option) + ".");
+        const std::string_view value = arguments[i];
+        if (option == "--schema") options.schema = value;
+        else if (option == "--sweep-file") options.sweepFile = value;
+        else if (option == "--steps") options.steps = number<std::size_t>(value, option);
+        else if (option == "--dt") options.dt = number<double>(value, option);
+        else if (option == "--library") options.libraries.emplace_back(value);
+        else if (option == "--probe") {
+            const auto [element, port] = split(value, ':', "ELEMENT:PORT");
+            options.probes.push_back({std::string(value), {std::string(element), number<std::size_t>(port, option)}});
+        } else {
+            const auto [address, text] = split(value, '=', "ELEMENT:PARAM=JSON");
+            const auto [element, parameter] = split(address, ':', "ELEMENT:PARAM");
+            if (!addresses.emplace(address).second)
+                throw std::invalid_argument("Repeated parameter override '" + std::string(address) + "'.");
+            boost::system::error_code error;
+            auto parsed = s7::parse_json(text, error);
+            if (error) throw std::invalid_argument("Invalid JSON for '" + std::string(address) + "': " + error.message());
+            json::array values;
+            if (option == "--sweep") {
+                if (!parsed.is_array() || parsed.as_array().empty())
+                    throw std::invalid_argument("Sweep '" + std::string(address) + "' needs a nonempty JSON array.");
+                values = std::move(parsed.as_array());
+            } else {
+                values.push_back(std::move(parsed));
+            }
+            options.parameters.push_back({std::string(address), std::string(element), std::string(parameter), std::move(values)});
+        }
+    }
+    if (options.schema.empty() || options.steps == 0)
+        throw std::invalid_argument("Pass --schema and a positive --steps. See s7runtime simulate --help.");
+    if (options.diagramSweep && !options.parameters.empty())
+        throw std::invalid_argument("Pass either --diagram-sweep or command-line overrides.");
+    if (options.dt) static_cast<void>(s7::Rate::from_seconds(*options.dt));
+    return options;
+}
+
+json::object read_document(const std::filesystem::path& path)
+{
+    std::ifstream input(path, std::ios::binary);
+    if (!input) throw std::runtime_error("Cannot open '" + path.string() + "'.");
+    std::ostringstream text;
+    text << input.rdbuf();
+    boost::system::error_code error;
+    auto document = s7::parse_json(text.str(), error);
+    if (error || !document.is_object())
+        throw std::invalid_argument("Expected a JSON object in '" + path.string() + "'. " + error.message());
+    return std::move(document.as_object());
+}
+
+void load_diagram_sweep(Options& options, const json::object& document)
+{
+    if (!options.diagramSweep) return;
+    const auto* config = document.if_contains("studio_run");
+    const auto* axes = config && config->is_object() ? config->as_object().if_contains("sweep") : nullptr;
+    if (!axes || !axes->is_array() || axes->as_array().empty())
+        throw std::invalid_argument("Mark at least one diagram parameter to sweep.");
+    std::unordered_set<std::string> addresses;
+    for (const auto& entry : axes->as_array()) {
+        auto axis = s7::SweepAxis::from_json(entry);
+        auto address = axis.address();
+        if (!addresses.emplace(address).second)
+            throw std::invalid_argument("Repeated parameter override '" + address + "'.");
+        try {
+            auto values = axis.values();
+            const auto* label = entry.as_object().if_contains("label");
+            options.parameters.push_back({std::move(address), std::move(axis.element), std::move(axis.parameter), std::move(values),
+                                          label ? std::string(label->as_string()) : std::string{}});
+        } catch (const std::exception& error) {
+            throw std::invalid_argument(address + ": " + error.what());
+        }
+    }
+}
+
+void load_probes(Options& options, const json::object& document)
+{
+    if (!options.probes.empty()) return;
+    if (const auto* probes = document.if_contains("probes")) {
+        for (const auto& value : probes->as_array()) {
+            const auto& probe = value.as_object();
+            const auto& name = probe.at("name").as_string();
+            const auto& element = probe.at("element").as_string();
+            if (name.empty() || element.empty()) throw std::invalid_argument("Saved probes need a name and an element ID.");
+            options.probes.push_back({std::string(name), {std::string(element), probe.at("port").to_number<std::size_t>()}});
+        }
+    }
+    if (options.probes.empty()) throw std::invalid_argument("No saved probes. Pass --probe ELEMENT:PORT.");
+}
+
+json::object& find_element(json::object& schema, std::string_view path)
+{
+    auto& elements = schema.at("elements").as_array();
+    const auto slash = path.find('/');
+    const auto id = path.substr(0, slash);
+    const auto found = std::ranges::find_if(elements, [id](const auto& value) {
+        return value.as_object().at("id").as_string() == id;
+    });
+    if (found == elements.end()) throw std::invalid_argument("Unknown element '" + std::string(path) + "'.");
+    auto& element = found->as_object();
+    if (slash == std::string_view::npos) return element;
+    auto* nested = element.if_contains("schema");
+    if (!nested || !nested->is_object())
+        throw std::invalid_argument("Override '" + std::string(path) + "' needs an embedded schema at '" + std::string(id) + "'.");
+    return find_element(nested->as_object(), path.substr(slash + 1));
+}
+
+void set_parameter(json::object& schema, const Parameter& parameter, const json::value& value)
+{
+    auto& element = find_element(schema, parameter.element);
+    if (const auto* nested = element.if_contains("schema"); nested && nested->is_object()) {
+        s7::ElementMetadata metadata;
+        s7::describe_schema_ports(metadata, nested->as_object());
+        if (std::ranges::none_of(metadata.parameters, [&](const auto& entry) { return entry.name == parameter.name; }))
+            throw std::invalid_argument("No fixed input '" + parameter.name + "' on '" + parameter.element + "'.");
+    }
+    if (!element.contains("params")) element["params"] = json::object{};
+    element.at("params").as_object()[parameter.name] = value;
+}
+
+std::string csv_field(std::string_view text)
+{
+    if (text.find_first_of(",\"\r\n") == std::string_view::npos) return std::string(text);
+    std::string result = "\"";
+    for (const char c : text) {
+        result += c;
+        if (c == '"') result += c;
+    }
+    return result + '"';
+}
+
+template<class T>
+void write_scalar(T value)
+{
+    char buffer[96];
+    const auto result = [&] {
+        if constexpr (std::is_same_v<T, s7::float16_t> || std::is_floating_point_v<T>) {
+            // Every F16/F32 value is exactly representable by double.
+            return std::to_chars(buffer, buffer + sizeof buffer, static_cast<double>(value));
+        } else {
+            return std::to_chars(buffer, buffer + sizeof buffer, value);
+        }
+    }();
+    if (result.ec != std::errc{}) throw std::runtime_error("Cannot format CSV sample.");
+    std::cout.write(buffer, result.ptr - buffer);
+}
+
+void write_probe(const s7::CompiledProbes& probes, std::size_t index)
+{
+    s7::visit_signal_type(probes.point(index).type, [&]<s7::SignalType Type> {
+        constexpr auto info = s7::signal_type_info(Type);
+        if constexpr (Type != s7::SignalType::F128 && Type != s7::SignalType::C128) {
+            s7::signal_storage_t<Type> value{};
+            probes.read(index, &value);
+            if constexpr (info.kind == s7::SignalKind::ComplexFloat) {
+                write_scalar(value.real());
+                std::cout.put(',');
+                write_scalar(value.imag());
+            } else if constexpr (info.is_complex()) {
+                write_scalar(value.re);
+                std::cout.put(',');
+                write_scalar(value.im);
+            } else {
+                write_scalar(value);
+            }
+        }
+    });
+}
+
+void write_header(const Options& options, const std::vector<s7::SignalType>& types)
+{
+    std::vector<std::string> columns{"run", "step", "time_s"};
+    for (const auto& parameter : options.parameters) columns.push_back("param:" + parameter.address);
+    for (std::size_t i = 0; i < types.size(); ++i) {
+        const auto& name = options.probes[i].name;
+        if (s7::is_complex_signal_type(types[i])) {
+            columns.push_back(name + ".real");
+            columns.push_back(name + ".imag");
+        } else {
+            columns.push_back(name);
+        }
+    }
+    std::unordered_set<std::string> seen;
+    for (const auto& column : columns)
+        if (!seen.insert(column).second) throw std::invalid_argument("Duplicate CSV column '" + column + "'.");
+    for (std::size_t i = 0; i < columns.size(); ++i) {
+        if (i != 0) std::cout.put(',');
+        std::cout << csv_field(columns[i]);
+    }
+    std::cout.put('\n');
+}
+
+// Each writer owns its staging directory, including when two writers target
+// the same name. Only a completely written sweep is published.
+class SweepOutput {
+public:
+    explicit SweepOutput(const std::filesystem::path& destination) : destination_(destination) {
+        directory_ = destination.parent_path() / (".s7sweep-" + boost::uuids::to_string(boost::uuids::random_generator{}()));
+        if (!std::filesystem::create_directory(directory_)) throw std::runtime_error("Cannot stage sweep results.");
+        stream.open(directory_ / "results", std::ios::binary);
+    }
+    ~SweepOutput() {
+        if (stream.is_open()) stream.close();
+        std::error_code ignored;
+        std::filesystem::remove(directory_ / "results", ignored);
+        std::filesystem::remove(directory_, ignored);
+    }
+    void commit() {
+        stream.close();
+        if (!stream) throw std::runtime_error("Cannot close sweep results.");
+        std::filesystem::rename(directory_ / "results", destination_);
+    }
+    std::ofstream stream;
+private:
+    std::filesystem::path destination_, directory_;
+};
+
+void simulate(const Options& options, const json::object& source, const s7::ElementRegistry& registry,
+              std::ostream* sweep, bool live = false)
+{
+    std::vector<s7::ProbePoint> points;
+    for (const auto& probe : options.probes) points.push_back(probe.point);
+    std::size_t runs = 1;
+    for (const auto& parameter : options.parameters) {
+        if (runs > std::numeric_limits<std::size_t>::max() / parameter.values.size())
+            throw std::invalid_argument("Sweep contains too many combinations.");
+        runs *= parameter.values.size();
+    }
+    std::vector<s7::SignalType> column_types;
+    for (std::size_t run = 0; run < runs; ++run) {
+        json::array settings(options.parameters.size());
+        try {
+            auto schema = source;
+            auto combination = run;
+            for (std::size_t i = options.parameters.size(); i-- > 0;) {
+                const auto& parameter = options.parameters[i];
+                const auto& value = parameter.values[combination % parameter.values.size()];
+                combination /= parameter.values.size();
+                settings[i] = value;
+                set_parameter(schema, parameter, value);
+            }
+            const std::string settings_csv = [&] {
+                std::string row;
+                if (!sweep)
+                    for (const auto& setting : settings) row += ',' + csv_field(json::serialize(setting));
+                return row;
+            }();
+            const auto graph = s7::SchemaLibraryLoader::build_schema(schema, registry);
+            s7::NodeRuntime runtime(s7::Compiler::compile(graph));
+            const auto rate = graph.declared_rate().or_else([&] { return runtime.graph_rate(); });
+            if (!rate) throw std::invalid_argument("Model time is ambiguous. Set the schema's dt or pass --dt.");
+            static_cast<void>(rate->step_time_ns(options.steps));
+            runtime.set_model_time_rate(rate);
+            const auto probes = s7::ObservationService(runtime).compile(points);
+            std::vector<s7::SignalType> types;
+            for (std::size_t i = 0; i < probes.size(); ++i) {
+                const auto type = probes.point(i).type;
+                if (!sweep && (type == s7::SignalType::F128 || type == s7::SignalType::C128))
+                    throw std::invalid_argument("CSV export does not support " + std::string(s7::signal_type_name(type)) +
+                                                " probe '" + options.probes[i].name + "'.");
+                types.push_back(type);
+            }
+            if (run == 0) {
+                if (sweep) {
+                    s7::SweepHeader header{.model = graph.name(), .steps = options.steps, .runs = runs};
+                    for (const auto& parameter : options.parameters) header.parameters.push_back(parameter.address);
+                    if (std::ranges::any_of(options.parameters, [](const auto& parameter) { return !parameter.label.empty(); }))
+                        for (const auto& parameter : options.parameters) header.parameter_labels.push_back(parameter.label);
+                    for (std::size_t i = 0; i < types.size(); ++i)
+                        header.probes.push_back({options.probes[i].name, points[i], types[i]});
+                    s7::write_sweep_header(*sweep, header);
+                } else {
+                    write_header(options, types);
+                }
+                column_types = types;
+            } else if (types != column_types) {
+                throw std::invalid_argument("Probe types changed between sweep runs.");
+            }
+            if (sweep) s7::write_sweep_run(*sweep, *rate, settings);
+            auto nextFlush = std::chrono::steady_clock::now();
+            for (std::size_t step = 0; step < options.steps; ++step) {
+                try {
+                    runtime.step();
+                } catch (const std::exception& error) {
+                    throw std::runtime_error("step " + std::to_string(step + 1) + ": " + error.what());
+                }
+                if (sweep) {
+                    s7::write_sweep_sample(*sweep, probes);
+                    if (live && step % 64 == 0) {
+                        const auto now = std::chrono::steady_clock::now();
+                        if (now >= nextFlush) {
+                            sweep->flush();
+                            nextFlush = now + std::chrono::milliseconds(125);
+                        }
+                    }
+                    continue;
+                }
+                std::cout << run + 1 << ',' << probes.step() << ',';
+                write_scalar(probes.model_time_seconds().value());
+                std::cout << settings_csv;
+                for (std::size_t i = 0; i < probes.size(); ++i) {
+                    std::cout.put(',');
+                    write_probe(probes, i);
+                }
+                std::cout.put('\n');
+            }
+            if (live) sweep->flush();
+        } catch (const std::exception& error) {
+            std::string message = "run " + std::to_string(run + 1) + ": " + error.what();
+            for (std::size_t i = 0; i < settings.size(); ++i)
+                message += " " + options.parameters[i].address + "=" + json::serialize(settings[i]);
+            throw std::runtime_error(std::move(message));
+        }
+    }
+}
+} // namespace
+
+int run_simulation_cli(std::span<char* const> arguments)
+{
+    if (arguments.size() == 1 && std::string_view(arguments.front()) == "--help") {
+        std::cout << "Usage: s7runtime simulate --schema FILE --steps N [--dt SECONDS]\n"
+                     "       [--probe ELEMENT:PORT]... [--library FILE]... [--sweep-file FILE]\n"
+                     "       [--diagram-sweep] or\n"
+                     "       [--set ELEMENT:PARAM=JSON]... [--sweep ELEMENT:PARAM=JSON_ARRAY]...\n"
+                     "Write CSV to stdout or a compact .s7sweep file with --sweep-file. Uses saved probes unless --probe is supplied.\n"
+                     "Pass --sweep-file - to stream compact results to stdout as the simulation runs.\n"
+                     "Sweeps run all combinations with fresh state. The last sweep varies fastest.\n";
+        return 0;
+    }
+    try {
+        auto options = parse_options(arguments);
+        auto document = read_document(options.schema);
+        load_probes(options, document);
+        load_diagram_sweep(options, document);
+        auto schema = s7::schema_document_payload(std::move(document));
+        if (options.dt) schema["dt"] = *options.dt;
+        auto& registry = s7::ElementRegistry::instance();
+        s7::register_builtin_elements(registry);
+        for (const auto& path : options.libraries) s7::SchemaLibraryLoader::register_library_file(path, registry);
+        if (options.sweepFile.empty()) {
+            std::cout.exceptions(std::ios::failbit | std::ios::badbit);
+            simulate(options, schema, registry, nullptr);
+            std::cout.flush();
+        } else if (options.sweepFile == "-") {
+#if defined(_WIN32)
+            if (::_setmode(::_fileno(stdout), _O_BINARY) == -1)
+                throw std::runtime_error("Cannot switch stdout to binary mode.");
+#endif
+            std::cout.exceptions(std::ios::failbit | std::ios::badbit);
+            simulate(options, schema, registry, &std::cout, true);
+        } else {
+            const auto output = std::filesystem::weakly_canonical(options.sweepFile);
+            if (output == std::filesystem::weakly_canonical(options.schema) ||
+                std::ranges::any_of(options.libraries, [&](const auto& library) {
+                    return output == std::filesystem::weakly_canonical(library);
+                })) throw std::invalid_argument("Sweep output would overwrite an input file.");
+            SweepOutput file(options.sweepFile);
+            if (!file.stream) throw std::runtime_error("Cannot create sweep output.");
+            simulate(options, schema, registry, &file.stream);
+            file.commit();
+        }
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << "s7runtime simulate: " << error.what() << '\n';
+        return 1;
+    }
+}

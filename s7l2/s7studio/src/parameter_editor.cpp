@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
 
 #include "parameter_editor.hpp"
+#include <QToolButton>
 #include "instrument_controls.hpp"
 #include <s7/element_registry.hpp>
 #include <QCheckBox>
@@ -202,12 +203,43 @@ QWidget* ParameterEditor::buildForm(std::vector<Field>& fields, bool controls)
             auto* label = new QLabel(title, formWidget); label->setBuddy(editor);
             form->addRow(label, field);
         }
-        fields.push_back({spec, editor, enabled});
+        fields.push_back({spec, editor, enabled, row});
     }
     if (grid) grid->setRowStretch((static_cast<int>(fields.size()) + 1) / 2, 1);
     scroll->setWidget(formWidget);
     return scroll;
 }
+void ParameterEditor::setSweepActions(const std::function<QString(const s7::ParameterSpec&)>& label,
+                                      const std::function<void(const s7::ParameterSpec&)>& edit)
+{
+    for (const auto* fields : {&fields_, &controls_}) {
+        for (const auto& field : *fields) {
+            const auto title = label(field.spec);
+            if (title.isEmpty()) continue;
+            auto* button = new QToolButton(field.editor->parentWidget());
+            button->setObjectName(QStringLiteral("sweep.parameter.") + QString::fromStdString(field.spec.name));
+            button->setText(title);
+            field.row->addWidget(button);
+            connect(button, &QToolButton::clicked, this, [button, spec = field.spec, label, edit] {
+                edit(spec);
+                button->setText(label(spec));
+            });
+        }
+    }
+}
+
+void ParameterEditor::focusParameter(const QString& name)
+{
+    for (const auto& field : fields_) {
+        if (QString::fromStdString(field.spec.name) != name) continue;
+        tabs_->setCurrentIndex(Parameters);
+        field.editor->setFocus();
+        auto* scroll = qobject_cast<QScrollArea*>(tabs_->currentWidget());
+        if (scroll) scroll->ensureWidgetVisible(field.editor);
+        return;
+    }
+}
+
 void ParameterEditor::loadForm(const std::vector<Field>& fields, const boost::json::object& params) {
     for (const auto& field : fields) {
         const auto* value = params.if_contains(field.spec.name);

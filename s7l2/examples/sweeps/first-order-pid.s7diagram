@@ -1,0 +1,964 @@
+{
+  "id": "first_order_pid_sweep",
+  "dt": 0.001,
+  "document_kind": "s7.diagram",
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 610.0,
+    "height_mm": 340.0
+  },
+  "studio_run": {
+    "runtime_seconds": 12,
+    "clear_scope_traces": true,
+    "sweep": [
+      {
+        "element": "controller",
+        "parameter": "kp",
+        "selection": [
+          0.6,
+          1.2,
+          1.8
+        ]
+      },
+      {
+        "element": "controller",
+        "parameter": "ki",
+        "selection": [
+          1,
+          2,
+          3
+        ]
+      }
+    ]
+  },
+  "schema": {
+    "name": "first_order_pid_sweep",
+    "dt": 0.001,
+    "elements": [
+      {
+        "id": "reference_step",
+        "type": "StepGenerator",
+        "params": {
+          "initial_value": 0,
+          "final_value": 0.6,
+          "start_time": 0.5
+        }
+      },
+      {
+        "id": "overload",
+        "type": "StepGenerator",
+        "params": {
+          "initial_value": 0,
+          "final_value": 1.4,
+          "start_time": 2
+        }
+      },
+      {
+        "id": "release",
+        "type": "StepGenerator",
+        "params": {
+          "initial_value": 0,
+          "final_value": -1.4,
+          "start_time": 4
+        }
+      },
+      {
+        "id": "reference",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      {
+        "id": "load",
+        "type": "StepGenerator",
+        "params": {
+          "initial_value": 0,
+          "final_value": 0.2,
+          "start_time": 6
+        }
+      },
+      {
+        "id": "error",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "controller",
+        "type": "PIDController",
+        "params": {
+          "kp": 1.2,
+          "ki": 2,
+          "kd": 0.02,
+          "tau": 0.03
+        },
+        "schema": {
+          "name": "PIDController",
+          "elements": [
+            {
+              "id": "error",
+              "type": "Adder",
+              "params": {
+                "weights": [
+                  1,
+                  -1
+                ]
+              }
+            },
+            {
+              "id": "measurement",
+              "type": "Gain",
+              "params": {
+                "factor": 1
+              }
+            },
+            {
+              "id": "p",
+              "type": "Multiply",
+              "params": {}
+            },
+            {
+              "id": "i_gain",
+              "type": "Multiply",
+              "params": {}
+            },
+            {
+              "id": "i_rate",
+              "type": "Adder",
+              "params": {
+                "weights": [
+                  1,
+                  10
+                ]
+              }
+            },
+            {
+              "id": "i_state",
+              "type": "EulerIntegrator",
+              "params": {}
+            },
+            {
+              "id": "sum",
+              "type": "Adder",
+              "params": {
+                "weights": [
+                  1,
+                  1,
+                  -1
+                ]
+              }
+            },
+            {
+              "id": "limit",
+              "type": "Saturation",
+              "params": {
+                "lower_limit": -1,
+                "upper_limit": 1
+              }
+            },
+            {
+              "id": "tracking",
+              "type": "Adder",
+              "params": {
+                "weights": [
+                  1,
+                  -1
+                ]
+              }
+            },
+            {
+              "id": "filter_difference",
+              "type": "Adder",
+              "params": {
+                "weights": [
+                  1,
+                  -1
+                ]
+              }
+            },
+            {
+              "id": "filter_rate",
+              "type": "Divider",
+              "params": {}
+            },
+            {
+              "id": "filter_state",
+              "type": "EulerIntegrator",
+              "params": {}
+            },
+            {
+              "id": "derivative",
+              "type": "Multiply",
+              "params": {}
+            }
+          ],
+          "connections": [
+            {
+              "from_element": "measurement",
+              "from_port": 0,
+              "to_element": "error",
+              "to_port": 1
+            },
+            {
+              "from_element": "error",
+              "from_port": 0,
+              "to_element": "p",
+              "to_port": 0
+            },
+            {
+              "from_element": "error",
+              "from_port": 0,
+              "to_element": "i_gain",
+              "to_port": 0
+            },
+            {
+              "from_element": "i_gain",
+              "from_port": 0,
+              "to_element": "i_rate",
+              "to_port": 0
+            },
+            {
+              "from_element": "tracking",
+              "from_port": 0,
+              "to_element": "i_rate",
+              "to_port": 1
+            },
+            {
+              "from_element": "i_rate",
+              "from_port": 0,
+              "to_element": "i_state",
+              "to_port": 0
+            },
+            {
+              "from_element": "p",
+              "from_port": 0,
+              "to_element": "sum",
+              "to_port": 0
+            },
+            {
+              "from_element": "i_state",
+              "from_port": 0,
+              "to_element": "sum",
+              "to_port": 1
+            },
+            {
+              "from_element": "sum",
+              "from_port": 0,
+              "to_element": "limit",
+              "to_port": 0
+            },
+            {
+              "from_element": "limit",
+              "from_port": 0,
+              "to_element": "tracking",
+              "to_port": 0
+            },
+            {
+              "from_element": "sum",
+              "from_port": 0,
+              "to_element": "tracking",
+              "to_port": 1
+            },
+            {
+              "from_element": "measurement",
+              "from_port": 0,
+              "to_element": "filter_difference",
+              "to_port": 0
+            },
+            {
+              "from_element": "filter_state",
+              "from_port": 0,
+              "to_element": "filter_difference",
+              "to_port": 1
+            },
+            {
+              "from_element": "filter_difference",
+              "from_port": 0,
+              "to_element": "filter_rate",
+              "to_port": 0
+            },
+            {
+              "from_element": "filter_rate",
+              "from_port": 0,
+              "to_element": "filter_state",
+              "to_port": 0
+            },
+            {
+              "from_element": "filter_rate",
+              "from_port": 0,
+              "to_element": "derivative",
+              "to_port": 0
+            },
+            {
+              "from_element": "derivative",
+              "from_port": 0,
+              "to_element": "sum",
+              "to_port": 2
+            }
+          ],
+          "exposed_inputs": [
+            {
+              "name": "reference",
+              "type": "F64",
+              "element": "error",
+              "port": 0,
+              "description": "Target value for the measured quantity. Use the same units as measurement."
+            },
+            {
+              "name": "measurement",
+              "type": "F64",
+              "element": "measurement",
+              "port": 0,
+              "description": "Measured process value fed back to the controller. Use the same units as reference."
+            },
+            {
+              "name": "kp",
+              "type": "F64",
+              "element": "p",
+              "port": 1,
+              "description": "Proportional gain. Multiplies the current error (reference minus measurement). Units: output / input.",
+              "fixed_value": {
+                "default": 1
+              }
+            },
+            {
+              "name": "ki",
+              "type": "F64",
+              "element": "i_gain",
+              "port": 1,
+              "description": "Integral gain. Scales how fast persistent error builds the integral contribution. Units: output / (input × second).",
+              "fixed_value": {
+                "default": 0
+              }
+            },
+            {
+              "name": "kd",
+              "type": "F64",
+              "element": "derivative",
+              "port": 1,
+              "description": "Derivative gain. Scales the response opposing changes in the filtered measurement. Units: output × second / input.",
+              "fixed_value": {
+                "default": 0
+              }
+            },
+            {
+              "name": "tau",
+              "type": "F64",
+              "element": "filter_rate",
+              "port": 1,
+              "description": "Derivative filter time constant in seconds. A larger positive value smooths measurement changes more and makes the derivative respond more slowly.",
+              "fixed_value": {
+                "default": 0.01,
+                "positive": true
+              }
+            }
+          ],
+          "exposed_outputs": [
+            {
+              "name": "control",
+              "type": "F64",
+              "element": "limit",
+              "port": 0,
+              "description": "Controller command to the plant, limited to the range −1 to 1."
+            },
+            {
+              "name": "unlimited",
+              "type": "F64",
+              "element": "sum",
+              "port": 0,
+              "description": "Controller command before limiting. Compare with control to see when the actuator saturates."
+            }
+          ],
+          "dt": 0.001
+        }
+      },
+      {
+        "id": "plant_rate",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            2,
+            -2,
+            -2
+          ]
+        }
+      },
+      {
+        "id": "output",
+        "type": "EulerIntegrator",
+        "params": {
+          "initial_value": 0
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "reference_step",
+        "from_port": 0,
+        "to_element": "reference",
+        "to_port": 0
+      },
+      {
+        "from_element": "overload",
+        "from_port": 0,
+        "to_element": "reference",
+        "to_port": 1
+      },
+      {
+        "from_element": "release",
+        "from_port": 0,
+        "to_element": "reference",
+        "to_port": 2
+      },
+      {
+        "from_element": "reference",
+        "from_port": 0,
+        "to_element": "error",
+        "to_port": 0
+      },
+      {
+        "from_element": "reference",
+        "from_port": 0,
+        "to_element": "controller",
+        "to_port": 0
+      },
+      {
+        "from_element": "controller",
+        "from_port": 0,
+        "to_element": "plant_rate",
+        "to_port": 0
+      },
+      {
+        "from_element": "output",
+        "from_port": 0,
+        "to_element": "plant_rate",
+        "to_port": 1
+      },
+      {
+        "from_element": "load",
+        "from_port": 0,
+        "to_element": "plant_rate",
+        "to_port": 2
+      },
+      {
+        "from_element": "plant_rate",
+        "from_port": 0,
+        "to_element": "output",
+        "to_port": 0
+      },
+      {
+        "from_element": "output",
+        "from_port": 0,
+        "to_element": "error",
+        "to_port": 1
+      },
+      {
+        "from_element": "output",
+        "from_port": 0,
+        "to_element": "controller",
+        "to_port": 1
+      }
+    ]
+  },
+  "probes": [
+    {
+      "name": "reference",
+      "element": "reference",
+      "port": 0,
+      "unit": "1"
+    },
+    {
+      "name": "output",
+      "element": "output",
+      "port": 0,
+      "unit": "1"
+    },
+    {
+      "name": "error",
+      "element": "error",
+      "port": 0,
+      "unit": "1"
+    },
+    {
+      "name": "control",
+      "element": "controller",
+      "port": 0,
+      "unit": "1"
+    },
+    {
+      "name": "unlimited",
+      "element": "controller",
+      "port": 1,
+      "unit": "1"
+    },
+    {
+      "name": "load",
+      "element": "load",
+      "port": 0,
+      "unit": "1"
+    }
+  ],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "reference_step",
+        "position": [
+          2,
+          14
+        ],
+        "title": "reference_step"
+      },
+      {
+        "id": "overload",
+        "position": [
+          2,
+          22
+        ],
+        "title": "overload"
+      },
+      {
+        "id": "release",
+        "position": [
+          2,
+          29
+        ],
+        "title": "release"
+      },
+      {
+        "id": "reference",
+        "position": [
+          15,
+          14
+        ],
+        "title": "reference"
+      },
+      {
+        "id": "load",
+        "position": [
+          50,
+          38
+        ],
+        "title": "load"
+      },
+      {
+        "id": "error",
+        "position": [
+          28,
+          14
+        ],
+        "title": "error"
+      },
+      {
+        "id": "controller",
+        "position": [
+          41,
+          14
+        ],
+        "title": "controller"
+      },
+      {
+        "id": "plant_rate",
+        "position": [
+          59,
+          14
+        ],
+        "title": "y' = (u - y - load)/0.5"
+      },
+      {
+        "id": "output",
+        "position": [
+          72,
+          14
+        ],
+        "title": "output"
+      },
+      {
+        "id": "response_scope",
+        "position": [
+          102,
+          14
+        ],
+        "observer": true,
+        "type": "Scope",
+        "params": {
+          "channel_count": 3,
+          "channel_names": [
+            "reference",
+            "output",
+            "error"
+          ]
+        }
+      },
+      {
+        "id": "actuator_scope",
+        "position": [
+          102,
+          42
+        ],
+        "observer": true,
+        "type": "Scope",
+        "params": {
+          "channel_count": 3,
+          "channel_names": [
+            "control",
+            "unlimited",
+            "load"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "reference_step",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "reference",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "overload",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "reference",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "release",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "reference",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "reference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "reference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "controller",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "controller",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "plant_rate",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "output",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "plant_rate",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "load",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "plant_rate",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "plant_rate",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "output",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "output",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "error",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "output",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "controller",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "reference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "response_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "output",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "response_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w14",
+        "from": {
+          "port": [
+            "error",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "response_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w15",
+        "from": {
+          "port": [
+            "controller",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "actuator_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w16",
+        "from": {
+          "port": [
+            "controller",
+            "out",
+            1
+          ]
+        },
+        "to": {
+          "port": [
+            "actuator_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w17",
+        "from": {
+          "port": [
+            "load",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "actuator_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          2
+        ],
+        "params": {
+          "text": "FIRST_ORDER_PID\nReference: 0 -> 0.6 at 0.5 s, 2 at 2 s, 0.6 at 4 s; load step at 6 s.\nRun 12 s at 1000 Hz; open the scopes.\nEquations, experiments and limits: examples/control/README.md.\nExperimental: manual Studio workflow has not been qualified.\nRight-click controller and choose Properties to edit kp, ki, kd and tau.",
+          "width": 2180,
+          "height": 200,
+          "font_size": 14
+        }
+      },
+      {
+        "id": "sweep_card",
+        "position": [
+          41,
+          54
+        ],
+        "params": {
+          "text": "**Parameter sweep** · 9 runs · 12 s per run  \n**Proportional gain Kp** · Kp · 0.6, 1.2, 1.8  \n**Integral gain Ki** · Ki · 1, 2, 3  \nClick **Run Sweep** in the toolbar. 3D response of output, RMSE against reference, from 6.001 to 12 s.",
+          "text_format": "markdown",
+          "width": 1020,
+          "height": 144,
+          "font_size": 14,
+          "fill_color": "#eaf3ff",
+          "line_color": "#4173aa",
+          "text_color": "#193b60"
+        }
+      }
+    ]
+  }
+}

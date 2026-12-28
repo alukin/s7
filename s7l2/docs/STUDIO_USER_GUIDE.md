@@ -244,6 +244,28 @@ uses the same model-time ranges for its map, input trace, and dock preview.
 Waterfall's **Time span (s)** control sets the vertical model-time range and
 defaults to 20 seconds. Unavailable data appears gray in both maps.
 
+### Sweep results
+
+In **Element Properties**, use **Sweep…** next to an editable parameter to
+enter a list or a numeric range with a start, stop, and step. A **Sweep**
+badge marks the element on the diagram. **Run → Run Sweep…** lists the
+marked parameters, previews the run count, and lets you set the steps per
+run. **Show on diagram** selects an element and focuses the property.
+The active run appears in **Time traces** as samples are produced.
+Response plots add each run once its steps complete. **Stop Sweep** stops
+calculation and leaves the received samples available to inspect.
+
+Use **Save Results…** after a successful sweep, and reopen the recording
+using **File → Open Sweep Results…**.
+Use **Time traces** for overlays, **2D response** for estimates along one
+parameter, and **3D response** for two parameters. Pick a signal and model-time
+interval. Response estimators include final value, mean, RMS, peak magnitude,
+standard deviation and RMSE against another recorded signal. **Slice…**
+selects fixed values for other parameters when several runs occupy a plot
+coordinate. Empty cells remain visible as gaps in the surface or heatmap.
+Studio loads up to 128 MiB of sample data per result. See the [six sweep
+examples](../examples/sweeps/README.md) for diagrams and runtime commands.
+
 ### Run rate, element rates and resampling
 
 The frequency in **Run Configuration** is the run's rate (`dt = 1/f`), and it

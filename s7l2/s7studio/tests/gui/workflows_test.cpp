@@ -64,9 +64,12 @@
 #include "viewers/response_window.hpp"
 #include "viewers/time_frequency_window.hpp"
 #include "viewers/surface_plot.hpp"
+#include "viewers/sweep_window.hpp"
 #include <s7/builtin_element_registry.hpp>
+#include <s7/sweep_results.hpp>
 #include <sstream>
 #include <filesystem>
+#include <fstream>
 #include <s7/runtime_service.hpp>
 #include <QtTest>
 #include <QAction>
@@ -1259,7 +1262,9 @@ private slots:
             return qobject_cast<QMenu*>(QApplication::activePopupWidget());
         };
         auto* menu = openMenu(); QVERIFY(menu);
-        QCOMPARE(menu->actions().size(), 2);
+        QVERIFY(std::ranges::any_of(menu->actions(), [](const auto* item) {
+            return item->text() == QStringLiteral("Add parameter to sweep…");
+        }));
         QVERIFY(menu->actions().first()->text().startsWith("Properties"));
         QVERIFY(modalWorkflow([&] {
             menu->setActiveAction(menu->actions().first());
@@ -1580,6 +1585,113 @@ private slots:
         QTRY_VERIFY(!tip->isVisible());
         QVERIFY(plot->bridge()->hoverMarkers.isEmpty());
         QVERIFY(readout->text().isEmpty());
+    }
+
+    void sweepResultsViews() {
+        using namespace s7studio;
+        const auto path = temporary_.filePath("grid.s7sweep");
+        std::ofstream file(std::filesystem::path(path.toStdU16String()), std::ios::binary);
+        const std::vector<s7::ProbePoint> points{{"value", 0}, {"target", 0}};
+        const s7::SweepHeader header{"sweep test", 2, 4, {"x:factor", "y:factor"},
+            {{"output", points[0], s7::SignalType::F64}, {"reference", points[1], s7::SignalType::F64}}};
+        s7::write_sweep_header(file, header);
+        const auto rate = s7::Rate::from_hz(4);
+        for (int x : {1, 2}) for (int y : {10, 20}) {
+            s7::Schema schema("sweep test");
+            schema.set_rate(rate);
+            schema.add_element("value", [=] { return std::make_unique<s7::Constant>(x + y); });
+            schema.add_element("target", [] { return std::make_unique<s7::Constant>(9.0); });
+            s7::NodeRuntime runtime(s7::Compiler::compile(schema));
+            runtime.set_model_time_rate(rate);
+            const auto probes = s7::ObservationService(runtime).compile(points);
+            s7::write_sweep_run(file, rate, {x, y});
+            for (int step = 0; step < 2; ++step) {
+                runtime.step();
+                s7::write_sweep_sample(file, probes);
+            }
+        }
+        file.close(); QVERIFY(file);
+        std::ifstream raw(std::filesystem::path(path.toStdU16String()), std::ios::binary);
+        const auto bytes = std::filesystem::file_size(std::filesystem::path(path.toStdU16String()));
+        const auto prefix = s7::SweepResults::read_prefix(raw, bytes - sizeof(double));
+        QVERIFY(prefix);
+        QCOMPARE(prefix->available_steps(0), std::size_t(2));
+        QCOMPARE(prefix->available_steps(3), std::size_t(1));
+        QCOMPARE(prefix->display_value(3, 0, 0), 22.0);
+        QVERIFY_EXCEPTION_THROWN(static_cast<void>(prefix->display_value(3, 1, 0)), std::out_of_range);
+        const auto before = window_->currentDocument();
+        QVERIFY(fileAction("action.openSweepResults", path));
+        auto* viewer = window_->findChild<viewers::SweepWindow*>(); QVERIFY(viewer);
+        auto* tabs = viewer->findChild<QTabWidget*>("sweep.views"); QVERIFY(tabs);
+        auto* status = viewer->findChild<QLabel*>("sweep.status"); QVERIFY(status);
+        auto* traces = viewer->findChild<viewers::LinePlotView*>("sweep.traces"); QVERIFY(traces);
+        QTRY_COMPARE(traces->series().size(), 4);
+        QCOMPARE(traces->series().first()->points().first(), QPointF(.25, 11));
+        QCOMPARE(window_->currentDocument(), before);
+
+        tabs->setCurrentIndex(1);
+        QTRY_VERIFY(status->text().contains("Multiple runs share a plot coordinate"));
+        auto* slice = viewer->findChild<QPushButton*>("sweep.slice"); QVERIFY(slice);
+        const auto chooseSlice = [&](const QString& value) {
+            return modalWorkflow([&] { slice->click(); }, [&](QDialog* dialog) {
+                for (auto* choice : dialog->findChildren<QComboBox*>()) {
+                    if (choice->findText("10") < 0) continue;
+                    choice->setCurrentText(value);
+                    dialog->accept();
+                    return true;
+                }
+                return false;
+            });
+        };
+        QVERIFY(chooseSlice("10"));
+        auto* curve = viewer->findChild<viewers::LinePlotView*>("sweep.curve"); QVERIFY(curve);
+        QTRY_COMPARE(curve->series().size(), 1);
+        QCOMPARE(curve->series().first()->points(), (QList<QPointF>{{1, 11}, {2, 12}}));
+        QVERIFY(chooseSlice("All values"));
+
+        tabs->setCurrentIndex(2);
+        auto* surface = viewer->findChild<viewers::SurfacePlotView*>("sweep.surface"); QVERIFY(surface);
+        QTRY_VERIFY(surface->displayedGrid());
+        QVERIFY(surface->displayedGrid()->complete());
+        QCOMPARE(surface->displayedGrid()->values.back().real(), 22.0);
+        auto* estimator = viewer->findChild<QComboBox*>("sweep.metric"); QVERIFY(estimator);
+        estimator->setCurrentText("RMSE");
+        QTRY_VERIFY(surface->displayedGrid() && surface->displayedGrid()->values.back().real() == 13.0);
+        QVERIFY(status->text().contains("Minimum RMSE"));
+        viewer->close();
+    }
+
+    void liveSweepFromDiagram() {
+        using namespace s7studio;
+        QVERIFY(fileAction("action.open", QString(S7_GUI_EXAMPLES_DIR) + "/sweeps/first-order-pid.s7diagram"));
+        const auto before = window_->currentDocument();
+        auto* toolbar = window_->findChild<QToolBar*>("toolbar.run"); QVERIFY(toolbar);
+        auto* sweepButton = toolbar->widgetForAction(action("action.runSweep")); QVERIFY(sweepButton);
+        QVERIFY(modalWorkflow([sweepButton] { QTest::mouseClick(sweepButton, Qt::LeftButton); }, [&](QDialog* dialog) {
+            const auto* summary = dialog->findChild<QLabel*>("sweep.runSummary");
+            auto* steps = dialog->findChild<QSpinBox*>("sweep.runSteps");
+            auto* buttons = dialog->findChild<QDialogButtonBox*>();
+            if (!summary || !steps || !buttons || steps->value() != 12000 || summary->text() != "9 runs") return false;
+            steps->setValue(100);
+            buttons->button(QDialogButtonBox::Ok)->click();
+            return true;
+        }));
+        auto* viewer = window_->findChild<viewers::SweepWindow*>(); QVERIFY(viewer);
+        auto* progress = viewer->findChild<QLabel*>("sweep.progress"); QVERIFY(progress);
+        QTRY_VERIFY2(progress->text().contains("Sweep complete"), qPrintable(progress->text()));
+        auto* traces = viewer->findChild<viewers::LinePlotView*>("sweep.traces"); QVERIFY(traces);
+        QTRY_COMPARE(traces->series().size(), 9);
+        QCOMPARE(traces->series().front()->points().size(), 100);
+        QCOMPARE(window_->currentDocument(), before);
+
+        const auto path = temporary_.filePath("live-results.s7sweep");
+        auto* save = viewer->findChild<QPushButton*>("sweep.save"); QVERIFY(save && save->isEnabled());
+        QVERIFY(modalWorkflow([&] { save->click(); }, [&](QDialog* dialog) { return selectFile(dialog, path); }));
+        std::ifstream saved(std::filesystem::path(path.toStdU16String()), std::ios::binary);
+        const auto results = s7::SweepResults::read(saved);
+        QCOMPARE(results.header().runs, std::size_t(9));
+        QCOMPARE(results.available_steps(8), std::size_t(100));
+        viewer->close();
     }
 
     void scopeTimeNavigation() {
@@ -7734,8 +7846,12 @@ private slots:
     }
     void runToolbarPresentation() {
         auto* toolbar = window_->findChild<QToolBar*>("toolbar.run"); QVERIFY(toolbar);
-        QCOMPARE(toolbar->actions().size(), 6);
+        QCOMPARE(toolbar->actions().size(), 7);
         auto* configure = action("action.runConfiguration"); QVERIFY(configure);
+        auto* sweep = action("action.runSweep"); QVERIFY(sweep);
+        auto* menu = window_->findChild<QMenu*>("menu.run"); QVERIFY(menu);
+        QVERIFY(menu->actions().contains(sweep));
+        QCOMPARE(toolbar->actions().indexOf(sweep), toolbar->actions().indexOf(action("action.run")) + 1);
         QCOMPARE(toolbar->actions().indexOf(configure), toolbar->actions().indexOf(action("action.stop")) + 1);
         // Real hover must show descriptions even when a button is disabled.
         const auto checkTooltip = [&](QAction* command) {
@@ -7755,7 +7871,8 @@ private slots:
         QVERIFY(!action("action.pause")->isEnabled());
         for (auto* command : toolbar->actions()) {
             auto* button = qobject_cast<QToolButton*>(toolbar->widgetForAction(command)); QVERIFY(button);
-            QCOMPARE(button->toolButtonStyle(), Qt::ToolButtonIconOnly);
+            QCOMPARE(button->toolButtonStyle(), command == sweep ? Qt::ToolButtonTextBesideIcon : Qt::ToolButtonIconOnly);
+            if (command == sweep) QCOMPARE(button->text(), QStringLiteral("Run Sweep"));
             QVERIFY(!command->icon().isNull());
             QVERIFY(!command->toolTip().isEmpty());
             QVERIFY(command->toolTip() != command->text());

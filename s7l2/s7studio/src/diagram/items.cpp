@@ -615,6 +615,13 @@ void ElementNode::hoverLeaveEvent(QGraphicsSceneHoverEvent* event)
     Node::hoverLeaveEvent(event);
 }
 
+void ElementNode::setSweepMarked(bool marked)
+{
+    if (sweepMarked_ == marked) return;
+    sweepMarked_ = marked;
+    update();
+}
+
 void ElementNode::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*)
 {
     painter->setRenderHint(QPainter::Antialiasing);
@@ -622,6 +629,21 @@ void ElementNode::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWid
     const QColor border = !problem_.isEmpty() ? kProblem : (isSelected() ? kSelected : colors.border);
     painter->setPen(QPen(border, isSelected() || !problem_.isEmpty() ? 2.0 : 1.2));
     painter->setBrush(colors.fill);
+    const auto drawSweep = [&] {
+        if (!sweepMarked_) return;
+        painter->save();
+        const auto badge = sweepBadgeRect();
+        auto font = painter->font();
+        font.setPixelSize(10);
+        font.setBold(true);
+        painter->setFont(font);
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(QColor(43, 85, 141));
+        painter->drawRoundedRect(badge, 4, 4);
+        painter->setPen(Qt::white);
+        painter->drawText(badge, Qt::AlignCenter, QStringLiteral("Sweep"));
+        painter->restore();
+    };
     if (paintBasicSymbol(*this,painter,sizeRect(),colors)) {
         if (isSelected()) {
             painter->setBrush(Qt::NoBrush);
@@ -631,6 +653,7 @@ void ElementNode::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWid
             painter->setBrush(colors.fill);painter->setPen(QPen(kSelected,1.5));painter->drawRect(handle);
             painter->drawLine(handle.topLeft()+QPointF(3,9),handle.topLeft()+QPointF(9,3));
         }
+        drawSweep();
         return;
     }
     painter->drawRoundedRect(sizeRect(), 6.0, 6.0);
@@ -693,6 +716,7 @@ void ElementNode::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWid
         painter->drawRect(handle);
         painter->drawLine(handle.topLeft() + QPointF(3, 9), handle.topLeft() + QPointF(9, 3));
     }
+    drawSweep();
 }
 
 // TextFrameNode

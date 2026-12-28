@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
 
 #include "diagram_document.hpp"
+#include <s7/sweep_plan.hpp>
 
 #include <s7/schema_library.hpp>
 
@@ -160,6 +161,9 @@ auto DiagramDocument::fromJson(const boost::json::value& json) -> DiagramDocumen
         }
         if (const auto* clear = doc.runConfiguration.if_contains("clear_scope_traces"); clear && !clear->is_bool())
             throw std::invalid_argument("studio_run.clear_scope_traces must be boolean");
+        if (const auto* sweep = doc.runConfiguration.if_contains("sweep")) {
+            for (const auto& entry : sweep->as_array()) static_cast<void>(s7::SweepAxis::from_json(entry));
+        }
     }
 
     // Store the runtime schema (or reconstruct from diagram if needed)

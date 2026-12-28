@@ -29,6 +29,7 @@ struct MainWindowActions {
     QAction* fitDiagramAction = nullptr;
     QAction* exitAction = nullptr;
     QAction* runAction = nullptr;
+    QAction* runSweepAction = nullptr;
     QAction* runParametersAction = nullptr;
     QAction* pauseAction = nullptr;
     QAction* resumeAction = nullptr;

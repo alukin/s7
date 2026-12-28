@@ -60,6 +60,15 @@ public:
 protected:
     void mousePressEvent(QMouseEvent* event) override
     {
+        if (event->button() == Qt::LeftButton && diagramScene_ && diagramScene_->mode() == QSchematic::Scene::NormalMode) {
+            if (auto* node = dynamic_cast<ElementNode*>(itemAt(event->position().toPoint())); node && node->sweepMarked() &&
+                node->sweepBadgeRect().contains(node->mapFromScene(mapToScene(event->position().toPoint())))) {
+                if (auto* editor = qobject_cast<DiagramEditor*>(parentWidget()))
+                    emit editor->elementSweepRequested(QString::fromStdString(node->id()));
+                event->accept();
+                return;
+            }
+        }
         if (event->button() == Qt::RightButton) {
             cancelWireMenu_ = diagramScene_ && diagramScene_->mode() == DiagramScene::DrawMode;
         }

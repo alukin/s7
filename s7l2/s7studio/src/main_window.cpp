@@ -32,6 +32,11 @@
 #include "viewers/quick_support.hpp"
 #include "viewers/viewer_manager.hpp"
 #include "viewers/viewer_registry.hpp"
+#include "viewers/sweep_window.hpp"
+#include <s7/sweep_plan.hpp>
+#include <QInputDialog>
+#include <QScrollArea>
+#include <s7/element_registry.hpp>
 #include "live_oscilloscope_window.hpp"
 #include "viewers/live_spectrum_window.hpp"
 
@@ -103,6 +108,7 @@
 #include <QVBoxLayout>
 #include <QWidget>
 #include <s7/json_parse.hpp>
+#include <limits>
 
 
 #include <algorithm>
@@ -285,13 +291,95 @@ auto elementLibraryForType(const QString& type, const s7::PluginLoader* loader) 
 
 class DiagramMetadataCommand final : public QUndoCommand {
 public:
-    explicit DiagramMetadataCommand(std::function<void(bool)> apply)
-        : QUndoCommand(QStringLiteral("Edit diagram properties")), apply_(std::move(apply)) {}
+    explicit DiagramMetadataCommand(std::function<void(bool)> apply,
+                                    QString text = QStringLiteral("Edit diagram properties"))
+        : QUndoCommand(std::move(text)), apply_(std::move(apply)) {}
     void redo() override { apply_(false); }
     void undo() override { apply_(true); }
 private:
     std::function<void(bool)> apply_;
 };
+
+QString sweepParameterName(const std::string& name)
+{
+    auto title = QString::fromStdString(name);
+    title.replace('_', ' ');
+    if (!title.isEmpty()) title[0] = title[0].toUpper();
+    return title;
+}
+
+struct SweepTarget {
+    QString title;
+    s7::ParameterSpec spec;
+    boost::json::value value;
+    bool wired;
+};
+
+std::optional<SweepTarget> resolveSweepTarget(const boost::json::object& document, const s7::SweepAxis& axis)
+{
+    const auto* schema = &document.at("schema").as_object();
+    const auto* layout = document.if_contains("diagram");
+    QStringList titles;
+    const auto ids = QString::fromStdString(axis.element).split('/');
+    for (qsizetype index = 0; index < ids.size(); ++index) {
+        const auto id = ids[index].toStdString();
+        const auto& elements = schema->at("elements").as_array();
+        const auto found = std::ranges::find_if(elements, [&](const auto& item) {
+            return item.as_object().at("id").as_string() == id;
+        });
+        if (found == elements.end()) return std::nullopt;
+        const auto& element = found->as_object();
+        auto title = ids[index];
+        if (layout && layout->is_object()) {
+            if (const auto* nodes = layout->as_object().if_contains("nodes"); nodes && nodes->is_array()) {
+                for (const auto& node : nodes->as_array()) {
+                    const auto& item = node.as_object();
+                    const auto* label = item.if_contains("title");
+                    if (label && label->is_string() && item.at("id").as_string() == id)
+                        title = QString::fromStdString(std::string(label->as_string()));
+                }
+            }
+        }
+        titles << title;
+        const auto* nested = element.if_contains("schema");
+        if (index + 1 < ids.size()) {
+            if (!nested || !nested->is_object()) return std::nullopt;
+            schema = &nested->as_object();
+            layout = schema->if_contains("diagram");
+            continue;
+        }
+        auto metadata = ui::elementConfigurationMetadata(s7::ElementRegistry::instance(),
+            QString::fromStdString(std::string(element.at("type").as_string())), nested ? *nested : boost::json::value{});
+        if (!metadata) return std::nullopt;
+        const auto field = std::ranges::find(metadata->parameters, axis.parameter, &s7::ParameterSpec::name);
+        if (field == metadata->parameters.end() || field->set_by_deployment) return std::nullopt;
+
+        bool wired = false;
+        if (metadata->schema_definition) {
+            const auto input = std::ranges::find(metadata->input_ports, axis.parameter, &s7::PortSpec::name);
+            const auto* connections = schema->if_contains("connections");
+            if (input != metadata->input_ports.end() && input->optional && connections && connections->is_array()) {
+                const auto port = static_cast<std::size_t>(input - metadata->input_ports.begin());
+                wired = std::ranges::any_of(connections->as_array(), [&](const auto& entry) {
+                    const auto& wire = entry.as_object();
+                    return wire.at("to_element").as_string() == id && wire.at("to_port").template to_number<std::size_t>() == port;
+                });
+            }
+        }
+        const auto* params = element.if_contains("params");
+        const auto* value = params && params->is_object() ? params->as_object().if_contains(axis.parameter) : nullptr;
+        return SweepTarget{titles.join(QStringLiteral(" / ")), *field, value ? *value : field->default_value, wired};
+    }
+    return std::nullopt;
+}
+
+void validateSweepValues(const s7::ParameterSpec& spec, const boost::json::array& values)
+{
+    s7::ElementMetadata metadata;
+    metadata.parameters.push_back(spec);
+    for (const auto& value : values)
+        static_cast<void>(s7::checked_params("sweep", metadata, {{spec.name, value}}));
+}
 
 auto portListSummary(const std::vector<s7::PortSpec>& ports) -> QString
 {
@@ -464,6 +552,7 @@ void MainWindow::buildActions()
     fitDiagramAction_ = actions.fitDiagramAction;
     exitAction_ = actions.exitAction;
     runAction_ = actions.runAction;
+    runSweepAction_ = actions.runSweepAction;
     runParametersAction_ = actions.runParametersAction;
     pauseAction_ = actions.pauseAction;
     resumeAction_ = actions.resumeAction;
@@ -604,6 +693,7 @@ void MainWindow::buildActions()
     connect(exitAction_, &QAction::triggered, this, &QWidget::close);
 
     connect(runAction_, &QAction::triggered, this, &MainWindow::launchRunWithCurrentConfiguration);
+    connect(runSweepAction_, &QAction::triggered, this, &MainWindow::configureSweep);
     connect(runParametersAction_, &QAction::triggered, this, &MainWindow::openRunParametersDialog);
     connect(deployAction_, &QAction::triggered, this, &MainWindow::deployToNodes);
     connect(openDeployedAction_, &QAction::triggered, this, &MainWindow::openDeployedDiagram);
@@ -651,6 +741,7 @@ void MainWindow::buildUi()
     actions.fitDiagramAction = fitDiagramAction_;
     actions.exitAction = exitAction_;
     actions.runAction = runAction_;
+    actions.runSweepAction = runSweepAction_;
     actions.runParametersAction = runParametersAction_;
     actions.pauseAction = pauseAction_;
     actions.resumeAction = resumeAction_;
@@ -664,6 +755,14 @@ void MainWindow::buildUi()
     recentDiagramsMenu_->setObjectName(QStringLiteral("menu.recentDiagrams"));
     findChild<QMenu*>(QStringLiteral("menu.file"))->insertMenu(closeDiagramAction_, recentDiagramsMenu_);
     refreshRecentDiagrams();
+    auto* openSweep = menus.file->addAction(QStringLiteral("Open Sweep Results…"));
+    openSweep->setObjectName(QStringLiteral("action.openSweepResults"));
+    menus.file->insertAction(closeDiagramAction_, openSweep);
+    connect(openSweep, &QAction::triggered, this, [this] {
+        const auto path = QFileDialog::getOpenFileName(this, QStringLiteral("Open Sweep Results"), {},
+                                                      QStringLiteral("S7 Sweep Results (*.s7sweep)"));
+        if (!path.isEmpty()) (new viewers::SweepWindow(path, this))->show();
+    });
 
     {
         auto* fileMenu = findChild<QMenu*>(QStringLiteral("menu.file"));
@@ -802,6 +901,7 @@ void MainWindow::buildUi()
     diagramEditor_ = widgets.diagramEditor;
     diagramEditor_->setModelTimeStepSource([this] { return 1.0 / document_.frequencyHz(); });
     connect(diagramEditor_, &diagram::DiagramEditor::libraryElementAdded, this, &MainWindow::onLibraryElementAdded);
+    connect(diagramEditor_, &diagram::DiagramEditor::elementSweepRequested, this, &MainWindow::selectSweepParameter);
     connect(diagramEditor_, &diagram::DiagramEditor::elementPropertiesRequested, this, &MainWindow::showElementProperties);
     connect(diagramEditor_, &diagram::DiagramEditor::helpLinkActivated, this, [this](const QUrl& link) {
         openHelpLink(this, link, [this](const QString& path) { return openHelpExample(path); });
@@ -813,6 +913,7 @@ void MainWindow::buildUi()
         editor->setModelTimeStepSource([this] { return 1.0 / document_.frequencyHz(); });
         connect(editor, &diagram::DiagramEditor::libraryElementAdded, this, &MainWindow::onLibraryElementAdded);
         connect(editor,&diagram::DiagramEditor::elementNodeDoubleClicked,this,&MainWindow::onElementNodeDoubleClicked);
+        connect(editor,&diagram::DiagramEditor::elementSweepRequested,this,&MainWindow::selectSweepParameter);
         connect(editor,&diagram::DiagramEditor::elementPropertiesRequested,this,&MainWindow::showElementProperties);
         connect(editor, &diagram::DiagramEditor::helpLinkActivated, this, [this](const QUrl& link) {
             openHelpLink(this, link, [this](const QString& path) { return openHelpExample(path); });
@@ -834,6 +935,7 @@ void MainWindow::buildUi()
     });
     connect(schemaTabs_,&SchemaTabs::activeEditorChanged,this,[this](diagram::DiagramEditor* editor) {
         syncPageActions();syncTextFrameStyleControls();
+        refreshSweepMarkers(editor);
         if (modeWireAction_) {
             const QSignalBlocker blocker(modeWireAction_);
             modeWireAction_->setChecked(editor->scene()->mode()==diagram::DiagramScene::DrawMode);
@@ -1255,6 +1357,11 @@ void MainWindow::onElementNodeDoubleClicked(const QString& elementId,
 
 void MainWindow::showElementProperties(const QString& elementId)
 {
+    showElementPropertiesFor(elementId, {});
+}
+
+void MainWindow::showElementPropertiesFor(const QString& elementId, const QString& parameter)
+{
     auto* scene = activeDiagramEditor() ? activeDiagramEditor()->scene() : nullptr;
     const auto elementNode = scene ? scene->elementNode(elementId.toStdString()) : nullptr;
     if (!elementNode) return;
@@ -1344,6 +1451,19 @@ void MainWindow::showElementProperties(const QString& elementId)
     }
     auto* editor = new ui::ParameterEditor(metadata,
                                            elementNode->element().params, &dialog);
+    const auto path = schemaTabs_->elementPath(activeDiagramEditor(), elementNode->id());
+    editor->setSweepActions([this, path](const auto& spec) -> QString {
+        if (spec.set_by_deployment || path.empty()) return {};
+        const bool marked = std::ranges::any_of(document_.sweepParameters(), [&](const auto& entry) {
+            const auto axis = s7::SweepAxis::from_json(entry);
+            return axis.element == path && axis.parameter == spec.name;
+        });
+        return marked ? QStringLiteral("Sweep ✓") : QStringLiteral("Sweep…");
+    }, [this, path, elementNode](const auto& spec) {
+        const auto* current = elementNode->element().params.if_contains(spec.name);
+        editSweepParameter(path, spec, current ? *current : spec.default_value, elementNode->title());
+    });
+    if (!parameter.isEmpty()) QTimer::singleShot(0, editor, [editor, parameter] { editor->focusParameter(parameter); });
     settingsLayout->addWidget(editor, 1);
     splitter->addWidget(settings);
     splitter->setChildrenCollapsible(false);
@@ -1624,6 +1744,8 @@ QVector<viewers::ObserverDescriptor> MainWindow::observerDescriptors() const
 }
 void MainWindow::refreshObserversPanel()
 {
+    refreshSweepMarkers(diagramEditor_);
+    if (activeDiagramEditor() != diagramEditor_) refreshSweepMarkers(activeDiagramEditor());
     if (!observersPanel_ || !diagramEditor_ || !diagramEditor_->scene()) return;
     auto* scene = diagramEditor_->scene();
     const auto descriptors = observerDescriptors();
@@ -2461,6 +2583,292 @@ void MainWindow::launchRunWithCurrentConfiguration()
     }
     runner_->setNextDeployment({});
     startLocalRun(std::nullopt);
+}
+
+void MainWindow::refreshSweepMarkers(diagram::DiagramEditor* editor)
+{
+    if (!editor || !schemaTabs_) return;
+    for (const auto& node : editor->scene()->elementNodes()) {
+        const auto path = schemaTabs_->elementPath(editor, node->id());
+        node->setSweepMarked(std::ranges::any_of(document_.sweepParameters(), [&](const auto& entry) {
+            const auto axis = s7::SweepAxis::from_json(entry);
+            return axis.element == path || axis.element.starts_with(path + '/');
+        }));
+    }
+}
+
+void MainWindow::setSweepParameters(boost::json::array axes)
+{
+    if (axes == document_.sweepParameters()) return;
+    diagramEditor_->scene()->undoStack()->push(new DiagramMetadataCommand(
+        [this, before = document_.sweepParameters(), after = std::move(axes)](bool revert) {
+            document_.setSweepParameters(revert ? before : after);
+            refreshSweepMarkers(diagramEditor_);
+            refreshSweepMarkers(activeDiagramEditor());
+            setWindowModified(documentModified());
+        }, QStringLiteral("Edit parameter sweep")));
+}
+
+void MainWindow::selectSweepParameter(const QString& elementId)
+{
+    auto* editor = activeDiagramEditor();
+    const auto node = editor ? editor->scene()->elementNode(elementId.toStdString()) : nullptr;
+    if (!node) return;
+    const auto& element = node->element();
+    const auto metadata = ui::elementConfigurationMetadata(s7::ElementRegistry::instance(),
+        QString::fromStdString(element.type), element.schema);
+    QStringList names;
+    if (metadata) for (const auto& spec : metadata->parameters)
+        if (!spec.set_by_deployment) names << sweepParameterName(spec.name);
+    if (names.isEmpty()) {
+        if (node->sweepMarked()) configureSweep();
+        else statusBar()->showMessage(QStringLiteral("This element has no editable run parameters."), 6000);
+        return;
+    }
+    bool accepted = false;
+    const auto selected = QInputDialog::getItem(this, node->title(), QStringLiteral("Parameter"), names, 0, false, &accepted);
+    if (!accepted) return;
+    const auto match = std::ranges::find_if(metadata->parameters, [&](const auto& spec) {
+        return !spec.set_by_deployment && sweepParameterName(spec.name) == selected;
+    });
+    const auto* current = element.params.if_contains(match->name);
+    editSweepParameter(schemaTabs_->elementPath(editor, element.id), *match,
+                       current ? *current : match->default_value, node->title());
+}
+
+void MainWindow::editSweepParameter(const std::string& path, const s7::ParameterSpec& spec,
+                                    const boost::json::value& current, const QString& title)
+{
+    auto axes = document_.sweepParameters();
+    auto found = std::ranges::find_if(axes, [&](const auto& entry) {
+        const auto axis = s7::SweepAxis::from_json(entry);
+        return axis.element == path && axis.parameter == spec.name;
+    });
+    const bool existing = found != axes.end();
+    const bool numeric = spec.type == "int" || spec.type == "real" || spec.type == "value";
+    const s7::SweepAxis initial = existing ? s7::SweepAxis::from_json(*found)
+        : s7::SweepAxis{path, spec.name, boost::json::array{current}};
+    const auto show = [](const boost::json::value& value) { return QString::fromStdString(boost::json::serialize(value)); };
+    QDialog dialog(this);
+    dialog.setObjectName(QStringLiteral("sweep.axisDialog"));
+    dialog.setWindowTitle(QStringLiteral("%1 · %2").arg(title, sweepParameterName(spec.name)));
+    auto* form = new QFormLayout(&dialog);
+    auto* mode = new QComboBox(&dialog);
+    mode->addItem(QStringLiteral("List"));
+    if (numeric) mode->addItem(QStringLiteral("Range"));
+    form->addRow(QStringLiteral("Values"), mode);
+    auto* list = new QLineEdit(initial.selection.is_array() ? show(initial.selection).sliced(1).chopped(1) : show(current), &dialog);
+    list->setObjectName(QStringLiteral("sweep.values"));
+    list->setPlaceholderText(QStringLiteral("0.25, 0.5, 1, 2"));
+    form->addRow(QStringLiteral("List"), list);
+    auto* start = new QLineEdit(&dialog);
+    auto* stop = new QLineEdit(&dialog);
+    auto* step = new QLineEdit(&dialog);
+    start->setObjectName(QStringLiteral("sweep.start"));
+    stop->setObjectName(QStringLiteral("sweep.end"));
+    step->setObjectName(QStringLiteral("sweep.step"));
+    form->addRow(QStringLiteral("Start"), start);
+    form->addRow(QStringLiteral("Stop"), stop);
+    form->addRow(QStringLiteral("Step"), step);
+    if (initial.selection.is_object()) {
+        const auto& range = initial.selection.as_object();
+        start->setText(show(range.at("start")));
+        stop->setText(show(range.at("stop")));
+        step->setText(show(range.at("step")));
+        mode->setCurrentIndex(1);
+    } else {
+        start->setText(current.is_number() ? show(current) : QStringLiteral("0"));
+        stop->setText(start->text());
+        step->setText(QStringLiteral("1"));
+    }
+    auto* preview = new QLabel(&dialog);
+    preview->setTextFormat(Qt::PlainText);
+    preview->setWordWrap(true);
+    preview->setObjectName(QStringLiteral("sweep.preview"));
+    form->addRow(preview);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    auto* ok = buttons->button(QDialogButtonBox::Ok);
+    ok->setText(existing ? QStringLiteral("Apply") : QStringLiteral("Add to sweep"));
+    form->addRow(buttons);
+    s7::SweepAxis axis = initial;
+    const auto update = [&] {
+        const bool range = mode->currentIndex() == 1;
+        form->setRowVisible(list, !range);
+        for (auto* field : {start, stop, step}) form->setRowVisible(field, range);
+        try {
+            if (range) {
+                const auto parse = [](const QLineEdit* field) { return s7::parse_json(field->text().trimmed().toStdString()); };
+                axis.selection = boost::json::object{{"start", parse(start)}, {"stop", parse(stop)}, {"step", parse(step)}};
+            } else {
+                axis.selection = s7::parse_json(("[" + list->text() + "]").toStdString());
+            }
+            const auto values = axis.values();
+            validateSweepValues(spec, values);
+            QStringList shown;
+            for (std::size_t i = 0; i < std::min<std::size_t>(5, values.size()); ++i) shown << show(values[i]);
+            if (values.size() > 5) shown << QStringLiteral("…") << show(values.back());
+            preview->setText(QStringLiteral("%1 values · %2").arg(values.size()).arg(shown.join(QStringLiteral(", "))));
+            ok->setEnabled(true);
+        } catch (const std::exception& error) {
+            preview->setText(QString::fromUtf8(error.what()));
+            ok->setEnabled(false);
+        }
+    };
+    for (auto* field : {list, start, stop, step}) connect(field, &QLineEdit::textChanged, &dialog, update);
+    connect(mode, &QComboBox::currentIndexChanged, &dialog, update);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (existing) {
+        auto* remove = buttons->addButton(QStringLiteral("Remove from sweep"), QDialogButtonBox::DestructiveRole);
+        connect(remove, &QPushButton::clicked, &dialog, [&dialog] { dialog.done(2); });
+    }
+    update();
+    const auto result = dialog.exec();
+    if (result == QDialog::Rejected) return;
+    if (result == 2) axes.erase(found);
+    else if (existing) *found = axis.to_json();
+    else axes.emplace_back(axis.to_json());
+    setSweepParameters(std::move(axes));
+}
+
+void MainWindow::configureSweep()
+{
+    if (!schemaTabs_->commitAll()) {
+        appendLog(QStringLiteral("[studio] Apply or undo the pending schema-tab edits before continuing."));
+        return;
+    }
+    auto snapshot = serializeScene();
+    if (snapshot.probes.empty()) {
+        for (const auto& probe : currentRunProbes()) {
+            if (probe.arrayObserver != diagram::ArrayObserverKind::None) continue;
+            snapshot.probes.push_back({{probe.element, probe.port}, QString::fromStdString(probe.name),
+                                       QString::fromStdString(probe.unit)});
+        }
+    }
+    QDialog dialog(this);
+    dialog.setObjectName(QStringLiteral("sweep.runDialog"));
+    dialog.setWindowTitle(QStringLiteral("Run Parameter Sweep"));
+    dialog.resize(680, 320);
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* form = new QFormLayout;
+    auto* steps = new QSpinBox(&dialog);
+    steps->setObjectName(QStringLiteral("sweep.runSteps"));
+    steps->setRange(1, std::numeric_limits<int>::max());
+    long ticks = 1000;
+    if (document_.runtimeSeconds() > 0) {
+        try { ticks = ui::ModelRunController::computeTicks(document_.runtimeSeconds(), snapshot.dt); }
+        catch (const std::exception&) { /* The user can enter a finite step count below. */ }
+    }
+    steps->setValue(static_cast<int>(std::clamp(ticks, 1L, static_cast<long>(steps->maximum()))));
+    form->addRow(QStringLiteral("&Steps per run"), steps);
+    layout->addLayout(form);
+    auto* scroller = new QScrollArea(&dialog);
+    scroller->setWidgetResizable(true);
+    layout->addWidget(scroller, 1);
+    auto* summary = new QLabel(&dialog);
+    summary->setTextFormat(Qt::PlainText);
+    summary->setWordWrap(true);
+    summary->setObjectName(QStringLiteral("sweep.runSummary"));
+    layout->addWidget(summary);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    auto* run = buttons->button(QDialogButtonBox::Ok);
+    run->setText(QStringLiteral("Run Sweep"));
+    layout->addWidget(buttons);
+    std::optional<s7::SweepAxis> focus;
+    const auto serialized = snapshot.toJson().as_object();
+    const std::function<void()> refresh = [&] {
+        auto* rows = new QWidget;
+        auto* rowsLayout = new QVBoxLayout(rows);
+        std::size_t total = 1;
+        bool ready = !document_.sweepParameters().empty() && !snapshot.probes.empty();
+        QStringList notes;
+        if (document_.sweepParameters().empty()) notes << QStringLiteral("In Element Properties, use Sweep… next to a parameter.");
+        if (snapshot.probes.empty()) notes << QStringLiteral("Connect a scalar observer or add a named probe to record a signal.");
+        for (const auto& entry : document_.sweepParameters()) {
+            const auto axis = s7::SweepAxis::from_json(entry);
+            auto* row = new QHBoxLayout;
+            auto* label = new QLabel(rows);
+            label->setTextFormat(Qt::PlainText);
+            label->setWordWrap(true);
+            row->addWidget(label, 1);
+            const auto target = resolveSweepTarget(serialized, axis);
+            const auto title = target
+                ? QStringLiteral("%1 · %2").arg(target->title, sweepParameterName(axis.parameter))
+                : QString::fromStdString(axis.address());
+            try {
+                if (!target) throw std::invalid_argument("Property is unavailable.");
+                if (target->wired) throw std::invalid_argument("This input is driven by a wire. Sweep the source property instead.");
+                const auto values = axis.values();
+                validateSweepValues(target->spec, values);
+                if (total > 65'536 / values.size())
+                    throw std::invalid_argument("There are too many combinations.");
+                total *= values.size();
+                label->setText(QStringLiteral("%1\n%2 values · %3 … %4").arg(title).arg(values.size())
+                    .arg(QString::fromStdString(boost::json::serialize(values.front())), QString::fromStdString(boost::json::serialize(values.back()))));
+            } catch (const std::exception& error) {
+                label->setText(QStringLiteral("%1\n%2").arg(title, QString::fromUtf8(error.what())));
+                ready = false;
+            }
+            if (target) {
+                auto* edit = new QPushButton(QStringLiteral("Edit…"), rows);
+                row->addWidget(edit);
+                connect(edit, &QPushButton::clicked, &dialog, [&, axis, target] {
+                    editSweepParameter(axis.element, target->spec, target->value, target->title);
+                    QMetaObject::invokeMethod(&dialog, refresh, Qt::QueuedConnection);
+                });
+                auto* show = new QPushButton(QStringLiteral("Show on diagram"), rows);
+                row->addWidget(show);
+                connect(show, &QPushButton::clicked, &dialog, [&, axis] { focus = axis; dialog.reject(); });
+            } else {
+                auto* remove = new QPushButton(QStringLiteral("Remove"), rows);
+                row->addWidget(remove);
+                connect(remove, &QPushButton::clicked, &dialog, [&, entry] {
+                    auto axes = document_.sweepParameters();
+                    const auto found = std::ranges::find(axes, entry);
+                    if (found != axes.end()) axes.erase(found);
+                    setSweepParameters(std::move(axes));
+                    QMetaObject::invokeMethod(&dialog, refresh, Qt::QueuedConnection);
+                });
+            }
+            rowsLayout->addLayout(row);
+        }
+        rowsLayout->addStretch();
+        scroller->setWidget(rows);
+        if (ready) notes << QStringLiteral("%1 runs").arg(total);
+        summary->setText(notes.join('\n'));
+        run->setEnabled(ready);
+    };
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    refresh();
+    if (dialog.exec() != QDialog::Accepted) {
+        if (focus) {
+            schemaTabs_->activateRoot();
+            auto* editor = diagramEditor_;
+            auto ids = QString::fromStdString(focus->element).split('/');
+            const auto id = ids.takeLast();
+            try {
+                for (const auto& part : ids) editor = schemaTabs_->open(editor, part.toStdString());
+                if (const auto node = editor->scene()->elementNode(id.toStdString())) {
+                    editor->showItem(node.get());
+                    showElementPropertiesFor(id, QString::fromStdString(focus->parameter));
+                }
+            } catch (const std::exception& error) {
+                statusBar()->showMessage(QString::fromUtf8(error.what()), 6000);
+            }
+        }
+        return;
+    }
+    auto axes = document_.sweepParameters();
+    for (auto& entry : axes) {
+        const auto axis = s7::SweepAxis::from_json(entry);
+        const auto target = resolveSweepTarget(serialized, axis);
+        if (target) entry.as_object()["label"] = QStringLiteral("%1 · %2")
+            .arg(target->title, sweepParameterName(axis.parameter)).toStdString();
+    }
+    snapshot.runConfiguration["sweep"] = std::move(axes);
+    const auto bytes = QByteArray::fromStdString(boost::json::serialize(snapshot.toJson()));
+    (new viewers::SweepWindow({bytes, steps->value(), runWorkingDirectory()}, this))->show();
 }
 
 void MainWindow::startLocalRun(std::optional<EmbeddedRunPart> part)

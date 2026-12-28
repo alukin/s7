@@ -23,6 +23,8 @@ public:
     diagram::DiagramEditor* open(diagram::DiagramEditor* parent,const std::string& elementId);
     bool commitAll();
     void refresh();
+    [[nodiscard]] std::string elementPath(const diagram::DiagramEditor* editor, std::string id) const;
+    void activateRoot();
     [[nodiscard]] boost::json::value activeSchema() const;
     void reset();
 signals:

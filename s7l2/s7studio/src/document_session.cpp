@@ -21,6 +21,8 @@ void DocumentSession::openDiagram(const diagram::DiagramDocument& document, QStr
     runtimeNodes_ = document.runtimeNodes;
     if (const auto* seconds = document.runConfiguration.if_contains("runtime_seconds"))
         runtimeSeconds_ = seconds->to_number<double>();
+    if (const auto* sweep = document.runConfiguration.if_contains("sweep"))
+        sweepParameters_ = sweep->as_array();
     if (const auto* clear = document.runConfiguration.if_contains("clear_scope_traces"))
         clearScopesBeforeRun_ = clear->as_bool();
     const auto* overflow = document.runConfiguration.if_contains("recording_overflow");
@@ -51,6 +53,7 @@ auto DocumentSession::complete(diagram::DiagramDocument document) const -> diagr
 {
     document.description = description_;
     document.runConfiguration = {{"runtime_seconds", runtimeSeconds_}, {"clear_scope_traces", clearScopesBeforeRun_}};
+    if (!sweepParameters_.empty()) document.runConfiguration["sweep"] = sweepParameters_;
     // Written only when chosen, so existing documents keep their bytes.
     if (recordingMayDrop_) document.runConfiguration["recording_overflow"] = "drop";
     document.runtimeNodes = runtimeNodes_;

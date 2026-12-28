@@ -38,6 +38,8 @@ public:
     [[nodiscard]] auto runtimeNodes() const -> const boost::json::array& { return runtimeNodes_; }
     [[nodiscard]] auto runtimeSeconds() const -> double { return runtimeSeconds_; }
     void setRuntimeSeconds(double value) { runtimeSeconds_ = value; }
+    [[nodiscard]] const boost::json::array& sweepParameters() const { return sweepParameters_; }
+    void setSweepParameters(boost::json::array axes) { sweepParameters_ = std::move(axes); }
     [[nodiscard]] auto frequencyHz() const -> double { return frequencyHz_; }
     void setFrequencyHz(double value) { frequencyHz_ = value; }
     [[nodiscard]] auto clearScopesBeforeRun() const -> bool { return clearScopesBeforeRun_; }
@@ -58,6 +60,7 @@ private:
     bool hasSavedDocument_ = false;
     double frequencyHz_ = 1000.0;
     double runtimeSeconds_ = 60.0;
+    boost::json::array sweepParameters_;
     bool clearScopesBeforeRun_ = true;
     bool recordingMayDrop_ = false;
     bool keepSdrActiveForNextRun_ = false;
