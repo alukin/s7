@@ -95,8 +95,11 @@ filter_state' = filter_rate
 kp = 1.2, ki = 2/s, kd = 0.02 s and tau_filter = 0.03 s. The filter is
 used only by PID; derivative acts on measurement to avoid reference-step kick.
 Tracking gain is 10/s, or zero in `pi_no_aw`. Internal integral/filter
-updates are causal forward Euler. Gains are signal inputs, so their constants
-are editable without changing the component's interface.
+updates are causal forward Euler. In the filtered PID diagrams, right-click
+`controller` and choose **Properties…** to edit **kp**, **ki**, **kd**, and **tau**.
+Choose **Element Information…** for the port roles and units. A wire connected
+to a gain input takes precedence over its fixed value. The PI diagrams supply
+their gains through wired constants.
 
 Expected behavior: P retains a steady offset and open loop cannot reject the
 load. PI/PID recover to 0.6 after the load step. PI without anti-windup
@@ -112,8 +115,10 @@ PI on every metric with this illustrative tuning.
 2. Double-click a PI/PID node to open its nested graph. Change `i_rate` tracking
    weight from 10 to zero, then rerun the root diagram. Compare with `pi_no_aw`.
    Save/reopen the root to check that the instance edit survives.
-3. Change kp and ki separately. Too much gain can destabilize the loop;
-   a smooth trace alone is not an accuracy check.
+3. Change kp and ki separately and rerun the model after each edit. Open
+   `response_scope` and use **Time range…** to compare the same interval in
+   each run. Too much gain can destabilize the loop; a smooth trace alone is
+   not an accuracy check.
 4. Open the PID's nested graph and inspect the filter state. Reduce tau_filter
    cautiously, keeping it well above dt; compare control transients. Set kd to
    zero to recover the PI equations. Do not differentiate reference steps.

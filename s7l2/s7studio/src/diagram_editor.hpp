@@ -72,6 +72,7 @@ signals:
     void elementNodeDoubleClicked(const QString& elementId, const QString& elementType, int channelCount);
     void elementSweepRequested(const QString& elementId);
     void elementPropertiesRequested(const QString& elementId);
+    void elementInformationRequested(const QString& elementId);
     void libraryElementAdded(const QString& elementId);
     void helpLinkActivated(const QUrl& link);
 

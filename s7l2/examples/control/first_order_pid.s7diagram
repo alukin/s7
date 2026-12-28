@@ -5,7 +5,7 @@
   "sheet": {
     "orientation": "landscape",
     "width_mm": 610.0,
-    "height_mm": 290.0
+    "height_mm": 300.0
   },
   "studio_run": {
     "runtime_seconds": 12,
@@ -75,7 +75,12 @@
       {
         "id": "controller",
         "type": "PIDController",
-        "params": {},
+        "params": {
+          "kp": 1.2,
+          "ki": 2,
+          "kd": 0.02,
+          "tau": 0.03
+        },
         "schema": {
           "name": "PIDController",
           "elements": [
@@ -301,23 +306,29 @@
               "element": "p",
               "port": 1,
               "description": "Proportional gain. Multiplies the current error (reference minus measurement). Units: output / input.",
-              "fixed_value": { "default": 1 }
+              "fixed_value": {
+                "default": 1
+              }
             },
             {
               "name": "ki",
               "type": "F64",
               "element": "i_gain",
               "port": 1,
-              "description": "Integral gain. Scales how fast persistent error builds the integral contribution. Units: output / (input × second).",
-              "fixed_value": { "default": 0 }
+              "description": "Integral gain. Scales how fast persistent error builds the integral contribution. Units: output / (input \u00d7 second).",
+              "fixed_value": {
+                "default": 0
+              }
             },
             {
               "name": "kd",
               "type": "F64",
               "element": "derivative",
               "port": 1,
-              "description": "Derivative gain. Scales the response opposing changes in the filtered measurement. Units: output × second / input.",
-              "fixed_value": { "default": 0 }
+              "description": "Derivative gain. Scales the response opposing changes in the filtered measurement. Units: output \u00d7 second / input.",
+              "fixed_value": {
+                "default": 0
+              }
             },
             {
               "name": "tau",
@@ -325,7 +336,10 @@
               "element": "filter_rate",
               "port": 1,
               "description": "Derivative filter time constant in seconds. A larger positive value smooths measurement changes more and makes the derivative respond more slowly.",
-              "fixed_value": { "default": 0.01, "positive": true }
+              "fixed_value": {
+                "default": 0.01,
+                "positive": true
+              }
             }
           ],
           "exposed_outputs": [
@@ -334,7 +348,7 @@
               "type": "F64",
               "element": "limit",
               "port": 0,
-              "description": "Controller command to the plant, limited to the range −1 to 1."
+              "description": "Controller command to the plant, limited to the range \u22121 to 1."
             },
             {
               "name": "unlimited",
@@ -345,34 +359,6 @@
             }
           ],
           "dt": 0.001
-        }
-      },
-      {
-        "id": "kp",
-        "type": "Constant",
-        "params": {
-          "value": 1.2
-        }
-      },
-      {
-        "id": "ki",
-        "type": "Constant",
-        "params": {
-          "value": 2
-        }
-      },
-      {
-        "id": "kd",
-        "type": "Constant",
-        "params": {
-          "value": 0.02
-        }
-      },
-      {
-        "id": "filter_tau",
-        "type": "Constant",
-        "params": {
-          "value": 0.03
         }
       },
       {
@@ -424,30 +410,6 @@
         "from_port": 0,
         "to_element": "controller",
         "to_port": 0
-      },
-      {
-        "from_element": "kp",
-        "from_port": 0,
-        "to_element": "controller",
-        "to_port": 2
-      },
-      {
-        "from_element": "ki",
-        "from_port": 0,
-        "to_element": "controller",
-        "to_port": 3
-      },
-      {
-        "from_element": "kd",
-        "from_port": 0,
-        "to_element": "controller",
-        "to_port": 4
-      },
-      {
-        "from_element": "filter_tau",
-        "from_port": 0,
-        "to_element": "controller",
-        "to_port": 5
       },
       {
         "from_element": "controller",
@@ -535,7 +497,7 @@
         "id": "reference_step",
         "position": [
           2,
-          13
+          14
         ],
         "title": "reference_step"
       },
@@ -543,7 +505,7 @@
         "id": "overload",
         "position": [
           2,
-          21
+          22
         ],
         "title": "overload"
       },
@@ -551,7 +513,7 @@
         "id": "release",
         "position": [
           2,
-          28
+          29
         ],
         "title": "release"
       },
@@ -559,15 +521,15 @@
         "id": "reference",
         "position": [
           15,
-          13
+          14
         ],
         "title": "reference"
       },
       {
         "id": "load",
         "position": [
-          52,
-          37
+          50,
+          38
         ],
         "title": "load"
       },
@@ -575,7 +537,7 @@
         "id": "error",
         "position": [
           28,
-          13
+          14
         ],
         "title": "error"
       },
@@ -583,47 +545,15 @@
         "id": "controller",
         "position": [
           41,
-          13
+          14
         ],
         "title": "controller"
-      },
-      {
-        "id": "kp",
-        "position": [
-          26,
-          23
-        ],
-        "title": "kp"
-      },
-      {
-        "id": "ki",
-        "position": [
-          26,
-          30
-        ],
-        "title": "ki"
-      },
-      {
-        "id": "kd",
-        "position": [
-          39,
-          36
-        ],
-        "title": "kd"
-      },
-      {
-        "id": "filter_tau",
-        "position": [
-          26,
-          43
-        ],
-        "title": "filter_tau"
       },
       {
         "id": "plant_rate",
         "position": [
           59,
-          13
+          14
         ],
         "title": "y' = (u - y - load)/0.5"
       },
@@ -631,7 +561,7 @@
         "id": "output",
         "position": [
           72,
-          13
+          14
         ],
         "title": "output"
       },
@@ -639,7 +569,7 @@
         "id": "response_scope",
         "position": [
           102,
-          13
+          14
         ],
         "observer": true,
         "type": "Scope",
@@ -656,7 +586,7 @@
         "id": "actuator_scope",
         "position": [
           102,
-          41
+          42
         ],
         "observer": true,
         "type": "Scope",
@@ -765,78 +695,6 @@
         "id": "w6",
         "from": {
           "port": [
-            "kp",
-            "out",
-            0
-          ]
-        },
-        "to": {
-          "port": [
-            "controller",
-            "in",
-            2
-          ]
-        },
-        "bends": []
-      },
-      {
-        "id": "w7",
-        "from": {
-          "port": [
-            "ki",
-            "out",
-            0
-          ]
-        },
-        "to": {
-          "port": [
-            "controller",
-            "in",
-            3
-          ]
-        },
-        "bends": []
-      },
-      {
-        "id": "w8",
-        "from": {
-          "port": [
-            "kd",
-            "out",
-            0
-          ]
-        },
-        "to": {
-          "port": [
-            "controller",
-            "in",
-            4
-          ]
-        },
-        "bends": []
-      },
-      {
-        "id": "w9",
-        "from": {
-          "port": [
-            "filter_tau",
-            "out",
-            0
-          ]
-        },
-        "to": {
-          "port": [
-            "controller",
-            "in",
-            5
-          ]
-        },
-        "bends": []
-      },
-      {
-        "id": "w10",
-        "from": {
-          "port": [
             "controller",
             "out",
             0
@@ -852,7 +710,7 @@
         "bends": []
       },
       {
-        "id": "w11",
+        "id": "w7",
         "from": {
           "port": [
             "output",
@@ -870,7 +728,7 @@
         "bends": []
       },
       {
-        "id": "w12",
+        "id": "w8",
         "from": {
           "port": [
             "load",
@@ -888,7 +746,7 @@
         "bends": []
       },
       {
-        "id": "w13",
+        "id": "w9",
         "from": {
           "port": [
             "plant_rate",
@@ -906,7 +764,7 @@
         "bends": []
       },
       {
-        "id": "w14",
+        "id": "w10",
         "from": {
           "port": [
             "output",
@@ -924,7 +782,7 @@
         "bends": []
       },
       {
-        "id": "w15",
+        "id": "w11",
         "from": {
           "port": [
             "output",
@@ -942,7 +800,7 @@
         "bends": []
       },
       {
-        "id": "w16",
+        "id": "w12",
         "from": {
           "port": [
             "reference",
@@ -960,7 +818,7 @@
         "bends": []
       },
       {
-        "id": "w17",
+        "id": "w13",
         "from": {
           "port": [
             "output",
@@ -978,7 +836,7 @@
         "bends": []
       },
       {
-        "id": "w18",
+        "id": "w14",
         "from": {
           "port": [
             "error",
@@ -996,7 +854,7 @@
         "bends": []
       },
       {
-        "id": "w19",
+        "id": "w15",
         "from": {
           "port": [
             "controller",
@@ -1014,7 +872,7 @@
         "bends": []
       },
       {
-        "id": "w20",
+        "id": "w16",
         "from": {
           "port": [
             "controller",
@@ -1032,7 +890,7 @@
         "bends": []
       },
       {
-        "id": "w21",
+        "id": "w17",
         "from": {
           "port": [
             "load",
@@ -1058,9 +916,9 @@
           2
         ],
         "params": {
-          "text": "FIRST_ORDER_PID\nReference: 0 -> 0.6 at 0.5 s, 2 at 2 s, 0.6 at 4 s; load step at 6 s.\nRun 12 s at 1000 Hz; open the scopes.\nEquations, experiments and limits: examples/control/README.md.\nExperimental: manual Studio workflow has not been qualified.",
+          "text": "FIRST_ORDER_PID\nReference: 0 -> 0.6 at 0.5 s, 2 at 2 s, 0.6 at 4 s; load step at 6 s.\nRun 12 s at 1000 Hz; open the scopes.\nEquations, experiments and limits: examples/control/README.md.\nExperimental: manual Studio workflow has not been qualified.\nRight-click controller and choose Properties to edit kp, ki, kd and tau.",
           "width": 2180,
-          "height": 172,
+          "height": 200,
           "font_size": 14
         }
       }

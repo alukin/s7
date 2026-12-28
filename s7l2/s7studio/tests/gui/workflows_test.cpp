@@ -1261,21 +1261,37 @@ private slots:
             QApplication::sendEvent(view->viewport(), &event);
             return qobject_cast<QMenu*>(QApplication::activePopupWidget());
         };
+        const auto menuAction = [](const QMenu& menu, const QString& title) -> QAction* {
+            for (auto* action : menu.actions())
+                if (action->text() == title) return action;
+            return nullptr;
+        };
         auto* menu = openMenu(); QVERIFY(menu);
         QVERIFY(std::ranges::any_of(menu->actions(), [](const auto* item) {
             return item->text() == QStringLiteral("Add parameter to sweep…");
         }));
-        QVERIFY(menu->actions().first()->text().startsWith("Properties"));
+        auto* information = menuAction(*menu, QStringLiteral("Element Information…")); QVERIFY(information);
         QVERIFY(modalWorkflow([&] {
-            menu->setActiveAction(menu->actions().first());
+            menu->setActiveAction(information);
+            QTest::keyClick(menu, Qt::Key_Return);
+        }, [](QDialog* dialog) {
+            const auto* view = dialog->findChild<QPlainTextEdit*>("element.documentation");
+            if (!view || !view->toPlainText().contains("Derivative filter time constant")) return false;
+            dialog->reject();
+            return true;
+        }));
+        menu = openMenu(); QVERIFY(menu);
+        auto* properties = menuAction(*menu, QStringLiteral("Properties…")); QVERIFY(properties);
+        QVERIFY(modalWorkflow([&] {
+            menu->setActiveAction(properties);
             QTest::keyClick(menu, Qt::Key_Return);
         }, [](QDialog* dialog) {
             auto* gain = dialog->findChild<QLineEdit*>("control.kp");
             auto* tau = dialog->findChild<QLineEdit*>("control.tau");
             auto* hint = dialog->findChild<QLabel*>("element.fixedInputHelp");
             auto* buttons = dialog->findChild<QDialogButtonBox*>();
-            if (!gain || !tau || !buttons || !hint || !hint->text().contains("Currently supplied by wires: kp")) return false;
-            if (gain->text().toDouble() != 1 || tau->text().toDouble() != .01) return false;
+            if (!gain || !tau || !buttons || !hint || hint->text().contains("Currently supplied by wires")) return false;
+            if (gain->text().toDouble() != 1.2 || tau->text().toDouble() != .03) return false;
             gain->setText("2.5");
             buttons->button(QDialogButtonBox::Ok)->click();
             return !dialog->isVisible();

@@ -110,12 +110,19 @@ protected:
         auto* menu = new QMenu(this);
         connect(menu, &QMenu::aboutToHide, menu, &QObject::deleteLater);
         menu->addAction(QStringLiteral("Properties…"), editor, [editor, id] { emit editor->elementPropertiesRequested(id); });
+        menu->addAction(QStringLiteral("Element Information…"), editor, [editor, id] {
+            emit editor->elementInformationRequested(id);
+        });
         const auto* descriptor = s7::ElementRegistry::instance().find(node->element().type);
         if (node->element().schema.is_object() || (descriptor && descriptor->metadata().schema_definition)) {
             menu->addAction(QStringLiteral("Open subsystem"), editor, [editor, id, type] {
                 emit editor->elementNodeDoubleClicked(id, type, 1);
             });
         }
+        menu->addAction(node->sweepMarked() ? QStringLiteral("Edit parameter sweep…")
+                                           : QStringLiteral("Add parameter to sweep…"), editor, [editor, id] {
+            emit editor->elementSweepRequested(id);
+        });
         menu->popup(keyboard ? viewport()->mapToGlobal(mapFromScene(node->sceneBoundingRect().center())) : event->globalPos());
         event->accept();
     }

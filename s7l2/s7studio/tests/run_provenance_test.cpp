@@ -10,6 +10,8 @@
 #include <QDataStream>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <algorithm>
+#include <cmath>
 #include <type_traits>
 
 extern "C" void s7_register_elements(void*);
@@ -115,6 +117,38 @@ private slots:
         QSignalSpy done(runner_.get(), &LocalSchemaRunner::runCompleted);
         runner_->run(restored.schemaJson, restored.dt, restored.ticks, {{"scope/v", "n", 0}});
         QTRY_COMPARE(done.count(), 1); QVERIFY2(done[0][0].toBool(), qPrintable(done[0][1].toString()));
+    }
+    void fixedPidSettingsReachRuntimeAndReplay() {
+        const auto model = s7tests::read_json_object(std::filesystem::path(S7_SOURCE_DIR)
+            / "examples/control/first_order_pid.s7diagram");
+        QSignalSpy done(runner_.get(), &LocalSchemaRunner::runCompleted);
+        constexpr int steps = 12'000;
+        runner_->run(model.at("schema"), .001, steps, {{"scope/output", "output", 0}});
+        QTRY_COMPARE(done.count(), 1);
+        QVERIFY2(done[0][0].toBool(), qPrintable(done[0][1].toString()));
+        const auto source = runner_->recordedSource();
+        const auto tail = source->read(steps - 1).samples;
+        QCOMPARE(tail.size(), 1);
+        QVERIFY(std::abs(tail.front().value - .6) < .015);
+
+        const auto replay = configurationFromProvenance(importedProvenance(savedSource(*source)));
+        const auto& elements = replay.schemaJson.as_object().at("elements").as_array();
+        const auto controller = std::ranges::find_if(elements, [](const auto& element) {
+            return element.as_object().at("id").as_string() == "controller";
+        });
+        QVERIFY(controller != elements.end());
+        QCOMPARE(controller->as_object().at("params").as_object().at("kp").to_number<double>(), 1.2);
+        QCOMPARE(controller->as_object().at("params").as_object().at("ki").to_number<double>(), 2.0);
+        QCOMPARE(controller->as_object().at("params").as_object().at("kd").to_number<double>(), .02);
+        QCOMPARE(controller->as_object().at("params").as_object().at("tau").to_number<double>(), .03);
+
+        runner_->reset();
+        runner_->run(replay.schemaJson, replay.dt, replay.ticks, replay.probes);
+        QTRY_COMPARE(done.count(), 2);
+        QVERIFY2(done[1][0].toBool(), qPrintable(done[1][1].toString()));
+        const auto reproduced = runner_->recordedSource()->read(steps - 1).samples;
+        QCOMPARE(reproduced.size(), 1);
+        QCOMPARE(reproduced.front().value, tail.front().value);
     }
     void savedConfigurationReproducesSamples_data() {
         QTest::addColumn<QString>("file"); QTest::addColumn<QString>("noise"); QTest::addColumn<int>("seed");

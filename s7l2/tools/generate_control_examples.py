@@ -122,17 +122,15 @@ def control(plant, mode):
         raw = ('proportional', 0)
     else:
         kind = 'PIDController' if mode == 'pid' else 'PIController'
-        d.element('controller', kind, {}, 64, 18, schema=controller_schema(
+        params = dict(kp=1.2, ki=2, kd=.02, tau=.03) if mode == 'pid' else {}
+        d.element('controller', kind, params, 64, 18, schema=controller_schema(
             kind, d.dt, tracking=0 if mode == 'pi_no_aw' else 10))
-        d.constant('kp', 1.2, 44, 34)
-        d.constant('ki', 2, 44, 44)
         if mode == 'pid':
-            d.constant('kd', .02, 44, 54)
-            d.constant('filter_tau', .03, 44, 64)
             d.wire('reference', 'controller')
-            for i, ident in enumerate(('kp', 'ki', 'kd', 'filter_tau'), 2):
-                d.wire(ident, 'controller', input_=i)
+            d.note += '\nRight-click controller and choose Properties to edit kp, ki, kd and tau.'
         else:
+            d.constant('kp', 1.2, 44, 34)
+            d.constant('ki', 2, 44, 44)
             d.wire('error', 'controller')
             d.wire('kp', 'controller', input_=1)
             d.wire('ki', 'controller', input_=2)

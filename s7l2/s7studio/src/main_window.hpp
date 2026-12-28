@@ -89,6 +89,7 @@ private slots:
     void onTickProgress(long completed, long total);
     void onElementNodeDoubleClicked(const QString& elementId, const QString& elementType, int channelCount);
     void showElementProperties(const QString& elementId);
+    void showElementInformation(const QString& elementId);
     void editDiagramProperties();
     void onRecordingAdvanced();
     void onProbesChanged();

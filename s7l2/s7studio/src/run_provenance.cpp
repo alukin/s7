@@ -55,10 +55,14 @@ void freeze(json::value& schema, QJsonArray& versions, QJsonArray& seeds, QJsonA
         versions.append(QJsonObject{{"path", text(name)}, {"type", text(type)},
             {"version", descriptor ? text(descriptor->metadata().version) : QString()}});
         if (auto* nested = element.if_contains("schema"); nested && nested->is_object()) {
-            // The existing nested-schema factory uses the embedded schema,
-            // not wrapper params. Preserve the request separately.
-            element["params"] = json::object{};
+            s7::ElementMetadata metadata;
+            metadata.type_name = type;
+            s7::describe_schema_ports(metadata, nested->as_object());
+            const auto* supplied = element.if_contains("params");
+            auto settings = metadata.parameters.empty() ? json::object{}
+                : s7::checked_params(name, metadata, supplied ? supplied->as_object() : json::object{});
             freeze(*nested, versions, seeds, initial, name, depth + 1);
+            element["params"] = std::move(settings);
             continue;
         }
         if (!descriptor) throw std::invalid_argument("Run provenance: unknown element type '" + type + "'.");

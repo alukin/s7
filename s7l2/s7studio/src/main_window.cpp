@@ -911,6 +911,7 @@ void MainWindow::buildUi()
     connect(diagramEditor_, &diagram::DiagramEditor::libraryElementAdded, this, &MainWindow::onLibraryElementAdded);
     connect(diagramEditor_, &diagram::DiagramEditor::elementSweepRequested, this, &MainWindow::selectSweepParameter);
     connect(diagramEditor_, &diagram::DiagramEditor::elementPropertiesRequested, this, &MainWindow::showElementProperties);
+    connect(diagramEditor_, &diagram::DiagramEditor::elementInformationRequested, this, &MainWindow::showElementInformation);
     connect(diagramEditor_, &diagram::DiagramEditor::helpLinkActivated, this, [this](const QUrl& link) {
         openHelpLink(this, link, [this](const QString& path) { return openHelpExample(path); });
     });
@@ -923,6 +924,7 @@ void MainWindow::buildUi()
         connect(editor,&diagram::DiagramEditor::elementNodeDoubleClicked,this,&MainWindow::onElementNodeDoubleClicked);
         connect(editor,&diagram::DiagramEditor::elementSweepRequested,this,&MainWindow::selectSweepParameter);
         connect(editor,&diagram::DiagramEditor::elementPropertiesRequested,this,&MainWindow::showElementProperties);
+        connect(editor, &diagram::DiagramEditor::elementInformationRequested, this, &MainWindow::showElementInformation);
         connect(editor, &diagram::DiagramEditor::helpLinkActivated, this, [this](const QUrl& link) {
             openHelpLink(this, link, [this](const QString& path) { return openHelpExample(path); });
         });
@@ -960,8 +962,7 @@ void MainWindow::buildUi()
         const auto* editor = activeDiagramEditor();
         if (!editor) return;
         for (const auto& node : editor->scene()->elementNodes()) if (node->isSelected()) {
-            ui::showElementInformation(s7::ElementRegistry::instance(), QString::fromStdString(node->element().type),
-                                       this, node->element().schema);
+            showElementInformation(QString::fromStdString(node->id()));
             return;
         }
     });
@@ -1361,6 +1362,16 @@ void MainWindow::onElementNodeDoubleClicked(const QString& elementId,
     }
 
     showElementProperties(elementId);
+}
+
+void MainWindow::showElementInformation(const QString& elementId)
+{
+    const auto* editor = activeDiagramEditor();
+    if (!editor) return;
+    const auto node = editor->scene()->elementNode(elementId.toStdString());
+    if (!node) return;
+    const auto& element = node->element();
+    ui::showElementInformation(s7::ElementRegistry::instance(), QString::fromStdString(element.type), this, element.schema);
 }
 
 void MainWindow::showElementProperties(const QString& elementId)

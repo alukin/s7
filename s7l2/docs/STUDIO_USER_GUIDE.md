@@ -84,9 +84,9 @@ An element with no mutable state or side effects has a **stateless** label at
 the bottom. An unmarked element may be stateful or have no declared state hint.
 
 Right-click a canvas element and choose **Properties…**, or select it and
-press **F4** or **Enter**. The context menu also offers **Open subsystem** for
-schema-backed elements. Typed fields check values. The advanced
-JSON editor is available for structured parameters. **Name** edits the diagram
+press **F4** or **Enter**. The context menu also offers **Element Information…**
+and, for schema-backed elements, **Open subsystem**. Typed fields check values.
+The advanced JSON editor is available for structured parameters. **Name** edits the diagram
 label while preserving the internal ID, wiring and observation connections.
 **Type**, **Library** and **Internal ID** are displayed separately. Library
 identifies the registered module, loaded plugin or schema library; unavailable
