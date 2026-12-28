@@ -1,0 +1,26 @@
+# S7 0.3.1 preview — parameter sweeps and numerical correctness
+
+**Planned 2026-12-28 · HOLD pending qualification.** This is the release contract. Use the [Codex work plan and evidence ledger](RELEASE_0.3.1_WORKPLAN.md) to implement and verify it. The [0.3.0 preview](RELEASE_0.3.0_NOTES.md) remains the published baseline.
+
+The maintainer added parameter sweeps and requested numerical improvements for this preview. Existing sweep examples and research prototypes supply test cases. Qualification requires evidence from the release candidate. This bounded update to the [roadmap](RELEASE_ROADMAP.md) preserves the 0.4.0 compiler GO decision.
+
+## Mandatory release gates
+
+| Gate | Required outcome | Status |
+| --- | --- | --- |
+| [S1](RELEASE_0.3.1_WORKPLAN.md#s1) | Studio and CLI sweeps reproduce isolated runs, including saved results and fresh state | OPEN |
+| [N1](RELEASE_0.3.1_WORKPLAN.md#n1) | F64 Gauss improves all five measured losses and retains stiff convergence, diagnostics and rollback | OPEN |
+| [N2](RELEASE_0.3.1_WORKPLAN.md#n2) | Trapezoid detects rounding cycles and recovers only verified narrow F64 cycles | OPEN |
+| [N3](RELEASE_0.3.1_WORKPLAN.md#n3) | Every applicable core element, including every integrator, summator and multiplier, supports opt-in F128 through the complete numerical path | OPEN |
+| [N4](RELEASE_0.3.1_WORKPLAN.md#n4) | Independent analytic and discrete controls qualify F64 and F128 across rates and horizons | OPEN |
+| [R1](RELEASE_0.3.1_WORKPLAN.md#r1) | Candidate builds, regressions, performance, packaging, documentation and compiler handoff verified | OPEN |
+
+**Release decision.** Every row must PASS on the candidate with linked evidence. OPEN, FAIL, blocked, skipped or inconclusive mandatory checks mean HOLD. Record a maintainer GO before tagging or publishing. Reopen affected gates after changes. A missing backend or a silent downgrade cannot qualify as F128 support.
+
+## Numerical contract
+
+F64 stays the default. Preserve saved type names, graph causality, startup, held inputs, publication and rollback. A corrected solve may change numerical values. Document those differences and retain the original baselines. F128 means binary128 with 113 significand bits throughout the selected path. Selection is optional for users and implementation is mandatory for this release. Every core element must be accounted for. Require F128 for real numerical paths and C128 for corresponding complex paths, including array payloads. Retain Boolean, index, count and fixed-format roles. Plugins may opt in. Reject unsupported connections explicitly. Preserve lower-precision behavior.
+
+Use the [numerical recommendations](../../s7_numeric_correctness/RECOMMENDATIONS.md) and [completed study](../../s7_numeric_correctness/REPORT.md) as the evidence base. Qualify specific models, observables, time horizons and rates. Never infer physical correctness from completion alone.
+
+The [hybrid study](../../s7_numeric_correctness/HYBRID_SYSTEMS.md) proceeds independently. General arbitrary precision, new Gauss derivative operators, compiler implementation and changes to causal scheduling are outside this preview.

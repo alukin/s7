@@ -18,6 +18,7 @@ of the execution backend.
 | --- | --- | --- | --- |
 | **0.2.0** | **Verify and document** | Numerical/educational validation, useful two-host causal execution, reliable Studio, **mandatory array-valued local vector ports/wires, Waterfall and basic Video Player**, plus diagram/viewer printing (G4/P) to PDF and physical printers; reproducible packages | [Preview released December 2, 2026](RELEASE_0.2.0_NOTES.md) |
 | **0.3.0** | **Bridge to reality** | 24 SDR labs, 12 audio labs, four video smoke tests, GStreamer audio/video, device pacing and deterministic capture/replay across provider/model/host boundaries | [Preview released December 18, 2026](RELEASE_0.3.0_NOTES.md). Preview qualification complete. |
+| **0.3.1** | **Parameter sweeps and numerical correctness** | Studio/CLI sweep qualification, Gauss and trapezoid fixes, mandatory core-wide F128 capability with optional plugin support | [Planned, gates open](RELEASE_0.3.1.md) · [Work plan](RELEASE_0.3.1_WORKPLAN.md) |
 | **0.4.0** | **Compile the model** | Local diagram -> validated/typed causal IR -> efficient C++ source and native executable; differential verification against S7 reference runtime | Preliminary |
 | **0.5.0** | **Distributed coherence** | Explicit physical clock/coherence relationships, timing uncertainty, multi-domain signal processing and distributed sensing experiments | Preliminary |
 | **0.6.0** | **Pre-GA integration beta** | Compile, build, deploy and run a real S7 DSP model on named ARM Linux hardware with microphone or SDR input | Preliminary |

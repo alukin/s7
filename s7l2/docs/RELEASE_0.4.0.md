@@ -17,6 +17,8 @@ computes what the diagram specifies, with minimal resources.
 The current dynamic `NodeRuntime` is the reference implementation
 used to verify the generated implementation.
 
+Use the [0.3.1 precision contract](RELEASE_0.3.1.md) for the typed IR and differential fixtures. Preserve declared widths through constants, ports, intermediate expressions, state and coupled solves. Explicitly reject unsupported backend widths before generation. Never silently lower F128 to F64.
+
 ## Candidate architecture
 
 ```text

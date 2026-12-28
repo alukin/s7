@@ -1,5 +1,7 @@
 # S7 numerical improvement recommendations
 
+The [0.3.1 release gates](../s7l2/docs/RELEASE_0.3.1.md) track implementation and qualification of these recommendations, including core-wide F128 coverage.
+
 The [research conclusion](REPORT.md#conclusion) separates physical accuracy, correctness of a discrete update, and finite-precision solver failures. The following changes prioritize computational correctness and precision.
 
 ## 1. Improve Gauss stage acceptance and diagnostics
