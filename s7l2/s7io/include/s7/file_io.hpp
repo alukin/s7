@@ -189,38 +189,38 @@ private:
 template <typename T>
 class GnuplotFileFormat final : public SampleFileFormat<T> {
 public:
-    explicit GnuplotFileFormat(Rate rate = Rate::from_hz(1000), std::string description = {})
-        : SampleFileFormat<T>(rate,std::move(description)) {}
+    explicit GnuplotFileFormat(Rate rate = Rate::from_hz(1000), std::string description = {}, bool csv = false)
+        : SampleFileFormat<T>(rate,std::move(description)), csv_(csv) {}
     [[nodiscard]] auto name() const noexcept -> std::string_view override {
-        return "gnuplot-text";
+        return csv_ ? "csv" : "gnuplot-text";
     }
 
     auto write_header(std::ostream& out) const -> void override {
         out.imbue(std::locale::classic());
-        out << "# s7 gnuplot sample file\n";
+        out << marker() << '\n';
         out << "# format=" << name() << '\n';
         out << "# version=1\n";
         out << "# signal=" << detail::SignalTraits<T>::name << '\n';
         out << "# rate=" << this->rate_.numerator << '/' << this->rate_.denominator << '\n';
         out << "# description=" << boost::json::serialize(boost::json::value(this->description_)) << '\n';
-        out << "# columns=" << (std::is_same_v<T,RealValue> ? "sample_index value" : "sample_index real imag") << '\n';
+        out << columns() << '\n';
         if (!out) {
-            detail::throw_bad_format("failed to write gnuplot header");
+            detail::throw_bad_format("failed to write text recording header");
         }
     }
 
     auto read_header(std::istream& in) const -> void override {
         std::string line;
 
-        if (!detail::read_text_line(in, line) || detail::trim_left(line) != "# s7 gnuplot sample file") {
-            detail::throw_bad_format("invalid gnuplot header");
+        if (!detail::read_text_line(in, line) || detail::trim_left(line) != marker()) {
+            detail::throw_bad_format("invalid text recording header");
         }
-        if (!detail::read_text_line(in, line) || detail::trim_left(line) != "# format=gnuplot-text") {
-            detail::throw_bad_format("missing gnuplot format marker");
+        if (!detail::read_text_line(in, line) || detail::trim_left(line) != "# format=" + std::string(name())) {
+            detail::throw_bad_format("incorrect text recording format marker");
         }
-        if (!detail::read_text_line(in,line) || detail::trim_left(line)!="# version=1") detail::throw_bad_format("unsupported gnuplot version");
+        if (!detail::read_text_line(in,line) || detail::trim_left(line)!="# version=1") detail::throw_bad_format("unsupported text recording version");
         if (!detail::read_text_line(in, line) || detail::trim_left(line) != std::string("# signal=") + std::string(detail::SignalTraits<T>::name)) {
-            detail::throw_bad_format("signal type does not match gnuplot file");
+            detail::throw_bad_format("signal type does not match text recording");
         }
         if (!detail::read_text_line(in,line) || !detail::trim_left(line).starts_with("# rate=")) detail::throw_bad_format("missing recording rate");
         this->rate_=detail::parse_recording_rate(detail::trim_left(line).substr(7));
@@ -228,16 +228,15 @@ public:
         const auto description=s7::parse_json(detail::trim_left(line).substr(14));
         if (!description.is_string()) detail::throw_bad_format("recording description must be a JSON string");
         this->description_=detail::recording_description(std::string(description.as_string()));
-        const std::string columns=std::is_same_v<T,RealValue> ? "sample_index value" : "sample_index real imag";
-        if (!detail::read_text_line(in,line) || detail::trim_left(line)!="# columns="+columns) detail::throw_bad_format("invalid recording columns");
+        if (!detail::read_text_line(in,line) || detail::trim_left(line) != columns()) detail::throw_bad_format("invalid recording columns");
     }
 
     auto write_sample(std::ostream& out, std::uint64_t sample_index, const T& value) const -> void override {
-        out << sample_index << ' ';
+        out << sample_index << separator();
         write_sample_value(out, value);
         out << '\n';
         if (!out) {
-            detail::throw_bad_format("failed to write gnuplot sample");
+            detail::throw_bad_format("failed to write text recording sample");
         }
     }
 
@@ -252,40 +251,49 @@ public:
             std::istringstream parser(line);
             parser.imbue(std::locale::classic());
             parser >> sample_index;
-            if (!parser) {
-                detail::throw_bad_format("failed to parse gnuplot sample index");
+            if (!parser || (csv_ && parser.get() != ',')) {
+                detail::throw_bad_format("failed to parse text recording sample index");
             }
             read_sample_value(parser, value);
             if (!parser) {
-                detail::throw_bad_format("failed to parse gnuplot sample value");
+                detail::throw_bad_format("failed to parse text recording sample value");
             }
             parser >> std::ws;
-            if (!parser.eof()) detail::throw_bad_format("extra data after gnuplot sample value");
+            if (!parser.eof()) detail::throw_bad_format("extra data after text recording sample value");
             return true;
         }
         return false;
     }
 
 private:
+    [[nodiscard]] char separator() const { return csv_ ? ',' : ' '; }
+    [[nodiscard]] std::string_view marker() const { return csv_ ? "# s7 csv sample file" : "# s7 gnuplot sample file"; }
+    [[nodiscard]] std::string_view columns() const {
+        if constexpr (std::is_same_v<T, RealValue>) return csv_ ? "sample_index,value" : "# columns=sample_index value";
+        else return csv_ ? "sample_index,real,imag" : "# columns=sample_index real imag";
+    }
     static void write_sample_value(std::ostream& out, const RealValue value) {
         out << std::setprecision(std::numeric_limits<RealValue>::max_digits10) << value;
     }
 
-    static void write_sample_value(std::ostream& out, const ComplexValue& value) {
+    void write_sample_value(std::ostream& out, const ComplexValue& value) const {
         out << std::setprecision(std::numeric_limits<RealValue>::max_digits10)
-            << value.real() << ' ' << value.imag();
+            << value.real() << separator() << value.imag();
     }
 
     static void read_sample_value(std::istringstream& parser, RealValue& value) {
         parser >> value;
     }
 
-    static void read_sample_value(std::istringstream& parser, ComplexValue& value) {
+    void read_sample_value(std::istringstream& parser, ComplexValue& value) const {
         RealValue real{};
         RealValue imag{};
-        parser >> real >> imag;
+        parser >> real;
+        if (csv_ && parser.get() != ',') detail::throw_bad_format("missing comma between complex components");
+        parser >> imag;
         value = ComplexValue{real, imag};
     }
+    bool csv_;
 };
 
 template <typename T>

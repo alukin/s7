@@ -191,6 +191,11 @@ for plots and estimators. The analysis tool uses standard-library Python for
 CSV summaries and Matplotlib for plot files. Installed packages place it under
 `share/s7/tools/`.
 
+For a wired signal, set **RecordingSink → format** to `csv` to record one
+F64 or C64 stream. The file starts with `#` metadata lines for the rate and
+signal type, followed by a CSV header and zero-based sample indices. Use
+`RecordedSource` with `format: "csv"` to replay it.
+
 ### Runtime service
 
 While serving (`--serve-forever` or `--serve-seconds`), a clock-paced startup graph steps at `execution.step_rate_hz` (also set by `--step-rate <hz>`). A completed device simulation leaves the node serving and waiting for a new deployment. A deployed diagram with a model-time step `dt` uses a UTC grid, with one step every `dt` and the same start time on all nodes. SIGINT and SIGTERM stop stepping. For two local nodes discovered by Studio, see [Local headless nodes](docs/LOCAL_HEADLESS_NODES_DEMO.md).

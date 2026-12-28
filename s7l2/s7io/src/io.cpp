@@ -17,7 +17,9 @@ void register_io_elements(ElementRegistry& registry) {
         if (registry.find(name)) continue;
         const bool sink=name=="RecordingSink";
         registry.register_element(ElementDescriptor(name,[sink](const ElementCreationContext& ctx) -> std::unique_ptr<Element> {
-            const auto format=ctx.get_string("format")=="gnuplot-text" ? io::RecordingFormat::Gnuplot : io::RecordingFormat::CompactBinary;
+            const auto encoding = ctx.get_string("format");
+            const auto format = encoding == "csv" ? io::RecordingFormat::Csv
+                : encoding == "gnuplot-text" ? io::RecordingFormat::Gnuplot : io::RecordingFormat::CompactBinary;
             const auto path=ctx.get_string("file_path");
             const auto rate=ctx.get_real("sample_rate_hz");
             if (sink) {

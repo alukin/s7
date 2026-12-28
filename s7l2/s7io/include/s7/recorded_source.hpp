@@ -11,7 +11,15 @@
 
 namespace s7::io {
 enum class ReplayEnd { Error, Hold, Repeat };
-enum class RecordingFormat { Gnuplot, CompactBinary };
+enum class RecordingFormat { Gnuplot, CompactBinary, Csv };
+
+template <typename T>
+auto make_recording_format(RecordingFormat format, Rate rate = Rate::from_hz(1000), std::string description = {})
+    -> std::unique_ptr<SampleFileFormat<T>>
+{
+    if (format == RecordingFormat::CompactBinary) return make_compact_binary_format<T>(rate, std::move(description));
+    return std::make_unique<GnuplotFileFormat<T>>(rate, std::move(description), format == RecordingFormat::Csv);
+}
 
 /// Preloaded, uniformly sampled recording. File indices must start at zero
 /// and be contiguous: no silent interpolation or skipped missing samples.
@@ -26,7 +34,7 @@ public:
             throw std::invalid_argument("RecordedSource sample_rate_hz must be zero (file rate) or finite and positive.");
         std::ifstream file(path, std::ios::binary);
         if (!file) throw std::runtime_error("Cannot open recording: '" + path.string() + "'.");
-        auto reader = format == RecordingFormat::Gnuplot ? make_gnuplot_format<T>() : make_compact_binary_format<T>();
+        auto reader = make_recording_format<T>(format);
         reader->read_header(file);
         rate_=reader->rate();
         description_=reader->description();
@@ -77,9 +85,7 @@ public:
     RecordingSink(const std::filesystem::path& path, double sample_rate_hz = 1000,
                   RecordingFormat format = RecordingFormat::CompactBinary, std::string description = {})
         : FileSinkElement<T>("RecordingSink",path,
-            format == RecordingFormat::CompactBinary ?
-                make_compact_binary_format<T>(Rate::from_hz(sample_rate_hz),std::move(description)) :
-                make_gnuplot_format<T>(Rate::from_hz(sample_rate_hz),std::move(description)),
+            make_recording_format<T>(format, Rate::from_hz(sample_rate_hz), std::move(description)),
             std::ios::binary | std::ios::trunc) {}
 };
 using RealRecordingSink = RecordingSink<RealValue>;

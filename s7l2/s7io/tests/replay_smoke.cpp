@@ -96,13 +96,14 @@ template <typename T> void text_line_endings(const std::filesystem::path& path) 
 void registered_sink(const std::filesystem::path& path) {
     auto& registry=s7::ElementRegistry::instance();
     s7::register_builtin_elements(registry);s7::register_io_elements(registry);
-    for(const char* type : {"F64","C64"}) {
+    for (const bool csv : {false, true}) for(const char* type : {"F64","C64"}) {
         {std::ofstream file(path);file<<"keep this during validation";}
         const auto contents=[&] {std::ifstream file(path,std::ios::binary);return std::string(std::istreambuf_iterator<char>(file),{});};
         s7::Schema schema("recording_sink");
         schema.add_element(s7::make_element_spec("value",*registry.find("Constant"),{{"type",type},{"value",2}}));
-        schema.add_element(s7::make_element_spec("sink",*registry.find("RecordingSink"),
-            {{"file_path",path.string()},{"sample_rate_hz",8},{"description","Recorded fixture"}}));
+        boost::json::object settings{{"file_path",path.string()},{"sample_rate_hz",8},{"description","Recorded fixture"}};
+        if (csv) settings["format"] = "csv";
+        schema.add_element(s7::make_element_spec("sink",*registry.find("RecordingSink"), settings));
         schema.connect("value",0,"sink",0);
         require(s7::Validator::validate(schema).ok(),"Recording sink validates and infers its input type");
         require(contents()=="keep this during validation","Validation must not truncate an existing recording");
@@ -111,13 +112,16 @@ void registered_sink(const std::filesystem::path& path) {
             require(contents()=="keep this during validation","Compilation must not truncate an existing recording");
             runtime.step();runtime.step();
         }
+        const auto encoding = csv ? s7::io::RecordingFormat::Csv : s7::io::RecordingFormat::CompactBinary;
         if(std::string(type)=="F64") {
-            s7::io::RealRecordedSource source(path);
-            require(source.declared_rate()==s7::Rate::from_hz(8),"Default binary replay reads header rate");
+            s7::io::RealRecordedSource source(path, 0, encoding);
+            require(source.declared_rate()==s7::Rate::from_hz(8),"Replay reads header rate");
             require(sample(source)==2&&sample(source)==2,"Registered real sink round trip");
+            if (csv) require(contents().contains("sample_index,value\n0,2\n1,2\n"), "CSV real rows");
         } else {
-            s7::io::ComplexRecordedSource source(path);
+            s7::io::ComplexRecordedSource source(path, 0, encoding);
             require(sample(source)==s7::ComplexValue(2,0)&&sample(source)==s7::ComplexValue(2,0),"Registered complex sink round trip");
+            if (csv) require(contents().contains("sample_index,real,imag\n0,2,0\n1,2,0\n"), "CSV complex rows");
         }
     }
 }

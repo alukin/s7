@@ -54,7 +54,8 @@
           "required": false,
           "enum_values": [
             "compact-binary",
-            "gnuplot-text"
+            "gnuplot-text",
+            "csv"
           ]
         },
         {
@@ -149,7 +150,8 @@
           "required": false,
           "enum_values": [
             "compact-binary",
-            "gnuplot-text"
+            "gnuplot-text",
+            "csv"
           ]
         },
         {
