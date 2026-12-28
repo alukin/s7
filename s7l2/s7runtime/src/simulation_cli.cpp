@@ -23,6 +23,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <unordered_set>
+#include <unordered_map>
 #if defined(_WIN32)
 #include <fcntl.h>
 #include <io.h>
@@ -53,6 +54,7 @@ struct Options {
     std::vector<std::string> libraries;
     std::vector<Probe> probes;
     std::vector<Parameter> parameters;
+    std::vector<s7::SweepInstrument> instruments;
 };
 
 std::pair<std::string_view, std::string_view> split(std::string_view text, char separator, std::string_view syntax)
@@ -172,7 +174,64 @@ void load_probes(Options& options, const json::object& document)
             options.probes.push_back({std::string(name), {std::string(element), probe.at("port").to_number<std::size_t>()}});
         }
     }
-    if (options.probes.empty()) throw std::invalid_argument("No saved probes. Pass --probe ELEMENT:PORT.");
+}
+
+void load_instruments(Options& options, const json::object& document)
+{
+    const auto* diagram = document.if_contains("diagram");
+    if (!diagram || !diagram->is_object()) return;
+    const auto& layout = diagram->as_object();
+    const auto* nodes = layout.if_contains("nodes");
+    const auto* wires = layout.if_contains("wires");
+    if (!nodes || !wires) return;
+    std::unordered_map<std::string_view, const json::object*> by_id, by_target;
+    for (const auto& item : wires->as_array()) {
+        const auto& wire = item.as_object();
+        by_id.emplace(wire.at("id").as_string(), &wire);
+        const auto& target = wire.at("to").as_object().at("port").as_array();
+        if (target.at(1).as_string() == "in" && target.at(2).to_number<std::size_t>() == 0)
+            by_target.emplace(target.at(0).as_string(), &wire);
+    }
+    const auto* saved = document.if_contains("probes");
+    for (const auto& item : nodes->as_array()) {
+        const auto& node = item.as_object();
+        const auto* type = node.if_contains("type");
+        if (!type || !type->is_string() || type->as_string() != "SignalStatistics") continue;
+        const auto id = std::string(node.at("id").as_string());
+        const auto target = by_target.find(id);
+        if (target == by_target.end()) continue; // disconnected observer
+        const auto* from = &target->second->at("from").as_object();
+        std::unordered_set<std::string_view> visited;
+        while (const auto* junction = from->if_contains("wire")) {
+            const auto wire = std::string_view(junction->as_string());
+            if (!visited.emplace(wire).second || !by_id.contains(wire))
+                throw std::invalid_argument("Invalid observation wire for instrument '" + id + "'.");
+            from = &by_id.at(wire)->at("from").as_object();
+        }
+        const auto& port = from->at("port").as_array();
+        if (port.at(1).as_string() != "out")
+            throw std::invalid_argument("Instrument '" + id + "' needs a driving output.");
+        const s7::ProbePoint point{std::string(port.at(0).as_string()), port.at(2).to_number<std::size_t>()};
+        const auto found = std::ranges::find_if(options.probes, [&](const auto& probe) {
+            return probe.point.element_id == point.element_id && probe.point.port == point.port;
+        });
+        const auto index = static_cast<std::size_t>(found - options.probes.begin());
+        if (found == options.probes.end()) options.probes.push_back({id + "/signal0", point});
+        const auto* config = node.if_contains("params");
+        const auto window = config ? s7::MeasurementWindow::from_json(config->as_object()) : s7::MeasurementWindow{};
+        std::string unit;
+        if (saved) for (const auto& probe : saved->as_array()) {
+            const auto& definition = probe.as_object();
+            const auto* label = definition.if_contains("unit");
+            if (label && definition.at("element").as_string() == point.element_id &&
+                definition.at("port").to_number<std::size_t>() == point.port) {
+                unit = std::string(label->as_string());
+                break;
+            }
+        }
+        const auto* label = node.if_contains("title");
+        options.instruments.push_back({id, label ? std::string(label->as_string()) : id, std::move(unit), index, window});
+    }
 }
 
 json::object& find_element(json::object& schema, std::string_view path)
@@ -355,6 +414,7 @@ void simulate(const Options& options, const json::object& source, const s7::Elem
                         for (const auto& parameter : options.parameters) header.parameter_labels.push_back(parameter.label);
                     for (std::size_t i = 0; i < types.size(); ++i)
                         header.probes.push_back({options.probes[i].name, points[i], types[i]});
+                    header.instruments = options.instruments;
                     s7::write_sweep_header(*sweep, header);
                 } else {
                     write_header(options, types);
@@ -364,6 +424,7 @@ void simulate(const Options& options, const json::object& source, const s7::Elem
                 throw std::invalid_argument("Probe types changed between sweep runs.");
             }
             if (sweep) s7::write_sweep_run(*sweep, *rate, settings);
+            std::vector<s7::SignalStatistics> statistics(sweep ? options.instruments.size() : 0);
             auto nextFlush = std::chrono::steady_clock::now();
             for (std::size_t step = 0; step < options.steps; ++step) {
                 try {
@@ -372,6 +433,16 @@ void simulate(const Options& options, const json::object& source, const s7::Elem
                     throw std::runtime_error("step " + std::to_string(step + 1) + ": " + error.what());
                 }
                 if (sweep) {
+                    const auto time = probes.model_time_seconds();
+                    if (time) for (std::size_t i = 0; i < statistics.size(); ++i) {
+                        const auto& instrument = options.instruments[i];
+                        if (!instrument.window.contains(*time)) continue;
+                        s7::ObservationSample sample;
+                        sample.type = types[instrument.probe];
+                        if (sample.is_complex()) continue;
+                        probes.read(instrument.probe, sample.storage.data());
+                        statistics[i].sample(sample.to_display_double());
+                    }
                     s7::write_sweep_sample(*sweep, probes);
                     if (live && step % 64 == 0) {
                         const auto now = std::chrono::steady_clock::now();
@@ -390,6 +461,19 @@ void simulate(const Options& options, const json::object& source, const s7::Elem
                     write_probe(probes, i);
                 }
                 std::cout.put('\n');
+            }
+            if (!statistics.empty()) {
+                std::vector<s7::StatisticsReading> readings;
+                for (std::size_t i = 0; i < statistics.size(); ++i) {
+                    const auto& instrument = options.instruments[i];
+                    const auto time = probes.model_time_seconds();
+                    if (s7::is_complex_signal_type(types[instrument.probe]))
+                        readings.push_back({0, {}, {}, {}, "Signal Statistics requires a real scalar"});
+                    else if (instrument.window.stop && (!time || *time < *instrument.window.stop))
+                        readings.push_back({0, {}, {}, {}, "Run ended before the measurement window closed"});
+                    else readings.push_back(statistics[i].reading());
+                }
+                s7::write_sweep_measurements(*sweep, readings);
             }
             if (live) sweep->flush();
         } catch (const std::exception& error) {
@@ -418,6 +502,8 @@ int run_simulation_cli(std::span<char* const> arguments)
         auto options = parse_options(arguments);
         auto document = read_document(options.schema);
         load_probes(options, document);
+        if (!options.sweepFile.empty() || options.diagramSweep) load_instruments(options, document);
+        if (options.probes.empty()) throw std::invalid_argument("Add a probe or a connected instrument.");
         load_diagram_sweep(options, document);
         auto schema = s7::schema_document_payload(std::move(document));
         if (options.dt) schema["dt"] = *options.dt;

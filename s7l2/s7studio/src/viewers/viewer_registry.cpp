@@ -13,6 +13,7 @@
 #include "viewers/response_window.hpp"
 #include "viewers/time_frequency_window.hpp"
 #include "viewers/array_viewer.hpp"
+#include "viewers/signal_statistics_window.hpp"
 
 #include <utility>
 #include <s7/metadata_json.hpp>
@@ -61,6 +62,7 @@ void registerBuiltinViewers(ViewerRegistry& registry)
         registry.add(std::move(type));
     };
     add(ui::ScopeViewWindow::viewerType());
+    add(SignalStatisticsWindow::viewerType());
     add(ui::LiveOscilloscopeWindow::viewerType());
     add(LiveSpectrumWindow::viewerType());
     add(ui::PhasePortraitViewWindow::viewerType());

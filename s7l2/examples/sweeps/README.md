@@ -45,7 +45,10 @@ shows the other integrator output.
 
 ## 3. RLC current versus input level
 
-Open the [RLC sweep diagram](rlc.s7diagram). In **2D response**, select
+Open the [RLC sweep diagram](rlc.s7diagram). **Current statistics** is attached
+to the current wire. Open it from **Observers** during a regular run to see its
+peak magnitude and RMS. A sweep saves its readings for all eight voltages.
+In **2D response**, you can also select
 **current**, **Peak magnitude**, and **Applied voltage** as X.
 
 ```bash

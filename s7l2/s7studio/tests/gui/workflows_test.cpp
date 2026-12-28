@@ -1661,6 +1661,24 @@ private slots:
         viewer->close();
     }
 
+    void signalStatisticsFromDiagram() {
+        using namespace s7studio;
+        QVERIFY(fileAction("action.open", QString(S7_GUI_EXAMPLES_DIR) + "/sweeps/rlc.s7diagram"));
+        auto* manager = window_->findChild<viewers::ViewerManager*>();
+        QVERIFY(manager);
+        auto* meter = manager->openObserver("SignalStatistics", "current_statistics");
+        QVERIFY(meter);
+        auto* peak = meter->widget()->findChild<QLabel*>("statistics.peak");
+        auto* rms = meter->widget()->findChild<QLabel*>("statistics.rms");
+        QVERIFY(peak && rms);
+        QVERIFY(startRun());
+        QTRY_COMPARE(window_->findChild<LocalSchemaRunner*>()->state(), RunState::Completed);
+        QTRY_VERIFY(peak->text().endsWith(" A"));
+        QTRY_VERIFY(rms->text().endsWith(" A"));
+        QVERIFY(peak->text().section(' ', 0, 0).toDouble() > rms->text().section(' ', 0, 0).toDouble());
+        meter->widget()->close();
+    }
+
     void liveSweepFromDiagram() {
         using namespace s7studio;
         QVERIFY(fileAction("action.open", QString(S7_GUI_EXAMPLES_DIR) + "/sweeps/first-order-pid.s7diagram"));

@@ -98,12 +98,40 @@ def run_tests(command, directory):
                            '--sweep-file', '-'], cwd=directory, capture_output=True, timeout=20)
     assert live.returncode == 0 and live.stdout == recording, live.stderr
 
+    instrument_recording = directory / 'measurements.s7sweep'
+    model['diagram'] = {
+        'nodes': [{'id': 'meter', 'type': 'SignalStatistics', 'title': 'State statistics',
+                   'params': {'start_seconds': .25, 'stop_seconds': .375}}],
+        'wires': [
+            {'id': 'w1', 'from': {'port': ['x', 'out', 0]}, 'to': {'port': ['f', 'in', 0]}},
+            {'id': 'w2', 'from': {'wire': 'w1', 'at': [1, 2]}, 'to': {'port': ['meter', 'in', 0]}},
+        ],
+    }
+    model['probes'][0]['unit'] = 'V'
+    path.write_text(json.dumps(model), encoding='utf-8')
+    invoke('--sweep', 'x:initial_value=[2,3]', '--sweep-file', str(instrument_recording))
+    compact = io.BytesIO(instrument_recording.read_bytes())
+    assert compact.read(8) == b'S7SWP01\n'
+    header = metadata()
+    assert header['signal_statistics'] == [
+        {'id': 'meter', 'label': 'State statistics', 'unit': 'V', 'probe': 0,
+         'window': {'start_seconds': .25, 'stop_seconds': .375}}]
+    for initial in (2, 3):
+        assert metadata()['settings'] == [initial]
+        samples = struct.unpack('<ddd', compact.read(24))
+        reading, = metadata()['readings']
+        assert reading['samples'] == 2 and reading['status'] == ''
+        assert reading['peak'] == samples[1] and reading['latest'] == samples[2]
+        assert math.isclose(reading['rms'], math.hypot(*samples[1:]) / math.sqrt(2))
+    assert compact.read() == b''
+    del model['diagram']
+
     # Euler's published initial condition is the first sample. A rejected
     # trapezoid step must contribute no row, even if an earlier run completed.
     model['schema']['elements'][0]['type'] = 'TrapezoidIntegrator'
     path.write_text(json.dumps(model), encoding='utf-8')
     result = invoke('--sweep', 'f:factor=[-2,-20]', error='run 2: step 1')
-    assert 'Largest relative residual' in result.stderr, result.stderr
+    assert 'TrapezoidIntegrator did not converge' in result.stderr, result.stderr
     assert len(list(csv.DictReader(io.StringIO(result.stdout)))) == 3
     invoke('--sweep', 'f:factor=[-2,-20]', '--sweep-file', str(sweep), error='run 2: step 1')
     assert sweep.read_bytes() == recording

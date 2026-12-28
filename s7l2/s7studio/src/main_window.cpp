@@ -33,6 +33,7 @@
 #include "viewers/viewer_manager.hpp"
 #include "viewers/viewer_registry.hpp"
 #include "viewers/sweep_window.hpp"
+#include "viewers/signal_statistics_window.hpp"
 #include <s7/sweep_plan.hpp>
 #include <QInputDialog>
 #include <QScrollArea>
@@ -411,6 +412,13 @@ MainWindow::MainWindow(QWidget* parent, bool restoreStartupDiagram, std::shared_
     viewers_ = new viewers::ViewerManager(viewers::ViewerRegistry::instance(), this);
     connect(viewers_, &viewers::ViewerManager::viewerCreated, this,
         [this](const QString& typeId, const QString& instanceId, viewers::ObservationViewer* viewer) {
+            if (typeId == QStringLiteral("SignalStatistics")) {
+                const auto descriptors = observersFrozen_ ? preparedObservers_ : observerDescriptors();
+                const auto found = std::ranges::find(descriptors, instanceId, &viewers::ObserverDescriptor::id);
+                auto* meter = dynamic_cast<viewers::SignalStatisticsWindow*>(viewer->widget());
+                if (meter && found != descriptors.end()) meter->setWindow(found->measurement);
+                return;
+            }
             if (auto* spectrum = typeId == QStringLiteral("LiveSpectrum") ? dynamic_cast<viewers::LiveSpectrumWindow*>(viewer->widget()) : nullptr) {
                 const auto node = diagramEditor_ && diagramEditor_->scene() ? diagramEditor_->scene()->elementNode(instanceId.toStdString()) : nullptr;
                 if (node) spectrum->applyParameters(QJsonDocument::fromJson(QByteArray::fromStdString(boost::json::serialize(node->element().params))).object());
@@ -1478,6 +1486,10 @@ void MainWindow::showElementPropertiesFor(const QString& elementId, const QStrin
         }
         QString error;
         if (!editor->readParameters(params, error)) { editor->showError(error); return; }
+        if (elementType == QStringLiteral("SignalStatistics")) {
+            try { static_cast<void>(s7::MeasurementWindow::from_json(params)); }
+            catch (const std::exception& exception) { editor->showError(QString::fromUtf8(exception.what())); return; }
+        }
         dialog.accept();
     });
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -1730,6 +1742,10 @@ QVector<viewers::ObserverDescriptor> MainWindow::observerDescriptors() const
         const auto id = QString::fromStdString(node->id()), type = QString::fromStdString(node->element().type);
         if (!viewers::ViewerRegistry::instance().find(type)) continue;
         viewers::ObserverDescriptor descriptor{id, type, {}};
+        if (type == QStringLiteral("SignalStatistics")) {
+            try { descriptor.measurement = s7::MeasurementWindow::from_json(node->element().params); }
+            catch (const std::exception&) { /* Invalid windows remain visible with a status. */ }
+        }
         for (const auto& probe : probes) if (QString::fromStdString(probe.name).startsWith(id+"/"))
             descriptor.inputs.push_back({QString::fromStdString(probe.name), QString::fromStdString(probe.unit), QString::fromStdString(probe.element), probe.port});
         if (diagram::isAxisObserverElementType(node->element().type))
@@ -2910,6 +2926,12 @@ void MainWindow::startLocalRun(std::optional<EmbeddedRunPart> part)
         runner_->setNextDeployment(part->deployment);
     }
     preparedObservers_ = observerDescriptors();
+    for (const auto& observer : preparedObservers_) {
+        if (observer.type != QStringLiteral("SignalStatistics")) continue;
+        if (auto* existing = viewers_->find(observer.type, observer.id))
+            if (auto* meter = dynamic_cast<viewers::SignalStatisticsWindow*>(existing->widget()))
+                meter->setWindow(observer.measurement);
+    }
     for (const auto& probe : probes) {
         const auto observerId = viewers::ViewerManager::observerIdOf(QString::fromStdString(probe.name));
         runObserverTypes_.insert(observerId, observerViewerType(observerId));

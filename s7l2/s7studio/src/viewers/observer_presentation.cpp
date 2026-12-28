@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 // SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
 #include "observer_presentation.hpp"
+#include <QLabel>
 #include "analysis_preview.hpp"
 #include "line_plot_view.hpp"
 #include "trajectory_plot.hpp"
@@ -38,6 +39,32 @@ QList<QPointF> reduce(const QList<QPointF>& points, int maximum) {
 }
 PreviewData preparePreview(const PreviewRequest& request)
 {
+    if (request.descriptor.type == "SignalStatistics") {
+        PreviewData result;
+        result.revision = request.revision;
+        result.status = QStringLiteral("Connect a real signal to measure.");
+        if (!request.source || request.descriptor.inputs.isEmpty()) return result;
+        result.run = request.source->runId();
+        result.capture = request.source->status();
+        result.captureSource = request.source;
+        if (!request.descriptor.measurement) {
+            result.status = QStringLiteral("Invalid measurement window.");
+            return result;
+        }
+        const auto& input = request.descriptor.inputs.front();
+        for (const auto& channel : request.source->channels()) {
+            if (channel.name != input.name) continue;
+            const auto tail = request.source->tail({channel.id}, 1);
+            if (tail.channels.isEmpty() || tail.channels.front().samples.isEmpty()) break;
+            const auto& sample = tail.channels.front().samples.back();
+            result.status = QStringLiteral("Open for peak magnitude and RMS in the configured window.");
+            result.details << QStringLiteral("Latest sample  %1 %2 at %3 s")
+                .arg(sample.value, 0, 'g', 10).arg(input.unit).arg(sample.timeSeconds, 0, 'g', 10);
+            return result;
+        }
+        result.status = QStringLiteral("Waiting for samples.");
+        return result;
+    }
     if (auto analysis = prepareAnalysisPreview(request))
         return std::move(*analysis);
     PreviewData result; result.revision = request.revision;
@@ -224,6 +251,13 @@ ObserverPresentation::ObserverPresentation(const QString& type, QWidget* parent)
     setObjectName("observer.presentation"); auto* root = new QVBoxLayout(this); root->setContentsMargins(0, 0, 0, 0);
     // Dock previews need no more than 10 frames per second; full viewers keep their rate.
     constexpr int previewFrameIntervalMs = 100;
+    if (type == "SignalStatistics") {
+        reading_ = new QLabel(this);
+        reading_->setTextFormat(Qt::PlainText);
+        reading_->setWordWrap(true);
+        root->addWidget(reading_);
+        return;
+    }
     if (type == "Surface3D" || type == "ComplexSurface3D" || type == "TimeFrequency") { surface_=new SurfacePlotView(type=="ComplexSurface3D",this); surface_->setCompact(true); if(type=="TimeFrequency")surface_->setPresentation(2); root->addWidget(surface_); }
     else if (type == "PhaseTrajectory3D") { trajectory_ = new ui::TrajectoryPlotView(this); trajectory_->bridge()->setAntialiased(false);
         trajectory_->setMinimumFrameInterval(previewFrameIntervalMs); root->addWidget(trajectory_); }
@@ -232,6 +266,11 @@ ObserverPresentation::ObserverPresentation(const QString& type, QWidget* parent)
         connect(line_, &LinePlotView::navigated, this, &ObserverPresentation::navigated); }
 }
 void ObserverPresentation::present(const PreviewData& data) {
+    if (reading_) {
+        reading_->setText(data.details.isEmpty() ? data.status : data.details.front());
+        return;
+    }
+
     if (surface_) {
         if (!data.axes.empty()) surface_->setAxes(data.axes);
         surface_->setXRange(data.timeRange);

@@ -255,6 +255,12 @@ The active run appears in **Time traces** as samples are produced.
 Response plots add each run once its steps complete. **Stop Sweep** stops
 calculation and leaves the received samples available to inspect.
 
+Right-click a wire and choose **Connect Signal Statistics** to measure a
+real signal. In the instrument’s properties, set a start time and an optional
+stop time in model seconds. During a regular run, open the instrument from
+**Observers** to see its latest value, peak magnitude and RMS. A sweep records
+its window, readings and status for each run.
+
 Use **Save Results…** after a successful sweep, and reopen the recording
 using **File → Open Sweep Results…**.
 Use **Time traces** for overlays, **2D response** for estimates along one

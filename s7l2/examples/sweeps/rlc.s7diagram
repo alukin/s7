@@ -193,6 +193,17 @@
             "input"
           ]
         }
+      },
+      {
+        "id": "current_statistics",
+        "title": "Current statistics",
+        "observer": true,
+        "type": "SignalStatistics",
+        "position": [
+          46,
+          27
+        ],
+        "params": {}
       }
     ],
     "wires": [
@@ -375,6 +386,24 @@
           ]
         },
         "bends": []
+      },
+      {
+        "id": "current_statistics_wire",
+        "from": {
+          "port": [
+            "velocity",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "current_statistics",
+            "in",
+            0
+          ]
+        },
+        "bends": []
       }
     ],
     "text_frames": [
@@ -398,7 +427,7 @@
           35
         ],
         "params": {
-          "text": "**Parameter sweep** · 8 runs · 3 s per run  \n**Applied voltage** · Value · 0.25 to 2 V in 0.25 V steps  \nClick **Run Sweep** in the toolbar. 2D response of current, Peak magnitude, over source:value.",
+          "text": "**Parameter sweep** · 8 runs · 3 s per run  \n**Applied voltage** · Value · 0.25 to 2 V in 0.25 V steps  \nClick **Run Sweep** in the toolbar. Measure current with Signal Statistics and compare the sweep readings.",
           "text_format": "markdown",
           "width": 1020,
           "height": 116,

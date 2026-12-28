@@ -3,6 +3,7 @@
 #pragma once
 
 #include <s7/observe.hpp>
+#include <s7/signal_statistics.hpp>
 
 #include <functional>
 #include <iosfwd>
@@ -15,6 +16,12 @@ struct SweepProbe {
     SignalType type;
 };
 
+struct SweepInstrument {
+    std::string id, label, unit;
+    std::size_t probe{};
+    MeasurementWindow window;
+};
+
 struct SweepHeader {
     std::string model;
     std::size_t steps{};
@@ -22,18 +29,22 @@ struct SweepHeader {
     std::vector<std::string> parameters;
     std::vector<SweepProbe> probes;
     std::vector<std::string> parameter_labels{};
+    std::vector<SweepInstrument> instruments{};
 };
 
 struct SweepRun {
     Rate rate;
     boost::json::array settings;
     std::vector<std::byte> samples;
+    std::vector<StatisticsReading> measurements{};
 };
 
 // `.s7sweep` v1. Samples are native-width little-endian components. The
 // implicit step index starts at 1 in each run; its time is step / run.rate.
+// When instruments are declared, one measurement record follows each run.
 void write_sweep_header(std::ostream& output, const SweepHeader& header);
 void write_sweep_run(std::ostream& output, Rate rate, const boost::json::array& settings);
+void write_sweep_measurements(std::ostream& output, const std::vector<StatisticsReading>& readings);
 void write_sweep_sample(std::ostream& output, const CompiledProbes& probes);
 
 class SweepResults {

@@ -4,6 +4,7 @@
 add_library(s7observe STATIC
     src/observe.cpp
     src/array_mailbox.cpp
+    src/signal_statistics.cpp
     src/sweep_plan.cpp
     src/sweep_results.cpp
 )

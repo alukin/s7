@@ -4,6 +4,61 @@
   "library": "s7studio",
   "elements": [
     {
+      "type_name": "SignalStatistics",
+      "display_name": "Signal Statistics",
+      "description": "Measures the latest value, peak magnitude and RMS of a real scalar signal over a model-time window. Connect one wire. These readings are also available in sweep results.",
+      "category": "Observers",
+      "input_ports": [
+        {
+          "name": "signal0",
+          "description": "Real scalar signal to measure",
+          "type": "F64",
+          "optional": true,
+          "type_rule": ""
+        }
+      ],
+      "parameters": [
+        {
+          "name": "start_seconds",
+          "type": "real",
+          "description": "Include samples at or after this model time in seconds.",
+          "default": 0,
+          "min": 0,
+          "required": false,
+          "enum_values": []
+        },
+        {
+          "name": "stop_seconds",
+          "type": "real",
+          "description": "Include samples up to this model time in seconds. Leave unset to use the rest of the run.",
+          "default": null,
+          "min": 0,
+          "required": false,
+          "enum_values": []
+        }
+      ],
+      "version": "",
+      "tags": [],
+      "output_ports": [],
+      "type_variables": [],
+      "visual": {
+        "shape": "",
+        "color": "",
+        "max_width": 0,
+        "max_height": 0,
+        "icon_name": ""
+      },
+      "variadic_inputs": {
+        "enabled": false,
+        "min_count": 0,
+        "max_count": 0,
+        "port_name_template": "",
+        "signal_type": "F64",
+        "type_rule": "",
+        "count_parameter": ""
+      }
+    },
+    {
       "type_name": "Scope",
       "display_name": "Scope",
       "description": "Plots one or more observed signals over time. Observes completed causal steps without changing the model. Double-click opens the full viewer. Channel bindings are prepared at run start; rewiring applies to the next run. Connect an output to the '+' port to add a channel. Inputs are numbered from zero.",

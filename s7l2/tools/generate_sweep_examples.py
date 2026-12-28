@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1] / 'examples'
 EXAMPLES = {
     'rc': ('linear/rc_discharge_gauss.s7diagram', 'Time traces with voltage selected.'),
     'oscillator': ('2int_osc_gauss_v2.s7diagram', 'Time traces with state_1 selected.'),
-    'rlc': ('linear/rlc_step_gauss.s7diagram', '2D response of current, Peak magnitude, over source:value.'),
+    'rlc': ('linear/rlc_step_gauss.s7diagram', 'Measure current with Signal Statistics and compare the sweep readings.'),
     'pendulum': ('pendulum/nonlinear_pendulum_trapezoid.s7diagram', 'Time traces with theta selected.'),
     'first-order-pid': ('control/first_order_pid.s7diagram',
                         '3D response of output, RMSE against reference, from 6.001 to 12 s.'),
@@ -53,6 +53,13 @@ def generate():
                 {'name': 'state_1', 'element': 'eulerintegrator_1', 'port': 0, 'unit': '1'},
                 {'name': 'state_2', 'element': 'eulerintegrator_2', 'port': 0, 'unit': '1'},
             ]
+        if name == 'rlc':
+            nodes = document['diagram']['nodes']
+            nodes.append(dict(id='current_statistics', title='Current statistics', observer=True,
+                              type='SignalStatistics', position=[46, 27], params={}))
+            document['diagram']['wires'].append(dict(id='current_statistics_wire',
+                **{'from': dict(port=['velocity', 'out', 0])},
+                to=dict(port=['current_statistics', 'in', 0]), bends=[]))
         _, bottom = content_bounds(document)
         for frame in frames:
             bottom = max(bottom, frame['position'][1] + math.ceil(frame['params']['height'] / GRID_PX))

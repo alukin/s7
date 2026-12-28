@@ -131,6 +131,7 @@ void showWireContextMenu(DiagramScene& scene, SignalWire& wire, const QPointF sc
         renameProbeAction = hasProbe ? menu.addAction(QStringLiteral("Rename Probe...")) : nullptr;
         removeProbeAction = hasProbe ? menu.addAction(QStringLiteral("Remove Probe")) : nullptr;
     }
+    auto* instrument = driver ? menu.addAction(QStringLiteral("Connect Signal Statistics")) : nullptr;
     QAction* boundary = nullptr;
     if (crossesNodes(scene, wire)) {
         menu.addSeparator();
@@ -157,6 +158,20 @@ void showWireContextMenu(DiagramScene& scene, SignalWire& wire, const QPointF sc
         scene.setUserBends(shared, bends);
     } else if (reroute && chosen == reroute) {
         scene.setUserBends(shared, {});
+    } else if (instrument && chosen == instrument) {
+        const auto at = nearestOnRoute(scenePos, route);
+        auto id = std::string("signal_statistics");
+        for (int suffix = 2; scene.elementNode(id); ++suffix) id = "signal_statistics_" + std::to_string(suffix);
+        auto meter = std::make_shared<ElementNode>(ElementNode::Element{std::move(id), "SignalStatistics", {}, nullptr,
+                                                                       {}, QStringLiteral("Signal Statistics")});
+        meter->setPos(snap(at + QPointF(4 * kGridStep, -4 * kGridStep)));
+        auto branch = std::make_shared<SignalWire>();
+        branch->upstream = WireEnd::onWire(shared, at);
+        branch->downstream = WireEnd::onPort(meter, PortDirection::Input, 0);
+        DiagramChange change;
+        change.addedNodes.push_back(std::move(meter));
+        change.addedWires.push_back(std::move(branch));
+        scene.applyChange(change, QStringLiteral("Connect Signal Statistics"));
     } else if (addProbeAction && chosen == addProbeAction) {
         scene.addProbe(*driver, QStringLiteral("%1_%2").arg(QString::fromStdString(driver->element)).arg(driver->port));
     } else if (renameProbeAction && chosen == renameProbeAction) {

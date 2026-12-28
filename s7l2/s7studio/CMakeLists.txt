@@ -160,6 +160,7 @@ add_library(s7studio_viewers STATIC
     src/viewers/surface_plot.cpp src/viewers/surface_plot.hpp
     src/viewers/surface_window.cpp src/viewers/surface_window.hpp
     src/viewers/sweep_window.cpp src/viewers/sweep_window.hpp
+    src/viewers/signal_statistics_window.cpp src/viewers/signal_statistics_window.hpp
     src/viewers/observer_presentation.cpp src/viewers/observer_presentation.hpp
     src/viewers/trajectory_plot.cpp src/viewers/trajectory_plot.hpp
     src/instrument_controls.cpp src/instrument_controls.hpp

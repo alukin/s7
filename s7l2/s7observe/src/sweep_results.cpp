@@ -77,6 +77,12 @@ void validate_header(const SweepHeader& header)
     for (const auto& name : header.parameters) unique_name(names, name);
     names.clear();
     for (const auto& probe : header.probes) unique_name(names, probe.name);
+    names.clear();
+    for (const auto& instrument : header.instruments) {
+        unique_name(names, instrument.id);
+        if (instrument.probe >= header.probes.size())
+            throw std::invalid_argument("Instrument probe is out of range.");
+    }
 }
 
 // The scalar encoding matches native storage on little-endian hosts, with
@@ -109,12 +115,26 @@ void write_sweep_header(std::ostream& output, const SweepHeader& header)
         for (const auto& label : header.parameter_labels) labels.emplace_back(label);
         metadata["parameter_labels"] = std::move(labels);
     }
+    if (!header.instruments.empty()) {
+        json::array instruments;
+        for (const auto& instrument : header.instruments)
+            instruments.emplace_back(json::object{{"id", instrument.id}, {"label", instrument.label}, {"unit", instrument.unit},
+                {"probe", instrument.probe}, {"window", instrument.window.to_json()}});
+        metadata["signal_statistics"] = std::move(instruments);
+    }
     write_metadata(output, metadata);
 }
 
 void write_sweep_run(std::ostream& output, Rate rate, const json::array& settings)
 {
     write_metadata(output, {{"rate_num", rate.numerator}, {"rate_den", rate.denominator}, {"settings", settings}});
+}
+
+void write_sweep_measurements(std::ostream& output, const std::vector<StatisticsReading>& readings)
+{
+    json::array values;
+    for (const auto& reading : readings) values.emplace_back(reading.to_json());
+    write_metadata(output, {{"readings", std::move(values)}});
 }
 
 void write_sweep_sample(std::ostream& output, const CompiledProbes& probes)
@@ -169,6 +189,14 @@ std::optional<SweepResults> SweepResults::read_impl(std::istream& stream, std::o
         header.probes.push_back({std::string(probe.at("name").as_string()),
             {std::string(probe.at("element").as_string()), probe.at("port").to_number<std::size_t>()}, *found});
     }
+    if (const auto* instruments = metadata.if_contains("signal_statistics")) {
+        for (const auto& item : instruments->as_array()) {
+            const auto& entry = item.as_object();
+            header.instruments.push_back({std::string(entry.at("id").as_string()), std::string(entry.at("label").as_string()),
+                std::string(entry.at("unit").as_string()), entry.at("probe").to_number<std::size_t>(),
+                MeasurementWindow::from_json(entry.at("window").as_object())});
+        }
+    }
     validate_header(header);
     if (header.steps > max_loaded_samples / result.stride_ / header.runs)
         throw std::invalid_argument("Sweep samples exceed the 128 MiB display limit.");
@@ -188,6 +216,16 @@ std::optional<SweepResults> SweepResults::read_impl(std::istream& stream, std::o
         input.read(reinterpret_cast<char*>(samples.data()), samples.size());
         result.runs_.push_back({rate, std::move(settings), std::move(samples)});
         if (length < bytes) return result;
+        if (!header.instruments.empty()) {
+            auto readings = read_metadata(input, metadata_budget);
+            if (!readings) return result;
+            const auto& values = readings->at("readings").as_array();
+            if (values.size() != header.instruments.size())
+                throw std::invalid_argument("Incorrect sweep measurement count.");
+            auto& measurements = result.runs_.back().measurements;
+            for (const auto& value : values)
+                measurements.push_back(StatisticsReading::from_json(value.as_object()));
+        }
     }
     if (input.remaining ? *input.remaining != 0 : (stream.peek() != std::char_traits<char>::eof() || stream.bad()))
         throw std::invalid_argument("Unexpected data after the last sweep run.");
