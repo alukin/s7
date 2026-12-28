@@ -1,0 +1,345 @@
+{
+  "id": "rc_time_constant",
+  "dt": 0.001,
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 5,
+    "clear_scope_traces": true
+  },
+  "schema": {
+    "name": "rc_time_constant",
+    "dt": 0.001,
+    "elements": [
+      {
+        "id": "supply",
+        "type": "Constant",
+        "params": {
+          "value": 1
+        }
+      },
+      {
+        "id": "difference",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "tau",
+        "type": "StepGenerator",
+        "params": {
+          "initial_value": 2,
+          "final_value": 0.5,
+          "start_time": 2
+        }
+      },
+      {
+        "id": "rate",
+        "type": "Divider",
+        "params": {}
+      },
+      {
+        "id": "voltage",
+        "type": "EulerIntegrator",
+        "params": {
+          "initial_value": 0
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "supply",
+        "from_port": 0,
+        "to_element": "difference",
+        "to_port": 0
+      },
+      {
+        "from_element": "voltage",
+        "from_port": 0,
+        "to_element": "difference",
+        "to_port": 1
+      },
+      {
+        "from_element": "difference",
+        "from_port": 0,
+        "to_element": "rate",
+        "to_port": 0
+      },
+      {
+        "from_element": "tau",
+        "from_port": 0,
+        "to_element": "rate",
+        "to_port": 1
+      },
+      {
+        "from_element": "rate",
+        "from_port": 0,
+        "to_element": "voltage",
+        "to_port": 0
+      }
+    ]
+  },
+  "probes": [
+    {
+      "name": "Time constant",
+      "element": "tau",
+      "port": 0,
+      "unit": "s"
+    },
+    {
+      "name": "Voltage",
+      "element": "voltage",
+      "port": 0,
+      "unit": "V"
+    },
+    {
+      "name": "Voltage slope",
+      "element": "rate",
+      "port": 0,
+      "unit": "V/s"
+    }
+  ],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "supply",
+        "position": [
+          2,
+          15
+        ],
+        "title": "1 V supply"
+      },
+      {
+        "id": "difference",
+        "position": [
+          16,
+          15
+        ],
+        "title": "1 V − voltage"
+      },
+      {
+        "id": "tau",
+        "position": [
+          16,
+          26
+        ],
+        "title": "Time constant τ"
+      },
+      {
+        "id": "rate",
+        "position": [
+          30,
+          15
+        ],
+        "title": "Voltage slope"
+      },
+      {
+        "id": "voltage",
+        "position": [
+          44,
+          15
+        ],
+        "title": "Capacitor voltage"
+      },
+      {
+        "id": "modulation_scope",
+        "position": [
+          60,
+          23
+        ],
+        "observer": true,
+        "type": "Scope",
+        "params": {
+          "channel_count": 3,
+          "channel_names": [
+            "Time constant",
+            "Voltage",
+            "Voltage slope"
+          ],
+          "channel_units": [
+            "s",
+            "V",
+            "V/s"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "supply",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "difference",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "voltage",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "difference",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "difference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "rate",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "tau",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "rate",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "rate",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "voltage",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "tau",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "modulation_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "voltage",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "modulation_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "rate",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "modulation_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          2
+        ],
+        "params": {
+          "text": "**RC time constant driven by a signal**  \nτ drops from 2 s to 0.5 s at 2 s. The capacitor keeps its voltage and charges faster after the transition.\n\nChoose **Run** for 5 s at 1 kHz. Open **modulation_scope** to compare the traces.",
+          "text_format": "markdown",
+          "fill_color": "#e8f5ed",
+          "line_color": "#427754",
+          "text_color": "#173e29",
+          "font_size": 14,
+          "width": 1340,
+          "height": 144
+        }
+      }
+    ]
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 390.0,
+    "height_mm": 210.0
+  }
+}

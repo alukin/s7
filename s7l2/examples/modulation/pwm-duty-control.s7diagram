@@ -1,0 +1,177 @@
+{
+  "id": "pwm_duty_control",
+  "dt": 0.001,
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 3,
+    "clear_scope_traces": true
+  },
+  "schema": {
+    "name": "pwm_duty_control",
+    "dt": 0.001,
+    "elements": [
+      {
+        "id": "duty",
+        "type": "StepGenerator",
+        "params": {
+          "initial_value": 0.25,
+          "final_value": 0.75,
+          "start_time": 1.25
+        }
+      },
+      {
+        "id": "pwm",
+        "type": "PWM",
+        "params": {
+          "period": 0.5
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "duty",
+        "from_port": 0,
+        "to_element": "pwm",
+        "to_port": 0
+      }
+    ]
+  },
+  "probes": [
+    {
+      "name": "Duty command",
+      "element": "duty",
+      "port": 0,
+      "unit": ""
+    },
+    {
+      "name": "Gate",
+      "element": "pwm",
+      "port": 0,
+      "unit": ""
+    }
+  ],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "duty",
+        "position": [
+          2,
+          16
+        ],
+        "title": "Duty command"
+      },
+      {
+        "id": "pwm",
+        "position": [
+          20,
+          16
+        ],
+        "title": "PWM gate"
+      },
+      {
+        "id": "modulation_scope",
+        "position": [
+          38,
+          20
+        ],
+        "observer": true,
+        "type": "Scope",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "Duty command",
+            "Gate"
+          ],
+          "channel_units": [
+            "",
+            ""
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "duty",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "pwm",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "duty",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "modulation_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "pwm",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "modulation_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          2
+        ],
+        "params": {
+          "text": "**PWM duty driven by a step**  \nDuty changes from 25% to 75% at 1.25 s. The 0.5 s carrier applies it at the next boundary, at 1.5 s.\n\nChoose **Run** for 3 s at 1 kHz. Open **modulation_scope** to compare the traces.",
+          "text_format": "markdown",
+          "fill_color": "#e8f5ed",
+          "line_color": "#427754",
+          "text_color": "#173e29",
+          "font_size": 14,
+          "width": 900,
+          "height": 144
+        }
+      }
+    ]
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 297.0,
+    "height_mm": 210.0
+  }
+}

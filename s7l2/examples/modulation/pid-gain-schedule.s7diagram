@@ -1,0 +1,464 @@
+{
+  "id": "pid_gain_schedule",
+  "dt": 0.001,
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 7,
+    "clear_scope_traces": true
+  },
+  "schema": {
+    "name": "pid_gain_schedule",
+    "dt": 0.001,
+    "elements": [
+      {
+        "id": "reference",
+        "type": "Constant",
+        "params": {
+          "value": 0.5
+        }
+      },
+      {
+        "id": "kp_schedule",
+        "type": "StepGenerator",
+        "params": {
+          "initial_value": 0.5,
+          "final_value": 1.5,
+          "start_time": 2
+        }
+      },
+      {
+        "id": "ki_schedule",
+        "type": "StepGenerator",
+        "params": {
+          "initial_value": 0.15,
+          "final_value": 0.55,
+          "start_time": 4
+        }
+      },
+      {
+        "id": "controller",
+        "type": "PIDController",
+        "params": {
+          "kd": 0
+        }
+      },
+      {
+        "id": "rate",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            2,
+            -2
+          ]
+        }
+      },
+      {
+        "id": "output",
+        "type": "EulerIntegrator",
+        "params": {
+          "initial_value": 0
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "reference",
+        "from_port": 0,
+        "to_element": "controller",
+        "to_port": 0
+      },
+      {
+        "from_element": "output",
+        "from_port": 0,
+        "to_element": "controller",
+        "to_port": 1
+      },
+      {
+        "from_element": "kp_schedule",
+        "from_port": 0,
+        "to_element": "controller",
+        "to_port": 2
+      },
+      {
+        "from_element": "ki_schedule",
+        "from_port": 0,
+        "to_element": "controller",
+        "to_port": 3
+      },
+      {
+        "from_element": "controller",
+        "from_port": 0,
+        "to_element": "rate",
+        "to_port": 0
+      },
+      {
+        "from_element": "output",
+        "from_port": 0,
+        "to_element": "rate",
+        "to_port": 1
+      },
+      {
+        "from_element": "rate",
+        "from_port": 0,
+        "to_element": "output",
+        "to_port": 0
+      }
+    ]
+  },
+  "probes": [
+    {
+      "name": "Kp",
+      "element": "kp_schedule",
+      "port": 0,
+      "unit": ""
+    },
+    {
+      "name": "Ki",
+      "element": "ki_schedule",
+      "port": 0,
+      "unit": "1/s"
+    },
+    {
+      "name": "Command",
+      "element": "controller",
+      "port": 0,
+      "unit": ""
+    },
+    {
+      "name": "Output",
+      "element": "output",
+      "port": 0,
+      "unit": ""
+    },
+    {
+      "name": "Reference",
+      "element": "reference",
+      "port": 0,
+      "unit": ""
+    }
+  ],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "reference",
+        "position": [
+          2,
+          15
+        ],
+        "title": "Reference"
+      },
+      {
+        "id": "kp_schedule",
+        "position": [
+          2,
+          23
+        ],
+        "title": "Kp schedule"
+      },
+      {
+        "id": "ki_schedule",
+        "position": [
+          2,
+          31
+        ],
+        "title": "Ki schedule"
+      },
+      {
+        "id": "controller",
+        "position": [
+          20,
+          17
+        ],
+        "title": "PID controller"
+      },
+      {
+        "id": "rate",
+        "position": [
+          36,
+          17
+        ],
+        "title": "2(u − y)"
+      },
+      {
+        "id": "output",
+        "position": [
+          51,
+          17
+        ],
+        "title": "Plant output y"
+      },
+      {
+        "id": "modulation_scope",
+        "position": [
+          66,
+          24
+        ],
+        "observer": true,
+        "type": "Scope",
+        "params": {
+          "channel_count": 5,
+          "channel_names": [
+            "Kp",
+            "Ki",
+            "Command",
+            "Output",
+            "Reference"
+          ],
+          "channel_units": [
+            "",
+            "1/s",
+            "",
+            "",
+            ""
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "reference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "controller",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "output",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "controller",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "kp_schedule",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "controller",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "ki_schedule",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "controller",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "controller",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "rate",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "output",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "rate",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "rate",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "output",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "kp_schedule",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "modulation_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "ki_schedule",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "modulation_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "controller",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "modulation_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "output",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "modulation_scope",
+            "in",
+            3
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "reference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "modulation_scope",
+            "in",
+            4
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          2
+        ],
+        "params": {
+          "text": "**PID gain schedule**  \nStep sources drive the Kp and Ki ports at 2 s and 4 s. Compare the plant output and the controller command.\n\nChoose **Run** for 7 s at 1 kHz. Open **modulation_scope** to compare the traces.",
+          "text_format": "markdown",
+          "fill_color": "#e8f5ed",
+          "line_color": "#427754",
+          "text_color": "#173e29",
+          "font_size": 14,
+          "width": 1460,
+          "height": 144
+        }
+      }
+    ]
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 420.0,
+    "height_mm": 220.0
+  }
+}

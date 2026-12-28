@@ -1,0 +1,175 @@
+{
+  "id": "vco_frequency_control",
+  "dt": 0.001,
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 4,
+    "clear_scope_traces": true
+  },
+  "schema": {
+    "name": "vco_frequency_control",
+    "dt": 0.001,
+    "elements": [
+      {
+        "id": "frequency",
+        "type": "TriangleGenerator",
+        "params": {
+          "amplitude": 2,
+          "offset": 4,
+          "frequency_hz": 0.5
+        }
+      },
+      {
+        "id": "oscillator",
+        "type": "ControlledOscillator",
+        "params": {}
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "frequency",
+        "from_port": 0,
+        "to_element": "oscillator",
+        "to_port": 0
+      }
+    ]
+  },
+  "probes": [
+    {
+      "name": "Frequency command",
+      "element": "frequency",
+      "port": 0,
+      "unit": "Hz"
+    },
+    {
+      "name": "Sine output",
+      "element": "oscillator",
+      "port": 0,
+      "unit": ""
+    }
+  ],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "frequency",
+        "position": [
+          2,
+          16
+        ],
+        "title": "Frequency command"
+      },
+      {
+        "id": "oscillator",
+        "position": [
+          20,
+          16
+        ],
+        "title": "Controlled oscillator"
+      },
+      {
+        "id": "modulation_scope",
+        "position": [
+          38,
+          20
+        ],
+        "observer": true,
+        "type": "Scope",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "Frequency command",
+            "Sine output"
+          ],
+          "channel_units": [
+            "Hz",
+            ""
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "frequency",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "oscillator",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "frequency",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "modulation_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "oscillator",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "modulation_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          2
+        ],
+        "params": {
+          "text": "**Oscillator frequency driven by a triangle**  \nThe command ranges from 2 to 6 Hz. The sine cycles bunch together as frequency rises, with continuous phase.\n\nChoose **Run** for 4 s at 1 kHz. Open **modulation_scope** to compare the traces.",
+          "text_format": "markdown",
+          "fill_color": "#e8f5ed",
+          "line_color": "#427754",
+          "text_color": "#173e29",
+          "font_size": 14,
+          "width": 900,
+          "height": 144
+        }
+      }
+    ]
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 297.0,
+    "height_mm": 210.0
+  }
+}

@@ -1,0 +1,472 @@
+{
+  "id": "speed_dependent_damping",
+  "dt": 0.001,
+  "document_kind": "s7.diagram",
+  "studio_run": {
+    "runtime_seconds": 10,
+    "clear_scope_traces": true
+  },
+  "schema": {
+    "name": "speed_dependent_damping",
+    "dt": 0.001,
+    "elements": [
+      {
+        "id": "base",
+        "type": "Constant",
+        "params": {
+          "value": 0.15
+        }
+      },
+      {
+        "id": "speed",
+        "type": "MathFunction",
+        "params": {
+          "function": "abs"
+        }
+      },
+      {
+        "id": "damping",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            0.6
+          ]
+        }
+      },
+      {
+        "id": "loss",
+        "type": "Multiply",
+        "params": {}
+      },
+      {
+        "id": "acceleration",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            -4,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "velocity",
+        "type": "EulerIntegrator",
+        "params": {
+          "initial_value": 0
+        }
+      },
+      {
+        "id": "position",
+        "type": "EulerIntegrator",
+        "params": {
+          "initial_value": 1
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "base",
+        "from_port": 0,
+        "to_element": "damping",
+        "to_port": 0
+      },
+      {
+        "from_element": "velocity",
+        "from_port": 0,
+        "to_element": "speed",
+        "to_port": 0
+      },
+      {
+        "from_element": "speed",
+        "from_port": 0,
+        "to_element": "damping",
+        "to_port": 1
+      },
+      {
+        "from_element": "damping",
+        "from_port": 0,
+        "to_element": "loss",
+        "to_port": 0
+      },
+      {
+        "from_element": "velocity",
+        "from_port": 0,
+        "to_element": "loss",
+        "to_port": 1
+      },
+      {
+        "from_element": "position",
+        "from_port": 0,
+        "to_element": "acceleration",
+        "to_port": 0
+      },
+      {
+        "from_element": "loss",
+        "from_port": 0,
+        "to_element": "acceleration",
+        "to_port": 1
+      },
+      {
+        "from_element": "acceleration",
+        "from_port": 0,
+        "to_element": "velocity",
+        "to_port": 0
+      },
+      {
+        "from_element": "velocity",
+        "from_port": 0,
+        "to_element": "position",
+        "to_port": 0
+      }
+    ]
+  },
+  "probes": [
+    {
+      "name": "Damping",
+      "element": "damping",
+      "port": 0,
+      "unit": "1/s"
+    },
+    {
+      "name": "Position",
+      "element": "position",
+      "port": 0,
+      "unit": "m"
+    },
+    {
+      "name": "Velocity",
+      "element": "velocity",
+      "port": 0,
+      "unit": "m/s"
+    }
+  ],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "base",
+        "position": [
+          2,
+          14
+        ],
+        "title": "Minimum damping"
+      },
+      {
+        "id": "speed",
+        "position": [
+          2,
+          26
+        ],
+        "title": "Speed |v|"
+      },
+      {
+        "id": "damping",
+        "position": [
+          16,
+          18
+        ],
+        "title": "Damping c"
+      },
+      {
+        "id": "loss",
+        "position": [
+          30,
+          18
+        ],
+        "title": "Damping term cv"
+      },
+      {
+        "id": "acceleration",
+        "position": [
+          44,
+          18
+        ],
+        "title": "Acceleration"
+      },
+      {
+        "id": "velocity",
+        "position": [
+          58,
+          18
+        ],
+        "title": "Velocity v"
+      },
+      {
+        "id": "position",
+        "position": [
+          72,
+          18
+        ],
+        "title": "Position x"
+      },
+      {
+        "id": "modulation_scope",
+        "position": [
+          86,
+          23
+        ],
+        "observer": true,
+        "type": "Scope",
+        "params": {
+          "channel_count": 3,
+          "channel_names": [
+            "Damping",
+            "Position",
+            "Velocity"
+          ],
+          "channel_units": [
+            "1/s",
+            "m",
+            "m/s"
+          ]
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "base",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "damping",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "velocity",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "speed",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "speed",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "damping",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "port": [
+            "damping",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "loss",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "velocity",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "loss",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "position",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "acceleration",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "loss",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "acceleration",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "acceleration",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "velocity",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "velocity",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "position",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "damping",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "modulation_scope",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "port": [
+            "position",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "modulation_scope",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "velocity",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "modulation_scope",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          2
+        ],
+        "params": {
+          "text": "**Oscillator with speed-dependent damping**  \nThe velocity sets the damping coefficient c = 0.15 + 0.6|v|. Watch c rise at high speed and fall near turning points.\n\nChoose **Run** for 10 s at 1 kHz. Open **modulation_scope** to compare the traces.",
+          "text_format": "markdown",
+          "fill_color": "#e8f5ed",
+          "line_color": "#427754",
+          "text_color": "#173e29",
+          "font_size": 14,
+          "width": 1860,
+          "height": 144
+        }
+      }
+    ]
+  },
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 530.0,
+    "height_mm": 210.0
+  }
+}
