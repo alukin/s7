@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1] / 'examples'
 EXAMPLES = {
     'rc': ('linear/rc_discharge_gauss.s7diagram', 'Time traces with voltage selected.'),
     'oscillator': ('2int_osc_gauss_v2.s7diagram', 'Time traces with state_1 selected.'),
-    'rlc': ('linear/rlc_step_gauss.s7diagram', 'Measure current with Signal Statistics and compare the sweep readings.'),
+    'rlc': ('linear/rlc_step_gauss.s7diagram', 'In 2D response, use Add curve to compare peak and RMS current.'),
     'pendulum': ('pendulum/nonlinear_pendulum_trapezoid.s7diagram', 'Time traces with theta selected.'),
     'first-order-pid': ('control/first_order_pid.s7diagram',
                         '3D response of output, RMSE against reference, from 6.001 to 12 s.'),

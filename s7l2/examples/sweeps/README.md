@@ -20,7 +20,8 @@ Use **Time traces** for overlays, **2D response** for an estimate against
 one parameter, or **3D response** for estimates over two numeric parameters.
 Choose the signal, time range and, for responses, the estimator. **Slice…**
 holds other parameters fixed. The 3D tab also offers wireframe and heatmap
-views. Curves mark the minimum estimate in red and surfaces select its cell.
+views. Single-estimator curves mark the minimum in red and surfaces select
+its cell. Use **Group by** to compare settings of another parameter in one plot.
 
 ## 1. RC discharge from several initial voltages
 
@@ -48,8 +49,9 @@ shows the other integrator output.
 Open the [RLC sweep diagram](rlc.s7diagram). **Current statistics** is attached
 to the current wire. Open it from **Observers** during a regular run to see its
 peak magnitude and RMS. A sweep saves its readings for all eight voltages.
-In **2D response**, you can also select
-**current**, **Peak magnitude**, and **Applied voltage** as X.
+In **2D response**, select **Applied voltage** as X. Use **Add curve…** to
+select **Current statistics · Peak magnitude** and **Current statistics ·
+RMS** and compare their dependencies on the same axes.
 
 ```bash
 "$runtime" simulate --schema examples/sweeps/rlc.s7diagram --steps 3000 \

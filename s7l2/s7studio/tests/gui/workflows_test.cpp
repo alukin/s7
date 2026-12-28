@@ -1631,6 +1631,18 @@ private slots:
 
         tabs->setCurrentIndex(1);
         QTRY_VERIFY(status->text().contains("Multiple runs share a plot coordinate"));
+        auto* group = viewer->findChild<QComboBox*>("sweep.group"); QVERIFY(group);
+        auto* groupedCurves = viewer->findChild<viewers::LinePlotView*>("sweep.curve"); QVERIFY(groupedCurves);
+        const int groupIndex = group->findText("y:factor");
+        QVERIFY(groupIndex > 0);
+        group->setCurrentIndex(groupIndex);
+        QTRY_COMPARE(groupedCurves->series().size(), 2);
+        QCOMPARE(groupedCurves->series().at(0)->points(), (QList<QPointF>{{1, 11}, {2, 12}}));
+        QCOMPARE(groupedCurves->series().at(1)->points(), (QList<QPointF>{{1, 21}, {2, 22}}));
+        groupedCurves->pointPicked(1, 21);
+        auto* readout2d = viewer->findChild<QLabel*>("sweep.curveReadout"); QVERIFY(readout2d);
+        QVERIFY(readout2d->text().contains("Run 2"));
+        group->setCurrentIndex(0);
         auto* slice = viewer->findChild<QPushButton*>("sweep.slice"); QVERIFY(slice);
         const auto chooseSlice = [&](const QString& value) {
             return modalWorkflow([&] { slice->click(); }, [&](QDialog* dialog) {
@@ -1677,6 +1689,94 @@ private slots:
         QTRY_VERIFY(rms->text().endsWith(" A"));
         QVERIFY(peak->text().section(' ', 0, 0).toDouble() > rms->text().section(' ', 0, 0).toDouble());
         meter->widget()->close();
+    }
+
+    void markSweepRangeFromProperties() {
+        QVERIFY(fileAction("action.open", QString(S7_GUI_EXAMPLES_DIR) + "/sweeps/rlc.s7diagram"));
+        auto* diagram = editor(); QVERIFY(diagram);
+        QVERIFY(modalWorkflow([diagram] { diagram->elementPropertiesRequested("velocity"); }, [this](QDialog* properties) {
+            auto* mark = properties->findChild<QToolButton*>("sweep.parameter.initial_value");
+            if (!mark) return false;
+            const bool configured = modalWorkflow([mark] { mark->click(); }, [](QDialog* range) {
+                auto* mode = range->findChild<QComboBox*>();
+                auto* start = range->findChild<QLineEdit*>("sweep.start");
+                auto* stop = range->findChild<QLineEdit*>("sweep.end");
+                auto* step = range->findChild<QLineEdit*>("sweep.step");
+                auto* preview = range->findChild<QLabel*>("sweep.preview");
+                auto* buttons = range->findChild<QDialogButtonBox*>();
+                if (!mode || !start || !stop || !step || !preview || !buttons) return false;
+                mode->setCurrentText("Range");
+                start->setText("0");
+                stop->setText("0.5");
+                step->setText("0.25");
+                if (!preview->text().startsWith("3 values")) return false;
+                buttons->button(QDialogButtonBox::Ok)->click();
+                return true;
+            });
+            properties->reject();
+            return configured;
+        }));
+        QVERIFY(diagram->scene()->elementNode("velocity")->sweepMarked());
+        const auto path = temporary_.filePath("marked-sweep.s7diagram");
+        QVERIFY(fileAction("action.saveAs", path));
+        QVERIFY(fileAction("action.open", path));
+        QVERIFY(editor()->scene()->elementNode("velocity")->sweepMarked());
+        QVERIFY(dialogAction("action.runSweep", [](QDialog* dialog) {
+            const auto* summary = dialog->findChild<QLabel*>("sweep.runSummary");
+            const auto* properties = dialog->findChild<QScrollArea*>();
+            if (!summary || summary->text() != "24 runs" || !properties) return false;
+            dialog->reject();
+            return true;
+        }));
+    }
+
+    void sweepInstrumentCurves() {
+        using namespace s7studio;
+        QVERIFY(fileAction("action.open", QString(S7_GUI_EXAMPLES_DIR) + "/sweeps/rlc.s7diagram"));
+        auto* run = action("action.runSweep"); QVERIFY(run);
+        QVERIFY(modalWorkflow([run] { run->trigger(); }, [](QDialog* dialog) {
+            auto* summary = dialog->findChild<QLabel*>("sweep.runSummary");
+            auto* buttons = dialog->findChild<QDialogButtonBox*>();
+            if (!summary || summary->text() != "8 runs" || !buttons) return false;
+            buttons->button(QDialogButtonBox::Ok)->click();
+            return true;
+        }));
+        auto* viewer = window_->findChild<viewers::SweepWindow*>(); QVERIFY(viewer);
+        auto* progress = viewer->findChild<QLabel*>("sweep.progress"); QVERIFY(progress);
+        QTRY_VERIFY_WITH_TIMEOUT(progress->text().contains("Sweep complete"), 12000);
+        auto* tabs = viewer->findChild<QTabWidget*>("sweep.views"); QVERIFY(tabs);
+        tabs->setCurrentIndex(1);
+        auto* add = viewer->findChild<QPushButton*>("sweep.addCurve"); QVERIFY(add && add->isEnabled());
+        QVERIFY(modalWorkflow([add] { add->click(); }, [](QDialog* dialog) {
+            const auto boxes = dialog->findChildren<QCheckBox*>();
+            if (boxes.size() != 2) return false;
+            for (auto* box : boxes) box->setChecked(true);
+            auto* buttons = dialog->findChild<QDialogButtonBox*>();
+            if (!buttons) return false;
+            buttons->button(QDialogButtonBox::Ok)->click();
+            return true;
+        }));
+        auto* curve = viewer->findChild<viewers::LinePlotView*>("sweep.curve"); QVERIFY(curve);
+        QTRY_COMPARE(curve->series().size(), 2);
+        QCOMPARE(curve->series().front()->points().size(), 8);
+        QCOMPARE(curve->series().back()->points().size(), 8);
+        QVERIFY(curve->series().front()->points().front().y() > curve->series().back()->points().front().y());
+        QVERIFY(curve->xTitle().contains("Applied voltage"));
+        const auto last = curve->series().front()->points().back();
+        curve->pointPicked(last.x(), last.y());
+        auto* readout = viewer->findChild<QLabel*>("sweep.curveReadout"); QVERIFY(readout);
+        QVERIFY(readout->text().contains("Run 8"));
+        QVERIFY(readout->text().contains("0–3 s"));
+        const auto path = temporary_.filePath("instrument-results.s7sweep");
+        auto* save = viewer->findChild<QPushButton*>("sweep.save");
+        QVERIFY(save && save->isEnabled());
+        QVERIFY(modalWorkflow([save] { save->click(); }, [&](QDialog* dialog) { return selectFile(dialog, path); }));
+        std::ifstream input(std::filesystem::path(path.toStdU16String()), std::ios::binary);
+        const auto recording = s7::SweepResults::read(input);
+        QCOMPARE(recording.header().instruments.front().label, std::string("Current statistics"));
+        QCOMPARE(recording.header().instruments.front().unit, std::string("A"));
+        QCOMPARE(recording.runs().back().measurements.front().peak.value(), last.y());
+        viewer->close();
     }
 
     void liveSweepFromDiagram() {

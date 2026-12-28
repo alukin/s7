@@ -268,7 +268,11 @@ parameter, and **3D response** for two parameters. Pick a signal and model-time
 interval. Response estimators include final value, mean, RMS, peak magnitude,
 standard deviation and RMSE against another recorded signal. **Slice…**
 selects fixed values for other parameters when several runs occupy a plot
-coordinate. Empty cells remain visible as gaps in the surface or heatmap.
+coordinate. Use **Add curve…** in **2D response** to select instrument
+readings. **Group by** draws a curve for each setting of another parameter.
+Click a 2D response point to see the original run settings and measurement
+window. Empty cells remain visible as gaps in the
+surface or heatmap.
 Studio loads up to 128 MiB of sample data per result. See the [six sweep
 examples](../examples/sweeps/README.md) for diagrams and runtime commands.
 

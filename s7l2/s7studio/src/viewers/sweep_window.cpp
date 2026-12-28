@@ -9,6 +9,7 @@
 #include <s7/sweep_results.hpp>
 
 #include <QComboBox>
+#include <QCheckBox>
 #include <QCoreApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -21,6 +22,7 @@
 #include <QGridLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLineSeries>
 #include <QLocale>
 #include <QPushButton>
 #include <QProcess>
@@ -52,6 +54,12 @@ struct Channel {
     bool imaginary{};
 };
 
+struct ReadingChoice {
+    std::size_t instrument;
+    bool rms;
+    bool operator==(const ReadingChoice&) const = default;
+};
+
 struct Request {
     std::shared_ptr<const s7::SweepResults> data;
     Channel signal, reference;
@@ -61,12 +69,22 @@ struct Request {
     int x, y;
     bool showRecentTraces;
     std::vector<std::optional<std::string>> slice;
+    int group = -1;
+    std::vector<ReadingChoice> readings{};
 };
 
 struct Frame {
     struct Trace { QString label; QList<QPointF> points; };
     std::vector<Trace> traces;
     QList<QPointF> curve;
+    struct ResponsePoint { QPointF point; std::size_t run; };
+    struct ResponseSeries {
+        QString label;
+        std::optional<ReadingChoice> reading;
+        QList<QList<ResponsePoint>> segments;
+    };
+    std::vector<ResponseSeries> responses;
+    QString responseAxis;
     std::optional<QPointF> best;
     std::optional<std::pair<int, int>> bestCell;
     std::shared_ptr<const analysis::SurfaceGrid> grid;
@@ -142,11 +160,133 @@ QList<QPointF> tracePoints(s7::Rate rate, std::size_t first, const std::vector<d
     return points;
 }
 
+bool includesRun(const Request& request, const s7::SweepRun& run)
+{
+    for (std::size_t i = 0; i < request.slice.size(); ++i)
+        if (request.slice[i] && *request.slice[i] != boost::json::serialize(run.settings[i])) return false;
+    return true;
+}
+
+struct SignalWindow {
+    std::size_t first;
+    std::vector<double> samples;
+};
+
+SignalWindow readSignalWindow(const Request& request, std::size_t index,
+                              const analysis::DisplayWorker<Frame>::Cancel& canceled)
+{
+    const auto& data = *request.data;
+    const auto& run = data.runs()[index];
+    const auto indices = std::views::iota(std::size_t(0), data.available_steps(index));
+    const auto time = [&](std::size_t i) { return timeAt(run.rate, i); };
+    const auto first = std::ranges::lower_bound(indices, request.start, {}, time);
+    const auto end = std::ranges::upper_bound(indices, request.end, {}, time);
+    SignalWindow window{static_cast<std::size_t>(first - indices.begin()), {}};
+    window.samples.reserve(static_cast<std::size_t>(end - first));
+    for (auto i = first; i != end; ++i) {
+        if (*i % 4096 == 0 && canceled()) return {window.first, {}};
+        double value = data.display_value(index, *i, request.signal.probe, request.signal.imaginary);
+        if (request.view != Traces && request.metric == Rmse)
+            value -= data.display_value(index, *i, request.reference.probe, request.reference.imaginary);
+        window.samples.push_back(value);
+    }
+    return window;
+}
+
+QString readingName(const s7::SweepInstrument& instrument, bool rms)
+{
+    return QStringLiteral("%1 · %2%3").arg(QString::fromStdString(instrument.label),
+        rms ? QStringLiteral("RMS") : QStringLiteral("Peak magnitude"),
+        instrument.unit.empty() ? QString{} : QStringLiteral(" (%1)").arg(QString::fromStdString(instrument.unit)));
+}
+
+Frame buildResponseCurves(const Request& request, const analysis::DisplayWorker<Frame>::Cancel& canceled)
+{
+    const auto& data = *request.data;
+    const auto& header = data.header();
+    using Coordinates = std::map<double, std::vector<std::size_t>>;
+    std::map<std::string, Coordinates> groups;
+    for (std::size_t i = 0; i < data.runs().size(); ++i) {
+        if (canceled()) return {};
+        const auto& run = data.runs()[i];
+        if (!includesRun(request, run)) continue;
+        const auto x = numeric(run.settings[request.x]);
+        if (!x) continue;
+        const auto group = request.group < 0 ? std::string{} : boost::json::serialize(run.settings[request.group]);
+        auto& repeats = groups[group][*x];
+        if (!repeats.empty()) {
+            const auto& other = data.runs()[repeats.front()].settings;
+            if (other != run.settings)
+                throw std::invalid_argument("Several settings share a plot coordinate. Use Group by or Slice to choose the other parameters.");
+        }
+        repeats.push_back(i);
+    }
+    Frame frame;
+    std::size_t unavailable = 0;
+    std::set<QString> units;
+    std::vector<std::optional<ReadingChoice>> choices;
+    for (const auto& reading : request.readings) choices.emplace_back(reading);
+    if (choices.empty()) choices.emplace_back();
+    for (const auto& reading : choices) {
+        const auto* instrument = reading ? &header.instruments[reading->instrument] : nullptr;
+        const auto name = instrument ? readingName(*instrument, reading->rms)
+                                     : metricNames[request.metric] + QStringLiteral(" · ") + QString::fromStdString(header.probes[request.signal.probe].name);
+        const auto unit = instrument ? QString::fromStdString(instrument->unit) : QString{};
+        units.insert(unit);
+        for (const auto& [group, coordinates] : groups) {
+            Frame::ResponseSeries series{name, reading, {}};
+            if (request.group >= 0)
+                series.label += QStringLiteral(" · %1 = %2").arg(parameterLabel(header, request.group), QString::fromStdString(group));
+            QList<Frame::ResponsePoint> segment;
+            const auto endSegment = [&] {
+                if (segment.isEmpty()) return;
+                series.segments.push_back(std::move(segment));
+                segment.clear();
+            };
+            for (const auto& [x, runs] : coordinates) {
+                if (canceled()) return {};
+                const bool repeat = runs.size() > 1;
+                if (repeat) endSegment();
+                for (const auto index : runs) {
+                    std::optional<double> value;
+                    const auto& run = data.runs()[index];
+                    if (instrument) {
+                        if (reading->instrument < run.measurements.size()) {
+                            const auto& result = run.measurements[reading->instrument];
+                            value = reading->rms ? result.rms : result.peak;
+                        }
+                    } else if (data.available_steps(index) == header.steps) {
+                        value = estimate(request.metric, readSignalWindow(request, index, canceled).samples);
+                    }
+                    if (!value) {
+                        ++unavailable;
+                        endSegment();
+                        continue;
+                    }
+                    segment.push_back({{x, *value}, index});
+                    if (repeat) endSegment();
+                }
+            }
+            endSegment();
+            if (!series.segments.empty()) frame.responses.push_back(std::move(series));
+        }
+    }
+    frame.responseAxis = units.size() == 1 && !units.begin()->isEmpty()
+        ? QStringLiteral("Reading (%1)").arg(*units.begin())
+        : units.size() > 1 ? QStringLiteral("Reading (units in legend)") : QStringLiteral("Reading");
+    frame.status = frame.responses.empty() ? QStringLiteral("No readings available")
+        : QStringLiteral("%1 curves").arg(frame.responses.size());
+    if (unavailable) frame.status += QStringLiteral(" · %1 readings unavailable").arg(unavailable);
+    return frame;
+}
+
 Frame makeFrame(const Request& request, const analysis::DisplayWorker<Frame>::Cancel& canceled)
 {
     const auto& data = *request.data;
     if (request.view == Curve && request.x < 0)
         throw std::invalid_argument("A response curve needs one varying numeric parameter.");
+    if (request.view == Curve && (request.group >= 0 || !request.readings.empty()))
+        return buildResponseCurves(request, canceled);
     if (request.view == Surface && (request.x < 0 || request.y < 0 || request.x == request.y))
         throw std::invalid_argument("A response surface needs two distinct varying numeric parameters.");
     Frame frame;
@@ -158,14 +298,7 @@ Frame makeFrame(const Request& request, const analysis::DisplayWorker<Frame>::Ca
         if (canceled()) return {};
         const auto index = request.showRecentTraces ? runCount - 1 - position : position;
         const auto& run = data.runs()[index];
-        bool include = true;
-        for (std::size_t i = 0; i < request.slice.size(); ++i) {
-            if (request.slice[i] && *request.slice[i] != boost::json::serialize(run.settings[i])) {
-                include = false;
-                break;
-            }
-        }
-        if (!include) continue;
+        if (!includesRun(request, run)) continue;
         ++matches;
         if (request.view == Traces && frame.traces.size() >= traceLimit) continue;
         const auto available = data.available_steps(index);
@@ -173,20 +306,8 @@ Frame makeFrame(const Request& request, const analysis::DisplayWorker<Frame>::Ca
             --matches;
             continue;
         }
-        const auto indices = std::views::iota(std::size_t(0), available);
-        const auto time = [&](std::size_t i) { return timeAt(run.rate, i); };
-        const auto first = std::ranges::lower_bound(indices, request.start, {}, time) - indices.begin();
-        const auto end = std::ranges::upper_bound(indices, request.end, {}, time) - indices.begin();
-        if (first >= end) { ++unavailable; continue; }
-        std::vector<double> values;
-        values.reserve(static_cast<std::size_t>(end - first));
-        for (auto i = first; i < end; ++i) {
-            if (i % 4096 == 0 && canceled()) return {};
-            double value = data.display_value(index, i, request.signal.probe, request.signal.imaginary);
-            if (request.view != Traces && request.metric == Rmse)
-                value -= data.display_value(index, i, request.reference.probe, request.reference.imaginary);
-            values.push_back(value);
-        }
+        const auto [first, values] = readSignalWindow(request, index, canceled);
+        if (values.empty()) { ++unavailable; continue; }
         if (request.view == Traces) {
             if (std::ranges::any_of(values, [](double value) { return !std::isfinite(value); })) {
                 ++unavailable;
@@ -215,7 +336,12 @@ Frame makeFrame(const Request& request, const analysis::DisplayWorker<Frame>::Ca
             .arg(metricNames[request.metric], analysis::exactNumber(best->second.value), runLabel(data, best->second.run))
             .arg(cells.size());
         if (request.view == Curve) {
-            for (const auto& [point, cell] : cells) frame.curve.emplace_back(point.first, cell.value);
+            QList<Frame::ResponsePoint> points;
+            for (const auto& [point, cell] : cells) {
+                frame.curve.emplace_back(point.first, cell.value);
+                points.push_back({frame.curve.back(), cell.run});
+            }
+            frame.responses.push_back({metricNames[request.metric], {}, {std::move(points)}});
             frame.best = QPointF(best->first.first, best->second.value);
         } else {
             std::set<double> x, y;
@@ -261,6 +387,11 @@ struct SweepWindow::State {
     std::vector<Channel> channels;
     std::vector<std::vector<std::string>> values;
     std::vector<std::optional<std::string>> slice;
+    std::vector<ReadingChoice> selectedReadings;
+    std::vector<Frame::ResponseSeries> displayedResponses;
+    QComboBox* group;
+    QPushButton* addCurve;
+    QLabel* curveReadout;
     QComboBox *signal, *reference, *metric, *xAxis, *yAxis;
     QLabel *status, *metricLabel, *xLabel, *yLabel, *referenceLabel, *surfaceReadout;
     QLineEdit *start, *end;
@@ -278,7 +409,10 @@ struct SweepWindow::State {
 
     void initialize();
     void updateAxes();
+    void updateGrouping();
     void chooseSlice();
+    void chooseCurves();
+    void inspectCurve(double x, double y);
     void refresh();
     void apply(const Frame& frame);
     void poll();
@@ -308,7 +442,10 @@ SweepWindow::SweepWindow(QWidget* parent)
         box->setObjectName(QString::fromLatin1(name));
         box->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
         box->setMinimumContentsLength(12);
-        connect(box, &QComboBox::currentIndexChanged, this, [&s] { s.refresh(); });
+        connect(box, &QComboBox::currentIndexChanged, this, [&s, box] {
+            if (s.data && box == s.xAxis) s.updateGrouping();
+            s.refresh();
+        });
         return box;
     };
     const auto place = [&](int row, int column, const QString& title, QWidget* control) {
@@ -364,7 +501,33 @@ SweepWindow::SweepWindow(QWidget* parent)
     trackFit(s.traces, s.fitTraces);
     trackFit(s.curve, s.fitCurve);
     s.tabs->addTab(s.traces, QStringLiteral("Time traces"));
-    s.tabs->addTab(s.curve, QStringLiteral("2D response"));
+    auto* curvePage = new QWidget(s.tabs);
+    auto* curveLayout = new QVBoxLayout(curvePage);
+    curveLayout->setContentsMargins(0, 0, 0, 0);
+    auto* curveTools = new QHBoxLayout;
+    s.addCurve = new QPushButton(QStringLiteral("Add curve…"), curvePage);
+    s.addCurve->setObjectName(QStringLiteral("sweep.addCurve"));
+    s.addCurve->setEnabled(false);
+    curveTools->addWidget(s.addCurve);
+    auto* groupLabel = new QLabel(QStringLiteral("Group by"), curvePage);
+    s.group = new QComboBox(curvePage);
+    s.group->setObjectName(QStringLiteral("sweep.group"));
+    groupLabel->setBuddy(s.group);
+    curveTools->addWidget(groupLabel);
+    curveTools->addWidget(s.group);
+    curveTools->addStretch();
+    curveLayout->addLayout(curveTools);
+    curveLayout->addWidget(s.curve, 1);
+    s.curveReadout = new QLabel(curvePage);
+    s.curveReadout->setObjectName(QStringLiteral("sweep.curveReadout"));
+    s.curveReadout->setTextFormat(Qt::PlainText);
+    s.curveReadout->setWordWrap(true);
+    curveLayout->addWidget(s.curveReadout);
+    s.curve->bridge()->inspectionEnabled = true;
+    connect(s.addCurve, &QPushButton::clicked, this, [&s] { s.chooseCurves(); });
+    connect(s.group, &QComboBox::currentIndexChanged, this, [&s] { s.refresh(); });
+    connect(s.curve, &LinePlotView::pointPicked, this, [&s](double x, double y) { s.inspectCurve(x, y); });
+    s.tabs->addTab(curvePage, QStringLiteral("2D response"));
     auto* surfacePage = new QWidget(s.tabs);
     auto* surfaceLayout = new QVBoxLayout(surfacePage);
     auto* surfaceControls = new QHBoxLayout;
@@ -476,6 +639,7 @@ void SweepWindow::State::initialize()
     start->setText(analysis::exactNumber(first));
     end->setText(analysis::exactNumber(last));
     controls->setEnabled(true);
+    addCurve->setEnabled(!header.instruments.empty());
 }
 
 void SweepWindow::State::updateAxes()
@@ -507,8 +671,26 @@ void SweepWindow::State::updateAxes()
     const int selectedY = yAxis->findData(previousY);
     if (selectedY >= 0 && selectedY != xAxis->currentIndex()) yAxis->setCurrentIndex(selectedY);
     else if (yAxis->count() > 1) yAxis->setCurrentIndex(xAxis->currentIndex() == 0 ? 1 : 0);
+    updateGrouping();
     controls->findChild<QPushButton*>(QStringLiteral("sweep.slice"))->setEnabled(
         std::ranges::any_of(values, [](const auto& choices) { return choices.size() > 1; }));
+}
+
+void SweepWindow::State::updateGrouping()
+{
+    if (!data) return;
+    const QSignalBlocker blocker(group);
+    const auto previous = group->currentData();
+    const auto x = xAxis->currentData();
+    group->clear();
+    group->addItem(QStringLiteral("None"), -1);
+    for (std::size_t i = 0; i < values.size(); ++i) {
+        const auto index = static_cast<int>(i);
+        if (values[i].size() > 1 && (!x.isValid() || x.toInt() != index))
+            group->addItem(parameterLabel(data->header(), i), index);
+    }
+    group->setCurrentIndex(std::max(0, group->findData(previous)));
+    group->setEnabled(group->count() > 1);
 }
 
 void SweepWindow::State::chooseSlice()
@@ -543,19 +725,92 @@ void SweepWindow::State::chooseSlice()
     refresh();
 }
 
+void SweepWindow::State::chooseCurves()
+{
+    QDialog dialog(window);
+    dialog.setWindowTitle(QStringLiteral("Instrument curves"));
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* scroll = new QScrollArea(&dialog);
+    scroll->setWidgetResizable(true);
+    auto* page = new QWidget(scroll);
+    auto* choicesLayout = new QVBoxLayout(page);
+    std::vector<std::pair<QCheckBox*, ReadingChoice>> choices;
+    for (std::size_t index = 0; index < data->header().instruments.size(); ++index) {
+        const auto& instrument = data->header().instruments[index];
+        for (bool rms : {false, true}) {
+            const ReadingChoice reading{index, rms};
+            auto* box = new QCheckBox(readingName(instrument, rms), page);
+            box->setChecked(std::ranges::find(selectedReadings, reading) != selectedReadings.end());
+            choicesLayout->addWidget(box);
+            choices.emplace_back(box, reading);
+        }
+    }
+    scroll->setWidget(page);
+    layout->addWidget(scroll);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    buttons->button(QDialogButtonBox::Ok)->setText(QStringLiteral("Apply curves"));
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted) return;
+    selectedReadings.clear();
+    for (const auto& [box, reading] : choices)
+        if (box->isChecked()) selectedReadings.push_back(reading);
+    refresh();
+}
+
+void SweepWindow::State::inspectCurve(double x, double y)
+{
+    if (!data) return;
+    const auto area = curve->bridge()->plotAreaSize;
+    const auto xScale = std::max(1.0, area.width()) / (curve->xMax() - curve->xMin());
+    const auto yScale = std::max(1.0, area.height()) / (curve->yMax() - curve->yMin());
+    double closest = 12;
+    const Frame::ResponseSeries* selected = nullptr;
+    const Frame::ResponsePoint* point = nullptr;
+    for (const auto& series : displayedResponses) for (const auto& segment : series.segments) for (const auto& candidate : segment) {
+        const auto distance = std::hypot((candidate.point.x() - x) * xScale, (candidate.point.y() - y) * yScale);
+        if (distance >= closest) continue;
+        closest = distance;
+        point = &candidate;
+        selected = &series;
+    }
+    if (!point) { curveReadout->clear(); return; }
+    auto from = start->text();
+    auto to = end->text();
+    if (selected->reading) {
+        const auto& instrument = data->header().instruments[selected->reading->instrument];
+        from = analysis::exactNumber(instrument.window.start);
+        to = instrument.window.stop ? analysis::exactNumber(*instrument.window.stop)
+            : analysis::exactNumber(timeAt(data->runs()[point->run].rate, data->header().steps - 1));
+    }
+    curveReadout->setText(QStringLiteral("Run %1 · %2 · %3 = %4 · %5–%6 s").arg(point->run + 1)
+        .arg(runLabel(*data, point->run), selected->label, analysis::exactNumber(point->point.y()), from, to));
+}
+
 void SweepWindow::State::refresh()
 {
     if (!data) return;
     const auto view = static_cast<View>(tabs->currentIndex());
     const auto estimator = static_cast<Metric>(metric->currentIndex());
-    for (auto* widget : std::array<QWidget*, 4>{metric, metricLabel, xAxis, xLabel}) widget->setVisible(view != Traces);
+    const bool measured = view == Curve && !selectedReadings.empty();
+    for (auto* field : {start, end}) {
+        field->setEnabled(!measured);
+        field->setToolTip(measured ? QStringLiteral("Instrument curves use their saved measurement windows.") : QString{});
+    }
+    signal->setEnabled(!measured);
+    addCurve->setText(selectedReadings.empty() ? QStringLiteral("Add curve…") : QStringLiteral("Edit curves…"));
+    metric->setVisible(view != Traces && !measured);
+    metricLabel->setVisible(view != Traces && !measured);
+    xAxis->setVisible(view != Traces);
+    xLabel->setVisible(view != Traces);
     yAxis->setVisible(view == Surface);
     yLabel->setVisible(view == Surface);
-    reference->setVisible(view != Traces && estimator == Rmse);
-    referenceLabel->setVisible(view != Traces && estimator == Rmse);
+    reference->setVisible(view != Traces && !measured && estimator == Rmse);
+    referenceLabel->setVisible(view != Traces && !measured && estimator == Rmse);
     bool startOk = false, endOk = false;
     const double from = start->text().toDouble(&startOk), to = end->text().toDouble(&endOk);
-    if (!startOk || !endOk || !std::isfinite(from) || !std::isfinite(to) || from > to) {
+    if (!measured && (!startOk || !endOk || !std::isfinite(from) || !std::isfinite(to) || from > to)) {
         worker.cancel();
         preparing = false;
         apply(Frame{.status = QStringLiteral("Enter finite model times with From ≤ To.")});
@@ -564,7 +819,9 @@ void SweepWindow::State::refresh()
     const auto axis = [](const QComboBox* box) { return box->currentIndex() < 0 ? -1 : box->currentData().toInt(); };
     const Request request{data, channels.at(signal->currentIndex()), channels.at(reference->currentIndex()),
                           view, estimator, from, to, axis(xAxis), axis(yAxis),
-                          process && view == Traces, slice};
+                          process && view == Traces, slice,
+                          group->currentData().isValid() ? group->currentData().toInt() : -1,
+                          selectedReadings};
     status->setText(QStringLiteral("Preparing sweep view…"));
     preparing = true;
     worker.submit([request](const auto& canceled) { return makeFrame(request, canceled); });
@@ -589,7 +846,26 @@ void SweepWindow::State::apply(const Frame& frame)
         const auto estimate = QStringLiteral("%1 · %2").arg(metric->currentText(), signal->currentText());
         if (view == Curve) {
             curve->clearSeries();
-            curve->setAxisTitles(xAxis->currentText(), estimate);
+            curveReadout->clear();
+            displayedResponses = frame.responses;
+            curve->setLegendVisible(frame.curve.isEmpty() && !frame.responses.empty());
+            curve->setAxisTitles(xAxis->currentText(), frame.responseAxis.isEmpty() ? estimate : frame.responseAxis);
+            for (std::size_t index = 0; frame.curve.isEmpty() && index < frame.responses.size(); ++index) {
+                const auto& item = frame.responses[index];
+                const auto color = colors[index % colors.size()];
+                QList<QPointF> markers;
+                for (const auto& segment : item.segments) {
+                    QList<QPointF> points;
+                    for (const auto& value : segment) points.push_back(value.point);
+                    markers.append(points);
+                    if (points.size() < 2) continue;
+                    auto* line = curve->addSeries(item.label, {color});
+                    LinePlotView::setPoints(line, points);
+                    curve->setLegendEntryVisible(line, false);
+                }
+                auto* markersSeries = curve->addScatterSeries(item.label, color);
+                LinePlotView::setScatterPoints(markersSeries, markers);
+            }
             if (!frame.curve.isEmpty()) {
                 LinePlotView::setPoints(curve->addSeries(estimate, {colors.front()}), frame.curve);
                 LinePlotView::setScatterPoints(curve->addScatterSeries(estimate, colors.front()), frame.curve);

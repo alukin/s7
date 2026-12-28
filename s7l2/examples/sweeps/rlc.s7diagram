@@ -427,7 +427,7 @@
           35
         ],
         "params": {
-          "text": "**Parameter sweep** · 8 runs · 3 s per run  \n**Applied voltage** · Value · 0.25 to 2 V in 0.25 V steps  \nClick **Run Sweep** in the toolbar. Measure current with Signal Statistics and compare the sweep readings.",
+          "text": "**Parameter sweep** · 8 runs · 3 s per run  \n**Applied voltage** · Value · 0.25 to 2 V in 0.25 V steps  \nClick **Run Sweep** in the toolbar. In 2D response, use Add curve to compare peak and RMS current.",
           "text_format": "markdown",
           "width": 1020,
           "height": 116,
