@@ -75,8 +75,6 @@ if(S7_NATIVE_PACKAGES)
             DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT s7media)
         install(DIRECTORY ${S7_NATIVE_MEDIA_PREFIX}/share/s7/examples/video ${S7_NATIVE_MEDIA_PREFIX}/share/s7/examples/gstreamer
             DESTINATION ${CMAKE_INSTALL_DATADIR}/s7/examples COMPONENT s7media)
-        install(DIRECTORY ${S7_NATIVE_MEDIA_PREFIX}/include/s7video
-            DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} COMPONENT s7sdk)
     endif()
     # Native packages use the distribution loader paths and do not bundle libraries.
     foreach(target s7core s7hardware s7audio s7sdr s7audio_plugin s7sdr_plugin s7radio_plugin

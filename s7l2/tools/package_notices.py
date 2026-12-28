@@ -26,6 +26,7 @@ LINUX_LICENSE_FALLBACKS = {
     'xcb-util-keysyms-0.4.1-9.fc44.src.rpm': ('xcb-util-keysyms-0.4.1.COPYING', 'xcb-util-keysyms/COPYING'),
     'xcb-util-keysyms-0.4.1-10.fc45.src.rpm': ('xcb-util-keysyms-0.4.1.COPYING', 'xcb-util-keysyms/COPYING'),
     'jxrlib-1.4.7-2.fc45.src.rpm': ('jxrlib-1.4.7.LICENSE', 'jxrlib/LICENSE'),
+    'jxrlib-1.4.10-1.fc45.src.rpm': ('jxrlib-1.4.7.LICENSE', 'jxrlib/LICENSE'),
 }
 
 
