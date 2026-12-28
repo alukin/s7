@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstring>
 #include <cmath>
+#include <format>
 #include <stdexcept>
 #include <limits>
 #include <unordered_map>
@@ -239,6 +240,7 @@ void NodeRuntime::stage_trapezoids(DomainState& domain) {
             for (auto& stage : domain.trapezoids) {
                 converged = stage.integration->prepare_trapezoid_correction() && converged;
             }
+            if (!converged && iteration + 1 == max_iterations) break;
             for (auto& stage : domain.trapezoids) stage.integration->publish_trapezoid_candidate();
             if (converged) {
                 for (const auto& stage : domain.trapezoids) {
@@ -251,8 +253,32 @@ void NodeRuntime::stage_trapezoids(DomainState& domain) {
                 return;
             }
         }
-        throw std::runtime_error("Implicit TrapezoidIntegrator did not converge after 64 iterations; "
-                                 "reduce dt (fixed-point solver requires a contractive step).");
+        std::optional<double> max_residual;
+        const Element* worst_element = nullptr;
+        for (const auto& stage : domain.trapezoids) {
+            const auto* element = dynamic_cast<const Element*>(stage.integration);
+            if (!element || element->output_ports().empty()) continue;
+            const auto residual = visit_signal_type(element->output_ports().front().type,
+                [element]<SignalType Type>() -> std::optional<double> {
+                    if constexpr (signal_type_info(Type).is_floating()) {
+                        if (const auto* integrator = dynamic_cast<const TrapezoidIntegratorT<Type>*>(element))
+                            return integrator->trapezoid_relative_residual();
+                    }
+                    return std::nullopt;
+                });
+            if (residual && (!max_residual || *residual > *max_residual)) {
+                max_residual = residual;
+                worst_element = element;
+            }
+        }
+        const auto found = std::ranges::find_if(graph_.elements, [worst_element](const auto& entry) {
+            return entry.second.get() == worst_element;
+        });
+        const std::string state = found == graph_.elements.end() ? "" : " at '" + found->first + "'";
+        const auto detail = max_residual ? std::format(" Largest relative residual: {:.6g}{}.", *max_residual, state) : "";
+        throw std::runtime_error(std::format(
+            "Implicit TrapezoidIntegrator did not converge after {} fixed-point iterations.{} "
+            "Reduce dt (fixed-point solver requires a contractive step).", max_iterations, detail));
     } catch (...) {
         domain.trapezoid_trial.restore();
         throw;

@@ -218,6 +218,25 @@ void validation() {
     require(!result.ok() && std::any_of(result.errors.begin(), result.errors.end(), [](const auto& error) {
         return error.find("stateful") != std::string::npos && error.find("history") != std::string::npos;
     }), "Stateful feedback must be rejected with element context");
+
+    const auto relay_feedback = [](auto make_integrator) {
+        s7::Schema schema("relay_feedback");
+        schema.add_element("x", make_integrator);
+        schema.add_element("relay", [] { return std::make_unique<s7::HysteresisRelayT<s7::SignalType::F64>>(); });
+        schema.connect("x", 0, "relay", 0);
+        schema.connect("relay", 0, "x", 0);
+        return s7::Validator::validate(schema);
+    };
+    const auto explains_relay = [](const auto& error) {
+        return error.contains("'relay' (HysteresisRelay)") && error.contains("change its history") &&
+               error.contains("EulerIntegrator with substeps=1") && error.contains("one-sample latency");
+    };
+    const auto trapezoid = relay_feedback([] { return std::make_unique<s7::TrapezoidIntegrator>(0.1); });
+    require(std::ranges::any_of(trapezoid.errors, explains_relay), "Trapezoid relay rejection must explain trial history");
+    const auto gauss = relay_feedback([] { return std::make_unique<s7::GaussLegendreIntegrator>(0.1); });
+    require(std::ranges::any_of(gauss.errors, explains_relay), "Gauss relay rejection must explain trial history");
+    require(relay_feedback([] { return std::make_unique<s7::EulerIntegrator>(0.1); }).ok(),
+            "A relay driven by the published Euler state must validate");
 }
 
 class TickSource final : public s7::Element {
@@ -276,15 +295,24 @@ void rollback() {
     runtime.step();
     require(std::abs(runtime.real_output_of("x") - std::pow(1.05/0.95, 2)) < 1e-14, "Retry must not advance twice");
 
-    s7::NodeRuntime divergent(s7::Compiler::compile(decay(1.0, -4)));
+    // x'=-1000*x has a finite trapezoidal step at 5 ms. The Picard
+    // multiplier is -2.5, so the relative defect tends to 1 + 1/2.5.
+    s7::NodeRuntime divergent(s7::Compiler::compile(decay(0.005, -1000.0)));
     for (int attempt = 0; attempt < 2; ++attempt) {
         threw = false;
         try { divergent.step(); } catch (const std::runtime_error& error) {
-            threw = std::string(error.what()).find("did not converge") != std::string::npos;
+            const std::string message = error.what();
+            threw = message.contains("did not converge after 64 fixed-point iterations") &&
+                    message.contains("Largest relative residual: 1.4 at 'x'");
         }
         require(threw && divergent.step_count() == 0 && divergent.real_output_of("x") == 1,
-                "Nonconvergence must fail explicitly without changing published state");
+                "Stiff decay must report its residual without changing published state");
     }
+    s7::NodeRuntime contractive(s7::Compiler::compile(decay(0.001, -1000.0)));
+    contractive.step();
+    contractive.step();
+    require(std::abs(contractive.real_output_of("x") - 1.0/3.0) < 2e-14,
+            "The same decay at a contractive step must publish the trapezoidal endpoint");
 }
 } // namespace
 

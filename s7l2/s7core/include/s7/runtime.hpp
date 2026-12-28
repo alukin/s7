@@ -241,7 +241,7 @@ private:
     };
     void build_domain(DomainState& domain);
     void step_domain(DomainState& domain);
-    static void stage_trapezoids(DomainState& domain);
+    void stage_trapezoids(DomainState& domain);
     void stage_coupled(DomainState& domain);
     void evaluate_derivative(CoupledStage& stage, const std::vector<double>& state, std::vector<double>& result);
     void stage_residual(CoupledStage& stage, const std::vector<double>& k, std::vector<double>& result);

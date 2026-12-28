@@ -88,7 +88,9 @@ std::vector<std::string> trial_rhs(const InstanceMap& instances, const Parents& 
                 } else if (element->has_state()) {
                     errors.emplace_back((restricted ? "Coupled integration" : "Implicit TrapezoidIntegrator") +
                         std::string(" derivative depends on stateful direct-feedthrough element '") + id +
-                        "'; only stateless feedback operations may be reevaluated.");
+                        "' (" + std::string(element->type_name()) + "). Reevaluating it at trial states could change its "
+                        "history within one step. For sampled feedback, use EulerIntegrator with substeps=1, or add "
+                        "a Delay where a one-sample latency belongs in the model.");
                 } else if (restricted && !dynamic_cast<const Gain*>(element) && !dynamic_cast<const Adder*>(element) &&
                            !dynamic_cast<const Multiply*>(element) && !dynamic_cast<const detail::SchemaPort*>(element)) {
                     // A flattened nested schema's port is a wire (ADR-024): the

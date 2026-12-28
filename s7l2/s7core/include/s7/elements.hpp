@@ -779,6 +779,24 @@ public:
         else return converged(candidate_,output_value_,base_value_);
     }
 
+    // Scaled fixed-point defect after correction and before publication.
+    [[nodiscard]] double trapezoid_relative_residual() const
+    {
+        const auto component_residual = [](step_type candidate, step_type current, step_type base) {
+            const step_type scale = std::max({math::abs(candidate), math::abs(current), math::abs(base)});
+            if (scale == step_type(0)) return step_type(0);
+            if (scale > step_type(1)) return step_type(math::abs(candidate / scale - current / scale));
+            return step_type(math::abs(candidate - current) / scale);
+        };
+        if constexpr (is_complex_signal_type(Type)) {
+            return static_cast<double>(std::max(
+                component_residual(candidate_.real(), output_value_.real(), base_value_.real()),
+                component_residual(candidate_.imag(), output_value_.imag(), base_value_.imag())));
+        } else {
+            return static_cast<double>(component_residual(candidate_, output_value_, base_value_));
+        }
+    }
+
     void publish_trapezoid_candidate() override { output_value_ = candidate_; }
 
     [[nodiscard]] std::optional<Rate> declared_rate() const override

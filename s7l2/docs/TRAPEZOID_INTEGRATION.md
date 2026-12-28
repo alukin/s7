@@ -45,6 +45,12 @@ independent source outputs stay fixed during the solve. Plugins declaring
 `has_state=false` must implement genuinely stateless operations suitable for
 reevaluation; hidden side effects violate that declaration.
 
+For example, a `HysteresisRelay` in the trial-state feedback path can latch
+while the solver is still testing candidates for the same step. For sampled
+relay feedback, use `EulerIntegrator` with `substeps=1` and check the timestep
+for the plant. Insert a `Delay` if a one-sample latency is part of the intended
+model.
+
 The optional `TrapezoidIntegration` interface in `s7/trapezoid.hpp` separates
 candidate preparation from publication. The runtime uses it without changing
 ordinary elements' `step()` API or introducing Studio dependencies in core.
@@ -60,11 +66,13 @@ largest magnitude of the base, current and candidate native real component,
 with real and imaginary components checked separately and a minimum
 threshold of one native subnormal quantum. The former `1+abs(candidate)`
 absolute floor was removed on 2026-11-16 because it accepted inaccurate
-small-signal solutions. F128 is not reduced to double. Non-finite candidates and nonconvergence produce
-explicit runtime errors. Reduce `dt` when fixed-point iteration is not
-contractive. This solver is not a Newton solver and does not establish stiff
-problem support: an implicit equation can have a valid solution even when
-this iteration fails to converge.
+small-signal solutions. Convergence uses native precision, including F128.
+Non-finite candidates and nonconvergence produce explicit runtime errors. At
+the iteration limit, the error reports the state ID and largest relative
+fixed-point residual. This is the difference between the last trial state and
+its correction, divided by the same component scale used above. Reduce `dt`
+when fixed-point iteration is not contractive. The implicit equation can have
+a valid solution even when this fixed-point iteration fails to converge.
 
 Trial values and affected published outputs are restored on failure; the
 runtime step counter does not advance. As with existing runtime exceptions,
