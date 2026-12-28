@@ -102,6 +102,7 @@ target_link_libraries(s7studio_observation PUBLIC Qt6::Core s7core PRIVATE Boost
 s7_enable_project_warnings(s7studio_observation)
 
 add_custom_target(s7studio_build_identity
+    BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/generated/s7studio_build_identity.hpp"
     COMMAND ${CMAKE_COMMAND} "-DSOURCE_DIR=${PROJECT_SOURCE_DIR}"
         "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/generated/s7studio_build_identity.hpp"
         "-DVERSION=${CMAKE_PROJECT_VERSION}"
