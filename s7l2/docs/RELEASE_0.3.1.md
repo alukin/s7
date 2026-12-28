@@ -4,6 +4,10 @@
 
 The maintainer added parameter sweeps and requested numerical improvements for this preview. Add sampling rate as an independent sweep axis. Existing sweep examples and research prototypes supply test cases. Qualification requires evidence from the release candidate. This bounded update to the [roadmap](RELEASE_ROADMAP.md) preserves the 0.4.0 compiler GO decision.
 
+## Studio units
+
+Use **Duration (s)** and **Sampling rate (Hz)** consistently for Run, Run Sweep and results. Derive step counts internally using the existing Run duration rule. Require no manual conversion to steps or reciprocal intervals. Keep fixed-count operation available in the CLI. Verify this contract in S1 and S2.
+
 ## Mandatory release gates
 
 | Gate | Required outcome | Status |
