@@ -155,7 +155,7 @@ Runtime schema examples are in `s7runtime/examples/`. A `simulation` block runs 
 
 ```bash
 ./build/s7runtime/s7runtime simulate --schema examples/sweeps/first-order-pid.s7diagram \
-  --steps 12000 --diagram-sweep \
+  --steps 12000 --sweep 'controller:kp=[0.6,1.2,1.8]' --sweep 'controller:ki=[1,2,3]' \
   --sweep-file pid.s7sweep
 ```
 

@@ -9,6 +9,8 @@ The [starter and standalone guide](STARTER_EXAMPLES.md) explains the introductor
 diagrams. The [Studio examples guide](../docs/STUDIO_EXAMPLES.md) gives a shorter
 guided path through the collection. Reference status and numerical limits are
 given by each family guide and the [numerical validation matrix](../docs/NUMERICAL_VALIDATION_MATRIX.md).
+The [parameter sweep guide](sweeps/README.md) runs six of these diagrams with
+CSV export, per-run estimates, time traces, response curves, and a gain surface.
 The [parameter modulation gallery](modulation/README.md) shows five ways to
 drive a parameter with a signal during a run.
 

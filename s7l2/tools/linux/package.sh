@@ -147,6 +147,7 @@ for program in s7runtime s7ctl s7studio s7hw; do
     [ -f "$OUT/usr/bin/$program" ] && ln -sf "usr/bin/$program" "$OUT/$program"
 done
 mkdir -p "$OUT/usr/share/s7/runtime" "$OUT/usr/share/s7"
+install -D -m 755 "$SOURCE/tools/analyze_sweep.py" "$OUT/usr/share/s7/tools/analyze_sweep.py"
 cp -r "$SOURCE/s7runtime/examples" "$OUT/usr/share/s7/runtime/examples"
 python3 -B "$SOURCE/tools/teaching_assets.py" copy "$SOURCE" "$OUT/usr/share/s7"
 cp "$SOURCE/s7core/resources/schema_elements.s7library" "$OUT/usr/share/s7/"

@@ -89,6 +89,7 @@ if [ -f "$OUT/s7studio.exe" ]; then
 fi
 cp -r "$SOURCE/s7runtime/examples" "$OUT/examples"
 mkdir -p "$OUT/share/s7"
+install -D -m 755 "$SOURCE/tools/analyze_sweep.py" "$OUT/share/s7/tools/analyze_sweep.py"
 python3 -B "$SOURCE/tools/teaching_assets.py" copy "$SOURCE" "$OUT/share/s7"
 cp "$SOURCE/s7core/resources/schema_elements.s7library" "$OUT/share/s7/"
 cp "$SOURCE/docs/SPLIT_TRANSPORT.md" "$OUT/share/s7/"
