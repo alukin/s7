@@ -1,11 +1,11 @@
-# Live oscilloscope prototype
+# Live oscilloscope
 
-This prototype provides bounded **Time**, **Spectrum**, **Constellation / XY**
+The live oscilloscope provides bounded **Time**, **Spectrum**, **Constellation / XY**
 and **Correlation** tabs from the [live oscilloscope design](LIVE_OSCILLOSCOPE_DESIGN.md).
 Shared [cursors, measurements and JSON/CSV export](STUDIO_WINDOW_INSPECTION.md) are
 available. [Auto/Normal/Single edge triggering](STUDIO_TRIGGERING.md) stabilizes
-periodic Time traces. Saved workspaces and operational qualification remain incomplete;
-the presence of four tabs does not establish the ADI OSC parity milestone.
+periodic Time traces. Saved workspaces, full operational qualification and the
+ADI OSC parity milestone remain open.
 
 ## Try it
 
@@ -16,7 +16,7 @@ the presence of four tabs does not establish the ADI OSC parity milestone.
    `fm_frequency_detection.s7diagram` at 10 kHz: each Scope there has a
    LiveOscilloscope (`*_live`) on the same seven channels.
 2. Double-click the `live_1` observer. Alternatively, add **Observers → Live
-   oscilloscope (prototype)** to a diagram and wire signals to its `+` input.
+   oscilloscope** to a diagram and wire signals to its `+` input.
 3. Start a run. Run Configuration offers **Run continuously until stopped** and
    reports the live and full-recording channel counts.
 4. Set **Time / div (s)** to choose the visible model-time span across ten
@@ -125,7 +125,6 @@ samples.
   That soak measured only the synthetic acquisition and snapshot backend. It did
   not exercise runtime graph execution or Qt painting. Throughput, native desktop
   rendering and Windows rendering still need qualification.
-- The prototype does not claim full design completion or ADI OSC parity.
 
 ## Verification
 

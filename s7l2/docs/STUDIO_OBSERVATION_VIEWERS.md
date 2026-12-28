@@ -44,7 +44,7 @@ These are labeled default previews: STFT uses a periodic Hann window of up to
 256 samples and a 50% hop; the gain preview uses a dB reference of one. Full
 windows retain their independent transform and display controls.
 
-The separate [live oscilloscope prototype](LIVE_OSCILLOSCOPE_PROTOTYPE.md) uses a
+The separate [live oscilloscope](LIVE_OSCILLOSCOPE_PROTOTYPE.md) uses a
 bounded acquisition source and does not journal live-only channels. The data-flow
 and full-run journal descriptions below apply to the existing recording viewers.
 Its **Time**, [**Spectrum**](STUDIO_SPECTRUM.md), and

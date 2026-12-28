@@ -35,7 +35,7 @@ constexpr Topic topics[] = {
     {"Integrator references: Siebert and MIT", "qrc:/s7studio/help/docs/INTEGRATOR_REFERENCES.md"},
     {"Trapezoid implementation", "qrc:/s7studio/help/docs/TRAPEZOID_INTEGRATION.md"},
     {"Coupled integration implementation", "qrc:/s7studio/help/docs/COUPLED_INTEGRATION.md"},
-    {"Live oscilloscope prototype", "qrc:/s7studio/help/docs/LIVE_OSCILLOSCOPE_PROTOTYPE.md"},
+    {"Live oscilloscope", "qrc:/s7studio/help/docs/LIVE_OSCILLOSCOPE_PROTOTYPE.md"},
     {"Live FFT spectrum", "qrc:/s7studio/help/docs/STUDIO_SPECTRUM.md"},
     {"Live constellation and correlation", "qrc:/s7studio/help/docs/STUDIO_PAIR_ANALYSIS.md"},
     {"Live cursors, measurements and export", "qrc:/s7studio/help/docs/STUDIO_WINDOW_INSPECTION.md"},

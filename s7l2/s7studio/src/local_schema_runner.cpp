@@ -266,7 +266,7 @@ void LocalSchemaRunner::prepareRuntime(const RunConfiguration& configuration)
         if (probe.record) recordedProbes_.push_back(index);
         if (!probe.liveGroup.empty()) {
             if (++liveCount > observation::LiveAcquisition::maxChannels)
-                throw std::invalid_argument("Prototype supports at most 8 live channels across all workspaces.");
+                throw std::invalid_argument("A run can use up to 8 live channels across all workspaces.");
             auto [group, added] = groups.emplace(probe.liveGroup, groups.size());
             if (added) { liveChannels.emplace_back(); liveRoutes_.emplace_back(); }
             liveChannels[group->second].push_back({QString::fromStdString(probe.name), QString::fromStdString(probe.unit), type});

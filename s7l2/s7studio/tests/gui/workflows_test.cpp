@@ -690,6 +690,7 @@ private slots:
         auto* search = help->findChild<QLineEdit*>("help.search");
         auto* contents = help->findChild<QListWidget*>("help.contents");
         QVERIFY(browser && search && contents);
+        QCOMPARE(contents->findItems(QStringLiteral("Live oscilloscope"), Qt::MatchExactly).size(), 1);
         QVERIFY(browser->toPlainText().contains("First simulation"));
         for (int i = 0; i < contents->count(); ++i) {
             contents->setCurrentRow(i);
@@ -1689,6 +1690,44 @@ private slots:
         viewer->close();
     }
 
+    void signalStatisticsInElementLibrary() {
+        auto* dock = window_->findChild<QDockWidget*>("toolWindow.elementLibrary"); QVERIFY(dock);
+        dock->show();
+        auto* tree = dock->findChild<QTreeWidget*>("elements.tree"); QVERIFY(tree);
+        auto* search = dock->findChild<QLineEdit*>("elements.search"); QVERIFY(search);
+        auto* category = dock->findChild<QRadioButton*>("elements.byCategory"); QVERIFY(category);
+        auto* library = dock->findChild<QRadioButton*>("elements.byLibrary"); QVERIFY(library);
+
+        const auto findInstrument = [tree]() -> QTreeWidgetItem* {
+            for (QTreeWidgetItemIterator item(tree); *item; ++item) {
+                if ((*item)->data(0, Qt::UserRole).toString() == QStringLiteral("StudioObserver:SignalStatistics"))
+                    return *item;
+            }
+            return nullptr;
+        };
+        category->setChecked(true);
+        search->setText("measurement instrument");
+        auto* item = findInstrument(); QVERIFY(item);
+        QCOMPARE(item->text(0), QStringLiteral("Signal Statistics"));
+        QCOMPARE(item->parent()->text(0), QStringLiteral("Observers"));
+        QVERIFY(!item->isHidden() && !item->parent()->isHidden());
+
+        library->setChecked(true);
+        search->setText("multimeter");
+        item = findInstrument(); QVERIFY(item);
+        QCOMPARE(item->parent()->text(0), QStringLiteral("S7 Studio"));
+        QVERIFY(!item->isHidden() && !item->parent()->isHidden());
+        tree->scrollToItem(item);
+        const auto position = tree->visualItemRect(item).center();
+        QTest::mouseClick(tree->viewport(), Qt::LeftButton, Qt::NoModifier, position);
+        QTest::mouseDClick(tree->viewport(), Qt::LeftButton, Qt::NoModifier, position);
+
+        const auto instrument = scene()->elementNode("signalstatistics_1"); QVERIFY(instrument);
+        QCOMPARE(instrument->element().type, std::string("SignalStatistics"));
+        QCOMPARE(instrument->inputs().size(), std::size_t(1));
+        QVERIFY(instrument->outputs().empty());
+    }
+
     void signalStatisticsFromDiagram() {
         using namespace s7studio;
         QVERIFY(fileAction("action.open", QString(S7_GUI_EXAMPLES_DIR) + "/sweeps/rlc.s7diagram"));
@@ -2612,6 +2651,7 @@ private slots:
         menu->setActiveAction(menu->actions().first());
         QTest::keyClick(menu, Qt::Key_Return);
         auto* full = dynamic_cast<ui::LiveOscilloscopeWindow*>(manager->find("LiveOscilloscope", "iq_scope")); QVERIFY(full && full->isVisible());
+        QCOMPARE(full->windowTitle(), QStringLiteral("Live oscilloscope — iq_scope"));
         QCOMPARE(runner->liveSources()["iq_scope"]->capacity(), capacity);
         full->findChild<QPushButton*>("live.freeze")->setChecked(true); QVERIFY(!panel->findChild<QToolButton*>("observer.freeze.iq_scope")->isChecked());
         full->close(); window_->raise(); window_->activateWindow(); QVERIFY(QTest::qWaitForWindowActive(window_.get()));
@@ -2619,6 +2659,10 @@ private slots:
         QTRY_VERIFY(panel->findChild<QLabel*>("observers.state")->text().contains("paused"));
         auto* libraryDock = window_->findChild<QDockWidget*>("toolWindow.elementLibrary");
         QVERIFY(libraryDock); tools->show(libraryDock); QTRY_COMPARE(panel->activePresentations(), 0);
+        auto* libraryTree = libraryDock->findChild<QTreeWidget*>("elements.tree"); QVERIFY(libraryTree);
+        const auto scopes = libraryTree->findItems(QStringLiteral("Live oscilloscope"), Qt::MatchExactly | Qt::MatchRecursive);
+        QCOMPARE(scopes.size(), 1);
+        QCOMPARE(scopes.front()->data(0, Qt::UserRole).toString(), QStringLiteral("StudioObserver:LiveOscilloscope"));
         const auto submitted = panel->submittedRequests(); QTest::qWait(250); QCOMPARE(panel->submittedRequests(), submitted); QVERIFY(!dock->isVisible());
         action("action.resume")->trigger(); QTRY_COMPARE(runner->state(), RunState::Running); QTest::qWait(150); QVERIFY(!dock->isVisible());
         tools->show(dock); QTRY_VERIFY(panel->activePresentations() == 1);

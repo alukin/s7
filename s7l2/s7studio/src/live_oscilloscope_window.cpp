@@ -70,7 +70,7 @@ LiveOscilloscopeWindow::LiveOscilloscopeWindow(QString id)
 {
     statusRefresh_ = new Throttle([this] { updateStatus(); }, this);
     setObjectName("liveOscilloscope");
-    setWindowTitle(QStringLiteral("Live oscilloscope — %1 (prototype)").arg(id));
+    setWindowTitle(QStringLiteral("Live oscilloscope — %1").arg(id));
     resize(1100, 740);
     QPalette instrument = palette();
     instrument.setColor(QPalette::Window, QColor("#20262e"));

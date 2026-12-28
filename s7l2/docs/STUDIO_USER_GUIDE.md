@@ -257,8 +257,10 @@ The active run appears in **Time traces** as samples are produced.
 Response plots add each run once its steps complete. **Stop Sweep** stops
 calculation and leaves the received samples available to inspect.
 
-Right-click a wire and choose **Connect Signal Statistics** to measure a
-real signal. In the instrument’s properties, set a start time and an optional
+To measure a real signal, search for **measurement instrument** in the
+**Element Library** and add **Signal Statistics** from **Observers**. You can
+also right-click a wire and choose **Connect Signal Statistics**. In the
+instrument’s properties, set a start time and an optional
 stop time in model seconds. During a regular run, open the instrument from
 **Observers** to see its latest value, peak magnitude and RMS. A sweep records
 its window, readings and status for each run.
@@ -317,11 +319,11 @@ of about half the filter length; `stopband_attenuation_db` (default 60) trades
 filter length for rejection. Feedback loops that cross rates are not supported
 yet. Observers still record once per run step.
 
-For bounded live inspection, add **Observers → Live oscilloscope (prototype)**,
+For bounded live inspection, add **Observers → Live oscilloscope**,
 connect its inputs and double-click it. Its settings change the acquisition window
 in samples or model seconds during a run. Hover snaps to raw samples and shows
 stored values, model time and step, formatted to five significant digits. Freeze holds the display while the model
-continues. See [Live oscilloscope prototype](LIVE_OSCILLOSCOPE_PROTOTYPE.md) for
+continues. See [Live oscilloscope](LIVE_OSCILLOSCOPE_PROTOTYPE.md) for
 examples, retention behavior and current limits. Run Configuration lists live and
 full-recording channel counts; live-only acquisition does not accumulate disk data.
 

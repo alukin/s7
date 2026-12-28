@@ -6,8 +6,8 @@
     {
       "type_name": "SignalStatistics",
       "display_name": "Signal Statistics",
-      "description": "Measures the latest value, peak magnitude and RMS of a real scalar signal over a model-time window. Connect one wire. These readings are also available in sweep results.",
-      "category": "Observers",
+      "description": "Measurement instrument for a real scalar signal. Connect one wire to measure the latest value, peak magnitude and RMS over a model-time window. These readings are also available in sweep results.",
+      "category": "observers",
       "input_ports": [
         {
           "name": "signal0",
@@ -38,7 +38,7 @@
         }
       ],
       "version": "",
-      "tags": [],
+      "tags": ["meter", "multimeter"],
       "output_ports": [],
       "type_variables": [],
       "visual": {
@@ -122,7 +122,7 @@
     },
     {
       "type_name": "LiveOscilloscope",
-      "display_name": "Live oscilloscope (prototype)",
+      "display_name": "Live oscilloscope",
       "description": "Bounded time window; adjustable retention and exact sample inspection. Does not record the full run. Observes completed causal steps without changing the model. Double-click opens the full viewer. Channel bindings are prepared at run start; rewiring applies to the next run. Connect an output to the '+' port to add a channel. Inputs are numbered from zero.",
       "category": "",
       "version": "",
