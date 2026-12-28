@@ -1,0 +1,118 @@
+{
+  "document_kind": "s7.diagram",
+  "dt": 1,
+  "id": "quadrature-1-0",
+  "probes": [
+    {
+      "element": "u",
+      "name": "u",
+      "port": 0
+    },
+    {
+      "element": "y",
+      "name": "y",
+      "port": 0
+    }
+  ],
+  "schema": {
+    "connections": [
+      {
+        "from_element": "one",
+        "from_port": 0,
+        "to_element": "u",
+        "to_port": 0
+      },
+      {
+        "from_element": "u",
+        "from_port": 0,
+        "to_element": "u2",
+        "to_port": 0
+      },
+      {
+        "from_element": "u",
+        "from_port": 0,
+        "to_element": "u2",
+        "to_port": 1
+      },
+      {
+        "from_element": "u2",
+        "from_port": 0,
+        "to_element": "u4",
+        "to_port": 0
+      },
+      {
+        "from_element": "u2",
+        "from_port": 0,
+        "to_element": "u4",
+        "to_port": 1
+      },
+      {
+        "from_element": "u4",
+        "from_port": 0,
+        "to_element": "polynomial",
+        "to_port": 0
+      },
+      {
+        "from_element": "polynomial",
+        "from_port": 0,
+        "to_element": "y",
+        "to_port": 0
+      }
+    ],
+    "elements": [
+      {
+        "id": "u",
+        "params": {
+          "initial_value": -0.5
+        },
+        "type": "GaussLegendreIntegrator"
+      },
+      {
+        "id": "y",
+        "params": {
+          "initial_value": 0.0
+        },
+        "type": "GaussLegendreIntegrator"
+      },
+      {
+        "id": "one",
+        "params": {
+          "value": 1
+        },
+        "type": "Constant"
+      },
+      {
+        "id": "u2",
+        "params": {
+          "factors": [
+            1,
+            1
+          ]
+        },
+        "type": "Multiply"
+      },
+      {
+        "id": "u4",
+        "params": {
+          "factors": [
+            1,
+            1
+          ]
+        },
+        "type": "Multiply"
+      },
+      {
+        "id": "polynomial",
+        "params": {
+          "factor": 1
+        },
+        "type": "Gain"
+      }
+    ],
+    "name": "quadrature-1-0"
+  },
+  "studio_run": {
+    "clear_scope_traces": true,
+    "runtime_seconds": 1
+  }
+}

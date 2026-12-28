@@ -1,0 +1,1327 @@
+{
+  "diagram": {
+    "grid": {
+      "mm_per_step": 5.291666666666667,
+      "step": 20
+    },
+    "nodes": [
+      {
+        "id": "euler_x",
+        "position": [
+          4,
+          9
+        ]
+      },
+      {
+        "id": "euler_y",
+        "position": [
+          18,
+          9
+        ]
+      },
+      {
+        "id": "euler_one",
+        "position": [
+          32,
+          9
+        ]
+      },
+      {
+        "id": "euler_x2",
+        "position": [
+          46,
+          9
+        ]
+      },
+      {
+        "id": "euler_y2",
+        "position": [
+          4,
+          19
+        ]
+      },
+      {
+        "id": "euler_gain",
+        "position": [
+          18,
+          19
+        ]
+      },
+      {
+        "id": "euler_gx",
+        "position": [
+          32,
+          19
+        ]
+      },
+      {
+        "id": "euler_gy",
+        "position": [
+          46,
+          19
+        ]
+      },
+      {
+        "id": "euler_dx",
+        "position": [
+          4,
+          29
+        ]
+      },
+      {
+        "id": "euler_dy",
+        "position": [
+          18,
+          29
+        ]
+      },
+      {
+        "id": "euler_scope",
+        "observer": true,
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "euler x",
+            "euler y"
+          ]
+        },
+        "position": [
+          63,
+          10
+        ],
+        "title": "euler states",
+        "type": "Scope"
+      },
+      {
+        "id": "gauss_x",
+        "position": [
+          4,
+          50
+        ]
+      },
+      {
+        "id": "gauss_y",
+        "position": [
+          18,
+          50
+        ]
+      },
+      {
+        "id": "gauss_one",
+        "position": [
+          32,
+          50
+        ]
+      },
+      {
+        "id": "gauss_x2",
+        "position": [
+          46,
+          50
+        ]
+      },
+      {
+        "id": "gauss_y2",
+        "position": [
+          4,
+          60
+        ]
+      },
+      {
+        "id": "gauss_gain",
+        "position": [
+          18,
+          60
+        ]
+      },
+      {
+        "id": "gauss_gx",
+        "position": [
+          32,
+          60
+        ]
+      },
+      {
+        "id": "gauss_gy",
+        "position": [
+          46,
+          60
+        ]
+      },
+      {
+        "id": "gauss_dx",
+        "position": [
+          4,
+          70
+        ]
+      },
+      {
+        "id": "gauss_dy",
+        "position": [
+          18,
+          70
+        ]
+      },
+      {
+        "id": "gauss_scope",
+        "observer": true,
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "gauss x",
+            "gauss y"
+          ]
+        },
+        "position": [
+          63,
+          51
+        ],
+        "title": "gauss states",
+        "type": "Scope"
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "note_euler",
+        "params": {
+          "font_size": 14,
+          "height": 88,
+          "text": "EULER \u00b7 160 Hz \u00b7 10 s\nInitial state (0.125, 0.0)",
+          "width": 760
+        },
+        "position": [
+          4,
+          1
+        ]
+      },
+      {
+        "id": "note_gauss",
+        "params": {
+          "font_size": 14,
+          "height": 88,
+          "text": "GAUSS \u00b7 160 Hz \u00b7 10 s\nInitial state (0.125, 0.0)",
+          "width": 760
+        },
+        "position": [
+          4,
+          42
+        ]
+      }
+    ],
+    "wires": [
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_x",
+            "out",
+            0
+          ]
+        },
+        "id": "w1",
+        "to": {
+          "port": [
+            "euler_x2",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_x",
+            "out",
+            0
+          ]
+        },
+        "id": "w2",
+        "to": {
+          "port": [
+            "euler_x2",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_y",
+            "out",
+            0
+          ]
+        },
+        "id": "w3",
+        "to": {
+          "port": [
+            "euler_y2",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_y",
+            "out",
+            0
+          ]
+        },
+        "id": "w4",
+        "to": {
+          "port": [
+            "euler_y2",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_one",
+            "out",
+            0
+          ]
+        },
+        "id": "w5",
+        "to": {
+          "port": [
+            "euler_gain",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_x2",
+            "out",
+            0
+          ]
+        },
+        "id": "w6",
+        "to": {
+          "port": [
+            "euler_gain",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_y2",
+            "out",
+            0
+          ]
+        },
+        "id": "w7",
+        "to": {
+          "port": [
+            "euler_gain",
+            "in",
+            2
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_gain",
+            "out",
+            0
+          ]
+        },
+        "id": "w8",
+        "to": {
+          "port": [
+            "euler_gx",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_x",
+            "out",
+            0
+          ]
+        },
+        "id": "w9",
+        "to": {
+          "port": [
+            "euler_gx",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_gain",
+            "out",
+            0
+          ]
+        },
+        "id": "w10",
+        "to": {
+          "port": [
+            "euler_gy",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_y",
+            "out",
+            0
+          ]
+        },
+        "id": "w11",
+        "to": {
+          "port": [
+            "euler_gy",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_gx",
+            "out",
+            0
+          ]
+        },
+        "id": "w12",
+        "to": {
+          "port": [
+            "euler_dx",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_y",
+            "out",
+            0
+          ]
+        },
+        "id": "w13",
+        "to": {
+          "port": [
+            "euler_dx",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_dx",
+            "out",
+            0
+          ]
+        },
+        "id": "w14",
+        "to": {
+          "port": [
+            "euler_x",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_x",
+            "out",
+            0
+          ]
+        },
+        "id": "w15",
+        "to": {
+          "port": [
+            "euler_dy",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_gy",
+            "out",
+            0
+          ]
+        },
+        "id": "w16",
+        "to": {
+          "port": [
+            "euler_dy",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_dy",
+            "out",
+            0
+          ]
+        },
+        "id": "w17",
+        "to": {
+          "port": [
+            "euler_y",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_x",
+            "out",
+            0
+          ]
+        },
+        "id": "w18",
+        "to": {
+          "port": [
+            "euler_scope",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_y",
+            "out",
+            0
+          ]
+        },
+        "id": "w19",
+        "to": {
+          "port": [
+            "euler_scope",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_x",
+            "out",
+            0
+          ]
+        },
+        "id": "w20",
+        "to": {
+          "port": [
+            "gauss_x2",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_x",
+            "out",
+            0
+          ]
+        },
+        "id": "w21",
+        "to": {
+          "port": [
+            "gauss_x2",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_y",
+            "out",
+            0
+          ]
+        },
+        "id": "w22",
+        "to": {
+          "port": [
+            "gauss_y2",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_y",
+            "out",
+            0
+          ]
+        },
+        "id": "w23",
+        "to": {
+          "port": [
+            "gauss_y2",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_one",
+            "out",
+            0
+          ]
+        },
+        "id": "w24",
+        "to": {
+          "port": [
+            "gauss_gain",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_x2",
+            "out",
+            0
+          ]
+        },
+        "id": "w25",
+        "to": {
+          "port": [
+            "gauss_gain",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_y2",
+            "out",
+            0
+          ]
+        },
+        "id": "w26",
+        "to": {
+          "port": [
+            "gauss_gain",
+            "in",
+            2
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_gain",
+            "out",
+            0
+          ]
+        },
+        "id": "w27",
+        "to": {
+          "port": [
+            "gauss_gx",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_x",
+            "out",
+            0
+          ]
+        },
+        "id": "w28",
+        "to": {
+          "port": [
+            "gauss_gx",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_gain",
+            "out",
+            0
+          ]
+        },
+        "id": "w29",
+        "to": {
+          "port": [
+            "gauss_gy",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_y",
+            "out",
+            0
+          ]
+        },
+        "id": "w30",
+        "to": {
+          "port": [
+            "gauss_gy",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_gx",
+            "out",
+            0
+          ]
+        },
+        "id": "w31",
+        "to": {
+          "port": [
+            "gauss_dx",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_y",
+            "out",
+            0
+          ]
+        },
+        "id": "w32",
+        "to": {
+          "port": [
+            "gauss_dx",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_dx",
+            "out",
+            0
+          ]
+        },
+        "id": "w33",
+        "to": {
+          "port": [
+            "gauss_x",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_x",
+            "out",
+            0
+          ]
+        },
+        "id": "w34",
+        "to": {
+          "port": [
+            "gauss_dy",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_gy",
+            "out",
+            0
+          ]
+        },
+        "id": "w35",
+        "to": {
+          "port": [
+            "gauss_dy",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_dy",
+            "out",
+            0
+          ]
+        },
+        "id": "w36",
+        "to": {
+          "port": [
+            "gauss_y",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_x",
+            "out",
+            0
+          ]
+        },
+        "id": "w37",
+        "to": {
+          "port": [
+            "gauss_scope",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_y",
+            "out",
+            0
+          ]
+        },
+        "id": "w38",
+        "to": {
+          "port": [
+            "gauss_scope",
+            "in",
+            1
+          ]
+        }
+      }
+    ]
+  },
+  "document_kind": "s7.diagram",
+  "dt": 0.00625,
+  "id": "stuart_landau_cycle",
+  "probes": [
+    {
+      "element": "euler_x",
+      "name": "euler x",
+      "port": 0
+    },
+    {
+      "element": "euler_y",
+      "name": "euler y",
+      "port": 0
+    },
+    {
+      "element": "gauss_x",
+      "name": "gauss x",
+      "port": 0
+    },
+    {
+      "element": "gauss_y",
+      "name": "gauss y",
+      "port": 0
+    }
+  ],
+  "schema": {
+    "connections": [
+      {
+        "from_element": "euler_x",
+        "from_port": 0,
+        "to_element": "euler_x2",
+        "to_port": 0
+      },
+      {
+        "from_element": "euler_x",
+        "from_port": 0,
+        "to_element": "euler_x2",
+        "to_port": 1
+      },
+      {
+        "from_element": "euler_y",
+        "from_port": 0,
+        "to_element": "euler_y2",
+        "to_port": 0
+      },
+      {
+        "from_element": "euler_y",
+        "from_port": 0,
+        "to_element": "euler_y2",
+        "to_port": 1
+      },
+      {
+        "from_element": "euler_one",
+        "from_port": 0,
+        "to_element": "euler_gain",
+        "to_port": 0
+      },
+      {
+        "from_element": "euler_x2",
+        "from_port": 0,
+        "to_element": "euler_gain",
+        "to_port": 1
+      },
+      {
+        "from_element": "euler_y2",
+        "from_port": 0,
+        "to_element": "euler_gain",
+        "to_port": 2
+      },
+      {
+        "from_element": "euler_gain",
+        "from_port": 0,
+        "to_element": "euler_gx",
+        "to_port": 0
+      },
+      {
+        "from_element": "euler_x",
+        "from_port": 0,
+        "to_element": "euler_gx",
+        "to_port": 1
+      },
+      {
+        "from_element": "euler_gain",
+        "from_port": 0,
+        "to_element": "euler_gy",
+        "to_port": 0
+      },
+      {
+        "from_element": "euler_y",
+        "from_port": 0,
+        "to_element": "euler_gy",
+        "to_port": 1
+      },
+      {
+        "from_element": "euler_gx",
+        "from_port": 0,
+        "to_element": "euler_dx",
+        "to_port": 0
+      },
+      {
+        "from_element": "euler_y",
+        "from_port": 0,
+        "to_element": "euler_dx",
+        "to_port": 1
+      },
+      {
+        "from_element": "euler_dx",
+        "from_port": 0,
+        "to_element": "euler_x",
+        "to_port": 0
+      },
+      {
+        "from_element": "euler_x",
+        "from_port": 0,
+        "to_element": "euler_dy",
+        "to_port": 0
+      },
+      {
+        "from_element": "euler_gy",
+        "from_port": 0,
+        "to_element": "euler_dy",
+        "to_port": 1
+      },
+      {
+        "from_element": "euler_dy",
+        "from_port": 0,
+        "to_element": "euler_y",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_x",
+        "from_port": 0,
+        "to_element": "gauss_x2",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_x",
+        "from_port": 0,
+        "to_element": "gauss_x2",
+        "to_port": 1
+      },
+      {
+        "from_element": "gauss_y",
+        "from_port": 0,
+        "to_element": "gauss_y2",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_y",
+        "from_port": 0,
+        "to_element": "gauss_y2",
+        "to_port": 1
+      },
+      {
+        "from_element": "gauss_one",
+        "from_port": 0,
+        "to_element": "gauss_gain",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_x2",
+        "from_port": 0,
+        "to_element": "gauss_gain",
+        "to_port": 1
+      },
+      {
+        "from_element": "gauss_y2",
+        "from_port": 0,
+        "to_element": "gauss_gain",
+        "to_port": 2
+      },
+      {
+        "from_element": "gauss_gain",
+        "from_port": 0,
+        "to_element": "gauss_gx",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_x",
+        "from_port": 0,
+        "to_element": "gauss_gx",
+        "to_port": 1
+      },
+      {
+        "from_element": "gauss_gain",
+        "from_port": 0,
+        "to_element": "gauss_gy",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_y",
+        "from_port": 0,
+        "to_element": "gauss_gy",
+        "to_port": 1
+      },
+      {
+        "from_element": "gauss_gx",
+        "from_port": 0,
+        "to_element": "gauss_dx",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_y",
+        "from_port": 0,
+        "to_element": "gauss_dx",
+        "to_port": 1
+      },
+      {
+        "from_element": "gauss_dx",
+        "from_port": 0,
+        "to_element": "gauss_x",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_x",
+        "from_port": 0,
+        "to_element": "gauss_dy",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_gy",
+        "from_port": 0,
+        "to_element": "gauss_dy",
+        "to_port": 1
+      },
+      {
+        "from_element": "gauss_dy",
+        "from_port": 0,
+        "to_element": "gauss_y",
+        "to_port": 0
+      }
+    ],
+    "elements": [
+      {
+        "id": "euler_x",
+        "params": {
+          "initial_value": 0.125
+        },
+        "type": "EulerIntegrator"
+      },
+      {
+        "id": "euler_y",
+        "params": {
+          "initial_value": 0.0
+        },
+        "type": "EulerIntegrator"
+      },
+      {
+        "id": "euler_one",
+        "params": {
+          "value": 1.0
+        },
+        "type": "Constant"
+      },
+      {
+        "id": "euler_x2",
+        "params": {
+          "factors": [
+            1,
+            1
+          ]
+        },
+        "type": "Multiply"
+      },
+      {
+        "id": "euler_y2",
+        "params": {
+          "factors": [
+            1,
+            1
+          ]
+        },
+        "type": "Multiply"
+      },
+      {
+        "id": "euler_gain",
+        "params": {
+          "weights": [
+            2.0,
+            -2.0,
+            -2.0
+          ]
+        },
+        "type": "Adder"
+      },
+      {
+        "id": "euler_gx",
+        "params": {
+          "factors": [
+            1,
+            1
+          ]
+        },
+        "type": "Multiply"
+      },
+      {
+        "id": "euler_gy",
+        "params": {
+          "factors": [
+            1,
+            1
+          ]
+        },
+        "type": "Multiply"
+      },
+      {
+        "id": "euler_dx",
+        "params": {
+          "weights": [
+            1,
+            -6.283185307179586
+          ]
+        },
+        "type": "Adder"
+      },
+      {
+        "id": "euler_dy",
+        "params": {
+          "weights": [
+            6.283185307179586,
+            1
+          ]
+        },
+        "type": "Adder"
+      },
+      {
+        "id": "gauss_x",
+        "params": {
+          "initial_value": 0.125
+        },
+        "type": "GaussLegendreIntegrator"
+      },
+      {
+        "id": "gauss_y",
+        "params": {
+          "initial_value": 0.0
+        },
+        "type": "GaussLegendreIntegrator"
+      },
+      {
+        "id": "gauss_one",
+        "params": {
+          "value": 1.0
+        },
+        "type": "Constant"
+      },
+      {
+        "id": "gauss_x2",
+        "params": {
+          "factors": [
+            1,
+            1
+          ]
+        },
+        "type": "Multiply"
+      },
+      {
+        "id": "gauss_y2",
+        "params": {
+          "factors": [
+            1,
+            1
+          ]
+        },
+        "type": "Multiply"
+      },
+      {
+        "id": "gauss_gain",
+        "params": {
+          "weights": [
+            2.0,
+            -2.0,
+            -2.0
+          ]
+        },
+        "type": "Adder"
+      },
+      {
+        "id": "gauss_gx",
+        "params": {
+          "factors": [
+            1,
+            1
+          ]
+        },
+        "type": "Multiply"
+      },
+      {
+        "id": "gauss_gy",
+        "params": {
+          "factors": [
+            1,
+            1
+          ]
+        },
+        "type": "Multiply"
+      },
+      {
+        "id": "gauss_dx",
+        "params": {
+          "weights": [
+            1,
+            -6.283185307179586
+          ]
+        },
+        "type": "Adder"
+      },
+      {
+        "id": "gauss_dy",
+        "params": {
+          "weights": [
+            6.283185307179586,
+            1
+          ]
+        },
+        "type": "Adder"
+      }
+    ],
+    "name": "stuart_landau_cycle"
+  },
+  "sheet": {
+    "height_mm": 420.0,
+    "orientation": "portrait",
+    "width_mm": 410.0
+  },
+  "studio_run": {
+    "clear_scope_traces": true,
+    "runtime_seconds": 10
+  }
+}

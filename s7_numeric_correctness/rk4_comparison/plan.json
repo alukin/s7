@@ -1,0 +1,30 @@
+{
+  "revision": "f07f67f40d871e45d2094f547fe9aff17c42cc44",
+  "precision_bits": 160,
+  "rates_hz": [10, 20, 40, 80, 160, 320, 640],
+  "cases": [
+    {"id": "duffing-A1", "family": "duffing", "initial": [1, 0], "horizon": 200, "targets": ["1e-3", "1e-5", "1e-7", "1e-9"]},
+    {"id": "duffing-A4", "family": "duffing", "initial": [4, 0], "horizon": 200, "targets": ["1e-3", "1e-5", "1e-7", "1e-9"]},
+    {"id": "stuart-a2-r0.125", "family": "stuart", "initial": [0.125, 0], "a": 2, "horizon": 50, "targets": ["1e-3", "1e-5", "1e-7", "1e-9"]},
+    {"id": "stuart-a8-r2", "family": "stuart", "initial": [2, 0], "a": 8, "horizon": 50, "targets": ["1e-3", "1e-5", "1e-7", "1e-9"]},
+    {"id": "pendulum-below", "family": "pendulum", "delta": -0.00001, "horizon": 100, "targets": ["1e-1", "1e-3", "1e-5", "1e-7"]},
+    {"id": "pendulum-above", "family": "pendulum", "delta": 0.00001, "horizon": 100, "targets": ["1e-1", "1e-3", "1e-5", "1e-7"]}
+  ],
+  "methods": {
+    "polynomial": ["s7-gauss", "native-gauss", "native-rk4", "s7-trap", "native-trap"],
+    "pendulum": ["s7-gauss-lifted", "native-gauss-lifted", "native-rk4-lifted", "native-gauss-direct", "native-rk4-direct", "s7-trap-direct", "native-trap-direct"]
+  },
+  "scoring": {
+    "duffing": "Maximum sampled position error divided by launch amplitude and maximum reconstructed phase drift in radians. Require consistent downward crossing counts and certify the Hermite brackets.",
+    "stuart": "Maximum sampled radius and unwrapped phase errors over the full horizon. Use the same analytic model and observer for both runtimes.",
+    "pendulum": "Score sampled unwrapped angle error and require the signed odd-pi band change counts to agree with the analytic trajectory. Compare the lift both to the identical lifted model and to direct methods."
+  },
+  "timing": {"cpu": 2, "repetitions": 7, "first_pass_warmups": 2, "reverse_pass_warmups": 1},
+  "quadrature_witness": {
+    "step_hz": 1,
+    "endpoint": 1,
+    "initial": [-0.5, 0],
+    "forms": [[1, 0], [5, -14]],
+    "model": "u'=1, y'=c4*u^4+c6*u^6, y(0)=0. Exact endpoints by polynomial integration. Run S7 Gauss, independent Gauss and classical RK4 on the same equations. Compare at one step using exact rational real-arithmetic rules and actual F64 output."
+  }
+}

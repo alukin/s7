@@ -1,0 +1,10 @@
+{
+  "delta": -1e-05,
+  "digits": 55,
+  "duration": 100,
+  "max_abs_angle_error": 1.0592830505407518e-09,
+  "max_iterations": 19,
+  "rate": 160,
+  "stage_picard_tol": "1.0e-44",
+  "step_binary64": "0x1.999999999999ap-8"
+}

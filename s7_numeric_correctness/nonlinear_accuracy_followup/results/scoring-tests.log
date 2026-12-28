@@ -1,0 +1,9 @@
+test_exact_duffing_samples_recover_observer_bias (__main__.ObservablesTest.test_exact_duffing_samples_recover_observer_bias) ... ok
+test_hermite_before_and_at_sample (__main__.ObservablesTest.test_hermite_before_and_at_sample) ... ok
+test_hermite_rejects_nonmonotone_bracket (__main__.ObservablesTest.test_hermite_rejects_nonmonotone_bracket) ... ok
+test_phase_accumulates_across_argument_branch (__main__.ObservablesTest.test_phase_accumulates_across_argument_branch) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.018s
+
+OK

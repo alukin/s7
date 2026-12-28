@@ -1,0 +1,32 @@
+[
+  {
+    "delta": -1e-05,
+    "digits": 55,
+    "duration": 100,
+    "max_abs_angle_error": 1.694804989214546e-08,
+    "max_iterations": 22,
+    "rate": 80,
+    "stage_picard_tol": "1.0e-44",
+    "step_binary64": "0x1.999999999999ap-7"
+  },
+  {
+    "delta": -1e-05,
+    "digits": 55,
+    "duration": 100,
+    "max_abs_angle_error": 1.0592830505407518e-09,
+    "max_iterations": 19,
+    "rate": 160,
+    "stage_picard_tol": "1.0e-44",
+    "step_binary64": "0x1.999999999999ap-8"
+  },
+  {
+    "delta": -1e-05,
+    "digits": 55,
+    "duration": 100,
+    "max_abs_angle_error": 6.619634246591107e-11,
+    "max_iterations": 17,
+    "rate": 320,
+    "stage_picard_tol": "1.0e-44",
+    "step_binary64": "0x1.999999999999ap-9"
+  }
+]

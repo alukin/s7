@@ -1,0 +1,694 @@
+{
+  "candidates": [
+    {
+      "accuracy": "fail",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": 1765,
+      "certified_angle_error_lower_rad": "587725351458139917879589366077265103195903148047/5846006549323611672814739330865132078623730171904",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-trap-160hz.s7diagram",
+      "endpoint": [
+        "0x1.450ba26e473c3p+5",
+        "0x1.ad5e21f885237p-3"
+      ],
+      "id": "-1e-05-trap-160hz",
+      "input_sha256": "da82e91cc5bc4e675f34b05f1013252c1199dc99a4a19783c3a691e636827c7e",
+      "method": "trap",
+      "probes": "inputs/-1e-05-trap-160hz.probes.json",
+      "publication_count": 16001,
+      "publications": 16001,
+      "rate": 160,
+      "returncode": 0,
+      "sampled_band_counts": [
+        6,
+        0
+      ],
+      "scored_samples": 1766,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/-1e-05-trap-160hz.jsonl"
+    },
+    {
+      "accuracy": "fail",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": 2188,
+      "certified_angle_error_lower_rad": "1175143185044676541141885699235783587758075187623/11692013098647223345629478661730264157247460343808",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-trap-192hz.s7diagram",
+      "endpoint": [
+        "-0x1.883a0acda369fp+1",
+        "0x1.3c941e6f76cfp-4"
+      ],
+      "id": "-1e-05-trap-192hz",
+      "input_sha256": "cb8a72d371c41def3d0f446072f9b923a876c50ab3f631df5ac5ac572956f94a",
+      "method": "trap",
+      "probes": "inputs/-1e-05-trap-192hz.probes.json",
+      "publication_count": 19201,
+      "publications": 19201,
+      "rate": 192,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "scored_samples": 2189,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/-1e-05-trap-192hz.jsonl"
+    },
+    {
+      "accuracy": "fail",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": 3064,
+      "certified_angle_error_lower_rad": "1170940914487213721495312206002334794406630270397/11692013098647223345629478661730264157247460343808",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-trap-256hz.s7diagram",
+      "endpoint": [
+        "0x1.90a4afd1955dcp+1",
+        "0x1.6cd54e2b5a4f5p-7"
+      ],
+      "id": "-1e-05-trap-256hz",
+      "input_sha256": "fdf16b7e073bb5a13bbb48beebf7e41b915c4c8098084a1be0a05ad35a0f38ea",
+      "method": "trap",
+      "probes": "inputs/-1e-05-trap-256hz.probes.json",
+      "publication_count": 25601,
+      "publications": 25601,
+      "rate": 256,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "scored_samples": 3065,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/-1e-05-trap-256hz.jsonl"
+    },
+    {
+      "accuracy": "fail",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": 4911,
+      "certified_angle_error_lower_rad": "1172001864182735743729415968710897758433991922381/11692013098647223345629478661730264157247460343808",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-trap-384hz.s7diagram",
+      "endpoint": [
+        "0x1.915ccac8803fep+1",
+        "-0x1.2461b2fae8d78p-8"
+      ],
+      "id": "-1e-05-trap-384hz",
+      "input_sha256": "176c3ffe0947039ac4a0126614081ca7bd3cf8497d1c3235e261477cc94d707f",
+      "method": "trap",
+      "probes": "inputs/-1e-05-trap-384hz.probes.json",
+      "publication_count": 38401,
+      "publications": 38401,
+      "rate": 384,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "scored_samples": 4912,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/-1e-05-trap-384hz.jsonl"
+    },
+    {
+      "accuracy": "fail",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": 6855,
+      "certified_angle_error_lower_rad": "1169940407361796359967085103062854609806963786903/11692013098647223345629478661730264157247460343808",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-trap-512hz.s7diagram",
+      "endpoint": [
+        "0x1.90881b404de56p+1",
+        "-0x1.7feae9b4974cbp-7"
+      ],
+      "id": "-1e-05-trap-512hz",
+      "input_sha256": "954a42cc11306631a0f318d5602d4c72792f7f6aa26ada05be42df29138d7f3d",
+      "method": "trap",
+      "probes": "inputs/-1e-05-trap-512hz.probes.json",
+      "publication_count": 51201,
+      "publications": 51201,
+      "rate": 512,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "scored_samples": 6856,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/-1e-05-trap-512hz.jsonl"
+    },
+    {
+      "accuracy": "fail",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": 11093,
+      "certified_angle_error_lower_rad": "73086215823225090227196971819839043446603050171/730750818665451459101842416358141509827966271488",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-trap-768hz.s7diagram",
+      "endpoint": [
+        "0x1.8f6decb0a6f75p+1",
+        "-0x1.517647b8decbp-6"
+      ],
+      "id": "-1e-05-trap-768hz",
+      "input_sha256": "b4e0214dad9510139bc0ac80a18fe4e15cd03c597c97cb2820854dd81585e6db",
+      "method": "trap",
+      "probes": "inputs/-1e-05-trap-768hz.probes.json",
+      "publication_count": 76801,
+      "publications": 76801,
+      "rate": 768,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "scored_samples": 11094,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/-1e-05-trap-768hz.jsonl"
+    },
+    {
+      "accuracy": "fail",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": 29945,
+      "certified_angle_error_lower_rad": "584735237124477882719965197384814021813253372107/5846006549323611672814739330865132078623730171904",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-trap-1024hz.s7diagram",
+      "endpoint": [
+        "0x1.8ee78bec1fe3ap+1",
+        "-0x1.95b6b06eb17f3p-6"
+      ],
+      "id": "-1e-05-trap-1024hz",
+      "input_sha256": "1795ed6a81d02a27fa0cf90e3d3554e33189fa75d715fc2f97fa6abac49bd673",
+      "method": "trap",
+      "probes": "inputs/-1e-05-trap-1024hz.probes.json",
+      "publication_count": 102401,
+      "publications": 102401,
+      "rate": 1024,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "scored_samples": 29946,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/-1e-05-trap-1024hz.jsonl"
+    },
+    {
+      "accuracy": "fail",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": 91275,
+      "certified_angle_error_lower_rad": "1169494719244477589523066776675028516483238408347/11692013098647223345629478661730264157247460343808",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-trap-1536hz.s7diagram",
+      "endpoint": [
+        "0x1.8e79e5c998c5bp+1",
+        "-0x1.cd2fb72e06f57p-6"
+      ],
+      "id": "-1e-05-trap-1536hz",
+      "input_sha256": "dbfbfa17fcc5b567412ffd8a4b9b608db3710b22801af873b2f889c8a2387380",
+      "method": "trap",
+      "probes": "inputs/-1e-05-trap-1536hz.probes.json",
+      "publication_count": 153601,
+      "publications": 153601,
+      "rate": 1536,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "scored_samples": 91276,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/-1e-05-trap-1536hz.jsonl"
+    },
+    {
+      "accuracy": "pass",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": null,
+      "certified_angle_error_lower_rad": "1119328699824361746177617013255451276329902870833/11692013098647223345629478661730264157247460343808",
+      "certified_angle_error_upper_rad": "1119328699824361746177617013255451276329903186313/11692013098647223345629478661730264157247460343808",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-trap-2048hz.s7diagram",
+      "endpoint": [
+        "0x1.8e509a7499a7p+1",
+        "-0x1.e20a8c8dd8f5bp-6"
+      ],
+      "id": "-1e-05-trap-2048hz",
+      "input_sha256": "be2e8e3ea98352cb4b79e0d3c56258a3c56687b3dbe9ae2dd9e487b468ac83a6",
+      "method": "trap",
+      "probes": "inputs/-1e-05-trap-2048hz.probes.json",
+      "publication_count": 204801,
+      "publications": 204801,
+      "rate": 2048,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "scored_samples": 204801,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/-1e-05-trap-2048hz.jsonl"
+    },
+    {
+      "accuracy": "pass",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": null,
+      "certified_angle_error_lower_rad": "205008135921412806918040826127907320352999348095/187072209578355573530071658587684226515959365500928",
+      "certified_angle_error_upper_rad": "205008135921412806918040826127907320353009751937/187072209578355573530071658587684226515959365500928",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-gauss-5hz.s7diagram",
+      "endpoint": [
+        "0x1.8e1bb35048252p+1",
+        "-0x1.fdb3c99e5f38dp-6",
+        "0x1.01706bd8e4bcfp-5",
+        "-0x1.ffbf432dcd20bp-1"
+      ],
+      "id": "-1e-05-gauss-5hz",
+      "input_sha256": "e12f9074c9f65e375cd2f951438d7d9d48c9e1c4ecd3c0528776764a9ce9d9cc",
+      "method": "gauss",
+      "probes": "inputs/-1e-05-gauss-5hz.probes.json",
+      "publication_count": 501,
+      "publications": 501,
+      "rate": 5,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "scored_samples": 501,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/-1e-05-gauss-5hz.jsonl"
+    },
+    {
+      "accuracy": "fail",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": 1765,
+      "certified_angle_error_lower_rad": "1174436336160233175257105824293870553567534363063/11692013098647223345629478661730264157247460343808",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-trap-160hz.s7diagram",
+      "endpoint": [
+        "0x1.6d921d8cdc86p+5",
+        "0x1.4f348911fe1ap+0"
+      ],
+      "id": "+1e-05-trap-160hz",
+      "input_sha256": "603acf625403565196d82f3a16d84f5588d35d7332a529df1122ed2f43f14035",
+      "method": "trap",
+      "probes": "inputs/+1e-05-trap-160hz.probes.json",
+      "publication_count": 16001,
+      "publications": 16001,
+      "rate": 160,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "scored_samples": 1766,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/+1e-05-trap-160hz.jsonl"
+    },
+    {
+      "accuracy": "fail",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": 2188,
+      "certified_angle_error_lower_rad": "1173633306042079732079714862733865693252862601711/11692013098647223345629478661730264157247460343808",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-trap-192hz.s7diagram",
+      "endpoint": [
+        "0x1.5a7e894fda6dp+5",
+        "0x1.e37f20b1a2cd9p+0"
+      ],
+      "id": "+1e-05-trap-192hz",
+      "input_sha256": "2ba03538c726b1f723a2ab61b5e1ac7b8eb926970751417fe537d5a07aad63d6",
+      "method": "trap",
+      "probes": "inputs/+1e-05-trap-192hz.probes.json",
+      "publication_count": 19201,
+      "publications": 19201,
+      "rate": 192,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "scored_samples": 2189,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/+1e-05-trap-192hz.jsonl"
+    },
+    {
+      "accuracy": "fail",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": 3065,
+      "certified_angle_error_lower_rad": "1172729831134333278608604064267250099399283591561/11692013098647223345629478661730264157247460343808",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-trap-256hz.s7diagram",
+      "endpoint": [
+        "0x1.4b26a5b553e1ap+5",
+        "0x1.17a3569008d36p-1"
+      ],
+      "id": "+1e-05-trap-256hz",
+      "input_sha256": "804ff815f524d8a2f956541dd9f9fd79e25abf2e0eec8ffa5f04a150e70b9b80",
+      "method": "trap",
+      "probes": "inputs/+1e-05-trap-256hz.probes.json",
+      "publication_count": 25601,
+      "publications": 25601,
+      "rate": 256,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "scored_samples": 3066,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/+1e-05-trap-256hz.jsonl"
+    },
+    {
+      "accuracy": "fail",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": 4913,
+      "certified_angle_error_lower_rad": "585752399072449505984101248678666271774624160799/5846006549323611672814739330865132078623730171904",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-trap-384hz.s7diagram",
+      "endpoint": [
+        "0x1.47c487253275dp+5",
+        "0x1.0ac4f6c6b9943p-3"
+      ],
+      "id": "+1e-05-trap-384hz",
+      "input_sha256": "6ec32f30854a06e3ded13dbd085cae4423ada351d1ef7edb8e56a089f9eecbcb",
+      "method": "trap",
+      "probes": "inputs/+1e-05-trap-384hz.probes.json",
+      "publication_count": 38401,
+      "publications": 38401,
+      "rate": 384,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "scored_samples": 4914,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/+1e-05-trap-384hz.jsonl"
+    },
+    {
+      "accuracy": "fail",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": 6861,
+      "certified_angle_error_lower_rad": "1170677718296007803885024084907332474604000508395/11692013098647223345629478661730264157247460343808",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-trap-512hz.s7diagram",
+      "endpoint": [
+        "0x1.474dc04d6f38cp+5",
+        "0x1.288cfc6d32fdap-4"
+      ],
+      "id": "+1e-05-trap-512hz",
+      "input_sha256": "0e4180f5ecd939425e0cbe65c9999140de3d8d828872d4d42a38aad13cf8bfb4",
+      "method": "trap",
+      "probes": "inputs/+1e-05-trap-512hz.probes.json",
+      "publication_count": 51201,
+      "publications": 51201,
+      "rate": 512,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "scored_samples": 6862,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/+1e-05-trap-512hz.jsonl"
+    },
+    {
+      "accuracy": "fail",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": 11143,
+      "certified_angle_error_lower_rad": "292343187285724326285175337292925520402968390499/2923003274661805836407369665432566039311865085952",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-trap-768hz.s7diagram",
+      "endpoint": [
+        "0x1.4717b4b43a18bp+5",
+        "0x1.799f209f702bap-5"
+      ],
+      "id": "+1e-05-trap-768hz",
+      "input_sha256": "d3900db6dd08f348e47af7b3232121a79e13ec8be01bf67c7132b09757f81438",
+      "method": "trap",
+      "probes": "inputs/+1e-05-trap-768hz.probes.json",
+      "publication_count": 76801,
+      "publications": 76801,
+      "rate": 768,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "scored_samples": 11144,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/+1e-05-trap-768hz.jsonl"
+    },
+    {
+      "accuracy": "fail",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": 29933,
+      "certified_angle_error_lower_rad": "292470284629155453418611275991899795602545933653/2923003274661805836407369665432566039311865085952",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-trap-1024hz.s7diagram",
+      "endpoint": [
+        "0x1.470948c3a8967p+5",
+        "0x1.403c3cc81a32ap-5"
+      ],
+      "id": "+1e-05-trap-1024hz",
+      "input_sha256": "2035259533e15c7ee28d7ba403ef76eb6b64a321691788b28c149872d239bacd",
+      "method": "trap",
+      "probes": "inputs/+1e-05-trap-1024hz.probes.json",
+      "publication_count": 102401,
+      "publications": 102401,
+      "rate": 1024,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "scored_samples": 29934,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/+1e-05-trap-1024hz.jsonl"
+    },
+    {
+      "accuracy": "fail",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": 91234,
+      "certified_angle_error_lower_rad": "1169391794870855990910406423836890126350147493421/11692013098647223345629478661730264157247460343808",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-trap-1536hz.s7diagram",
+      "endpoint": [
+        "0x1.47002be52382ap+5",
+        "0x1.1c06ef95d69e8p-5"
+      ],
+      "id": "+1e-05-trap-1536hz",
+      "input_sha256": "378c812a86021cc4d85cb5d1e03428cb8bbe2907bd2ca4afa1dde1a6e0d0e160",
+      "method": "trap",
+      "probes": "inputs/+1e-05-trap-1536hz.probes.json",
+      "publication_count": 153601,
+      "publications": 153601,
+      "rate": 1536,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "scored_samples": 91235,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/+1e-05-trap-1536hz.jsonl"
+    },
+    {
+      "accuracy": "pass",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": null,
+      "certified_angle_error_lower_rad": "555289924988457452603113816136696588621186332389/5846006549323611672814739330865132078623730171904",
+      "certified_angle_error_upper_rad": "555289924988457452603113816136696588621206077211/5846006549323611672814739330865132078623730171904",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-trap-2048hz.s7diagram",
+      "endpoint": [
+        "0x1.46fd32ad0f13dp+5",
+        "0x1.1039814999fd4p-5"
+      ],
+      "id": "+1e-05-trap-2048hz",
+      "input_sha256": "a785e63d65d6714c6f3ab3f980541059234dc0338c95f89ab1c8f5e5105ae3a0",
+      "method": "trap",
+      "probes": "inputs/+1e-05-trap-2048hz.probes.json",
+      "publication_count": 204801,
+      "publications": 204801,
+      "rate": 2048,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "scored_samples": 204801,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/+1e-05-trap-2048hz.jsonl"
+    },
+    {
+      "accuracy": "pass",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": null,
+      "certified_angle_error_lower_rad": "17320679982726589757509240557653781565071429/22835963083295358096932575511191922182123945984",
+      "certified_angle_error_upper_rad": "17320679982726589757509240557653786184466333/22835963083295358096932575511191922182123945984",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-gauss-5hz.s7diagram",
+      "endpoint": [
+        "0x1.46fb0d10b658p+5",
+        "0x1.0186c9dba489dp-5",
+        "-0x1.fdc0bd2bc49e5p-6",
+        "-0x1.ffc08b914e14cp-1"
+      ],
+      "id": "+1e-05-gauss-5hz",
+      "input_sha256": "14ee930cc9d52b62b43b700099c9f1f174cd587f3b1b7c0d6b882545d66d51b9",
+      "method": "gauss",
+      "probes": "inputs/+1e-05-gauss-5hz.probes.json",
+      "publication_count": 501,
+      "publications": 501,
+      "rate": 5,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "scored_samples": 501,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/+1e-05-gauss-5hz.jsonl"
+    }
+  ],
+  "selected": [
+    {
+      "accuracy": "pass",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": null,
+      "certified_angle_error_lower_rad": "1119328699824361746177617013255451276329902870833/11692013098647223345629478661730264157247460343808",
+      "certified_angle_error_upper_rad": "1119328699824361746177617013255451276329903186313/11692013098647223345629478661730264157247460343808",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-trap-2048hz.s7diagram",
+      "endpoint": [
+        "0x1.8e509a7499a7p+1",
+        "-0x1.e20a8c8dd8f5bp-6"
+      ],
+      "id": "-1e-05-trap-2048hz",
+      "input_sha256": "be2e8e3ea98352cb4b79e0d3c56258a3c56687b3dbe9ae2dd9e487b468ac83a6",
+      "method": "trap",
+      "probes": "inputs/-1e-05-trap-2048hz.probes.json",
+      "publication_count": 204801,
+      "publications": 204801,
+      "rate": 2048,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "scored_samples": 204801,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/-1e-05-trap-2048hz.jsonl"
+    },
+    {
+      "accuracy": "pass",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": null,
+      "certified_angle_error_lower_rad": "205008135921412806918040826127907320352999348095/187072209578355573530071658587684226515959365500928",
+      "certified_angle_error_upper_rad": "205008135921412806918040826127907320353009751937/187072209578355573530071658587684226515959365500928",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-gauss-5hz.s7diagram",
+      "endpoint": [
+        "0x1.8e1bb35048252p+1",
+        "-0x1.fdb3c99e5f38dp-6",
+        "0x1.01706bd8e4bcfp-5",
+        "-0x1.ffbf432dcd20bp-1"
+      ],
+      "id": "-1e-05-gauss-5hz",
+      "input_sha256": "e12f9074c9f65e375cd2f951438d7d9d48c9e1c4ecd3c0528776764a9ce9d9cc",
+      "method": "gauss",
+      "probes": "inputs/-1e-05-gauss-5hz.probes.json",
+      "publication_count": 501,
+      "publications": 501,
+      "rate": 5,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "scored_samples": 501,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/-1e-05-gauss-5hz.jsonl"
+    },
+    {
+      "accuracy": "pass",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": null,
+      "certified_angle_error_lower_rad": "555289924988457452603113816136696588621186332389/5846006549323611672814739330865132078623730171904",
+      "certified_angle_error_upper_rad": "555289924988457452603113816136696588621206077211/5846006549323611672814739330865132078623730171904",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-trap-2048hz.s7diagram",
+      "endpoint": [
+        "0x1.46fd32ad0f13dp+5",
+        "0x1.1039814999fd4p-5"
+      ],
+      "id": "+1e-05-trap-2048hz",
+      "input_sha256": "a785e63d65d6714c6f3ab3f980541059234dc0338c95f89ab1c8f5e5105ae3a0",
+      "method": "trap",
+      "probes": "inputs/+1e-05-trap-2048hz.probes.json",
+      "publication_count": 204801,
+      "publications": 204801,
+      "rate": 2048,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "scored_samples": 204801,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/+1e-05-trap-2048hz.jsonl"
+    },
+    {
+      "accuracy": "pass",
+      "ambiguous_band_samples": 0,
+      "angle_target_witness_sample": null,
+      "certified_angle_error_lower_rad": "17320679982726589757509240557653781565071429/22835963083295358096932575511191922182123945984",
+      "certified_angle_error_upper_rad": "17320679982726589757509240557653786184466333/22835963083295358096932575511191922182123945984",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-gauss-5hz.s7diagram",
+      "endpoint": [
+        "0x1.46fb0d10b658p+5",
+        "0x1.0186c9dba489dp-5",
+        "-0x1.fdc0bd2bc49e5p-6",
+        "-0x1.ffc08b914e14cp-1"
+      ],
+      "id": "+1e-05-gauss-5hz",
+      "input_sha256": "14ee930cc9d52b62b43b700099c9f1f174cd587f3b1b7c0d6b882545d66d51b9",
+      "method": "gauss",
+      "probes": "inputs/+1e-05-gauss-5hz.probes.json",
+      "publication_count": 501,
+      "publications": 501,
+      "rate": 5,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "scored_samples": 501,
+      "status": "complete",
+      "stderr": "",
+      "trace": "raw/+1e-05-gauss-5hz.jsonl"
+    }
+  ]
+}

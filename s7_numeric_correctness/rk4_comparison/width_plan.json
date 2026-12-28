@@ -1,0 +1,9 @@
+{
+  "source": "Same harmonic oscillator, initial state and four-model-unit horizon as high_rate_plan.json.",
+  "duration": 4,
+  "rates_hz": [512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144],
+  "methods": ["gauss", "rk4"],
+  "formats": {"F64": 53, "F128": 113},
+  "precision_bits": 192,
+  "scope": "Hold native recurrence and operation order fixed across formats. Use the algebraic two-stage Gauss update for the linear oscillator and classical four stages for RK4. Compare every sample against the analytic signal and the exact-arithmetic update. Probe whether the production S7 Gauss region accepts an F128 derivative to establish the deployment boundary."
+}

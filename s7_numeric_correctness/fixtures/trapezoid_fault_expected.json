@@ -1,0 +1,79 @@
+{
+  "compile": {
+    "compile_ns": 575694,
+    "memory_order": [
+      "q",
+      "v"
+    ],
+    "ports": [
+      [
+        "q",
+        0
+      ],
+      [
+        "v",
+        0
+      ],
+      [
+        "sin_q",
+        0
+      ],
+      [
+        "dv",
+        0
+      ]
+    ],
+    "rate": [
+      10,
+      1
+    ],
+    "regions": [],
+    "status": "compiled",
+    "trapezoid_rhs": [
+      "sin_q",
+      "dv"
+    ]
+  },
+  "evidence_status": "empirical",
+  "expected_publications": 1,
+  "horizon": 0,
+  "id": "minimal-trap",
+  "input_sha256": "903aa6d3e4808bccd51404274150a0697b0d5cbc4ad5d4d76fec88ab50ec9f4d",
+  "method": "trap",
+  "model": {
+    "case": "pendulum",
+    "initial": [
+      59.57161639645983,
+      0.14393957637244095
+    ],
+    "lifted": false,
+    "parameters": [],
+    "variant": "-1e-05"
+  },
+  "publications": 0,
+  "rate": 10,
+  "raw": "raw/minimal-trap.jsonl",
+  "raw_sha256": "d03ff845d908dfad226e026a8464674a4a789628cde9d657e7536858ccd51ff6",
+  "resolved_schema_sha256": "031ecdeb1dd27886278ecd905bdf33a889974149654208cde33d2e0a71ada7ab",
+  "status": "step_failed",
+  "terminal": {
+    "after_retry": [
+      "0x1.dc92ab9e0538p+5",
+      "0x1.26c9cae8f5341p-3",
+      "0x0p+0",
+      "0x0p+0"
+    ],
+    "after_retry_step": 0,
+    "attempted_step": 1,
+    "completed_step": 0,
+    "error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 2.50676e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+    "restored": [
+      "0x1.dc92ab9e0538p+5",
+      "0x1.26c9cae8f5341p-3",
+      "0x0p+0",
+      "0x0p+0"
+    ],
+    "retry_error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 2.50676e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+    "status": "step_failed"
+  }
+}

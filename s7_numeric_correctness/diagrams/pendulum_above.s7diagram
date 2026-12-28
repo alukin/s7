@@ -1,0 +1,454 @@
+{
+  "diagram": {
+    "grid": {
+      "mm_per_step": 5.291666666666667,
+      "step": 20
+    },
+    "nodes": [
+      {
+        "id": "cromer_state",
+        "position": [
+          4,
+          9
+        ]
+      },
+      {
+        "id": "cromer_sin_q",
+        "position": [
+          18,
+          9
+        ]
+      },
+      {
+        "id": "cromer_dv",
+        "position": [
+          32,
+          9
+        ]
+      },
+      {
+        "id": "cromer_scope",
+        "observer": true,
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "cromer q",
+            "cromer v"
+          ]
+        },
+        "position": [
+          63,
+          10
+        ],
+        "title": "cromer states",
+        "type": "Scope"
+      },
+      {
+        "id": "trap_q",
+        "position": [
+          4,
+          30
+        ]
+      },
+      {
+        "id": "trap_v",
+        "position": [
+          18,
+          30
+        ]
+      },
+      {
+        "id": "trap_sin_q",
+        "position": [
+          32,
+          30
+        ]
+      },
+      {
+        "id": "trap_dv",
+        "position": [
+          46,
+          30
+        ]
+      },
+      {
+        "id": "trap_scope",
+        "observer": true,
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "trap q",
+            "trap v"
+          ]
+        },
+        "position": [
+          63,
+          31
+        ],
+        "title": "trap states",
+        "type": "Scope"
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "note_cromer",
+        "params": {
+          "font_size": 14,
+          "height": 88,
+          "text": "CROMER \u00b7 80 Hz \u00b7 25 s\nInitial state (0.0, 2.00000499999375)",
+          "width": 760
+        },
+        "position": [
+          4,
+          1
+        ]
+      },
+      {
+        "id": "note_trap",
+        "params": {
+          "font_size": 14,
+          "height": 88,
+          "text": "TRAP \u00b7 80 Hz \u00b7 25 s\nInitial state (0.0, 2.00000499999375)",
+          "width": 760
+        },
+        "position": [
+          4,
+          22
+        ]
+      }
+    ],
+    "wires": [
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "cromer_state",
+            "out",
+            0
+          ]
+        },
+        "id": "w1",
+        "to": {
+          "port": [
+            "cromer_sin_q",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "cromer_sin_q",
+            "out",
+            0
+          ]
+        },
+        "id": "w2",
+        "to": {
+          "port": [
+            "cromer_dv",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "cromer_dv",
+            "out",
+            0
+          ]
+        },
+        "id": "w3",
+        "to": {
+          "port": [
+            "cromer_state",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "cromer_state",
+            "out",
+            0
+          ]
+        },
+        "id": "w4",
+        "to": {
+          "port": [
+            "cromer_scope",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "cromer_state",
+            "out",
+            1
+          ]
+        },
+        "id": "w5",
+        "to": {
+          "port": [
+            "cromer_scope",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "trap_q",
+            "out",
+            0
+          ]
+        },
+        "id": "w6",
+        "to": {
+          "port": [
+            "trap_sin_q",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "trap_sin_q",
+            "out",
+            0
+          ]
+        },
+        "id": "w7",
+        "to": {
+          "port": [
+            "trap_dv",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "trap_v",
+            "out",
+            0
+          ]
+        },
+        "id": "w8",
+        "to": {
+          "port": [
+            "trap_q",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "trap_dv",
+            "out",
+            0
+          ]
+        },
+        "id": "w9",
+        "to": {
+          "port": [
+            "trap_v",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "trap_q",
+            "out",
+            0
+          ]
+        },
+        "id": "w10",
+        "to": {
+          "port": [
+            "trap_scope",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "trap_v",
+            "out",
+            0
+          ]
+        },
+        "id": "w11",
+        "to": {
+          "port": [
+            "trap_scope",
+            "in",
+            1
+          ]
+        }
+      }
+    ]
+  },
+  "document_kind": "s7.diagram",
+  "dt": 0.0125,
+  "id": "pendulum_above",
+  "probes": [
+    {
+      "element": "cromer_state",
+      "name": "cromer q",
+      "port": 0
+    },
+    {
+      "element": "cromer_state",
+      "name": "cromer v",
+      "port": 1
+    },
+    {
+      "element": "trap_q",
+      "name": "trap q",
+      "port": 0
+    },
+    {
+      "element": "trap_v",
+      "name": "trap v",
+      "port": 0
+    }
+  ],
+  "schema": {
+    "connections": [
+      {
+        "from_element": "cromer_state",
+        "from_port": 0,
+        "to_element": "cromer_sin_q",
+        "to_port": 0
+      },
+      {
+        "from_element": "cromer_sin_q",
+        "from_port": 0,
+        "to_element": "cromer_dv",
+        "to_port": 0
+      },
+      {
+        "from_element": "cromer_dv",
+        "from_port": 0,
+        "to_element": "cromer_state",
+        "to_port": 0
+      },
+      {
+        "from_element": "trap_q",
+        "from_port": 0,
+        "to_element": "trap_sin_q",
+        "to_port": 0
+      },
+      {
+        "from_element": "trap_sin_q",
+        "from_port": 0,
+        "to_element": "trap_dv",
+        "to_port": 0
+      },
+      {
+        "from_element": "trap_v",
+        "from_port": 0,
+        "to_element": "trap_q",
+        "to_port": 0
+      },
+      {
+        "from_element": "trap_dv",
+        "from_port": 0,
+        "to_element": "trap_v",
+        "to_port": 0
+      }
+    ],
+    "elements": [
+      {
+        "id": "cromer_state",
+        "params": {
+          "initial_position": 0.0,
+          "initial_velocity": 2.00000499999375
+        },
+        "type": "SymplecticIntegrator"
+      },
+      {
+        "id": "cromer_sin_q",
+        "params": {
+          "function": "sin"
+        },
+        "type": "Trig"
+      },
+      {
+        "id": "cromer_dv",
+        "params": {
+          "factor": -1
+        },
+        "type": "Gain"
+      },
+      {
+        "id": "trap_q",
+        "params": {
+          "initial_value": 0.0
+        },
+        "type": "TrapezoidIntegrator"
+      },
+      {
+        "id": "trap_v",
+        "params": {
+          "initial_value": 2.00000499999375
+        },
+        "type": "TrapezoidIntegrator"
+      },
+      {
+        "id": "trap_sin_q",
+        "params": {
+          "function": "sin"
+        },
+        "type": "Trig"
+      },
+      {
+        "id": "trap_dv",
+        "params": {
+          "factor": -1
+        },
+        "type": "Gain"
+      }
+    ],
+    "name": "pendulum_above"
+  },
+  "sheet": {
+    "height_mm": 230.0,
+    "orientation": "landscape",
+    "width_mm": 410.0
+  },
+  "studio_run": {
+    "clear_scope_traces": true,
+    "runtime_seconds": 25
+  }
+}

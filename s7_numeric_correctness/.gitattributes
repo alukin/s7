@@ -1,0 +1,3 @@
+# Preserve Matplotlib's SVG path text and the prototype's unified diff context.
+*.svg whitespace=-blank-at-eol
+trapezoid_followup/prototype.patch whitespace=-blank-at-eol

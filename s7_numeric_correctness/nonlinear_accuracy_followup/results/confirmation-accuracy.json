@@ -1,0 +1,2652 @@
+{
+  "original_build_checks": [
+    {
+      "bit_identical": true,
+      "case": "duffing-A0.25",
+      "rate": 160,
+      "trajectory_sha256": "c202a5c8f38b34fefeed0122c2bc2e26f3303d31cdd546856fae8bd551d81fc5"
+    }
+  ],
+  "rows": [
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "fail"
+      },
+      "diagram": "inputs/A0.25-gauss-128hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c889008bd3p-3",
+        "0x1.b1ae95a820433p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-128hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "e6af953f4413113df4804f7878e495d251080da419c5479944f8ef085f71eba0",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 25601,
+          "interval": [
+            "862732175630539411544745463991075078790553245/383123885216472214589586756787577295904684780545900544",
+            "862732175630539411544745463991075079889576291/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "1119889804166116848451303798232815425556046215553/205688069665150755269371147819668813122841983204197482918576128",
+            "1119889809736546680778802960886777819665596479873/205688069665150755269371147819668813122841983204197482918576128"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "890049307024699832569742497107993675323417510897/392318858461667547739736838950479151006397215279002157056",
+            "890049307024710457321467364927136310597148951537/392318858461667547739736838950479151006397215279002157056"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-128hz.probes.json",
+      "publication_count": 25601,
+      "publications": 25601,
+      "rate": 128,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 401443,
+        "jacobian_probes": 129856,
+        "line_search_trials": 32464,
+        "newton_iterations": 32464,
+        "observation_ns": 59863386,
+        "status": "complete",
+        "stepping_ns": 49651047
+      },
+      "trace": "raw/A0.25-gauss-128hz.jsonl",
+      "trajectory_sha256": "b89f094591571e84d14f172f8b7fcdb1d35b702437f96467cf9699887b5c9db8",
+      "variant": "production"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "fail"
+      },
+      "diagram": "inputs/A0.25-gauss-128hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888c9aa27p-3",
+        "0x1.b1ae95b7bf901p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-128hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "e6af953f4413113df4804f7878e495d251080da419c5479944f8ef085f71eba0",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 25601,
+          "interval": [
+            "496929454546407323970985864951448936941450711/383123885216472214589586756787577295904684780545900544",
+            "496929454546407323970985864951448938040035881/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "1119889804166116848451303798232815425556046215553/205688069665150755269371147819668813122841983204197482918576128",
+            "1119889809736546680778802960886777819665596479873/205688069665150755269371147819668813122841983204197482918576128"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "512669262982516172261131700543088675207852755669/392318858461667547739736838950479151006397215279002157056",
+            "512669262982526797012856568362231310481584196309/392318858461667547739736838950479151006397215279002157056"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-128hz.probes.json",
+      "publication_count": 25601,
+      "publications": 25601,
+      "rate": 128,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 510803,
+        "jacobian_probes": 173600,
+        "line_search_trials": 43400,
+        "newton_iterations": 43400,
+        "observation_ns": 60749263,
+        "status": "complete",
+        "stepping_ns": 55928904
+      },
+      "trace": "raw/A0.25-gauss-128hz.jsonl",
+      "trajectory_sha256": "1a8fc018f851aacfc1d1f89f74f3b17a280103fe16ba6f654e3b247617155d64",
+      "variant": "tolerance-1e-14"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "fail"
+      },
+      "diagram": "inputs/A0.25-gauss-128hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888c89f8p-3",
+        "0x1.b1ae95b80d01dp-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-128hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "e6af953f4413113df4804f7878e495d251080da419c5479944f8ef085f71eba0",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 25601,
+          "interval": [
+            "489874810902906141120742540049053617444976087/383123885216472214589586756787577295904684780545900544",
+            "489874810902906141120742540049053618543561257/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "1119889804166116848451303798232815425556046215553/205688069665150755269371147819668813122841983204197482918576128",
+            "1119889809736546680778802960886777819665596479873/205688069665150755269371147819668813122841983204197482918576128"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "252695699078570970772145804933789745804535642069/196159429230833773869868419475239575503198607639501078528",
+            "252695699078576283148008238843361063441401362389/196159429230833773869868419475239575503198607639501078528"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-128hz.probes.json",
+      "publication_count": 25601,
+      "publications": 25601,
+      "rate": 128,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 553823,
+        "jacobian_probes": 190808,
+        "line_search_trials": 47702,
+        "newton_iterations": 47702,
+        "observation_ns": 59945594,
+        "status": "complete",
+        "stepping_ns": 55637726
+      },
+      "trace": "raw/A0.25-gauss-128hz.jsonl",
+      "trajectory_sha256": "e4ed08d1b8064d13ab051a8b5051ba021dfc5eb67989e5b659b3b32fb989ca18",
+      "variant": "tolerance-1e-15"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "fail"
+      },
+      "diagram": "inputs/A0.25-gauss-128hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888c89669p-3",
+        "0x1.b1ae95b80f414p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-128hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "e6af953f4413113df4804f7878e495d251080da419c5479944f8ef085f71eba0",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 25601,
+          "interval": [
+            "489667025317991045179032280477487063840683479/383123885216472214589586756787577295904684780545900544",
+            "489667025317991045179032280477487064939268649/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "1119889804166116848451303798232815425556046215553/205688069665150755269371147819668813122841983204197482918576128",
+            "1119889809736546680778802960886777819665596479873/205688069665150755269371147819668813122841983204197482918576128"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "1010354058722862343732465525917161377998495601041/784637716923335095479473677900958302012794430558004314112",
+            "1010354058722883593235915261555446648545958482321/784637716923335095479473677900958302012794430558004314112"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-128hz.probes.json",
+      "publication_count": 25601,
+      "publications": 25601,
+      "rate": 128,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 586733,
+        "jacobian_probes": 203972,
+        "line_search_trials": 50993,
+        "newton_iterations": 50993,
+        "observation_ns": 60732504,
+        "status": "complete",
+        "stepping_ns": 57931531
+      },
+      "trace": "raw/A0.25-gauss-128hz.jsonl",
+      "trajectory_sha256": "4e11095d9040aa9b1bbac38d8077471e04348d7720a6893044ba65dab6bbee74",
+      "variant": "near-floor"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "fail"
+      },
+      "diagram": "inputs/A0.25-gauss-136hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c8890fd7d3p-3",
+        "0x1.b1ae95a3aa45cp-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-136hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "88213506ddf3f32e49497ee0b8d93dd0c5ceb659ef75a9cf7ef30978b91b739b",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 27201,
+          "interval": [
+            "964837324794293858381064729790693457432965175/383123885216472214589586756787577295904684780545900544",
+            "964837324794293858381064729790693458668081097/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "819364630786390777309445157456956195405358411481/205688069665150755269371147819668813122841983204197482918576128",
+            "819364636029148232555992975009355679126307974873/205688069665150755269371147819668813122841983204197482918576128"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "497693927998189575449460517031808560836628112571/196159429230833773869868419475239575503198607639501078528",
+            "497693927998194575332592733054126020324050789563/196159429230833773869868419475239575503198607639501078528"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-136hz.probes.json",
+      "publication_count": 27201,
+      "publications": 27201,
+      "rate": 136,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 383823,
+        "jacobian_probes": 120888,
+        "line_search_trials": 30222,
+        "newton_iterations": 30222,
+        "observation_ns": 63807589,
+        "status": "complete",
+        "stepping_ns": 51050049
+      },
+      "trace": "raw/A0.25-gauss-136hz.jsonl",
+      "trajectory_sha256": "01365cd254d8378297b13f8f358eaf8132fd728466691ab1ba8b80482758e272",
+      "variant": "production"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "fail"
+      },
+      "diagram": "inputs/A0.25-gauss-136hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888ba11dp-3",
+        "0x1.b1ae95bc2bb9ep-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-136hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "88213506ddf3f32e49497ee0b8d93dd0c5ceb659ef75a9cf7ef30978b91b739b",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 27201,
+          "interval": [
+            "393568031595753689713549729184798592406679607/383123885216472214589586756787577295904684780545900544",
+            "393568031595753689713549729184798593641795529/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "819364630786390777309445157456956195405358411481/205688069665150755269371147819668813122841983204197482918576128",
+            "819364636029148232555992975009355679126307974873/205688069665150755269371147819668813122841983204197482918576128"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "406031256133937305751989762731084472594337035885/392318858461667547739736838950479151006397215279002157056",
+            "406031256133947305518254194775719391569182389869/392318858461667547739736838950479151006397215279002157056"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-136hz.probes.json",
+      "publication_count": 27201,
+      "publications": 27201,
+      "rate": 136,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 533503,
+        "jacobian_probes": 180760,
+        "line_search_trials": 45190,
+        "newton_iterations": 45190,
+        "observation_ns": 64346761,
+        "status": "complete",
+        "stepping_ns": 57494266
+      },
+      "trace": "raw/A0.25-gauss-136hz.jsonl",
+      "trajectory_sha256": "71e7c0d0a6f190e2f8f5439b9f6313e3495f1bc8100ac43d01a3709014c5dab1",
+      "variant": "tolerance-1e-14"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "fail"
+      },
+      "diagram": "inputs/A0.25-gauss-136hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888b8baddp-3",
+        "0x1.b1ae95bc8d299p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-136hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "88213506ddf3f32e49497ee0b8d93dd0c5ceb659ef75a9cf7ef30978b91b739b",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 27201,
+          "interval": [
+            "384649199189590992694422699258594265926234167/383123885216472214589586756787577295904684780545900544",
+            "384649199189590992694422699258594267161350089/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "819364630786390777309445157456956195405358411481/205688069665150755269371147819668813122841983204197482918576128",
+            "819364636029148232555992975009355679126307974873/205688069665150755269371147819668813122841983204197482918576128"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "793661442177123556258777055202014670070827824715/784637716923335095479473677900958302012794430558004314112",
+            "793661442177143555791305919291284508020518532683/784637716923335095479473677900958302012794430558004314112"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-136hz.probes.json",
+      "publication_count": 27201,
+      "publications": 27201,
+      "rate": 136,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 580103,
+        "jacobian_probes": 199400,
+        "line_search_trials": 49850,
+        "newton_iterations": 49850,
+        "observation_ns": 64100089,
+        "status": "complete",
+        "stepping_ns": 59482073
+      },
+      "trace": "raw/A0.25-gauss-136hz.jsonl",
+      "trajectory_sha256": "07447d2a7724186a2b86b809bc2dd6124af98ff537b0a2264e34704f18871731",
+      "variant": "tolerance-1e-15"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "fail"
+      },
+      "diagram": "inputs/A0.25-gauss-136hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888b8a96ep-3",
+        "0x1.b1ae95bc91a5bp-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-136hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "88213506ddf3f32e49497ee0b8d93dd0c5ceb659ef75a9cf7ef30978b91b739b",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 27201,
+          "interval": [
+            "384229543302129753764524746716364917218766903/383123885216472214589586756787577295904684780545900544",
+            "384229543302129753764524746716364918453882825/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "819364630786390777309445157456956195405358411481/205688069665150755269371147819668813122841983204197482918576128",
+            "819364636029148232555992975009355679126307974873/205688069665150755269371147819668813122841983204197482918576128"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "396397647347283630449953950806130657736023089963/392318858461667547739736838950479151006397215279002157056",
+            "396397647347293630216218382850765576710868443947/392318858461667547739736838950479151006397215279002157056"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-136hz.probes.json",
+      "publication_count": 27201,
+      "publications": 27201,
+      "rate": 136,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 621153,
+        "jacobian_probes": 215820,
+        "line_search_trials": 53955,
+        "newton_iterations": 53955,
+        "observation_ns": 63867498,
+        "status": "complete",
+        "stepping_ns": 61518742
+      },
+      "trace": "raw/A0.25-gauss-136hz.jsonl",
+      "trajectory_sha256": "668daf3b9d9224551e97aafb1cff6db1884fe07ede37300f95baa40a12f14d39",
+      "variant": "near-floor"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "fail"
+      },
+      "diagram": "inputs/A0.25-gauss-144hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c8890edde2p-3",
+        "0x1.b1ae95a3efc59p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-144hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "ea3833a0e75c37e651b286c74a85e12c1c454fbd307f24cc01442afd55a897e1",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 28801,
+          "interval": [
+            "957654639402456682074794731198979706143762705/383123885216472214589586756787577295904684780545900544",
+            "957654639402456682074794731198979707378700015/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "1242233769122550142366300687599017924866399430499/411376139330301510538742295639337626245683966408394965837152256",
+            "1242233779025536441086888341961419609687289915235/411376139330301510538742295639337626245683966408394965837152256"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "987985503206219088771331919065558163518341680619/392318858461667547739736838950479151006397215279002157056",
+            "987985503206228532995020731881848410864919154155/392318858461667547739736838950479151006397215279002157056"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-144hz.probes.json",
+      "publication_count": 28801,
+      "publications": 28801,
+      "rate": 144,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 374413,
+        "jacobian_probes": 115204,
+        "line_search_trials": 28801,
+        "newton_iterations": 28801,
+        "observation_ns": 67896365,
+        "status": "complete",
+        "stepping_ns": 52824519
+      },
+      "trace": "raw/A0.25-gauss-144hz.jsonl",
+      "trajectory_sha256": "3b625f9c52146bba71f64360af0b6ac4da40ec26af58f3f787bd88201e6231fe",
+      "variant": "production"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-144hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888aeaf47p-3",
+        "0x1.b1ae95bf60fd7p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-144hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "ea3833a0e75c37e651b286c74a85e12c1c454fbd307f24cc01442afd55a897e1",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 28801,
+          "interval": [
+            "318484180483370328177652826375557884426709265/383123885216472214589586756787577295904684780545900544",
+            "318484180483370328177652826375557885661646575/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "1242233769122550142366300687599017924866399430499/411376139330301510538742295639337626245683966408394965837152256",
+            "1242233779025536441086888341961419609687289915235/411376139330301510538742295639337626245683966408394965837152256"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "657140677704311573393955295770147297149825955047/784637716923335095479473677900958302012794430558004314112",
+            "657140677704330461841332921402727791842980902119/784637716923335095479473677900958302012794430558004314112"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-144hz.probes.json",
+      "publication_count": 28801,
+      "publications": 28801,
+      "rate": 144,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 554383,
+        "jacobian_probes": 187192,
+        "line_search_trials": 46798,
+        "newton_iterations": 46798,
+        "observation_ns": 68137053,
+        "status": "complete",
+        "stepping_ns": 61089289
+      },
+      "trace": "raw/A0.25-gauss-144hz.jsonl",
+      "trajectory_sha256": "63070c4a073c88e1a85ecf3fcc8ca017e1417d381736ed3209aac26a4a8d2021",
+      "variant": "tolerance-1e-14"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-144hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888acdeb5p-3",
+        "0x1.b1ae95bfe8c59p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-144hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "ea3833a0e75c37e651b286c74a85e12c1c454fbd307f24cc01442afd55a897e1",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 28801,
+          "interval": [
+            "306133573157636053163722269005359439786666257/383123885216472214589586756787577295904684780545900544",
+            "306133573157636053163722269005359441021603567/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "1242233769122550142366300687599017924866399430499/411376139330301510538742295639337626245683966408394965837152256",
+            "1242233779025536441086888341961419609687289915235/411376139330301510538742295639337626245683966408394965837152256"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "1263317595706929691012536706897255524860889586915/1569275433846670190958947355801916604025588861116008628224",
+            "1263317595706967467907291958162416514247199481059/1569275433846670190958947355801916604025588861116008628224"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-144hz.probes.json",
+      "publication_count": 28801,
+      "publications": 28801,
+      "rate": 144,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 606593,
+        "jacobian_probes": 208076,
+        "line_search_trials": 52019,
+        "newton_iterations": 52019,
+        "observation_ns": 67877894,
+        "status": "complete",
+        "stepping_ns": 62503846
+      },
+      "trace": "raw/A0.25-gauss-144hz.jsonl",
+      "trajectory_sha256": "0403ee9a49fabe97582b891e08cc70011f934cd5a8fe046429509f344829c8ff",
+      "variant": "tolerance-1e-15"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-144hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888accfa2p-3",
+        "0x1.b1ae95bfec8p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-144hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "ea3833a0e75c37e651b286c74a85e12c1c454fbd307f24cc01442afd55a897e1",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 28801,
+          "interval": [
+            "305780340454659181211138160831691125248092433/383123885216472214589586756787577295904684780545900544",
+            "305780340454659181211138160831691126483029743/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "1242233769122550142366300687599017924866399430499/411376139330301510538742295639337626245683966408394965837152256",
+            "1242233779025536441086888341961419609687289915235/411376139330301510538742295639337626245683966408394965837152256"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "1261860247676211678402075115402854634104197553583/1569275433846670190958947355801916604025588861116008628224",
+            "1261860247676249455296830366668015623490507447727/1569275433846670190958947355801916604025588861116008628224"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-144hz.probes.json",
+      "publication_count": 28801,
+      "publications": 28801,
+      "rate": 144,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 653313,
+        "jacobian_probes": 226764,
+        "line_search_trials": 56691,
+        "newton_iterations": 56691,
+        "observation_ns": 67467084,
+        "status": "complete",
+        "stepping_ns": 63989888
+      },
+      "trace": "raw/A0.25-gauss-144hz.jsonl",
+      "trajectory_sha256": "1c3562166f1ea200dc7fb1e5e918bf01919c883abc8b859e02c0f2caad97476b",
+      "variant": "near-floor"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "fail"
+      },
+      "diagram": "inputs/A0.25-gauss-152hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888f2d07ap-3",
+        "0x1.b1ae95abedbbdp-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-152hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "063f8a661e376b68ab319751f9f18e78f88475cb4a2c45c4bc2a3c6b224874d0",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 30401,
+          "interval": [
+            "771286144881834063794727839078602013030169055/383123885216472214589586756787577295904684780545900544",
+            "771286144881834063794727839078602014265304609/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "474231339677801882548848934180046763032469743057/205688069665150755269371147819668813122841983204197482918576128",
+            "474231344368690133581213529120483439831260243409/205688069665150755269371147819668813122841983204197482918576128"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "198928170889879717750009909514091414578819384429/98079714615416886934934209737619787751599303819750539264",
+            "198928170889881954539832980214066876746881975405/98079714615416886934934209737619787751599303819750539264"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-152hz.probes.json",
+      "publication_count": 30401,
+      "publications": 30401,
+      "rate": 152,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 395213,
+        "jacobian_probes": 121604,
+        "line_search_trials": 30401,
+        "newton_iterations": 30401,
+        "observation_ns": 71451583,
+        "status": "complete",
+        "stepping_ns": 56165948
+      },
+      "trace": "raw/A0.25-gauss-152hz.jsonl",
+      "trajectory_sha256": "6d1193dd70286eecafc1027331fdc679f7032c06bd3e11fe793c027e51ea41b2",
+      "variant": "production"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-152hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888a630a2p-3",
+        "0x1.b1ae95c1cbacep-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-152hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "063f8a661e376b68ab319751f9f18e78f88475cb4a2c45c4bc2a3c6b224874d0",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 30401,
+          "interval": [
+            "262040903943411858801734046093316400519526879/383123885216472214589586756787577295904684780545900544",
+            "262040903943411858801734046093316401754662433/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "474231339677801882548848934180046763032469743057/205688069665150755269371147819668813122841983204197482918576128",
+            "474231344368690133581213529120483439831260243409/205688069665150755269371147819668813122841983204197482918576128"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "540677606415558156785458396362605283221429799177/784637716923335095479473677900958302012794430558004314112",
+            "540677606415576051104042961962408980565930526985/784637716923335095479473677900958302012794430558004314112"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-152hz.probes.json",
+      "publication_count": 30401,
+      "publications": 30401,
+      "rate": 152,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 573663,
+        "jacobian_probes": 192984,
+        "line_search_trials": 48246,
+        "newton_iterations": 48246,
+        "observation_ns": 71302364,
+        "status": "complete",
+        "stepping_ns": 63401953
+      },
+      "trace": "raw/A0.25-gauss-152hz.jsonl",
+      "trajectory_sha256": "59cd6785c95f523a920d2833a0851ba28acb87045e9090d74fa4af3d0a4a16a8",
+      "variant": "tolerance-1e-14"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-152hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888a3ef8bp-3",
+        "0x1.b1ae95c26fd0dp-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-152hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "063f8a661e376b68ab319751f9f18e78f88475cb4a2c45c4bc2a3c6b224874d0",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 30401,
+          "interval": [
+            "247021744807172766659712201961982672440343007/383123885216472214589586756787577295904684780545900544",
+            "247021744807172766659712201961982673675478561/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "474231339677801882548848934180046763032469743057/205688069665150755269371147819668813122841983204197482918576128",
+            "474231344368690133581213529120483439831260243409/205688069665150755269371147819668813122841983204197482918576128"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "1019380805872748384800729409694875085664928101647/1569275433846670190958947355801916604025588861116008628224",
+            "1019380805872784173437898540894482480353929557263/1569275433846670190958947355801916604025588861116008628224"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-152hz.probes.json",
+      "publication_count": 30401,
+      "publications": 30401,
+      "rate": 152,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 633423,
+        "jacobian_probes": 216888,
+        "line_search_trials": 54222,
+        "newton_iterations": 54222,
+        "observation_ns": 71202436,
+        "status": "complete",
+        "stepping_ns": 66076240
+      },
+      "trace": "raw/A0.25-gauss-152hz.jsonl",
+      "trajectory_sha256": "a5a9083c17f4062d23644636cbf96df779718841dc7cf69dcd7d2b1a53286870",
+      "variant": "tolerance-1e-15"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-152hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888a3d6c4p-3",
+        "0x1.b1ae95c276d05p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-152hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "063f8a661e376b68ab319751f9f18e78f88475cb4a2c45c4bc2a3c6b224874d0",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 30401,
+          "interval": [
+            "246381909945270732178734002977108481265842655/383123885216472214589586756787577295904684780545900544",
+            "246381909945270732178734002977108482500978209/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "474231339677801882548848934180046763032469743057/205688069665150755269371147819668813122841983204197482918576128",
+            "474231344368690133581213529120483439831260243409/205688069665150755269371147819668813122841983204197482918576128"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "1016739966673880657067659787100370931313947191833/1569275433846670190958947355801916604025588861116008628224",
+            "1016739966673916445704828918299978326002948647449/1569275433846670190958947355801916604025588861116008628224"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-152hz.probes.json",
+      "publication_count": 30401,
+      "publications": 30401,
+      "rate": 152,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 684003,
+        "jacobian_probes": 237120,
+        "line_search_trials": 59280,
+        "newton_iterations": 59280,
+        "observation_ns": 71778661,
+        "status": "complete",
+        "stepping_ns": 67538904
+      },
+      "trace": "raw/A0.25-gauss-152hz.jsonl",
+      "trajectory_sha256": "e25fce3e05b6df7c16d01c09f725816f6ea30c0b08298b0fe1cb1377395edd79",
+      "variant": "near-floor"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "fail"
+      },
+      "diagram": "inputs/A0.25-gauss-160hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888dd3b91p-3",
+        "0x1.b1ae95b214021p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-160hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "6c08a1e11b737ab21d10442d29631511149f2bf56e69df28db21fa1a70cf6287",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 32001,
+          "interval": [
+            "627901416599852138214848179746892831909623917/383123885216472214589586756787577295904684780545900544",
+            "627901416599852138214848179746892833144596371/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "365709701405099481639549459945848254055751320271/205688069665150755269371147819668813122841983204197482918576128",
+            "365709705861443317077934384591512533422514602703/205688069665150755269371147819668813122841983204197482918576128"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "1295576353569959742863421230278049225003105780773/784637716923335095479473677900958302012794430558004314112",
+            "1295576353569976742466064961909994437040304292901/784637716923335095479473677900958302012794430558004314112"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-160hz.probes.json",
+      "publication_count": 32001,
+      "publications": 32001,
+      "rate": 160,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 416013,
+        "jacobian_probes": 128004,
+        "line_search_trials": 32001,
+        "newton_iterations": 32001,
+        "observation_ns": 74458003,
+        "status": "complete",
+        "stepping_ns": 58832708
+      },
+      "trace": "raw/A0.25-gauss-160hz.jsonl",
+      "trajectory_sha256": "c202a5c8f38b34fefeed0122c2bc2e26f3303d31cdd546856fae8bd551d81fc5",
+      "variant": "production"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-160hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c8889fe4cbp-3",
+        "0x1.b1ae95c393aa1p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-160hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "6c08a1e11b737ab21d10442d29631511149f2bf56e69df28db21fa1a70cf6287",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 32001,
+          "interval": [
+            "220387713514608408521954877940690611052886125/383123885216472214589586756787577295904684780545900544",
+            "220387713514608408521954877940690612287858579/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "365709701405099481639549459945848254055751320271/205688069665150755269371147819668813122841983204197482918576128",
+            "365709705861443317077934384591512533422514602703/205688069665150755269371147819668813122841983204197482918576128"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "454733682897138842218889611706623486593983840619/784637716923335095479473677900958302012794430558004314112",
+            "454733682897155841821533343338568698631182352747/784637716923335095479473677900958302012794430558004314112"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-160hz.probes.json",
+      "publication_count": 32001,
+      "publications": 32001,
+      "rate": 160,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 590803,
+        "jacobian_probes": 197920,
+        "line_search_trials": 49480,
+        "newton_iterations": 49480,
+        "observation_ns": 75717700,
+        "status": "complete",
+        "stepping_ns": 65876014
+      },
+      "trace": "raw/A0.25-gauss-160hz.jsonl",
+      "trajectory_sha256": "89c695e4d73179bf872e74a1965ae5457b0457bd29f9e06a7a9cd46c5d2e761b",
+      "variant": "tolerance-1e-14"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-160hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c8889d0a96p-3",
+        "0x1.b1ae95c4637dbp-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-160hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "6c08a1e11b737ab21d10442d29631511149f2bf56e69df28db21fa1a70cf6287",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 32001,
+          "interval": [
+            "201384251947035845587202279913677202442303597/383123885216472214589586756787577295904684780545900544",
+            "201384251947035845587202279913677203677276051/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "365709701405099481639549459945848254055751320271/205688069665150755269371147819668813122841983204197482918576128",
+            "365709705861443317077934384591512533422514602703/205688069665150755269371147819668813122841983204197482918576128"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "51940539763442027251772409836570790718113295825/98079714615416886934934209737619787751599303819750539264",
+            "51940539763444152202102876290563942222763109841/98079714615416886934934209737619787751599303819750539264"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-160hz.probes.json",
+      "publication_count": 32001,
+      "publications": 32001,
+      "rate": 160,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 660363,
+        "jacobian_probes": 225744,
+        "line_search_trials": 56436,
+        "newton_iterations": 56436,
+        "observation_ns": 75746059,
+        "status": "complete",
+        "stepping_ns": 69473813
+      },
+      "trace": "raw/A0.25-gauss-160hz.jsonl",
+      "trajectory_sha256": "86d4ad01e7697b9c1d89da5a1705e758ca30c8ebff531040b483d30a3fa65db5",
+      "variant": "tolerance-1e-15"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-160hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c8889cf2ffp-3",
+        "0x1.b1ae95c46a688p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-160hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "6c08a1e11b737ab21d10442d29631511149f2bf56e69df28db21fa1a70cf6287",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 32001,
+          "interval": [
+            "200754732558995099945855750923494316881885293/383123885216472214589586756787577295904684780545900544",
+            "200754732558995099945855750923494318116857747/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "365709701405099481639549459945848254055751320271/205688069665150755269371147819668813122841983204197482918576128",
+            "365709705861443317077934384591512533422514602703/205688069665150755269371147819668813122841983204197482918576128"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "103556498268620707806347141533851518114199917075/196159429230833773869868419475239575503198607639501078528",
+            "103556498268624957707008074441837821123499545107/196159429230833773869868419475239575503198607639501078528"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-160hz.probes.json",
+      "publication_count": 32001,
+      "publications": 32001,
+      "rate": 160,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 712933,
+        "jacobian_probes": 246772,
+        "line_search_trials": 61693,
+        "newton_iterations": 61693,
+        "observation_ns": 75798535,
+        "status": "complete",
+        "stepping_ns": 71057920
+      },
+      "trace": "raw/A0.25-gauss-160hz.jsonl",
+      "trajectory_sha256": "275ba84d38f7a29523ddd84fb0d19d646991bddcfd8f30cc3e9e7d51b5974caf",
+      "variant": "near-floor"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "fail"
+      },
+      "diagram": "inputs/A0.25-gauss-168hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888cc79d9p-3",
+        "0x1.b1ae95b6d8b42p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-168hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "84593e8832d4327790e717fda827fb3adf0dc2985ae4f1446f1211d1b8b4297f",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 33601,
+          "interval": [
+            "516705788927097395013550482684039587352402643/383123885216472214589586756787577295904684780545900544",
+            "516705788927097395013550482684039588587554093/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "279242305270250778847897358276436631058345582821/205688069665150755269371147819668813122841983204197482918576128",
+            "279242309514387774155068297686158279383781433573/205688069665150755269371147819668813122841983204197482918576128"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "1066139202517644304081295126058688305930621647975/784637716923335095479473677900958302012794430558004314112",
+            "1066139202517660494179086062227127826658345057383/784637716923335095479473677900958302012794430558004314112"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-168hz.probes.json",
+      "publication_count": 33601,
+      "publications": 33601,
+      "rate": 168,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 436813,
+        "jacobian_probes": 134404,
+        "line_search_trials": 33601,
+        "newton_iterations": 33601,
+        "observation_ns": 78057614,
+        "status": "complete",
+        "stepping_ns": 61629934
+      },
+      "trace": "raw/A0.25-gauss-168hz.jsonl",
+      "trajectory_sha256": "6ecd94447a7cb611318eaa53af2a5b71c4e7140667de61714b30c3a05178b0b2",
+      "variant": "production"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-168hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c8889b490cp-3",
+        "0x1.b1ae95c4e0522p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-168hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "84593e8832d4327790e717fda827fb3adf0dc2985ae4f1446f1211d1b8b4297f",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 33601,
+          "interval": [
+            "190007791840713850832789320033729065694911187/383123885216472214589586756787577295904684780545900544",
+            "190007791840713850832789320033729066930062637/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "279242305270250778847897358276436631058345582821/205688069665150755269371147819668813122841983204197482918576128",
+            "279242309514387774155068297686158279383781433573/205688069665150755269371147819668813122841983204197482918576128"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "784097690147639379826292560832884758436411826909/1569275433846670190958947355801916604025588861116008628224",
+            "784097690147671760021874433169763799891858645725/1569275433846670190958947355801916604025588861116008628224"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-168hz.probes.json",
+      "publication_count": 33601,
+      "publications": 33601,
+      "rate": 168,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 605803,
+        "jacobian_probes": 202000,
+        "line_search_trials": 50500,
+        "newton_iterations": 50500,
+        "observation_ns": 78781941,
+        "status": "complete",
+        "stepping_ns": 68180054
+      },
+      "trace": "raw/A0.25-gauss-168hz.jsonl",
+      "trajectory_sha256": "6f56726cbde30c42eae73316b63c437c08fae7c9d0410e6b006c3589a1dfbcf2",
+      "variant": "tolerance-1e-14"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-168hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c88897b877p-3",
+        "0x1.b1ae95c5e4a02p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-168hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "84593e8832d4327790e717fda827fb3adf0dc2985ae4f1446f1211d1b8b4297f",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 33601,
+          "interval": [
+            "166197920929448781304110993453262017778014931/383123885216472214589586756787577295904684780545900544",
+            "166197920929448781304110993453262019013166381/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "279242305270250778847897358276436631058345582821/205688069665150755269371147819668813122841983204197482918576128",
+            "279242309514387774155068297686158279383781433573/205688069665150755269371147819668813122841983204197482918576128"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "85730603822305638943166318942425957354626716783/196159429230833773869868419475239575503198607639501078528",
+            "85730603822309686467614052984535837536557569135/196159429230833773869868419475239575503198607639501078528"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-168hz.probes.json",
+      "publication_count": 33601,
+      "publications": 33601,
+      "rate": 168,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 686563,
+        "jacobian_probes": 234304,
+        "line_search_trials": 58576,
+        "newton_iterations": 58576,
+        "observation_ns": 78742961,
+        "status": "complete",
+        "stepping_ns": 72354247
+      },
+      "trace": "raw/A0.25-gauss-168hz.jsonl",
+      "trajectory_sha256": "14529310f4b1215b9a54978bfded03ac437846302ffb47aaaec956f63f81e091",
+      "variant": "tolerance-1e-15"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-168hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888979666p-3",
+        "0x1.b1ae95c5ef2dep-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-168hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "84593e8832d4327790e717fda827fb3adf0dc2985ae4f1446f1211d1b8b4297f",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 33601,
+          "interval": [
+            "165246561548314615014579693726705223646960339/383123885216472214589586756787577295904684780545900544",
+            "165246561548314615014579693726705224882111789/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "279242305270250778847897358276436631058345582821/205688069665150755269371147819668813122841983204197482918576128",
+            "279242309514387774155068297686158279383781433573/205688069665150755269371147819668813122841983204197482918576128"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "1363841015532655980707539645282138936943624793205/3138550867693340381917894711603833208051177722232017256448",
+            "1363841015532720741098703389955897019854518430837/3138550867693340381917894711603833208051177722232017256448"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-168hz.probes.json",
+      "publication_count": 33601,
+      "publications": 33601,
+      "rate": 168,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 739653,
+        "jacobian_probes": 255540,
+        "line_search_trials": 63885,
+        "newton_iterations": 63885,
+        "observation_ns": 84289105,
+        "status": "complete",
+        "stepping_ns": 81241486
+      },
+      "trace": "raw/A0.25-gauss-168hz.jsonl",
+      "trajectory_sha256": "ddb10708bc72bad713716b429eff2fd7697dec73c0869f4faebca8cb5b649eb4",
+      "variant": "near-floor"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "fail"
+      },
+      "diagram": "inputs/A0.25-gauss-176hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888bf3768p-3",
+        "0x1.b1ae95ba9fccp-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-176hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "8fd359cda337305eda4eeb563d5d368bcdf8d89275b571a375d15d438cfb6a3a",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 35201,
+          "interval": [
+            "428615580098058452729759763843316356210614345/383123885216472214589586756787577295904684780545900544",
+            "428615580098058452729759763843316357445623735/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "911378550065146508165049755199066410303028833943/822752278660603021077484591278675252491367932816789931674304512",
+            "911378566270033219363557851459064560631715835543/822752278660603021077484591278675252491367932816789931674304512"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "442189950782984581879170184888559357278481540817/392318858461667547739736838950479151006397215279002157056",
+            "442189950782992308971298556369547030083385681617/392318858461667547739736838950479151006397215279002157056"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-176hz.probes.json",
+      "publication_count": 35201,
+      "publications": 35201,
+      "rate": 176,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 457613,
+        "jacobian_probes": 140804,
+        "line_search_trials": 35201,
+        "newton_iterations": 35201,
+        "observation_ns": 82817651,
+        "status": "complete",
+        "stepping_ns": 65182880
+      },
+      "trace": "raw/A0.25-gauss-176hz.jsonl",
+      "trajectory_sha256": "6732e7d6995778c74dabbc6d50f624e78cc81aac365b675b8341515048d9f097",
+      "variant": "production"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-176hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c88897eaf6p-3",
+        "0x1.b1ae95c5d6206p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-176hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "8fd359cda337305eda4eeb563d5d368bcdf8d89275b571a375d15d438cfb6a3a",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 35201,
+          "interval": [
+            "167598617635313300106150777802363088238927945/383123885216472214589586756787577295904684780545900544",
+            "167598617635313300106150777802363089473937335/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "911378550065146508165049755199066410303028833943/822752278660603021077484591278675252491367932816789931674304512",
+            "911378566270033219363557851459064560631715835543/822752278660603021077484591278675252491367932816789931674304512"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "691620479859103436471014353149033538300295007473/1569275433846670190958947355801916604025588861116008628224",
+            "691620479859134344839527839072984229519911570673/1569275433846670190958947355801916604025588861116008628224"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-176hz.probes.json",
+      "publication_count": 35201,
+      "publications": 35201,
+      "rate": 176,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 618093,
+        "jacobian_probes": 204996,
+        "line_search_trials": 51249,
+        "newton_iterations": 51249,
+        "observation_ns": 82856157,
+        "status": "complete",
+        "stepping_ns": 71813501
+      },
+      "trace": "raw/A0.25-gauss-176hz.jsonl",
+      "trajectory_sha256": "e45cd855fd450bce22f2e11df741c49497f41604943692e1d520b51061b45c07",
+      "variant": "tolerance-1e-14"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-176hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c88893827fp-3",
+        "0x1.b1ae95c7161cep-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-176hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "8fd359cda337305eda4eeb563d5d368bcdf8d89275b571a375d15d438cfb6a3a",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 35201,
+          "interval": [
+            "138296653789502079345593420892589724985843785/383123885216472214589586756787577295904684780545900544",
+            "138296653789502079345593420892589726220853175/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "911378550065146508165049755199066410303028833943/822752278660603021077484591278675252491367932816789931674304512",
+            "911378566270033219363557851459064560631715835543/822752278660603021077484591278675252491367932816789931674304512"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "1141413498072467718691616009620739509942836809231/3138550867693340381917894711603833208051177722232017256448",
+            "1141413498072529535428642981468640892382069935631/3138550867693340381917894711603833208051177722232017256448"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-176hz.probes.json",
+      "publication_count": 35201,
+      "publications": 35201,
+      "rate": 176,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 711733,
+        "jacobian_probes": 242452,
+        "line_search_trials": 60613,
+        "newton_iterations": 60613,
+        "observation_ns": 83177368,
+        "status": "complete",
+        "stepping_ns": 75934414
+      },
+      "trace": "raw/A0.25-gauss-176hz.jsonl",
+      "trajectory_sha256": "07b68319f682cd9764ffae582cc359e3ea39e013080c121aefc15bfa22c6b575",
+      "variant": "tolerance-1e-15"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-176hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888935d1dp-3",
+        "0x1.b1ae95c721587p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-176hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "8fd359cda337305eda4eeb563d5d368bcdf8d89275b571a375d15d438cfb6a3a",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 35201,
+          "interval": [
+            "137281536990629092727531385382531288916942921/383123885216472214589586756787577295904684780545900544",
+            "137281536990629092727531385382531290151952311/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "911378550065146508165049755199066410303028833943/822752278660603021077484591278675252491367932816789931674304512",
+            "911378566270033219363557851459064560631715835543/822752278660603021077484591278675252491367932816789931674304512"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "1133034537800206366381603216700052699083739431295/3138550867693340381917894711603833208051177722232017256448",
+            "1133034537800268183118630188547954081522972557695/3138550867693340381917894711603833208051177722232017256448"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-176hz.probes.json",
+      "publication_count": 35201,
+      "publications": 35201,
+      "rate": 176,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 765333,
+        "jacobian_probes": 263892,
+        "line_search_trials": 65973,
+        "newton_iterations": 65973,
+        "observation_ns": 82422215,
+        "status": "complete",
+        "stepping_ns": 77063852
+      },
+      "trace": "raw/A0.25-gauss-176hz.jsonl",
+      "trajectory_sha256": "c62cd603fd0cbbf79ec28d6e17433303d6551ba5cf533790826900a2ca53bb9b",
+      "variant": "near-floor"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-184hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888b4ad76p-3",
+        "0x1.b1ae95bda0a8fp-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-184hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "b51baf9b1acf73e2c81ecca94476997483c4c9f54f1c7c6e5afccfb3e2aac2fd",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 36801,
+          "interval": [
+            "358579225248712370668306618087316897166102829/383123885216472214589586756787577295904684780545900544",
+            "358579225248712370668306618087316898401267411/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "1456981322646407024169512238338605273457299343261/1645504557321206042154969182557350504982735865633579863348609024",
+            "1456981353647059877093551798941502899440701458333/1645504557321206042154969182557350504982735865633579863348609024"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "184968235791307710829923125918555013532682705387/196159429230833773869868419475239575503198607639501078528",
+            "184968235791311406395725333393211190445184276971/196159429230833773869868419475239575503198607639501078528"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-184hz.probes.json",
+      "publication_count": 36801,
+      "publications": 36801,
+      "rate": 184,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 478413,
+        "jacobian_probes": 147204,
+        "line_search_trials": 36801,
+        "newton_iterations": 36801,
+        "observation_ns": 86203607,
+        "status": "complete",
+        "stepping_ns": 67537153
+      },
+      "trace": "raw/A0.25-gauss-184hz.jsonl",
+      "trajectory_sha256": "90d48a2c0c8c88f35648b62ed4171e7389d82d5a399f1195f36c298a45ba85c2",
+      "variant": "production"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-184hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c88895a568p-3",
+        "0x1.b1ae95c678924p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-184hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "b51baf9b1acf73e2c81ecca94476997483c4c9f54f1c7c6e5afccfb3e2aac2fd",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 36801,
+          "interval": [
+            "152724890642507285810092557966474033661841709/383123885216472214589586756787577295904684780545900544",
+            "152724890642507285810092557966474034897006291/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "1456981322646407024169512238338605273457299343261/1645504557321206042154969182557350504982735865633579863348609024",
+            "1456981353647059877093551798941502899440701458333/1645504557321206042154969182557350504982735865633579863348609024"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "1260476734485447849678466407699594123963457053645/3138550867693340381917894711603833208051177722232017256448",
+            "1260476734485506978731301727294092954563482198989/3138550867693340381917894711603833208051177722232017256448"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-184hz.probes.json",
+      "publication_count": 36801,
+      "publications": 36801,
+      "rate": 184,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 627363,
+        "jacobian_probes": 206784,
+        "line_search_trials": 51696,
+        "newton_iterations": 51696,
+        "observation_ns": 88169180,
+        "status": "complete",
+        "stepping_ns": 74175251
+      },
+      "trace": "raw/A0.25-gauss-184hz.jsonl",
+      "trajectory_sha256": "dd144b97fa7d44ce4de8946363594ea950daf6ac165078074d8c4264ce5c4a39",
+      "variant": "tolerance-1e-14"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-184hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888902e55p-3",
+        "0x1.b1ae95c807a8bp-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-184hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "b51baf9b1acf73e2c81ecca94476997483c4c9f54f1c7c6e5afccfb3e2aac2fd",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 36801,
+          "interval": [
+            "116239307828456872865915051529294584007987501/383123885216472214589586756787577295904684780545900544",
+            "116239307828456872865915051529294585243152083/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "1456981322646407024169512238338605273457299343261/1645504557321206042154969182557350504982735865633579863348609024",
+            "1456981353647059877093551798941502899440701458333/1645504557321206042154969182557350504982735865633579863348609024"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "479682436903414434744704482486620668915029926957/1569275433846670190958947355801916604025588861116008628224",
+            "479682436903443999271122142283870084215042499629/1569275433846670190958947355801916604025588861116008628224"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-184hz.probes.json",
+      "publication_count": 36801,
+      "publications": 36801,
+      "rate": 184,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 736093,
+        "jacobian_probes": 250276,
+        "line_search_trials": 62569,
+        "newton_iterations": 62569,
+        "observation_ns": 86695135,
+        "status": "complete",
+        "stepping_ns": 78585082
+      },
+      "trace": "raw/A0.25-gauss-184hz.jsonl",
+      "trajectory_sha256": "0048e39a13a4262dfef1c42594263aca3a627b015a3329197891dba4d0ee3d28",
+      "variant": "tolerance-1e-15"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-184hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c8889002dbp-3",
+        "0x1.b1ae95c814571p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-184hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "b51baf9b1acf73e2c81ecca94476997483c4c9f54f1c7c6e5afccfb3e2aac2fd",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 36801,
+          "interval": [
+            "115086944251335106329228079228841021520580909/383123885216472214589586756787577295904684780545900544",
+            "115086944251335106329228079228841022755745491/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "1456981322646407024169512238338605273457299343261/1645504557321206042154969182557350504982735865633579863348609024",
+            "1456981353647059877093551798941502899440701458333/1645504557321206042154969182557350504982735865633579863348609024"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "474927314813595978660375440906919244122949179057/1569275433846670190958947355801916604025588861116008628224",
+            "474927314813625543186793100704168659422961751729/1569275433846670190958947355801916604025588861116008628224"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-184hz.probes.json",
+      "publication_count": 36801,
+      "publications": 36801,
+      "rate": 184,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 791033,
+        "jacobian_probes": 272252,
+        "line_search_trials": 68063,
+        "newton_iterations": 68063,
+        "observation_ns": 86569259,
+        "status": "complete",
+        "stepping_ns": 80918564
+      },
+      "trace": "raw/A0.25-gauss-184hz.jsonl",
+      "trajectory_sha256": "510e9ba3612397ead761fe7a31a13025b6f8d6fc7203feedcffc3e9df87c3f0a",
+      "variant": "near-floor"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-192hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888ac3a58p-3",
+        "0x1.b1ae95c0085c8p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-192hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "969b6d07a95a682d6337c240bf381d0cfe955239be2cd780265685ff9a7e88da",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 38401,
+          "interval": [
+            "302502194269856403022421772519449693425901535/383123885216472214589586756787577295904684780545900544",
+            "302502194269856403022421772519449694660939809/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "1174559502558387955505741583135814676234841005241/1645504557321206042154969182557350504982735865633579863348609024",
+            "1174559532267346953079552564481371850433768889529/1645504557321206042154969182557350504982735865633579863348609024"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "1248329690496882461704481415594073526092152223669/1569275433846670190958947355801916604025588861116008628224",
+            "1248329690496910794375644568108513438465861138357/1569275433846670190958947355801916604025588861116008628224"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-192hz.probes.json",
+      "publication_count": 38401,
+      "publications": 38401,
+      "rate": 192,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 499213,
+        "jacobian_probes": 153604,
+        "line_search_trials": 38401,
+        "newton_iterations": 38401,
+        "observation_ns": 90668859,
+        "status": "complete",
+        "stepping_ns": 71457286
+      },
+      "trace": "raw/A0.25-gauss-192hz.jsonl",
+      "trajectory_sha256": "c9e6dba0de12b4f509d3860f8615cb082a8006cadfd9b41f0b44c243ce027fab",
+      "variant": "production"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-192hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c88894459bp-3",
+        "0x1.b1ae95c6dc443p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-192hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "969b6d07a95a682d6337c240bf381d0cfe955239be2cd780265685ff9a7e88da",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 38401,
+          "interval": [
+            "143650471167675424888611236503063383146635231/383123885216472214589586756787577295904684780545900544",
+            "143650471167675424888611236503063384381673505/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "1174559502558387955505741583135814676234841005241/1645504557321206042154969182557350504982735865633579863348609024",
+            "1174559532267346953079552564481371850433768889529/1645504557321206042154969182557350504982735865633579863348609024"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "1185590354366402232973947807737589046490554131337/3138550867693340381917894711603833208051177722232017256448",
+            "1185590354366458898316274112766468871237971960713/3138550867693340381917894711603833208051177722232017256448"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-192hz.probes.json",
+      "publication_count": 38401,
+      "publications": 38401,
+      "rate": 192,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 632683,
+        "jacobian_probes": 206992,
+        "line_search_trials": 51748,
+        "newton_iterations": 51748,
+        "observation_ns": 89522797,
+        "status": "complete",
+        "stepping_ns": 76383460
+      },
+      "trace": "raw/A0.25-gauss-192hz.jsonl",
+      "trajectory_sha256": "739fad04efff491622cc746565e8ecf45136b4e7c7931696dbdb607a55c53034",
+      "variant": "tolerance-1e-14"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-192hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c8888d8205p-3",
+        "0x1.b1ae95c8c9b35p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-192hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "969b6d07a95a682d6337c240bf381d0cfe955239be2cd780265685ff9a7e88da",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 38401,
+          "interval": [
+            "98522745388608911443578610809733442978586591/383123885216472214589586756787577295904684780545900544",
+            "98522745388608911443578610809733444213624865/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "1174559502558387955505741583135814676234841005241/1645504557321206042154969182557350504982735865633579863348609024",
+            "1174559532267346953079552564481371850433768889529/1645504557321206042154969182557350504982735865633579863348609024"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "813143079704350563223339899873185253773230844779/3138550867693340381917894711603833208051177722232017256448",
+            "813143079704407228565666204902065078520648674155/3138550867693340381917894711603833208051177722232017256448"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-192hz.probes.json",
+      "publication_count": 38401,
+      "publications": 38401,
+      "rate": 192,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 759233,
+        "jacobian_probes": 257612,
+        "line_search_trials": 64403,
+        "newton_iterations": 64403,
+        "observation_ns": 92230922,
+        "status": "complete",
+        "stepping_ns": 82101611
+      },
+      "trace": "raw/A0.25-gauss-192hz.jsonl",
+      "trajectory_sha256": "c948725ca4ee623e7db45d4de813186fd82b71144e7a27a2958e76343c836e2e",
+      "variant": "tolerance-1e-15"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-192hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c8888d4e73p-3",
+        "0x1.b1ae95c8d7f92p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-192hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "969b6d07a95a682d6337c240bf381d0cfe955239be2cd780265685ff9a7e88da",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 38401,
+          "interval": [
+            "97209657876069812857890506452634317556686815/383123885216472214589586756787577295904684780545900544",
+            "97209657876069812857890506452634318791725089/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "1174559502558387955505741583135814676234841005241/1645504557321206042154969182557350504982735865633579863348609024",
+            "1174559532267346953079552564481371850433768889529/1645504557321206042154969182557350504982735865633579863348609024"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "802304928245795992173245064479268474893636501569/3138550867693340381917894711603833208051177722232017256448",
+            "802304928245852657515571369508148299641054330945/3138550867693340381917894711603833208051177722232017256448"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-192hz.probes.json",
+      "publication_count": 38401,
+      "publications": 38401,
+      "rate": 192,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 817043,
+        "jacobian_probes": 280736,
+        "line_search_trials": 70184,
+        "newton_iterations": 70184,
+        "observation_ns": 89712883,
+        "status": "complete",
+        "stepping_ns": 83138359
+      },
+      "trace": "raw/A0.25-gauss-192hz.jsonl",
+      "trajectory_sha256": "0b0a00712937b6b82b63b2378b67346a29662186072748ebb6029829992a16f3",
+      "variant": "near-floor"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-208hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c8889fb53cp-3",
+        "0x1.b1ae95c39852dp-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-208hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "448aa22b22bbef348ea6432be7a894540f66a4558d69ffb691e71939b63c7c79",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 41601,
+          "interval": [
+            "219407933078468766148907687659881777934667833/383123885216472214589586756787577295904684780545900544",
+            "219407933078468766148907687659881779169726407/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "781696173463390509382104372324511307671377681785/1645504557321206042154969182557350504982735865633579863348609024",
+            "781696200887044987403231066168106013652466146681/1645504557321206042154969182557350504982735865633579863348609024"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "905427566469574524612858861964601561883559042657/1569275433846670190958947355801916604025588861116008628224",
+            "905427566469600677847796549959266558597870624353/1569275433846670190958947355801916604025588861116008628224"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-208hz.probes.json",
+      "publication_count": 41601,
+      "publications": 41601,
+      "rate": 208,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 540813,
+        "jacobian_probes": 166404,
+        "line_search_trials": 41601,
+        "newton_iterations": 41601,
+        "observation_ns": 97398221,
+        "status": "complete",
+        "stepping_ns": 77052282
+      },
+      "trace": "raw/A0.25-gauss-208hz.jsonl",
+      "trajectory_sha256": "5e2be52acc93c28d634b927c07715b683815fcfde47c98d3aa44b355851ef6a2",
+      "variant": "production"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-208hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c8889433e6p-3",
+        "0x1.b1ae95c6e0103p-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-208hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "448aa22b22bbef348ea6432be7a894540f66a4558d69ffb691e71939b63c7c79",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 41601,
+          "interval": [
+            "143229913193805121557977009889909387993583673/383123885216472214589586756787577295904684780545900544",
+            "143229913193805121557977009889909389228642247/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "781696173463390509382104372324511307671377681785/1645504557321206042154969182557350504982735865633579863348609024",
+            "781696200887044987403231066168106013652466146681/1645504557321206042154969182557350504982735865633579863348609024"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "1182123674052300101987681486479167820001153495915/3138550867693340381917894711603833208051177722232017256448",
+            "1182123674052352408457556862468497813429776659307/3138550867693340381917894711603833208051177722232017256448"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-208hz.probes.json",
+      "publication_count": 41601,
+      "publications": 41601,
+      "rate": 208,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 625273,
+        "jacobian_probes": 200188,
+        "line_search_trials": 50047,
+        "newton_iterations": 50047,
+        "observation_ns": 97798276,
+        "status": "complete",
+        "stepping_ns": 79326883
+      },
+      "trace": "raw/A0.25-gauss-208hz.jsonl",
+      "trajectory_sha256": "25c997dea65e1aa3bf568789114bce35ba6bdc7eda46219eb085b449e9606cc7",
+      "variant": "tolerance-1e-14"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-208hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c888899eb4p-3",
+        "0x1.b1ae95c9e32ap-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-208hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "448aa22b22bbef348ea6432be7a894540f66a4558d69ffb691e71939b63c7c79",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 41601,
+          "interval": [
+            "72809265591718406999344266839491702877098041/383123885216472214589586756787577295904684780545900544",
+            "72809265591718406999344266839491704112156615/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "781696173463390509382104372324511307671377681785/1645504557321206042154969182557350504982735865633579863348609024",
+            "781696200887044987403231066168106013652466146681/1645504557321206042154969182557350504982735865633579863348609024"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "1201839562276532172470765192715181716308186563109/6277101735386680763835789423207666416102355444464034512896",
+            "1201839562276636785410515944693841703165432889893/6277101735386680763835789423207666416102355444464034512896"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-208hz.probes.json",
+      "publication_count": 41601,
+      "publications": 41601,
+      "rate": 208,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 802883,
+        "jacobian_probes": 271232,
+        "line_search_trials": 67808,
+        "newton_iterations": 67808,
+        "observation_ns": 97486946,
+        "status": "complete",
+        "stepping_ns": 87348685
+      },
+      "trace": "raw/A0.25-gauss-208hz.jsonl",
+      "trajectory_sha256": "50b62b6b316ecbf96568a713eea5a3f3b18800a2ae056e24c358b1750d133931",
+      "variant": "tolerance-1e-15"
+    },
+    {
+      "case": "duffing-A0.25",
+      "classification": {
+        "1e-9": "pass"
+      },
+      "diagram": "inputs/A0.25-gauss-208hz.s7diagram",
+      "duration": 200,
+      "endpoint": [
+        "-0x1.d28c8888956a6p-3",
+        "0x1.b1ae95c9f833fp-4"
+      ],
+      "family": "duffing",
+      "id": "A0.25-gauss-208hz",
+      "initial": [
+        0.25,
+        0.0
+      ],
+      "input_sha256": "448aa22b22bbef348ea6432be7a894540f66a4558d69ffb691e71939b63c7c79",
+      "measurement": {
+        "amplitude_normalized_position": {
+          "count": 41601,
+          "interval": [
+            "70895829596427059589827412216002839266758713/383123885216472214589586756787577295904684780545900544",
+            "70895829596427059589827412216002840501817287/383123885216472214589586756787577295904684780545900544"
+          ]
+        },
+        "analytic_crossing_interpolation_rad": {
+          "count": 33,
+          "interval": [
+            "781696173463390509382104372324511307671377681785/1645504557321206042154969182557350504982735865633579863348609024",
+            "781696200887044987403231066168106013652466146681/1645504557321206042154969182557350504982735865633579863348609024"
+          ]
+        },
+        "expected_downward_crossings": 33,
+        "observable_issues": [],
+        "observed_downward_crossings": 33,
+        "phase_rad": {
+          "count": 33,
+          "interval": [
+            "1170259528087527007981057728480168264420685639467/6277101735386680763835789423207666416102355444464034512896",
+            "1170259528087631620920808480458828251277931966251/6277101735386680763835789423207666416102355444464034512896"
+          ]
+        }
+      },
+      "method": "gauss",
+      "parameters": [],
+      "probes": "inputs/A0.25-gauss-208hz.probes.json",
+      "publication_count": 41601,
+      "publications": 41601,
+      "rate": 208,
+      "returncode": 0,
+      "status": "complete",
+      "stderr": "",
+      "terminal": {
+        "derivative_vectors": 863083,
+        "jacobian_probes": 295312,
+        "line_search_trials": 73828,
+        "newton_iterations": 73828,
+        "observation_ns": 99078245,
+        "status": "complete",
+        "stepping_ns": 90674059
+      },
+      "trace": "raw/A0.25-gauss-208hz.jsonl",
+      "trajectory_sha256": "34642df5a0c175174e7f6684f675c80e60eed1b2ab6ddecc91bc42838dc29873",
+      "variant": "near-floor"
+    }
+  ]
+}

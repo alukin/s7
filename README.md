@@ -98,6 +98,11 @@ build profiles and known limitations. The
 and [hardware I/O guide](s7l2/docs/HARDWARE_IO.md) define the supported
 execution envelopes.
 
+The [numerical correctness study](s7_numeric_correctness/REPORT.md) compares
+S7 with analytic solutions and independent integrators. Its
+[improvement recommendations](s7_numeric_correctness/RECOMMENDATIONS.md)
+cover stage acceptance, rounding cycles, and precision limits.
+
 ## Education
 
 S7 supports hands-on learning with original, executable diagrams and guided

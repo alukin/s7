@@ -1,0 +1,650 @@
+[
+  {
+    "case": "pendulum",
+    "checksum": 24.9862502825412,
+    "derivative_vectors": 22362,
+    "lifted": false,
+    "linear_solves": 1131,
+    "method": "gauss",
+    "publications": 501,
+    "rate": 5,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 1485995,
+      "median_ns": 1138456,
+      "min_ns": 1120165
+    },
+    "variant": "-1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 473.983641642104,
+    "derivative_vectors": 2004,
+    "lifted": true,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 501,
+    "rate": 5,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 614946,
+      "median_ns": 607741,
+      "min_ns": 594837
+    },
+    "variant": "-1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 24.664329825982552,
+    "derivative_vectors": 41192,
+    "lifted": false,
+    "linear_solves": 2066,
+    "method": "gauss",
+    "publications": 1001,
+    "rate": 10,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 4650173,
+      "median_ns": 4522081,
+      "min_ns": 3623662
+    },
+    "variant": "-1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": -284.56155455124014,
+    "derivative_vectors": 4004,
+    "lifted": true,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 1001,
+    "rate": 10,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 1768813,
+      "median_ns": 1715572,
+      "min_ns": 1499129
+    },
+    "variant": "-1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 24.634150398458214,
+    "derivative_vectors": 77916,
+    "lifted": false,
+    "linear_solves": 3884,
+    "method": "gauss",
+    "publications": 2001,
+    "rate": 20,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 7486587,
+      "median_ns": 4458760,
+      "min_ns": 4210953
+    },
+    "variant": "-1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 16.99752762114747,
+    "derivative_vectors": 8004,
+    "lifted": true,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 2001,
+    "rate": 20,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 2531812,
+      "median_ns": 2418581,
+      "min_ns": 2311697
+    },
+    "variant": "-1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 24.63224201528681,
+    "derivative_vectors": 150716,
+    "lifted": false,
+    "linear_solves": 7484,
+    "method": "gauss",
+    "publications": 4001,
+    "rate": 40,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 13342573,
+      "median_ns": 12100615,
+      "min_ns": 8352805
+    },
+    "variant": "-1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 16.893261779053176,
+    "derivative_vectors": 16004,
+    "lifted": true,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 4001,
+    "rate": 40,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 5925733,
+      "median_ns": 5769626,
+      "min_ns": 4778949
+    },
+    "variant": "-1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 24.63212303073209,
+    "derivative_vectors": 288414,
+    "lifted": false,
+    "linear_solves": 14245,
+    "method": "gauss",
+    "publications": 8001,
+    "rate": 80,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 22274747,
+      "median_ns": 20204027,
+      "min_ns": 16609273
+    },
+    "variant": "-1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 16.88789079303768,
+    "derivative_vectors": 32004,
+    "lifted": true,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 8001,
+    "rate": 80,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 10240868,
+      "median_ns": 9566823,
+      "min_ns": 9405588
+    },
+    "variant": "-1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 24.63211560135704,
+    "derivative_vectors": 549374,
+    "lifted": false,
+    "linear_solves": 26965,
+    "method": "gauss",
+    "publications": 16001,
+    "rate": 160,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 36680498,
+      "median_ns": 35872188,
+      "min_ns": 32324196
+    },
+    "variant": "-1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 16.88763997584873,
+    "derivative_vectors": 64004,
+    "lifted": true,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 16001,
+    "rate": 160,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 21650790,
+      "median_ns": 20444194,
+      "min_ns": 19079641
+    },
+    "variant": "-1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 328.14875835916774,
+    "derivative_vectors": 22056,
+    "lifted": false,
+    "linear_solves": 1114,
+    "method": "gauss",
+    "publications": 501,
+    "rate": 5,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 2438123,
+      "median_ns": 1915922,
+      "min_ns": 1151093
+    },
+    "variant": "+1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": -24.615302836395095,
+    "derivative_vectors": 2004,
+    "lifted": false,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 501,
+    "rate": 5,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 921336,
+      "median_ns": 645467,
+      "min_ns": 628502
+    },
+    "variant": "+1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 327.2604636314855,
+    "derivative_vectors": 39824,
+    "lifted": false,
+    "linear_solves": 1990,
+    "method": "gauss",
+    "publications": 1001,
+    "rate": 10,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 4528097,
+      "median_ns": 2553777,
+      "min_ns": 2195233
+    },
+    "variant": "+1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 326.7620620333403,
+    "derivative_vectors": 4004,
+    "lifted": false,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 1001,
+    "rate": 10,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 1879743,
+      "median_ns": 1852072,
+      "min_ns": 1276131
+    },
+    "variant": "+1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 327.22841297453357,
+    "derivative_vectors": 76890,
+    "lifted": false,
+    "linear_solves": 3827,
+    "method": "gauss",
+    "publications": 2001,
+    "rate": 20,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 8865310,
+      "median_ns": 7746049,
+      "min_ns": 4293973
+    },
+    "variant": "+1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 327.18565924510875,
+    "derivative_vectors": 8004,
+    "lifted": false,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 2001,
+    "rate": 20,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 3685994,
+      "median_ns": 2612008,
+      "min_ns": 2516096
+    },
+    "variant": "+1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 327.2264976031734,
+    "derivative_vectors": 146594,
+    "lifted": false,
+    "linear_solves": 7255,
+    "method": "gauss",
+    "publications": 4001,
+    "rate": 40,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 13784748,
+      "median_ns": 13065323,
+      "min_ns": 8484219
+    },
+    "variant": "+1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 327.2244846397976,
+    "derivative_vectors": 16004,
+    "lifted": false,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 4001,
+    "rate": 40,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 5270186,
+      "median_ns": 5103754,
+      "min_ns": 4973683
+    },
+    "variant": "+1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 327.22637859509683,
+    "derivative_vectors": 278820,
+    "lifted": false,
+    "linear_solves": 13712,
+    "method": "gauss",
+    "publications": 8001,
+    "rate": 80,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 21686203,
+      "median_ns": 20585721,
+      "min_ns": 16420661
+    },
+    "variant": "+1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 327.2262759931304,
+    "derivative_vectors": 32004,
+    "lifted": false,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 8001,
+    "rate": 80,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 12353560,
+      "median_ns": 10782395,
+      "min_ns": 10036292
+    },
+    "variant": "+1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 327.2263711617454,
+    "derivative_vectors": 530510,
+    "lifted": false,
+    "linear_solves": 25917,
+    "method": "gauss",
+    "publications": 16001,
+    "rate": 160,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 36816982,
+      "median_ns": 34684411,
+      "min_ns": 32212542
+    },
+    "variant": "+1e-05"
+  },
+  {
+    "case": "pendulum",
+    "checksum": 327.22636547888845,
+    "derivative_vectors": 64004,
+    "lifted": false,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 16001,
+    "rate": 160,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 22863541,
+      "median_ns": 21965699,
+      "min_ns": 20172146
+    },
+    "variant": "+1e-05"
+  },
+  {
+    "case": "stuart",
+    "checksum": 4.911572712693521,
+    "derivative_vectors": 2004,
+    "lifted": false,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 501,
+    "rate": 10,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 734782,
+      "median_ns": 630444,
+      "min_ns": 593860
+    },
+    "variant": "a2-r0.125"
+  },
+  {
+    "case": "stuart",
+    "checksum": 7.8076667340137424,
+    "derivative_vectors": 4004,
+    "lifted": false,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 1001,
+    "rate": 20,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 1762552,
+      "median_ns": 1565534,
+      "min_ns": 1219324
+    },
+    "variant": "a2-r0.125"
+  },
+  {
+    "case": "stuart",
+    "checksum": 7.987662427320898,
+    "derivative_vectors": 8004,
+    "lifted": false,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 2001,
+    "rate": 40,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 3441047,
+      "median_ns": 3335228,
+      "min_ns": 2417900
+    },
+    "variant": "a2-r0.125"
+  },
+  {
+    "case": "stuart",
+    "checksum": 7.999221180010651,
+    "derivative_vectors": 16004,
+    "lifted": false,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 4001,
+    "rate": 80,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 6587563,
+      "median_ns": 6250220,
+      "min_ns": 4810975
+    },
+    "variant": "a2-r0.125"
+  },
+  {
+    "case": "stuart",
+    "checksum": 7.999951168145712,
+    "derivative_vectors": 32004,
+    "lifted": false,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 8001,
+    "rate": 160,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 11395607,
+      "median_ns": 11272471,
+      "min_ns": 10614161
+    },
+    "variant": "a2-r0.125"
+  },
+  {
+    "case": "stuart",
+    "checksum": 7.999996944724581,
+    "derivative_vectors": 64004,
+    "lifted": false,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 16001,
+    "rate": 320,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 21558481,
+      "median_ns": 20922913,
+      "min_ns": 20384772
+    },
+    "variant": "a2-r0.125"
+  },
+  {
+    "case": "duffing",
+    "checksum": 11.483635665043206,
+    "derivative_vectors": 8004,
+    "lifted": false,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 2001,
+    "rate": 10,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 3408885,
+      "median_ns": 2633767,
+      "min_ns": 2400767
+    },
+    "variant": "A1"
+  },
+  {
+    "case": "duffing",
+    "checksum": 11.422934812377957,
+    "derivative_vectors": 16004,
+    "lifted": false,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 4001,
+    "rate": 20,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 6608901,
+      "median_ns": 6496621,
+      "min_ns": 4842296
+    },
+    "variant": "A1"
+  },
+  {
+    "case": "duffing",
+    "checksum": 11.420677287660853,
+    "derivative_vectors": 32004,
+    "lifted": false,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 8001,
+    "rate": 40,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 11420612,
+      "median_ns": 10937345,
+      "min_ns": 9518211
+    },
+    "variant": "A1"
+  },
+  {
+    "case": "duffing",
+    "checksum": 11.420585985773686,
+    "derivative_vectors": 64004,
+    "lifted": false,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 16001,
+    "rate": 80,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 20931846,
+      "median_ns": 20803529,
+      "min_ns": 19175976
+    },
+    "variant": "A1"
+  },
+  {
+    "case": "duffing",
+    "checksum": 11.42058184318738,
+    "derivative_vectors": 128004,
+    "lifted": false,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 32001,
+    "rate": 160,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 40770740,
+      "median_ns": 39811998,
+      "min_ns": 38434862
+    },
+    "variant": "A1"
+  },
+  {
+    "case": "duffing",
+    "checksum": 11.420581633224076,
+    "derivative_vectors": 256004,
+    "lifted": false,
+    "linear_solves": 0,
+    "method": "rk4",
+    "publications": 64001,
+    "rate": 320,
+    "repetitions": 7,
+    "status": "complete",
+    "stepping": {
+      "max_ns": 78452718,
+      "median_ns": 78199616,
+      "min_ns": 75879664
+    },
+    "variant": "A1"
+  }
+]

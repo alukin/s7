@@ -1,0 +1,79 @@
+{
+  "absolute_error_to_root": [
+    "3.5469181255895724272e-15",
+    "7.5052089851722079631e-18"
+  ],
+  "acceptance_threshold": "1.7763568394002504647e-15",
+  "arb_equation_residual_intervals": [
+    [
+      "-9207351688663579135/2596148429267413814265248164610048",
+      "-9207351688663579135/2596148429267413814265248164610048"
+    ],
+    [
+      "4239995171154825368560512728811226979001951/25108406941546723055343157692830665664409421777856138051584",
+      "4239995171154825368560512728811227972213153/25108406941546723055343157692830665664409421777856138051584"
+    ]
+  ],
+  "base": [
+    "0x1.dc92ab9e05380p+5",
+    "0x1.26c9cae8f5341p-3"
+  ],
+  "baseline_boundary": {
+    "after_retry": [
+      "0x1.dc92ab9e0538p+5",
+      "0x1.26c9cae8f5341p-3",
+      "0x0p+0",
+      "0x0p+0"
+    ],
+    "after_retry_step": 0,
+    "attempted_step": 1,
+    "completed_step": 0,
+    "error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 2.50676e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+    "restored": [
+      "0x1.dc92ab9e0538p+5",
+      "0x1.26c9cae8f5341p-3",
+      "0x0p+0",
+      "0x0p+0"
+    ],
+    "retry_error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 2.50676e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+    "status": "step_failed"
+  },
+  "certified_endpoint_inf_norm_error_upper": "9207351688663579135/2466341007804043116346226352586752",
+  "endpoint_matches_rounded_root": true,
+  "fixed_point": [
+    "59.5854529000574650807518281500866388448833505466892290643404142340609465082",
+    "0.132790495580243313744718578241877753714306497627198240547613727720754178008"
+  ],
+  "independent_root": [
+    "59.5854529000574650807518281500866388448833505466892290643404142340609465082",
+    "0.132790495580243313744718578241877753714306497627198240547613727720754178008"
+  ],
+  "neighbor_publications": [
+    [
+      "0x1.dc92ab9e0538p+5",
+      "0x1.26c9cae8f534p-3",
+      "0x1.e4d39c7ba0daep-4",
+      "-0x1.e4d39c7ba0daep-4"
+    ],
+    [
+      "0x1.dcaf01ee18c2ep+5",
+      "0x1.0ff4769de4eb3p-3",
+      "0x1.ac818f3eea85cp-4",
+      "-0x1.ac818f3eea85cp-4"
+    ]
+  ],
+  "neighbor_velocity": "0x1.26c9cae8f5340p-3",
+  "published_endpoint": [
+    "0x1.dcaf01ee18c2ep+5",
+    "0x1.0ff4769de4ebap-3"
+  ],
+  "root_agreement": "4.1033939e-87",
+  "round_to_f64": [
+    "0x1.dcaf01ee18c2ep+5",
+    "0x1.0ff4769de4ebap-3"
+  ],
+  "scaled_equation_residuals": [
+    "5.9520280412887382621e-17",
+    "1.1731835990905213491e-15"
+  ]
+}

@@ -1,0 +1,192 @@
+[
+  {
+    "component": 0,
+    "id": "duffing-A1-direct-cromer-80hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "duffing-A1-direct-gauss-80hz",
+    "lower_sampled_error": "s7"
+  },
+  {
+    "component": 0,
+    "id": "duffing-A1-direct-trap-80hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "logistic-r4-x0.125-direct-euler-2hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum-+1e-05-direct-cromer-160hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum-+1e-05-direct-cromer-20hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum-+1e-05-direct-cromer-5hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum-+1e-05-direct-euler-160hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum-+1e-05-direct-euler-20hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum-+1e-05-direct-euler-5hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum-+1e-05-direct-trap-160hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum-+1e-05-direct-trap-20hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum-+1e-05-direct-trap-5hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum-+1e-05-lift-euler-160hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum-+1e-05-lift-gauss-160hz",
+    "lower_sampled_error": "scalar"
+  },
+  {
+    "component": 0,
+    "id": "pendulum-+1e-05-lift-gauss-20hz",
+    "lower_sampled_error": "s7"
+  },
+  {
+    "component": 0,
+    "id": "pendulum-+1e-05-lift-gauss-5hz",
+    "lower_sampled_error": "scalar"
+  },
+  {
+    "component": 0,
+    "id": "pendulum-+1e-05-lift-trap-160hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum-+1e-05-lift-trap-20hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum-+1e-05-lift-trap-5hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum--1e-05-direct-cromer-160hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum--1e-05-direct-cromer-20hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum--1e-05-direct-cromer-5hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum--1e-05-direct-euler-160hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum--1e-05-direct-euler-20hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum--1e-05-direct-euler-5hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum--1e-05-direct-trap-160hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum--1e-05-direct-trap-20hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum--1e-05-direct-trap-5hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum--1e-05-lift-euler-160hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum--1e-05-lift-gauss-160hz",
+    "lower_sampled_error": "scalar"
+  },
+  {
+    "component": 0,
+    "id": "pendulum--1e-05-lift-gauss-20hz",
+    "lower_sampled_error": "s7"
+  },
+  {
+    "component": 0,
+    "id": "pendulum--1e-05-lift-gauss-5hz",
+    "lower_sampled_error": "scalar"
+  },
+  {
+    "component": 0,
+    "id": "pendulum--1e-05-lift-trap-160hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum--1e-05-lift-trap-20hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "pendulum--1e-05-lift-trap-5hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "stuart-a2-r0.125-direct-euler-160hz",
+    "lower_sampled_error": "inconclusive"
+  },
+  {
+    "component": 0,
+    "id": "stuart-a2-r0.125-direct-gauss-160hz",
+    "lower_sampled_error": "scalar"
+  }
+]

@@ -1,0 +1,80 @@
+{
+  "document_kind": "s7.diagram",
+  "dt": 0.1,
+  "id": "trapezoid_fault",
+  "probes": [
+    {
+      "element": "q",
+      "name": "q",
+      "port": 0
+    },
+    {
+      "element": "v",
+      "name": "v",
+      "port": 0
+    }
+  ],
+  "schema": {
+    "connections": [
+      {
+        "from_element": "q",
+        "from_port": 0,
+        "to_element": "sin_q",
+        "to_port": 0
+      },
+      {
+        "from_element": "sin_q",
+        "from_port": 0,
+        "to_element": "dv",
+        "to_port": 0
+      },
+      {
+        "from_element": "v",
+        "from_port": 0,
+        "to_element": "q",
+        "to_port": 0
+      },
+      {
+        "from_element": "dv",
+        "from_port": 0,
+        "to_element": "v",
+        "to_port": 0
+      }
+    ],
+    "elements": [
+      {
+        "id": "q",
+        "params": {
+          "initial_value": 59.57161639645983
+        },
+        "type": "TrapezoidIntegrator"
+      },
+      {
+        "id": "v",
+        "params": {
+          "initial_value": 0.14393957637244095
+        },
+        "type": "TrapezoidIntegrator"
+      },
+      {
+        "id": "sin_q",
+        "params": {
+          "function": "sin"
+        },
+        "type": "Trig"
+      },
+      {
+        "id": "dv",
+        "params": {
+          "factor": -1
+        },
+        "type": "Gain"
+      }
+    ],
+    "name": "trapezoid_fault"
+  },
+  "studio_run": {
+    "clear_scope_traces": true,
+    "runtime_seconds": 0.1
+  }
+}

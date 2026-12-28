@@ -1,0 +1,60 @@
+{
+  "backend": "scalar",
+  "bits": 160,
+  "classification": "fail",
+  "component_bound_sample_indices": [
+    [
+      269,
+      269
+    ],
+    [
+      226,
+      226
+    ]
+  ],
+  "component_error_intervals": [
+    [
+      "254928281899875696979727288913215613546269076347/2923003274661805836407369665432566039311865085952",
+      "254928281899875696979727288913215613546269076457/2923003274661805836407369665432566039311865085952"
+    ],
+    [
+      "126858849396058232536409201818551128648568792347/1461501637330902918203684832716283019655932542976",
+      "63429424698029116268204600909275564324284396199/730750818665451459101842416358141509827966271488"
+    ]
+  ],
+  "flint": "3.6.0",
+  "grid": {
+    "count": 8001,
+    "physical_time": "n/rate",
+    "rate": 160
+  },
+  "input_sha256": null,
+  "method": "euler",
+  "model": {
+    "case": "stuart",
+    "initial": [
+      0.125,
+      0.0
+    ],
+    "lifted": false,
+    "parameters": [
+      2.0,
+      6.283185307179586
+    ],
+    "variant": "a2-r0.125"
+  },
+  "overall_error_interval": [
+    "254928281899875696979727288913215613546269076347/2923003274661805836407369665432566039311865085952",
+    "254928281899875696979727288913215613546269076457/2923003274661805836407369665432566039311865085952"
+  ],
+  "python_flint": "0.9.0",
+  "raw_path": "native/stuart-a2-r0.125-direct-euler-160hz.txt",
+  "raw_sha256": "4b31445aeba44f597e3cbfdd8a016f9d522fd89285835cdc0dcd7fa213ac13bd",
+  "reference_max_width": "7315/5846006549323611672814739330865132078623730171904",
+  "reference_width_budget": "1/1000000000000000000000000000000",
+  "replay": "python3 s7_numeric_correctness/certify_selected.py s7_numeric_correctness/out",
+  "rounding": "Arb outward enclosures; exact rational absolute-error reduction",
+  "sampled_odd_pi_band_changes": null,
+  "target": "1/1000",
+  "target_component": 0
+}

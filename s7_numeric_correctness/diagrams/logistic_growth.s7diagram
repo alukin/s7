@@ -1,0 +1,579 @@
+{
+  "diagram": {
+    "grid": {
+      "mm_per_step": 5.291666666666667,
+      "step": 20
+    },
+    "nodes": [
+      {
+        "id": "euler_x",
+        "position": [
+          4,
+          9
+        ]
+      },
+      {
+        "id": "euler_one",
+        "position": [
+          18,
+          9
+        ]
+      },
+      {
+        "id": "euler_remaining",
+        "position": [
+          32,
+          9
+        ]
+      },
+      {
+        "id": "euler_growth",
+        "position": [
+          46,
+          9
+        ]
+      },
+      {
+        "id": "euler_dx",
+        "position": [
+          4,
+          19
+        ]
+      },
+      {
+        "id": "euler_scope",
+        "observer": true,
+        "params": {
+          "channel_count": 1,
+          "channel_names": [
+            "euler x"
+          ]
+        },
+        "position": [
+          63,
+          10
+        ],
+        "title": "euler states",
+        "type": "Scope"
+      },
+      {
+        "id": "gauss_x",
+        "position": [
+          4,
+          40
+        ]
+      },
+      {
+        "id": "gauss_one",
+        "position": [
+          18,
+          40
+        ]
+      },
+      {
+        "id": "gauss_remaining",
+        "position": [
+          32,
+          40
+        ]
+      },
+      {
+        "id": "gauss_growth",
+        "position": [
+          46,
+          40
+        ]
+      },
+      {
+        "id": "gauss_dx",
+        "position": [
+          4,
+          50
+        ]
+      },
+      {
+        "id": "gauss_scope",
+        "observer": true,
+        "params": {
+          "channel_count": 1,
+          "channel_names": [
+            "gauss x"
+          ]
+        },
+        "position": [
+          63,
+          41
+        ],
+        "title": "gauss states",
+        "type": "Scope"
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "note_euler",
+        "params": {
+          "font_size": 14,
+          "height": 88,
+          "text": "EULER \u00b7 4 Hz \u00b7 8 s\nInitial state (0.125,)",
+          "width": 760
+        },
+        "position": [
+          4,
+          1
+        ]
+      },
+      {
+        "id": "note_gauss",
+        "params": {
+          "font_size": 14,
+          "height": 88,
+          "text": "GAUSS \u00b7 4 Hz \u00b7 8 s\nInitial state (0.125,)",
+          "width": 760
+        },
+        "position": [
+          4,
+          32
+        ]
+      }
+    ],
+    "wires": [
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_one",
+            "out",
+            0
+          ]
+        },
+        "id": "w1",
+        "to": {
+          "port": [
+            "euler_remaining",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_x",
+            "out",
+            0
+          ]
+        },
+        "id": "w2",
+        "to": {
+          "port": [
+            "euler_remaining",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_x",
+            "out",
+            0
+          ]
+        },
+        "id": "w3",
+        "to": {
+          "port": [
+            "euler_growth",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_remaining",
+            "out",
+            0
+          ]
+        },
+        "id": "w4",
+        "to": {
+          "port": [
+            "euler_growth",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_growth",
+            "out",
+            0
+          ]
+        },
+        "id": "w5",
+        "to": {
+          "port": [
+            "euler_dx",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_dx",
+            "out",
+            0
+          ]
+        },
+        "id": "w6",
+        "to": {
+          "port": [
+            "euler_x",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "euler_x",
+            "out",
+            0
+          ]
+        },
+        "id": "w7",
+        "to": {
+          "port": [
+            "euler_scope",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_one",
+            "out",
+            0
+          ]
+        },
+        "id": "w8",
+        "to": {
+          "port": [
+            "gauss_remaining",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_x",
+            "out",
+            0
+          ]
+        },
+        "id": "w9",
+        "to": {
+          "port": [
+            "gauss_remaining",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_x",
+            "out",
+            0
+          ]
+        },
+        "id": "w10",
+        "to": {
+          "port": [
+            "gauss_growth",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_remaining",
+            "out",
+            0
+          ]
+        },
+        "id": "w11",
+        "to": {
+          "port": [
+            "gauss_growth",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_growth",
+            "out",
+            0
+          ]
+        },
+        "id": "w12",
+        "to": {
+          "port": [
+            "gauss_dx",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_dx",
+            "out",
+            0
+          ]
+        },
+        "id": "w13",
+        "to": {
+          "port": [
+            "gauss_x",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_x",
+            "out",
+            0
+          ]
+        },
+        "id": "w14",
+        "to": {
+          "port": [
+            "gauss_scope",
+            "in",
+            0
+          ]
+        }
+      }
+    ]
+  },
+  "document_kind": "s7.diagram",
+  "dt": 0.25,
+  "id": "logistic_growth",
+  "probes": [
+    {
+      "element": "euler_x",
+      "name": "euler x",
+      "port": 0
+    },
+    {
+      "element": "gauss_x",
+      "name": "gauss x",
+      "port": 0
+    }
+  ],
+  "schema": {
+    "connections": [
+      {
+        "from_element": "euler_one",
+        "from_port": 0,
+        "to_element": "euler_remaining",
+        "to_port": 0
+      },
+      {
+        "from_element": "euler_x",
+        "from_port": 0,
+        "to_element": "euler_remaining",
+        "to_port": 1
+      },
+      {
+        "from_element": "euler_x",
+        "from_port": 0,
+        "to_element": "euler_growth",
+        "to_port": 0
+      },
+      {
+        "from_element": "euler_remaining",
+        "from_port": 0,
+        "to_element": "euler_growth",
+        "to_port": 1
+      },
+      {
+        "from_element": "euler_growth",
+        "from_port": 0,
+        "to_element": "euler_dx",
+        "to_port": 0
+      },
+      {
+        "from_element": "euler_dx",
+        "from_port": 0,
+        "to_element": "euler_x",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_one",
+        "from_port": 0,
+        "to_element": "gauss_remaining",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_x",
+        "from_port": 0,
+        "to_element": "gauss_remaining",
+        "to_port": 1
+      },
+      {
+        "from_element": "gauss_x",
+        "from_port": 0,
+        "to_element": "gauss_growth",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_remaining",
+        "from_port": 0,
+        "to_element": "gauss_growth",
+        "to_port": 1
+      },
+      {
+        "from_element": "gauss_growth",
+        "from_port": 0,
+        "to_element": "gauss_dx",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_dx",
+        "from_port": 0,
+        "to_element": "gauss_x",
+        "to_port": 0
+      }
+    ],
+    "elements": [
+      {
+        "id": "euler_x",
+        "params": {
+          "initial_value": 0.125
+        },
+        "type": "EulerIntegrator"
+      },
+      {
+        "id": "euler_one",
+        "params": {
+          "value": 1.0
+        },
+        "type": "Constant"
+      },
+      {
+        "id": "euler_remaining",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        },
+        "type": "Adder"
+      },
+      {
+        "id": "euler_growth",
+        "params": {
+          "factors": [
+            1,
+            1
+          ]
+        },
+        "type": "Multiply"
+      },
+      {
+        "id": "euler_dx",
+        "params": {
+          "factor": 4.0
+        },
+        "type": "Gain"
+      },
+      {
+        "id": "gauss_x",
+        "params": {
+          "initial_value": 0.125
+        },
+        "type": "GaussLegendreIntegrator"
+      },
+      {
+        "id": "gauss_one",
+        "params": {
+          "value": 1.0
+        },
+        "type": "Constant"
+      },
+      {
+        "id": "gauss_remaining",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        },
+        "type": "Adder"
+      },
+      {
+        "id": "gauss_growth",
+        "params": {
+          "factors": [
+            1,
+            1
+          ]
+        },
+        "type": "Multiply"
+      },
+      {
+        "id": "gauss_dx",
+        "params": {
+          "factor": 4.0
+        },
+        "type": "Gain"
+      }
+    ],
+    "name": "logistic_growth"
+  },
+  "sheet": {
+    "height_mm": 320.0,
+    "orientation": "landscape",
+    "width_mm": 410.0
+  },
+  "studio_run": {
+    "clear_scope_traces": true,
+    "runtime_seconds": 8
+  }
+}

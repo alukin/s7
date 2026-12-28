@@ -1,0 +1,2701 @@
+{
+  "same_rate": [
+    {
+      "bit_identical": false,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 10,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 10,
+      "winner": "native-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 10,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 20,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 20,
+      "winner": "native-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 20,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 40,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 40,
+      "winner": "native-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 40,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 80,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 80,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 80,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 160,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 160,
+      "winner": "native-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 160,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 320,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 320,
+      "winner": "native-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 320,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 640,
+      "winner": "native-rk4"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 640,
+      "winner": "native-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "duffing-A1",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 640,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 10,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 10,
+      "winner": "native-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 10,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 20,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 20,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 20,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 40,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 40,
+      "winner": "native-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 40,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 80,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 80,
+      "winner": "native-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 80,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 160,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 160,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 160,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 320,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 320,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 320,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 640,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 640,
+      "winner": "native-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "duffing-A4",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 640,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 10,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 10,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 10,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 20,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 20,
+      "winner": "native-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 20,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 40,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 40,
+      "winner": "native-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 40,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 80,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 80,
+      "winner": "native-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 80,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 160,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 160,
+      "winner": "native-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 160,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 320,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 320,
+      "winner": "native-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 320,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 640,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 640,
+      "winner": "native-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "stuart-a2-r0.125",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 640,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 10,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 10,
+      "winner": "native-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 10,
+      "winner": "incomplete"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 20,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 20,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 20,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 40,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 40,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 40,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 80,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 80,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 80,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 160,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 160,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 160,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 320,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 320,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": true,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 320,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-gauss",
+        "native-rk4"
+      ],
+      "rate": 640,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": false,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-gauss",
+        "native-gauss"
+      ],
+      "rate": 640,
+      "winner": "s7-gauss"
+    },
+    {
+      "bit_identical": true,
+      "case": "stuart-a8-r2",
+      "pair": [
+        "s7-trap",
+        "native-trap"
+      ],
+      "rate": 640,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-lifted"
+      ],
+      "rate": 10,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-direct"
+      ],
+      "rate": 10,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-gauss-lifted"
+      ],
+      "rate": 10,
+      "winner": "native-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "native-gauss-direct",
+        "native-rk4-direct"
+      ],
+      "rate": 10,
+      "winner": "native-gauss-direct"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-trap-direct",
+        "native-trap-direct"
+      ],
+      "rate": 10,
+      "winner": "incomplete"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-lifted"
+      ],
+      "rate": 20,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-direct"
+      ],
+      "rate": 20,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-gauss-lifted"
+      ],
+      "rate": 20,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "native-gauss-direct",
+        "native-rk4-direct"
+      ],
+      "rate": 20,
+      "winner": "native-gauss-direct"
+    },
+    {
+      "bit_identical": true,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-trap-direct",
+        "native-trap-direct"
+      ],
+      "rate": 20,
+      "winner": "both_wrong_regime"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-lifted"
+      ],
+      "rate": 40,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-direct"
+      ],
+      "rate": 40,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-gauss-lifted"
+      ],
+      "rate": 40,
+      "winner": "native-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "native-gauss-direct",
+        "native-rk4-direct"
+      ],
+      "rate": 40,
+      "winner": "native-gauss-direct"
+    },
+    {
+      "bit_identical": true,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-trap-direct",
+        "native-trap-direct"
+      ],
+      "rate": 40,
+      "winner": "both_wrong_regime"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-lifted"
+      ],
+      "rate": 80,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-direct"
+      ],
+      "rate": 80,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-gauss-lifted"
+      ],
+      "rate": 80,
+      "winner": "native-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "native-gauss-direct",
+        "native-rk4-direct"
+      ],
+      "rate": 80,
+      "winner": "native-gauss-direct"
+    },
+    {
+      "bit_identical": true,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-trap-direct",
+        "native-trap-direct"
+      ],
+      "rate": 80,
+      "winner": "both_wrong_regime"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-lifted"
+      ],
+      "rate": 160,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-direct"
+      ],
+      "rate": 160,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-gauss-lifted"
+      ],
+      "rate": 160,
+      "winner": "native-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "native-gauss-direct",
+        "native-rk4-direct"
+      ],
+      "rate": 160,
+      "winner": "native-gauss-direct"
+    },
+    {
+      "bit_identical": true,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-trap-direct",
+        "native-trap-direct"
+      ],
+      "rate": 160,
+      "winner": "both_wrong_regime"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-lifted"
+      ],
+      "rate": 320,
+      "winner": "native-rk4-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-direct"
+      ],
+      "rate": 320,
+      "winner": "native-rk4-direct"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-gauss-lifted"
+      ],
+      "rate": 320,
+      "winner": "native-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "native-gauss-direct",
+        "native-rk4-direct"
+      ],
+      "rate": 320,
+      "winner": "native-gauss-direct"
+    },
+    {
+      "bit_identical": true,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-trap-direct",
+        "native-trap-direct"
+      ],
+      "rate": 320,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-lifted"
+      ],
+      "rate": 640,
+      "winner": "native-rk4-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-direct"
+      ],
+      "rate": 640,
+      "winner": "native-rk4-direct"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-gauss-lifted"
+      ],
+      "rate": 640,
+      "winner": "native-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-below",
+      "pair": [
+        "native-gauss-direct",
+        "native-rk4-direct"
+      ],
+      "rate": 640,
+      "winner": "native-gauss-direct"
+    },
+    {
+      "bit_identical": true,
+      "case": "pendulum-below",
+      "pair": [
+        "s7-trap-direct",
+        "native-trap-direct"
+      ],
+      "rate": 640,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-lifted"
+      ],
+      "rate": 10,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-direct"
+      ],
+      "rate": 10,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-gauss-lifted"
+      ],
+      "rate": 10,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "native-gauss-direct",
+        "native-rk4-direct"
+      ],
+      "rate": 10,
+      "winner": "native-gauss-direct"
+    },
+    {
+      "bit_identical": true,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-trap-direct",
+        "native-trap-direct"
+      ],
+      "rate": 10,
+      "winner": "both_wrong_regime"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-lifted"
+      ],
+      "rate": 20,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-direct"
+      ],
+      "rate": 20,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-gauss-lifted"
+      ],
+      "rate": 20,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "native-gauss-direct",
+        "native-rk4-direct"
+      ],
+      "rate": 20,
+      "winner": "native-gauss-direct"
+    },
+    {
+      "bit_identical": true,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-trap-direct",
+        "native-trap-direct"
+      ],
+      "rate": 20,
+      "winner": "both_wrong_regime"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-lifted"
+      ],
+      "rate": 40,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-direct"
+      ],
+      "rate": 40,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-gauss-lifted"
+      ],
+      "rate": 40,
+      "winner": "native-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "native-gauss-direct",
+        "native-rk4-direct"
+      ],
+      "rate": 40,
+      "winner": "native-gauss-direct"
+    },
+    {
+      "bit_identical": true,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-trap-direct",
+        "native-trap-direct"
+      ],
+      "rate": 40,
+      "winner": "both_wrong_regime"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-lifted"
+      ],
+      "rate": 80,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-direct"
+      ],
+      "rate": 80,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-gauss-lifted"
+      ],
+      "rate": 80,
+      "winner": "native-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "native-gauss-direct",
+        "native-rk4-direct"
+      ],
+      "rate": 80,
+      "winner": "native-gauss-direct"
+    },
+    {
+      "bit_identical": true,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-trap-direct",
+        "native-trap-direct"
+      ],
+      "rate": 80,
+      "winner": "both_wrong_regime"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-lifted"
+      ],
+      "rate": 160,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-direct"
+      ],
+      "rate": 160,
+      "winner": "s7-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-gauss-lifted"
+      ],
+      "rate": 160,
+      "winner": "native-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "native-gauss-direct",
+        "native-rk4-direct"
+      ],
+      "rate": 160,
+      "winner": "native-gauss-direct"
+    },
+    {
+      "bit_identical": true,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-trap-direct",
+        "native-trap-direct"
+      ],
+      "rate": 160,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-lifted"
+      ],
+      "rate": 320,
+      "winner": "native-rk4-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-direct"
+      ],
+      "rate": 320,
+      "winner": "native-rk4-direct"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-gauss-lifted"
+      ],
+      "rate": 320,
+      "winner": "native-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "native-gauss-direct",
+        "native-rk4-direct"
+      ],
+      "rate": 320,
+      "winner": "native-gauss-direct"
+    },
+    {
+      "bit_identical": true,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-trap-direct",
+        "native-trap-direct"
+      ],
+      "rate": 320,
+      "winner": "inconclusive"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-lifted"
+      ],
+      "rate": 640,
+      "winner": "native-rk4-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-rk4-direct"
+      ],
+      "rate": 640,
+      "winner": "native-rk4-direct"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-gauss-lifted",
+        "native-gauss-lifted"
+      ],
+      "rate": 640,
+      "winner": "native-gauss-lifted"
+    },
+    {
+      "bit_identical": false,
+      "case": "pendulum-above",
+      "pair": [
+        "native-gauss-direct",
+        "native-rk4-direct"
+      ],
+      "rate": 640,
+      "winner": "native-rk4-direct"
+    },
+    {
+      "bit_identical": true,
+      "case": "pendulum-above",
+      "pair": [
+        "s7-trap-direct",
+        "native-trap-direct"
+      ],
+      "rate": 640,
+      "winner": "inconclusive"
+    }
+  ],
+  "targets": [
+    {
+      "case": "duffing-A1",
+      "entries": {
+        "native-gauss": {
+          "first_passing_rate": 10,
+          "joint_error_interval": [
+            "944859230325752720481694181638256896037806738779/2993155353253689176481146537402947624255349848014848",
+            "944859230325752721818077890996090375430102912347/2993155353253689176481146537402947624255349848014848"
+          ],
+          "rate": 10,
+          "stepping_time": {
+            "max_ns": 1675187,
+            "median_ns": 1661638,
+            "min_ns": 1628883
+          }
+        },
+        "native-rk4": {
+          "first_passing_rate": 20,
+          "joint_error_interval": [
+            "914517501455001731007758098544721314246941238735/2993155353253689176481146537402947624255349848014848",
+            "914517501455001731675949953223638053943089325519/2993155353253689176481146537402947624255349848014848"
+          ],
+          "rate": 20,
+          "stepping_time": {
+            "max_ns": 295773,
+            "median_ns": 188429,
+            "min_ns": 185845
+          }
+        },
+        "native-trap": {
+          "first_passing_rate": 320,
+          "joint_error_interval": [
+            "1014408661955803023509387793866816235524075579735/2993155353253689176481146537402947624255349848014848",
+            "1014408661955803023551149784784248531755084835159/2993155353253689176481146537402947624255349848014848"
+          ],
+          "rate": 320,
+          "stepping_time": {
+            "max_ns": 6673024,
+            "median_ns": 6643621,
+            "min_ns": 6624554
+          }
+        },
+        "s7-gauss": {
+          "first_passing_rate": 10,
+          "joint_error_interval": [
+            "944859284309749144969396535313365034937108051345/2993155353253689176481146537402947624255349848014848",
+            "944859284309749146305780244671198514329404224913/2993155353253689176481146537402947624255349848014848"
+          ],
+          "rate": 10,
+          "stepping_time": {
+            "max_ns": 1894066,
+            "median_ns": 1861731,
+            "min_ns": 1853838
+          }
+        },
+        "s7-trap": {
+          "first_passing_rate": 320,
+          "joint_error_interval": [
+            "1014408661955803023509387793866816235524075579735/2993155353253689176481146537402947624255349848014848",
+            "1014408661955803023551149784784248531755084835159/2993155353253689176481146537402947624255349848014848"
+          ],
+          "rate": 320,
+          "stepping_time": {
+            "max_ns": 11910062,
+            "median_ns": 11853282,
+            "min_ns": 11709760
+          }
+        }
+      },
+      "target": "1e-3"
+    },
+    {
+      "case": "duffing-A1",
+      "entries": {
+        "native-gauss": {
+          "first_passing_rate": 40,
+          "joint_error_interval": [
+            "946544248148769472095853128672584628294314496845/766247770432944429179173513575154591809369561091801088",
+            "946544248148769557624410527573927309401269605197/766247770432944429179173513575154591809369561091801088"
+          ],
+          "rate": 40,
+          "stepping_time": {
+            "max_ns": 4966897,
+            "median_ns": 4912980,
+            "min_ns": 4900758
+          }
+        },
+        "native-rk4": {
+          "first_passing_rate": 80,
+          "joint_error_interval": [
+            "863633311511273822129986050456581937669623439079/1532495540865888858358347027150309183618739122183602176",
+            "863633311511273907658543449357924618776578547431/1532495540865888858358347027150309183618739122183602176"
+          ],
+          "rate": 80,
+          "stepping_time": {
+            "max_ns": 767684,
+            "median_ns": 758674,
+            "min_ns": 751899
+          }
+        },
+        "s7-gauss": {
+          "first_passing_rate": 40,
+          "joint_error_interval": [
+            "473277516352202951657650911414584066974528360981/383123885216472214589586756787577295904684780545900544",
+            "473277516352202994421929610865255407528005915157/383123885216472214589586756787577295904684780545900544"
+          ],
+          "rate": 40,
+          "stepping_time": {
+            "max_ns": 7530801,
+            "median_ns": 7416193,
+            "min_ns": 7373730
+          }
+        }
+      },
+      "target": "1e-5"
+    },
+    {
+      "case": "duffing-A1",
+      "entries": {
+        "native-gauss": {
+          "first_passing_rate": 80,
+          "joint_error_interval": [
+            "946666032076323455377787448891836390661273183327/12259964326927110866866776217202473468949912977468817408",
+            "946666032076324139606246640102577839516914050143/12259964326927110866866776217202473468949912977468817408"
+          ],
+          "rate": 80,
+          "stepping_time": {
+            "max_ns": 9943431,
+            "median_ns": 9866327,
+            "min_ns": 9809548
+          }
+        },
+        "native-rk4": {
+          "first_passing_rate": 160,
+          "joint_error_interval": [
+            "351046079567535759997427188474334768535036293463/12259964326927110866866776217202473468949912977468817408",
+            "351046079567536102111656784079705492962856726871/12259964326927110866866776217202473468949912977468817408"
+          ],
+          "rate": 160,
+          "stepping_time": {
+            "max_ns": 1525590,
+            "median_ns": 1516231,
+            "min_ns": 1507432
+          }
+        },
+        "s7-gauss": {
+          "first_passing_rate": 80,
+          "joint_error_interval": [
+            "473302893087381241807769075704527874804045540267/6129982163463555433433388108601236734474956488734408704",
+            "473302893087381583921998671309898599231865973675/6129982163463555433433388108601236734474956488734408704"
+          ],
+          "rate": 80,
+          "stepping_time": {
+            "max_ns": 14437439,
+            "median_ns": 14338057,
+            "min_ns": 14139222
+          }
+        }
+      },
+      "target": "1e-7"
+    },
+    {
+      "case": "duffing-A1",
+      "entries": {
+        "native-gauss": {
+          "first_passing_rate": 320,
+          "joint_error_interval": [
+            "473684903218830879505809225184929400760216454425/1569275433846670190958947355801916604025588861116008628224",
+            "473684903218852774816503343928655764140724192537/1569275433846670190958947355801916604025588861116008628224"
+          ],
+          "rate": 320,
+          "stepping_time": {
+            "max_ns": 39488916,
+            "median_ns": 39246990,
+            "min_ns": 39107658
+          }
+        },
+        "native-rk4": {
+          "first_passing_rate": 640,
+          "joint_error_interval": [
+            "72519229946335019118969895055420856600663281385/784637716923335095479473677900958302012794430558004314112",
+            "72519229946340492946643424741352447445790215913/784637716923335095479473677900958302012794430558004314112"
+          ],
+          "rate": 640,
+          "stepping_time": {
+            "max_ns": 6088321,
+            "median_ns": 6075750,
+            "min_ns": 6010031
+          }
+        },
+        "s7-gauss": {
+          "first_passing_rate": 320,
+          "joint_error_interval": [
+            "42464175420661991296945637839232322100476302805/49039857307708443467467104868809893875799651909875269632",
+            "42464175420662675525404829049973770956117169621/49039857307708443467467104868809893875799651909875269632"
+          ],
+          "rate": 320,
+          "stepping_time": {
+            "max_ns": 43080170,
+            "median_ns": 42190685,
+            "min_ns": 42101988
+          }
+        }
+      },
+      "target": "1e-9"
+    },
+    {
+      "case": "duffing-A4",
+      "entries": {
+        "native-gauss": {
+          "first_passing_rate": 40,
+          "joint_error_interval": [
+            "1375641561729929361763096730245675722917761111249/2993155353253689176481146537402947624255349848014848",
+            "1375641561729929362660401527495569575997976204497/2993155353253689176481146537402947624255349848014848"
+          ],
+          "rate": 40,
+          "stepping_time": {
+            "max_ns": 6567984,
+            "median_ns": 6514905,
+            "min_ns": 6477470
+          }
+        },
+        "native-rk4": {
+          "first_passing_rate": 160,
+          "joint_error_interval": [
+            "304059663365147409236466918677638556015299686711/5986310706507378352962293074805895248510699696029696",
+            "304059663365147409685119317302585482555407233335/5986310706507378352962293074805895248510699696029696"
+          ],
+          "rate": 160,
+          "stepping_time": {
+            "max_ns": 1567144,
+            "median_ns": 1524612,
+            "min_ns": 1520771
+          }
+        },
+        "s7-gauss": {
+          "first_passing_rate": 40,
+          "joint_error_interval": [
+            "687820841970296306291771287802228723075419124657/1496577676626844588240573268701473812127674924007424",
+            "687820841970296306740423687017471459974232322993/1496577676626844588240573268701473812127674924007424"
+          ],
+          "rate": 40,
+          "stepping_time": {
+            "max_ns": 7688011,
+            "median_ns": 7561321,
+            "min_ns": 7477583
+          }
+        }
+      },
+      "target": "1e-3"
+    },
+    {
+      "case": "duffing-A4",
+      "entries": {
+        "native-gauss": {
+          "first_passing_rate": 160,
+          "joint_error_interval": [
+            "688707801913179485345479861919839532048992166569/383123885216472214589586756787577295904684780545900544",
+            "688707801913179514059233373916442830615875150505/383123885216472214589586756787577295904684780545900544"
+          ],
+          "rate": 160,
+          "stepping_time": {
+            "max_ns": 20131024,
+            "median_ns": 19761569,
+            "min_ns": 19628453
+          }
+        },
+        "native-rk4": {
+          "first_passing_rate": 320,
+          "joint_error_interval": [
+            "701887792188716067668961647979856744808093375571/383123885216472214589586756787577295904684780545900544",
+            "701887792188716082025838422867624325570115722323/383123885216472214589586756787577295904684780545900544"
+          ],
+          "rate": 320,
+          "stepping_time": {
+            "max_ns": 3072829,
+            "median_ns": 3030576,
+            "min_ns": 3016748
+          }
+        },
+        "s7-gauss": {
+          "first_passing_rate": 160,
+          "joint_error_interval": [
+            "688671601277180493222937838345539436456134756675/383123885216472214589586756787577295904684780545900544",
+            "688671601277180521936691388121074597980179450179/383123885216472214589586756787577295904684780545900544"
+          ],
+          "rate": 160,
+          "stepping_time": {
+            "max_ns": 28865940,
+            "median_ns": 28446409,
+            "min_ns": 28193378
+          }
+        }
+      },
+      "target": "1e-5"
+    },
+    {
+      "case": "duffing-A4",
+      "entries": {
+        "native-gauss": {
+          "first_passing_rate": 640,
+          "joint_error_interval": [
+            "1378289223520587983102184807236604979289763921967/196159429230833773869868419475239575503198607639501078528",
+            "1378289223520591658462634342801827195850785865775/196159429230833773869868419475239575503198607639501078528"
+          ],
+          "rate": 640,
+          "stepping_time": {
+            "max_ns": 79397712,
+            "median_ns": 79218921,
+            "min_ns": 78739747
+          }
+        },
+        "native-rk4": {
+          "first_passing_rate": 640,
+          "joint_error_interval": [
+            "222278496367630638713401554750405323868284166439/3064991081731777716716694054300618367237478244367204352",
+            "222278496367630696140908654301475646916373553447/3064991081731777716716694054300618367237478244367204352"
+          ],
+          "rate": 640,
+          "stepping_time": {
+            "max_ns": 6083152,
+            "median_ns": 6004094,
+            "min_ns": 5984818
+          }
+        },
+        "s7-gauss": {
+          "first_passing_rate": 640,
+          "joint_error_interval": [
+            "1444141601352978896405317454270095254309248829385/196159429230833773869868419475239575503198607639501078528",
+            "1444141601352982571765771825538595929386969597897/196159429230833773869868419475239575503198607639501078528"
+          ],
+          "rate": 640,
+          "stepping_time": {
+            "max_ns": 140479756,
+            "median_ns": 97618535,
+            "min_ns": 96330612
+          }
+        }
+      },
+      "target": "1e-7"
+    },
+    {
+      "case": "duffing-A4",
+      "entries": {},
+      "target": "1e-9"
+    },
+    {
+      "case": "stuart-a2-r0.125",
+      "entries": {
+        "native-gauss": {
+          "first_passing_rate": 40,
+          "joint_error_interval": [
+            "390768536787068207297332965539650979966540198577/1496577676626844588240573268701473812127674924007424",
+            "390768536787068207297332965539650979966542237519/1496577676626844588240573268701473812127674924007424"
+          ],
+          "rate": 40,
+          "stepping_time": {
+            "max_ns": 1897768,
+            "median_ns": 1883242,
+            "min_ns": 1847064
+          }
+        },
+        "native-rk4": {
+          "first_passing_rate": 80,
+          "joint_error_interval": [
+            "1168288018049026816766154519744048157673835460973/11972621413014756705924586149611790497021399392059392",
+            "1168288018049026816766154519744048157673851858579/11972621413014756705924586149611790497021399392059392"
+          ],
+          "rate": 80,
+          "stepping_time": {
+            "max_ns": 336909,
+            "median_ns": 245838,
+            "min_ns": 245069
+          }
+        },
+        "s7-gauss": {
+          "first_passing_rate": 40,
+          "joint_error_interval": [
+            "390768537067160781842422348383538459256953734321/1496577676626844588240573268701473812127674924007424",
+            "390768537067160781842422348383538459256955773263/1496577676626844588240573268701473812127674924007424"
+          ],
+          "rate": 40,
+          "stepping_time": {
+            "max_ns": 3706071,
+            "median_ns": 3625545,
+            "min_ns": 3581476
+          }
+        }
+      },
+      "target": "1e-3"
+    },
+    {
+      "case": "stuart-a2-r0.125",
+      "entries": {
+        "native-gauss": {
+          "first_passing_rate": 160,
+          "joint_error_interval": [
+            "6114030613535953087465012916977371265542206005/5986310706507378352962293074805895248510699696029696",
+            "6114030613535953087465012916977371265550391755/5986310706507378352962293074805895248510699696029696"
+          ],
+          "rate": 160,
+          "stepping_time": {
+            "max_ns": 6994428,
+            "median_ns": 6940092,
+            "min_ns": 6874932
+          }
+        },
+        "native-rk4": {
+          "first_passing_rate": 160,
+          "joint_error_interval": [
+            "36627906152538547481311178284532051868286783285/5986310706507378352962293074805895248510699696029696",
+            "36627906152538547481311178284532051868294969035/5986310706507378352962293074805895248510699696029696"
+          ],
+          "rate": 160,
+          "stepping_time": {
+            "max_ns": 527224,
+            "median_ns": 511649,
+            "min_ns": 492653
+          }
+        },
+        "s7-gauss": {
+          "first_passing_rate": 160,
+          "joint_error_interval": [
+            "6114048989282021285786930509232353225588688181/5986310706507378352962293074805895248510699696029696",
+            "6114048989282021285786930509232353225596873931/5986310706507378352962293074805895248510699696029696"
+          ],
+          "rate": 160,
+          "stepping_time": {
+            "max_ns": 10587497,
+            "median_ns": 10372529,
+            "min_ns": 10191574
+          }
+        }
+      },
+      "target": "1e-5"
+    },
+    {
+      "case": "stuart-a2-r0.125",
+      "entries": {
+        "native-gauss": {
+          "first_passing_rate": 320,
+          "joint_error_interval": [
+            "24457806755447297325354140652901275409085833119/383123885216472214589586756787577295904684780545900544",
+            "24457806755447297325354140652901275409626407009/383123885216472214589586756787577295904684780545900544"
+          ],
+          "rate": 320,
+          "stepping_time": {
+            "max_ns": 10480293,
+            "median_ns": 10288372,
+            "min_ns": 10248424
+          }
+        },
+        "native-rk4": {
+          "first_passing_rate": 640,
+          "joint_error_interval": [
+            "36682458684686385434613589271491859100594461955/1532495540865888858358347027150309183618739122183602176",
+            "36682458684686385434613589271491859102691533565/1532495540865888858358347027150309183618739122183602176"
+          ],
+          "rate": 640,
+          "stepping_time": {
+            "max_ns": 2001830,
+            "median_ns": 1978783,
+            "min_ns": 1963069
+          }
+        },
+        "s7-gauss": {
+          "first_passing_rate": 320,
+          "joint_error_interval": [
+            "24457849971307863120346762167010124372167098271/383123885216472214589586756787577295904684780545900544",
+            "24457849971307863120346762167010124372707672161/383123885216472214589586756787577295904684780545900544"
+          ],
+          "rate": 320,
+          "stepping_time": {
+            "max_ns": 21129808,
+            "median_ns": 20625283,
+            "min_ns": 20275104
+          }
+        }
+      },
+      "target": "1e-7"
+    },
+    {
+      "case": "stuart-a2-r0.125",
+      "entries": {},
+      "target": "1e-9"
+    },
+    {
+      "case": "stuart-a8-r2",
+      "entries": {
+        "native-gauss": {
+          "first_passing_rate": 40,
+          "joint_error_interval": [
+            "530591419587830887162090087967182447733577333921/1496577676626844588240573268701473812127674924007424",
+            "530591419587830887162090087967182447733577347935/1496577676626844588240573268701473812127674924007424"
+          ],
+          "rate": 40,
+          "stepping_time": {
+            "max_ns": 1919698,
+            "median_ns": 1881984,
+            "min_ns": 1846156
+          }
+        },
+        "native-rk4": {
+          "first_passing_rate": 80,
+          "joint_error_interval": [
+            "1080299338314523304857651796648792113540760221249/2993155353253689176481146537402947624255349848014848",
+            "1080299338314523304857651796648792113540760259007/2993155353253689176481146537402947624255349848014848"
+          ],
+          "rate": 80,
+          "stepping_time": {
+            "max_ns": 338236,
+            "median_ns": 248561,
+            "min_ns": 245139
+          }
+        },
+        "s7-gauss": {
+          "first_passing_rate": 40,
+          "joint_error_interval": [
+            "530591419585231242675248643419753337835443743905/1496577676626844588240573268701473812127674924007424",
+            "530591419585231242675248643419753337835443757919/1496577676626844588240573268701473812127674924007424"
+          ],
+          "rate": 40,
+          "stepping_time": {
+            "max_ns": 3903649,
+            "median_ns": 3659418,
+            "min_ns": 3607178
+          }
+        }
+      },
+      "target": "1e-3"
+    },
+    {
+      "case": "stuart-a8-r2",
+      "entries": {
+        "native-gauss": {
+          "first_passing_rate": 160,
+          "joint_error_interval": [
+            "548028255790908791613427982365224664968244568643/191561942608236107294793378393788647952342390272950272",
+            "548028255790908791613427982365224664968246517181/191561942608236107294793378393788647952342390272950272"
+          ],
+          "rate": 160,
+          "stepping_time": {
+            "max_ns": 7527239,
+            "median_ns": 7513061,
+            "min_ns": 7506287
+          }
+        },
+        "native-rk4": {
+          "first_passing_rate": 160,
+          "joint_error_interval": [
+            "29359521980987976492826793177357988567061574709/5986310706507378352962293074805895248510699696029696",
+            "29359521980987976492826793177357988567069760459/5986310706507378352962293074805895248510699696029696"
+          ],
+          "rate": 160,
+          "stepping_time": {
+            "max_ns": 504735,
+            "median_ns": 499218,
+            "min_ns": 489370
+          }
+        },
+        "s7-gauss": {
+          "first_passing_rate": 160,
+          "joint_error_interval": [
+            "548028254943572419716837035230255269546337575491/191561942608236107294793378393788647952342390272950272",
+            "548028254943572419716837035230255269546339524029/191561942608236107294793378393788647952342390272950272"
+          ],
+          "rate": 160,
+          "stepping_time": {
+            "max_ns": 10563613,
+            "median_ns": 10350460,
+            "min_ns": 10230754
+          }
+        }
+      },
+      "target": "1e-5"
+    },
+    {
+      "case": "stuart-a8-r2",
+      "entries": {
+        "native-gauss": {
+          "first_passing_rate": 640,
+          "joint_error_interval": [
+            "1124195912608365950549122589591813490460805491893/98079714615416886934934209737619787751599303819750539264",
+            "1124195912608365950549122589591813490462132081483/98079714615416886934934209737619787751599303819750539264"
+          ],
+          "rate": 640,
+          "stepping_time": {
+            "max_ns": 20757001,
+            "median_ns": 20732348,
+            "min_ns": 20673612
+          }
+        },
+        "native-rk4": {
+          "first_passing_rate": 640,
+          "joint_error_interval": [
+            "1215773325796544143281175697904410322449245047233/24519928653854221733733552434404946937899825954937634816",
+            "1215773325796544143281175697904410322449568200255/24519928653854221733733552434404946937899825954937634816"
+          ],
+          "rate": 640,
+          "stepping_time": {
+            "max_ns": 2041080,
+            "median_ns": 1990376,
+            "min_ns": 1973125
+          }
+        },
+        "s7-gauss": {
+          "first_passing_rate": 640,
+          "joint_error_interval": [
+            "1124195650050188284684885805685174763532188052661/98079714615416886934934209737619787751599303819750539264",
+            "1124195650050188284684885805685174763533514642251/98079714615416886934934209737619787751599303819750539264"
+          ],
+          "rate": 640,
+          "stepping_time": {
+            "max_ns": 42088229,
+            "median_ns": 40988246,
+            "min_ns": 40675851
+          }
+        }
+      },
+      "target": "1e-7"
+    },
+    {
+      "case": "stuart-a8-r2",
+      "entries": {},
+      "target": "1e-9"
+    },
+    {
+      "case": "pendulum-below",
+      "entries": {
+        "native-gauss-direct": {
+          "first_passing_rate": 20,
+          "joint_error_interval": [
+            "163273197824668311664657499854547063992298239499/23384026197294446691258957323460528314494920687616",
+            "163273197824668311664657499854547063992298863091/23384026197294446691258957323460528314494920687616"
+          ],
+          "rate": 20,
+          "stepping_time": {
+            "max_ns": 1841966,
+            "median_ns": 1819966,
+            "min_ns": 1816404
+          }
+        },
+        "native-gauss-lifted": {
+          "first_passing_rate": 10,
+          "joint_error_interval": [
+            "829324323957174922016227683058608583237705726133/11972621413014756705924586149611790497021399392059392",
+            "829324323957174922016227683058608583238066815819/11972621413014756705924586149611790497021399392059392"
+          ],
+          "rate": 10,
+          "stepping_time": {
+            "max_ns": 1729873,
+            "median_ns": 1685175,
+            "min_ns": 1278285
+          }
+        },
+        "native-rk4-direct": {
+          "first_passing_rate": 40,
+          "joint_error_interval": [
+            "1141003327554630184735584064540053940097015576343/187072209578355573530071658587684226515959365500928",
+            "1141003327554630184735584064540053940097018445851/187072209578355573530071658587684226515959365500928"
+          ],
+          "rate": 40,
+          "stepping_time": {
+            "max_ns": 446977,
+            "median_ns": 438806,
+            "min_ns": 433987
+          }
+        },
+        "native-rk4-lifted": {
+          "first_passing_rate": 40,
+          "joint_error_interval": [
+            "434485402393084197365451636830796372226394426365/11692013098647223345629478661730264157247460343808",
+            "434485402393084197365451636830796372226394605711/11692013098647223345629478661730264157247460343808"
+          ],
+          "rate": 40,
+          "stepping_time": {
+            "max_ns": 260713,
+            "median_ns": 170689,
+            "min_ns": 169712
+          }
+        },
+        "s7-gauss-lifted": {
+          "first_passing_rate": 10,
+          "joint_error_interval": [
+            "831244837926387245626491953246395412443079440565/11972621413014756705924586149611790497021399392059392",
+            "831244837926387245626491953246395412443440530251/11972621413014756705924586149611790497021399392059392"
+          ],
+          "rate": 10,
+          "stepping_time": {
+            "max_ns": 1848811,
+            "median_ns": 1822410,
+            "min_ns": 1786722
+          }
+        }
+      },
+      "target": "1e-1"
+    },
+    {
+      "case": "pendulum-below",
+      "entries": {
+        "native-gauss-direct": {
+          "first_passing_rate": 40,
+          "joint_error_interval": [
+            "1301017420980085224182304363694773561291302501973/2993155353253689176481146537402947624255349848014848",
+            "1301017420980085224182304363694773561291348414091/2993155353253689176481146537402947624255349848014848"
+          ],
+          "rate": 40,
+          "stepping_time": {
+            "max_ns": 3589996,
+            "median_ns": 3526093,
+            "min_ns": 3496970
+          }
+        },
+        "native-gauss-lifted": {
+          "first_passing_rate": 10,
+          "joint_error_interval": [
+            "829324323957174922016227683058608583237705726133/11972621413014756705924586149611790497021399392059392",
+            "829324323957174922016227683058608583238066815819/11972621413014756705924586149611790497021399392059392"
+          ],
+          "rate": 10,
+          "stepping_time": {
+            "max_ns": 1729873,
+            "median_ns": 1685175,
+            "min_ns": 1278285
+          }
+        },
+        "native-rk4-direct": {
+          "first_passing_rate": 80,
+          "joint_error_interval": [
+            "935954830448653214891178829200085800202756649333/2993155353253689176481146537402947624255349848014848",
+            "935954830448653214891178829200085800202802561451/2993155353253689176481146537402947624255349848014848"
+          ],
+          "rate": 80,
+          "stepping_time": {
+            "max_ns": 906945,
+            "median_ns": 884736,
+            "min_ns": 879218
+          }
+        },
+        "native-rk4-lifted": {
+          "first_passing_rate": 160,
+          "joint_error_interval": [
+            "559522751133783625162645468927364848985199606955/5986310706507378352962293074805895248510699696029696",
+            "559522751133783625162645468927364848985291431189/5986310706507378352962293074805895248510699696029696"
+          ],
+          "rate": 160,
+          "stepping_time": {
+            "max_ns": 712929,
+            "median_ns": 687717,
+            "min_ns": 675914
+          }
+        },
+        "s7-gauss-lifted": {
+          "first_passing_rate": 10,
+          "joint_error_interval": [
+            "831244837926387245626491953246395412443079440565/11972621413014756705924586149611790497021399392059392",
+            "831244837926387245626491953246395412443440530251/11972621413014756705924586149611790497021399392059392"
+          ],
+          "rate": 10,
+          "stepping_time": {
+            "max_ns": 1848811,
+            "median_ns": 1822410,
+            "min_ns": 1786722
+          }
+        }
+      },
+      "target": "1e-3"
+    },
+    {
+      "case": "pendulum-below",
+      "entries": {
+        "native-gauss-direct": {
+          "first_passing_rate": 160,
+          "joint_error_interval": [
+            "81210880902239642270927196588199620025492956505/47890485652059026823698344598447161988085597568237568",
+            "81210880902239642270927196588199620026227550375/47890485652059026823698344598447161988085597568237568"
+          ],
+          "rate": 160,
+          "stepping_time": {
+            "max_ns": 12893482,
+            "median_ns": 12822454,
+            "min_ns": 12800175
+          }
+        },
+        "native-gauss-lifted": {
+          "first_passing_rate": 20,
+          "joint_error_interval": [
+            "52472866528599179811107401896845710194777061557/11972621413014756705924586149611790497021399392059392",
+            "52472866528599179811107401896845710195138151243/11972621413014756705924586149611790497021399392059392"
+          ],
+          "rate": 20,
+          "stepping_time": {
+            "max_ns": 2365838,
+            "median_ns": 2337901,
+            "min_ns": 2315133
+          }
+        },
+        "native-rk4-direct": {
+          "first_passing_rate": 320,
+          "joint_error_interval": [
+            "24353779173955562614225557589695257380695471419/23945242826029513411849172299223580994042798784118784",
+            "24353779173955562614225557589695257381034525941/23945242826029513411849172299223580994042798784118784"
+          ],
+          "rate": 320,
+          "stepping_time": {
+            "max_ns": 3507026,
+            "median_ns": 3494595,
+            "min_ns": 3477135
+          }
+        },
+        "native-rk4-lifted": {
+          "first_passing_rate": 320,
+          "joint_error_interval": [
+            "126893202035321354993782818890781579937879161611/23945242826029513411849172299223580994042798784118784",
+            "126893202035321354993782818890781579938218216133/23945242826029513411849172299223580994042798784118784"
+          ],
+          "rate": 320,
+          "stepping_time": {
+            "max_ns": 1393243,
+            "median_ns": 1373687,
+            "min_ns": 1363910
+          }
+        },
+        "s7-gauss-lifted": {
+          "first_passing_rate": 20,
+          "joint_error_interval": [
+            "51896815491211636920744898770730172252518414517/11972621413014756705924586149611790497021399392059392",
+            "51896815491211636920744898770730172252879504203/11972621413014756705924586149611790497021399392059392"
+          ],
+          "rate": 20,
+          "stepping_time": {
+            "max_ns": 3638396,
+            "median_ns": 3547673,
+            "min_ns": 3512055
+          }
+        }
+      },
+      "target": "1e-5"
+    },
+    {
+      "case": "pendulum-below",
+      "entries": {
+        "native-gauss-direct": {
+          "first_passing_rate": 640,
+          "joint_error_interval": [
+            "454754423517682323623327321427000538064909627/23945242826029513411849172299223580994042798784118784",
+            "454754423517682323623327321427000538403964149/23945242826029513411849172299223580994042798784118784"
+          ],
+          "rate": 640,
+          "stepping_time": {
+            "max_ns": 46352603,
+            "median_ns": 46182542,
+            "min_ns": 46103832
+          }
+        },
+        "native-gauss-lifted": {
+          "first_passing_rate": 80,
+          "joint_error_interval": [
+            "224682357953338494891160428245522151609866093/11972621413014756705924586149611790497021399392059392",
+            "224682357953338494891160428245522151883788947/11972621413014756705924586149611790497021399392059392"
+          ],
+          "rate": 80,
+          "stepping_time": {
+            "max_ns": 9330164,
+            "median_ns": 9164154,
+            "min_ns": 9104370
+          }
+        },
+        "native-rk4-direct": {
+          "first_passing_rate": 640,
+          "joint_error_interval": [
+            "1853724117162088725397486643154355518060262715/23945242826029513411849172299223580994042798784118784",
+            "1853724117162088725397486643154355518399317237/23945242826029513411849172299223580994042798784118784"
+          ],
+          "rate": 640,
+          "stepping_time": {
+            "max_ns": 7010002,
+            "median_ns": 6986117,
+            "min_ns": 6964746
+          }
+        },
+        "s7-gauss-lifted": {
+          "first_passing_rate": 80,
+          "joint_error_interval": [
+            "3021229063832915951184874054742378910001915225/47890485652059026823698344598447161988085597568237568",
+            "3021229063832915951184874054742378910736509095/47890485652059026823698344598447161988085597568237568"
+          ],
+          "rate": 80,
+          "stepping_time": {
+            "max_ns": 11727570,
+            "median_ns": 11481383,
+            "min_ns": 11314953
+          }
+        }
+      },
+      "target": "1e-7"
+    },
+    {
+      "case": "pendulum-above",
+      "entries": {
+        "native-gauss-direct": {
+          "first_passing_rate": 20,
+          "joint_error_interval": [
+            "2549149161066747799651091798212703244618610381/365375409332725729550921208179070754913983135744",
+            "2549149161066747799651091798212703244619842099/365375409332725729550921208179070754913983135744"
+          ],
+          "rate": 20,
+          "stepping_time": {
+            "max_ns": 1880098,
+            "median_ns": 1851604,
+            "min_ns": 1842804
+          }
+        },
+        "native-gauss-lifted": {
+          "first_passing_rate": 10,
+          "joint_error_interval": [
+            "1093520413583527500013434780302743222804549/22835963083295358096932575511191922182123945984",
+            "1093520413583527500013434780302747842199453/22835963083295358096932575511191922182123945984"
+          ],
+          "rate": 10,
+          "stepping_time": {
+            "max_ns": 1349452,
+            "median_ns": 1269555,
+            "min_ns": 1260267
+          }
+        },
+        "native-rk4-direct": {
+          "first_passing_rate": 40,
+          "joint_error_interval": [
+            "1141840027966040174643608641174530644447977042347/187072209578355573530071658587684226515959365500928",
+            "1141840027966040174643608641174530644448594316885/187072209578355573530071658587684226515959365500928"
+          ],
+          "rate": 40,
+          "stepping_time": {
+            "max_ns": 470723,
+            "median_ns": 464437,
+            "min_ns": 454729
+          }
+        },
+        "native-rk4-lifted": {
+          "first_passing_rate": 40,
+          "joint_error_interval": [
+            "865978632906749476898991741665765170756789802549/23384026197294446691258957323460528314494920687616",
+            "865978632906749476898991741665765170756866961867/23384026197294446691258957323460528314494920687616"
+          ],
+          "rate": 40,
+          "stepping_time": {
+            "max_ns": 258479,
+            "median_ns": 171667,
+            "min_ns": 169922
+          }
+        },
+        "s7-gauss-lifted": {
+          "first_passing_rate": 10,
+          "joint_error_interval": [
+            "1093516367972978317236645338088212708909125/22835963083295358096932575511191922182123945984",
+            "1093516367972978317236645338088217328304029/22835963083295358096932575511191922182123945984"
+          ],
+          "rate": 10,
+          "stepping_time": {
+            "max_ns": 1876537,
+            "median_ns": 1807604,
+            "min_ns": 1745516
+          }
+        }
+      },
+      "target": "1e-1"
+    },
+    {
+      "case": "pendulum-above",
+      "entries": {
+        "native-gauss-direct": {
+          "first_passing_rate": 40,
+          "joint_error_interval": [
+            "162577480977580667905094448029026013361866892119/374144419156711147060143317175368453031918731001856",
+            "162577480977580667905094448029026013363101441193/374144419156711147060143317175368453031918731001856"
+          ],
+          "rate": 40,
+          "stepping_time": {
+            "max_ns": 3687563,
+            "median_ns": 3544321,
+            "min_ns": 3520156
+          }
+        },
+        "native-gauss-lifted": {
+          "first_passing_rate": 10,
+          "joint_error_interval": [
+            "1093520413583527500013434780302743222804549/22835963083295358096932575511191922182123945984",
+            "1093520413583527500013434780302747842199453/22835963083295358096932575511191922182123945984"
+          ],
+          "rate": 10,
+          "stepping_time": {
+            "max_ns": 1349452,
+            "median_ns": 1269555,
+            "min_ns": 1260267
+          }
+        },
+        "native-rk4-direct": {
+          "first_passing_rate": 80,
+          "joint_error_interval": [
+            "117019717994039838839652719330798630985583354711/374144419156711147060143317175368453031918731001856",
+            "117019717994039838839652719330798630986817903785/374144419156711147060143317175368453031918731001856"
+          ],
+          "rate": 80,
+          "stepping_time": {
+            "max_ns": 929294,
+            "median_ns": 921681,
+            "min_ns": 914418
+          }
+        },
+        "native-rk4-lifted": {
+          "first_passing_rate": 160,
+          "joint_error_interval": [
+            "34970438229634841585923245547955960991782434647/374144419156711147060143317175368453031918731001856",
+            "34970438229634841585923245547955960993017235625/374144419156711147060143317175368453031918731001856"
+          ],
+          "rate": 160,
+          "stepping_time": {
+            "max_ns": 695399,
+            "median_ns": 689952,
+            "min_ns": 678987
+          }
+        },
+        "s7-gauss-lifted": {
+          "first_passing_rate": 10,
+          "joint_error_interval": [
+            "1093516367972978317236645338088212708909125/22835963083295358096932575511191922182123945984",
+            "1093516367972978317236645338088217328304029/22835963083295358096932575511191922182123945984"
+          ],
+          "rate": 10,
+          "stepping_time": {
+            "max_ns": 1876537,
+            "median_ns": 1807604,
+            "min_ns": 1745516
+          }
+        }
+      },
+      "target": "1e-3"
+    },
+    {
+      "case": "pendulum-above",
+      "entries": {
+        "native-gauss-direct": {
+          "first_passing_rate": 160,
+          "joint_error_interval": [
+            "627821060304767893346816909707731505757714263/374144419156711147060143317175368453031918731001856",
+            "627821060304767893346816909707731506992515241/374144419156711147060143317175368453031918731001856"
+          ],
+          "rate": 160,
+          "stepping_time": {
+            "max_ns": 12974706,
+            "median_ns": 12962275,
+            "min_ns": 12826784
+          }
+        },
+        "native-gauss-lifted": {
+          "first_passing_rate": 20,
+          "joint_error_interval": [
+            "34260096808611725755192729842815200503305/11417981541647679048466287755595961091061972992",
+            "34260096808611725755192729842822228388081/11417981541647679048466287755595961091061972992"
+          ],
+          "rate": 20,
+          "stepping_time": {
+            "max_ns": 2351171,
+            "median_ns": 2305845,
+            "min_ns": 2278328
+          }
+        },
+        "native-rk4-direct": {
+          "first_passing_rate": 320,
+          "joint_error_interval": [
+            "371695013869160680803679212420185560169876125/374144419156711147060143317175368453031918731001856",
+            "371695013869160680803679212420185561400341859/374144419156711147060143317175368453031918731001856"
+          ],
+          "rate": 320,
+          "stepping_time": {
+            "max_ns": 3688961,
+            "median_ns": 3662002,
+            "min_ns": 3636510
+          }
+        },
+        "native-rk4-lifted": {
+          "first_passing_rate": 320,
+          "joint_error_interval": [
+            "1984265699542794839098425300632097731577121437/374144419156711147060143317175368453031918731001856",
+            "1984265699542794839098425300632097732807587171/374144419156711147060143317175368453031918731001856"
+          ],
+          "rate": 320,
+          "stepping_time": {
+            "max_ns": 1393172,
+            "median_ns": 1373758,
+            "min_ns": 1360697
+          }
+        },
+        "s7-gauss-lifted": {
+          "first_passing_rate": 20,
+          "joint_error_interval": [
+            "34258712006813626833742864420286396474889/11417981541647679048466287755595961091061972992",
+            "34258712006813626833742864420293424359665/11417981541647679048466287755595961091061972992"
+          ],
+          "rate": 20,
+          "stepping_time": {
+            "max_ns": 3603545,
+            "median_ns": 3542785,
+            "min_ns": 3417561
+          }
+        }
+      },
+      "target": "1e-5"
+    },
+    {
+      "case": "pendulum-above",
+      "entries": {
+        "native-gauss-lifted": {
+          "first_passing_rate": 80,
+          "joint_error_interval": [
+            "133900945910546717108505623267230721545/11417981541647679048466287755595961091061972992",
+            "133900945910546717108505623274258606321/11417981541647679048466287755595961091061972992"
+          ],
+          "rate": 80,
+          "stepping_time": {
+            "max_ns": 9188109,
+            "median_ns": 9042423,
+            "min_ns": 8951211
+          }
+        },
+        "native-rk4-direct": {
+          "first_passing_rate": 640,
+          "joint_error_interval": [
+            "16462979186988762707660235438291546908953245/374144419156711147060143317175368453031918731001856",
+            "16462979186988762707660235438291548139418979/374144419156711147060143317175368453031918731001856"
+          ],
+          "rate": 640,
+          "stepping_time": {
+            "max_ns": 7337693,
+            "median_ns": 7308988,
+            "min_ns": 7281052
+          }
+        },
+        "s7-gauss-lifted": {
+          "first_passing_rate": 80,
+          "joint_error_interval": [
+            "4841243057843001885511382543436667176322971/374144419156711147060143317175368453031918731001856",
+            "4841243057843001885511382543436668611426405/374144419156711147060143317175368453031918731001856"
+          ],
+          "rate": 80,
+          "stepping_time": {
+            "max_ns": 11657449,
+            "median_ns": 11455751,
+            "min_ns": 11292465
+          }
+        }
+      },
+      "target": "1e-7"
+    }
+  ]
+}

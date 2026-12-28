@@ -1,0 +1,66 @@
+{
+  "backend": "s7",
+  "bits": 160,
+  "classification": "fail",
+  "component_bound_sample_indices": [
+    [
+      500,
+      500
+    ],
+    [
+      39,
+      39
+    ]
+  ],
+  "component_error_intervals": [
+    [
+      "896364964186146173195835975151070244608615468107/22835963083295358096932575511191922182123945984",
+      "896364964186146173195835975151070244608636064517/22835963083295358096932575511191922182123945984"
+    ],
+    [
+      "186482970749708304815704080049053094020603139582709/93536104789177786765035829293842113257979682750464",
+      "93241485374854152407852040024526547010301570248491/46768052394588893382517914646921056628989841375232"
+    ]
+  ],
+  "flint": "3.6.0",
+  "grid": {
+    "count": 501,
+    "physical_time": "n/rate",
+    "rate": 5
+  },
+  "input_sha256": "588f87a88b8e03f0dd804e7be15a3ea1ee59d0180f2b4c29e13c86d0b5d7870c",
+  "method": "trap",
+  "model": {
+    "case": "pendulum",
+    "initial": [
+      0.0,
+      2.00000499999375
+    ],
+    "lifted": false,
+    "parameters": [],
+    "variant": "+1e-05"
+  },
+  "overall_error_interval": [
+    "896364964186146173195835975151070244608615468107/22835963083295358096932575511191922182123945984",
+    "896364964186146173195835975151070244608636064517/22835963083295358096932575511191922182123945984"
+  ],
+  "python_flint": "0.9.0",
+  "raw_path": "raw/pendulum-+1e-05-direct-trap-5hz.jsonl",
+  "raw_sha256": "6c24c480ea0301f7185dea190be533033a417bd89c376ad2badee3b57abdede2",
+  "reference_max_width": "902002399/713623846352979940529142984724747568191373312",
+  "reference_width_budget": "1/1000000000000000000000000000000",
+  "replay": "python3 s7_numeric_correctness/certify_selected.py s7_numeric_correctness/out",
+  "rounding": "Arb outward enclosures; exact rational absolute-error reduction",
+  "sampled_odd_pi_band_changes": {
+    "recorded_positive_negative": [
+      13,
+      0
+    ],
+    "reference_positive_negative": [
+      7,
+      0
+    ]
+  },
+  "target": "1/10",
+  "target_component": 0
+}

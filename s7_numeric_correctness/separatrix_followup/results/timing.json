@@ -1,0 +1,622 @@
+[
+  {
+    "accuracy": "pass",
+    "ambiguous_band_samples": 0,
+    "angle_target_witness_sample": null,
+    "certified_angle_error_lower_rad": "1119328699824361746177617013255451276329902870833/11692013098647223345629478661730264157247460343808",
+    "certified_angle_error_upper_rad": "1119328699824361746177617013255451276329903186313/11692013098647223345629478661730264157247460343808",
+    "compile_timing": {
+      "max_ns": 90583,
+      "median_ns": 86252,
+      "min_ns": 83878
+    },
+    "delta": -1e-05,
+    "diagram": "inputs/-1e-05-trap-2048hz.s7diagram",
+    "endpoint": [
+      "0x1.8e509a7499a7p+1",
+      "-0x1.e20a8c8dd8f5bp-6"
+    ],
+    "id": "-1e-05-trap-2048hz",
+    "input_sha256": "be2e8e3ea98352cb4b79e0d3c56258a3c56687b3dbe9ae2dd9e487b468ac83a6",
+    "measurements": [
+      {
+        "compile_ns": 90583,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.8e509a7499a7p+1",
+          "-0x1.e20a8c8dd8f5bp-6"
+        ],
+        "stepping_ns": 39992093
+      },
+      {
+        "compile_ns": 89186,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.8e509a7499a7p+1",
+          "-0x1.e20a8c8dd8f5bp-6"
+        ],
+        "stepping_ns": 40240027
+      },
+      {
+        "compile_ns": 86114,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.8e509a7499a7p+1",
+          "-0x1.e20a8c8dd8f5bp-6"
+        ],
+        "stepping_ns": 40343530
+      },
+      {
+        "compile_ns": 84996,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.8e509a7499a7p+1",
+          "-0x1.e20a8c8dd8f5bp-6"
+        ],
+        "stepping_ns": 39767626
+      },
+      {
+        "compile_ns": 83878,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.8e509a7499a7p+1",
+          "-0x1.e20a8c8dd8f5bp-6"
+        ],
+        "stepping_ns": 40529794
+      },
+      {
+        "compile_ns": 87021,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.8e509a7499a7p+1",
+          "-0x1.e20a8c8dd8f5bp-6"
+        ],
+        "stepping_ns": 40170536
+      },
+      {
+        "compile_ns": 85345,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.8e509a7499a7p+1",
+          "-0x1.e20a8c8dd8f5bp-6"
+        ],
+        "stepping_ns": 40112917
+      },
+      {
+        "compile_ns": 86252,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.8e509a7499a7p+1",
+          "-0x1.e20a8c8dd8f5bp-6"
+        ],
+        "stepping_ns": 39972189
+      },
+      {
+        "compile_ns": 87231,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.8e509a7499a7p+1",
+          "-0x1.e20a8c8dd8f5bp-6"
+        ],
+        "stepping_ns": 40455553
+      },
+      {
+        "compile_ns": 86114,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.8e509a7499a7p+1",
+          "-0x1.e20a8c8dd8f5bp-6"
+        ],
+        "stepping_ns": 39790465
+      },
+      {
+        "compile_ns": 87301,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.8e509a7499a7p+1",
+          "-0x1.e20a8c8dd8f5bp-6"
+        ],
+        "stepping_ns": 40389345
+      }
+    ],
+    "method": "trap",
+    "pinned_cpu": 2,
+    "probes": "inputs/-1e-05-trap-2048hz.probes.json",
+    "publication_count": 204801,
+    "publications": 204801,
+    "rate": 2048,
+    "repetitions": 11,
+    "returncode": 0,
+    "sampled_band_counts": [
+      0,
+      0
+    ],
+    "scored_samples": 204801,
+    "status": "complete",
+    "stderr": "",
+    "timing": {
+      "max_ns": 40529794,
+      "median_ns": 40170536,
+      "min_ns": 39767626
+    },
+    "trace": "raw/-1e-05-trap-2048hz.jsonl",
+    "warmup_runs": 2
+  },
+  {
+    "accuracy": "pass",
+    "ambiguous_band_samples": 0,
+    "angle_target_witness_sample": null,
+    "certified_angle_error_lower_rad": "205008135921412806918040826127907320352999348095/187072209578355573530071658587684226515959365500928",
+    "certified_angle_error_upper_rad": "205008135921412806918040826127907320353009751937/187072209578355573530071658587684226515959365500928",
+    "compile_timing": {
+      "max_ns": 153300,
+      "median_ns": 139681,
+      "min_ns": 115726
+    },
+    "delta": -1e-05,
+    "diagram": "inputs/-1e-05-gauss-5hz.s7diagram",
+    "endpoint": [
+      "0x1.8e1bb35048252p+1",
+      "-0x1.fdb3c99e5f38dp-6",
+      "0x1.01706bd8e4bcfp-5",
+      "-0x1.ffbf432dcd20bp-1"
+    ],
+    "id": "-1e-05-gauss-5hz",
+    "input_sha256": "e12f9074c9f65e375cd2f951438d7d9d48c9e1c4ecd3c0528776764a9ce9d9cc",
+    "measurements": [
+      {
+        "compile_ns": 115726,
+        "derivative_vectors": 21704,
+        "endpoint": [
+          "0x1.8e1bb35048252p+1",
+          "-0x1.fdb3c99e5f38dp-6",
+          "0x1.01706bd8e4bcfp-5",
+          "-0x1.ffbf432dcd20bp-1"
+        ],
+        "stepping_ns": 905200
+      },
+      {
+        "compile_ns": 153300,
+        "derivative_vectors": 21704,
+        "endpoint": [
+          "0x1.8e1bb35048252p+1",
+          "-0x1.fdb3c99e5f38dp-6",
+          "0x1.01706bd8e4bcfp-5",
+          "-0x1.ffbf432dcd20bp-1"
+        ],
+        "stepping_ns": 919308
+      },
+      {
+        "compile_ns": 150785,
+        "derivative_vectors": 21704,
+        "endpoint": [
+          "0x1.8e1bb35048252p+1",
+          "-0x1.fdb3c99e5f38dp-6",
+          "0x1.01706bd8e4bcfp-5",
+          "-0x1.ffbf432dcd20bp-1"
+        ],
+        "stepping_ns": 936209
+      },
+      {
+        "compile_ns": 139681,
+        "derivative_vectors": 21704,
+        "endpoint": [
+          "0x1.8e1bb35048252p+1",
+          "-0x1.fdb3c99e5f38dp-6",
+          "0x1.01706bd8e4bcfp-5",
+          "-0x1.ffbf432dcd20bp-1"
+        ],
+        "stepping_ns": 927619
+      },
+      {
+        "compile_ns": 142055,
+        "derivative_vectors": 21704,
+        "endpoint": [
+          "0x1.8e1bb35048252p+1",
+          "-0x1.fdb3c99e5f38dp-6",
+          "0x1.01706bd8e4bcfp-5",
+          "-0x1.ffbf432dcd20bp-1"
+        ],
+        "stepping_ns": 940609
+      },
+      {
+        "compile_ns": 137307,
+        "derivative_vectors": 21704,
+        "endpoint": [
+          "0x1.8e1bb35048252p+1",
+          "-0x1.fdb3c99e5f38dp-6",
+          "0x1.01706bd8e4bcfp-5",
+          "-0x1.ffbf432dcd20bp-1"
+        ],
+        "stepping_ns": 928806
+      },
+      {
+        "compile_ns": 139681,
+        "derivative_vectors": 21704,
+        "endpoint": [
+          "0x1.8e1bb35048252p+1",
+          "-0x1.fdb3c99e5f38dp-6",
+          "0x1.01706bd8e4bcfp-5",
+          "-0x1.ffbf432dcd20bp-1"
+        ],
+        "stepping_ns": 974412
+      },
+      {
+        "compile_ns": 138353,
+        "derivative_vectors": 21704,
+        "endpoint": [
+          "0x1.8e1bb35048252p+1",
+          "-0x1.fdb3c99e5f38dp-6",
+          "0x1.01706bd8e4bcfp-5",
+          "-0x1.ffbf432dcd20bp-1"
+        ],
+        "stepping_ns": 950038
+      },
+      {
+        "compile_ns": 136677,
+        "derivative_vectors": 21704,
+        "endpoint": [
+          "0x1.8e1bb35048252p+1",
+          "-0x1.fdb3c99e5f38dp-6",
+          "0x1.01706bd8e4bcfp-5",
+          "-0x1.ffbf432dcd20bp-1"
+        ],
+        "stepping_ns": 943542
+      },
+      {
+        "compile_ns": 141147,
+        "derivative_vectors": 21704,
+        "endpoint": [
+          "0x1.8e1bb35048252p+1",
+          "-0x1.fdb3c99e5f38dp-6",
+          "0x1.01706bd8e4bcfp-5",
+          "-0x1.ffbf432dcd20bp-1"
+        ],
+        "stepping_ns": 962120
+      },
+      {
+        "compile_ns": 136887,
+        "derivative_vectors": 21704,
+        "endpoint": [
+          "0x1.8e1bb35048252p+1",
+          "-0x1.fdb3c99e5f38dp-6",
+          "0x1.01706bd8e4bcfp-5",
+          "-0x1.ffbf432dcd20bp-1"
+        ],
+        "stepping_ns": 923289
+      }
+    ],
+    "method": "gauss",
+    "pinned_cpu": 2,
+    "probes": "inputs/-1e-05-gauss-5hz.probes.json",
+    "publication_count": 501,
+    "publications": 501,
+    "rate": 5,
+    "repetitions": 11,
+    "returncode": 0,
+    "sampled_band_counts": [
+      0,
+      0
+    ],
+    "scored_samples": 501,
+    "status": "complete",
+    "stderr": "",
+    "timing": {
+      "max_ns": 974412,
+      "median_ns": 936209,
+      "min_ns": 905200
+    },
+    "trace": "raw/-1e-05-gauss-5hz.jsonl",
+    "warmup_runs": 2
+  },
+  {
+    "accuracy": "pass",
+    "ambiguous_band_samples": 0,
+    "angle_target_witness_sample": null,
+    "certified_angle_error_lower_rad": "555289924988457452603113816136696588621186332389/5846006549323611672814739330865132078623730171904",
+    "certified_angle_error_upper_rad": "555289924988457452603113816136696588621206077211/5846006549323611672814739330865132078623730171904",
+    "compile_timing": {
+      "max_ns": 99383,
+      "median_ns": 87230,
+      "min_ns": 83040
+    },
+    "delta": 1e-05,
+    "diagram": "inputs/+1e-05-trap-2048hz.s7diagram",
+    "endpoint": [
+      "0x1.46fd32ad0f13dp+5",
+      "0x1.1039814999fd4p-5"
+    ],
+    "id": "+1e-05-trap-2048hz",
+    "input_sha256": "a785e63d65d6714c6f3ab3f980541059234dc0338c95f89ab1c8f5e5105ae3a0",
+    "measurements": [
+      {
+        "compile_ns": 94704,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.46fd32ad0f13dp+5",
+          "0x1.1039814999fd4p-5"
+        ],
+        "stepping_ns": 41469634
+      },
+      {
+        "compile_ns": 85904,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.46fd32ad0f13dp+5",
+          "0x1.1039814999fd4p-5"
+        ],
+        "stepping_ns": 41506092
+      },
+      {
+        "compile_ns": 86742,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.46fd32ad0f13dp+5",
+          "0x1.1039814999fd4p-5"
+        ],
+        "stepping_ns": 41221562
+      },
+      {
+        "compile_ns": 99173,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.46fd32ad0f13dp+5",
+          "0x1.1039814999fd4p-5"
+        ],
+        "stepping_ns": 41262628
+      },
+      {
+        "compile_ns": 99383,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.46fd32ad0f13dp+5",
+          "0x1.1039814999fd4p-5"
+        ],
+        "stepping_ns": 41464885
+      },
+      {
+        "compile_ns": 86881,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.46fd32ad0f13dp+5",
+          "0x1.1039814999fd4p-5"
+        ],
+        "stepping_ns": 41188179
+      },
+      {
+        "compile_ns": 87859,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.46fd32ad0f13dp+5",
+          "0x1.1039814999fd4p-5"
+        ],
+        "stepping_ns": 41246914
+      },
+      {
+        "compile_ns": 88698,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.46fd32ad0f13dp+5",
+          "0x1.1039814999fd4p-5"
+        ],
+        "stepping_ns": 41562592
+      },
+      {
+        "compile_ns": 87230,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.46fd32ad0f13dp+5",
+          "0x1.1039814999fd4p-5"
+        ],
+        "stepping_ns": 43152367
+      },
+      {
+        "compile_ns": 83040,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.46fd32ad0f13dp+5",
+          "0x1.1039814999fd4p-5"
+        ],
+        "stepping_ns": 41947063
+      },
+      {
+        "compile_ns": 85275,
+        "derivative_vectors": 0,
+        "endpoint": [
+          "0x1.46fd32ad0f13dp+5",
+          "0x1.1039814999fd4p-5"
+        ],
+        "stepping_ns": 42255757
+      }
+    ],
+    "method": "trap",
+    "pinned_cpu": 2,
+    "probes": "inputs/+1e-05-trap-2048hz.probes.json",
+    "publication_count": 204801,
+    "publications": 204801,
+    "rate": 2048,
+    "repetitions": 11,
+    "returncode": 0,
+    "sampled_band_counts": [
+      7,
+      0
+    ],
+    "scored_samples": 204801,
+    "status": "complete",
+    "stderr": "",
+    "timing": {
+      "max_ns": 43152367,
+      "median_ns": 41469634,
+      "min_ns": 41188179
+    },
+    "trace": "raw/+1e-05-trap-2048hz.jsonl",
+    "warmup_runs": 2
+  },
+  {
+    "accuracy": "pass",
+    "ambiguous_band_samples": 0,
+    "angle_target_witness_sample": null,
+    "certified_angle_error_lower_rad": "17320679982726589757509240557653781565071429/22835963083295358096932575511191922182123945984",
+    "certified_angle_error_upper_rad": "17320679982726589757509240557653786184466333/22835963083295358096932575511191922182123945984",
+    "compile_timing": {
+      "max_ns": 157560,
+      "median_ns": 138005,
+      "min_ns": 113980
+    },
+    "delta": 1e-05,
+    "diagram": "inputs/+1e-05-gauss-5hz.s7diagram",
+    "endpoint": [
+      "0x1.46fb0d10b658p+5",
+      "0x1.0186c9dba489dp-5",
+      "-0x1.fdc0bd2bc49e5p-6",
+      "-0x1.ffc08b914e14cp-1"
+    ],
+    "id": "+1e-05-gauss-5hz",
+    "input_sha256": "14ee930cc9d52b62b43b700099c9f1f174cd587f3b1b7c0d6b882545d66d51b9",
+    "measurements": [
+      {
+        "compile_ns": 113980,
+        "derivative_vectors": 20918,
+        "endpoint": [
+          "0x1.46fb0d10b658p+5",
+          "0x1.0186c9dba489dp-5",
+          "-0x1.fdc0bd2bc49e5p-6",
+          "-0x1.ffc08b914e14cp-1"
+        ],
+        "stepping_ns": 882152
+      },
+      {
+        "compile_ns": 138982,
+        "derivative_vectors": 20918,
+        "endpoint": [
+          "0x1.46fb0d10b658p+5",
+          "0x1.0186c9dba489dp-5",
+          "-0x1.fdc0bd2bc49e5p-6",
+          "-0x1.ffc08b914e14cp-1"
+        ],
+        "stepping_ns": 914628
+      },
+      {
+        "compile_ns": 135979,
+        "derivative_vectors": 20918,
+        "endpoint": [
+          "0x1.46fb0d10b658p+5",
+          "0x1.0186c9dba489dp-5",
+          "-0x1.fdc0bd2bc49e5p-6",
+          "-0x1.ffc08b914e14cp-1"
+        ],
+        "stepping_ns": 881315
+      },
+      {
+        "compile_ns": 157560,
+        "derivative_vectors": 20918,
+        "endpoint": [
+          "0x1.46fb0d10b658p+5",
+          "0x1.0186c9dba489dp-5",
+          "-0x1.fdc0bd2bc49e5p-6",
+          "-0x1.ffc08b914e14cp-1"
+        ],
+        "stepping_ns": 904083
+      },
+      {
+        "compile_ns": 144220,
+        "derivative_vectors": 20918,
+        "endpoint": [
+          "0x1.46fb0d10b658p+5",
+          "0x1.0186c9dba489dp-5",
+          "-0x1.fdc0bd2bc49e5p-6",
+          "-0x1.ffc08b914e14cp-1"
+        ],
+        "stepping_ns": 921333
+      },
+      {
+        "compile_ns": 138005,
+        "derivative_vectors": 20918,
+        "endpoint": [
+          "0x1.46fb0d10b658p+5",
+          "0x1.0186c9dba489dp-5",
+          "-0x1.fdc0bd2bc49e5p-6",
+          "-0x1.ffc08b914e14cp-1"
+        ],
+        "stepping_ns": 900381
+      },
+      {
+        "compile_ns": 137236,
+        "derivative_vectors": 20918,
+        "endpoint": [
+          "0x1.46fb0d10b658p+5",
+          "0x1.0186c9dba489dp-5",
+          "-0x1.fdc0bd2bc49e5p-6",
+          "-0x1.ffc08b914e14cp-1"
+        ],
+        "stepping_ns": 911066
+      },
+      {
+        "compile_ns": 149109,
+        "derivative_vectors": 20918,
+        "endpoint": [
+          "0x1.46fb0d10b658p+5",
+          "0x1.0186c9dba489dp-5",
+          "-0x1.fdc0bd2bc49e5p-6",
+          "-0x1.ffc08b914e14cp-1"
+        ],
+        "stepping_ns": 920216
+      },
+      {
+        "compile_ns": 136468,
+        "derivative_vectors": 20918,
+        "endpoint": [
+          "0x1.46fb0d10b658p+5",
+          "0x1.0186c9dba489dp-5",
+          "-0x1.fdc0bd2bc49e5p-6",
+          "-0x1.ffc08b914e14cp-1"
+        ],
+        "stepping_ns": 908622
+      },
+      {
+        "compile_ns": 137934,
+        "derivative_vectors": 20918,
+        "endpoint": [
+          "0x1.46fb0d10b658p+5",
+          "0x1.0186c9dba489dp-5",
+          "-0x1.fdc0bd2bc49e5p-6",
+          "-0x1.ffc08b914e14cp-1"
+        ],
+        "stepping_ns": 936698
+      },
+      {
+        "compile_ns": 139262,
+        "derivative_vectors": 20918,
+        "endpoint": [
+          "0x1.46fb0d10b658p+5",
+          "0x1.0186c9dba489dp-5",
+          "-0x1.fdc0bd2bc49e5p-6",
+          "-0x1.ffc08b914e14cp-1"
+        ],
+        "stepping_ns": 1282618
+      }
+    ],
+    "method": "gauss",
+    "pinned_cpu": 2,
+    "probes": "inputs/+1e-05-gauss-5hz.probes.json",
+    "publication_count": 501,
+    "publications": 501,
+    "rate": 5,
+    "repetitions": 11,
+    "returncode": 0,
+    "sampled_band_counts": [
+      7,
+      0
+    ],
+    "scored_samples": 501,
+    "status": "complete",
+    "stderr": "",
+    "timing": {
+      "max_ns": 1282618,
+      "median_ns": 911066,
+      "min_ns": 881315
+    },
+    "trace": "raw/+1e-05-gauss-5hz.jsonl",
+    "warmup_runs": 2
+  }
+]

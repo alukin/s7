@@ -1,0 +1,68 @@
+{
+  "document_kind": "s7.diagram",
+  "dt": 0.001953125,
+  "id": "harmonic-f128-boundary",
+  "probes": [
+    {
+      "element": "x",
+      "name": "x",
+      "port": 0
+    },
+    {
+      "element": "y",
+      "name": "y",
+      "port": 0
+    }
+  ],
+  "schema": {
+    "connections": [
+      {
+        "from_element": "y",
+        "from_port": 0,
+        "to_element": "dx",
+        "to_port": 0
+      },
+      {
+        "from_element": "dx",
+        "from_port": 0,
+        "to_element": "x",
+        "to_port": 0
+      },
+      {
+        "from_element": "x",
+        "from_port": 0,
+        "to_element": "y",
+        "to_port": 0
+      }
+    ],
+    "elements": [
+      {
+        "id": "x",
+        "params": {
+          "initial_value": 1.0
+        },
+        "type": "GaussLegendreIntegrator"
+      },
+      {
+        "id": "y",
+        "params": {
+          "initial_value": 0.0
+        },
+        "type": "GaussLegendreIntegrator"
+      },
+      {
+        "id": "dx",
+        "params": {
+          "factor": -1,
+          "type": "F128"
+        },
+        "type": "Gain"
+      }
+    ],
+    "name": "harmonic-f128-boundary"
+  },
+  "studio_run": {
+    "clear_scope_traces": true,
+    "runtime_seconds": 4
+  }
+}

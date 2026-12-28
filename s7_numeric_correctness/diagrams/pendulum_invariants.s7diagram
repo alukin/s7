@@ -1,0 +1,999 @@
+{
+  "diagram": {
+    "grid": {
+      "mm_per_step": 5.291666666666667,
+      "step": 20
+    },
+    "nodes": [
+      {
+        "id": "gauss_q",
+        "position": [
+          4,
+          9
+        ]
+      },
+      {
+        "id": "gauss_v",
+        "position": [
+          18,
+          9
+        ]
+      },
+      {
+        "id": "gauss_s",
+        "position": [
+          32,
+          9
+        ]
+      },
+      {
+        "id": "gauss_c",
+        "position": [
+          46,
+          9
+        ]
+      },
+      {
+        "id": "gauss_ds",
+        "position": [
+          4,
+          19
+        ]
+      },
+      {
+        "id": "gauss_sv",
+        "position": [
+          18,
+          19
+        ]
+      },
+      {
+        "id": "gauss_dc",
+        "position": [
+          32,
+          19
+        ]
+      },
+      {
+        "id": "gauss_dv",
+        "position": [
+          46,
+          19
+        ]
+      },
+      {
+        "id": "gauss_scope",
+        "observer": true,
+        "params": {
+          "channel_count": 4,
+          "channel_names": [
+            "gauss q",
+            "gauss v",
+            "gauss s",
+            "gauss c"
+          ]
+        },
+        "position": [
+          63,
+          10
+        ],
+        "title": "gauss states",
+        "type": "Scope"
+      },
+      {
+        "id": "trap_q",
+        "position": [
+          4,
+          40
+        ]
+      },
+      {
+        "id": "trap_v",
+        "position": [
+          18,
+          40
+        ]
+      },
+      {
+        "id": "trap_s",
+        "position": [
+          32,
+          40
+        ]
+      },
+      {
+        "id": "trap_c",
+        "position": [
+          46,
+          40
+        ]
+      },
+      {
+        "id": "trap_ds",
+        "position": [
+          4,
+          50
+        ]
+      },
+      {
+        "id": "trap_sv",
+        "position": [
+          18,
+          50
+        ]
+      },
+      {
+        "id": "trap_dc",
+        "position": [
+          32,
+          50
+        ]
+      },
+      {
+        "id": "trap_dv",
+        "position": [
+          46,
+          50
+        ]
+      },
+      {
+        "id": "trap_scope",
+        "observer": true,
+        "params": {
+          "channel_count": 4,
+          "channel_names": [
+            "trap q",
+            "trap v",
+            "trap s",
+            "trap c"
+          ]
+        },
+        "position": [
+          63,
+          41
+        ],
+        "title": "trap states",
+        "type": "Scope"
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "note_gauss",
+        "params": {
+          "font_size": 14,
+          "height": 88,
+          "text": "GAUSS \u00b7 80 Hz \u00b7 25 s\nInitial state (0.0, 1.9999949999937499, 0.0, 1.0)",
+          "width": 760
+        },
+        "position": [
+          4,
+          1
+        ]
+      },
+      {
+        "id": "note_trap",
+        "params": {
+          "font_size": 14,
+          "height": 88,
+          "text": "TRAP \u00b7 80 Hz \u00b7 25 s\nInitial state (0.0, 1.9999949999937499, 0.0, 1.0)",
+          "width": 760
+        },
+        "position": [
+          4,
+          32
+        ]
+      }
+    ],
+    "wires": [
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_c",
+            "out",
+            0
+          ]
+        },
+        "id": "w1",
+        "to": {
+          "port": [
+            "gauss_ds",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_v",
+            "out",
+            0
+          ]
+        },
+        "id": "w2",
+        "to": {
+          "port": [
+            "gauss_ds",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_s",
+            "out",
+            0
+          ]
+        },
+        "id": "w3",
+        "to": {
+          "port": [
+            "gauss_sv",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_v",
+            "out",
+            0
+          ]
+        },
+        "id": "w4",
+        "to": {
+          "port": [
+            "gauss_sv",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_sv",
+            "out",
+            0
+          ]
+        },
+        "id": "w5",
+        "to": {
+          "port": [
+            "gauss_dc",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_ds",
+            "out",
+            0
+          ]
+        },
+        "id": "w6",
+        "to": {
+          "port": [
+            "gauss_s",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_dc",
+            "out",
+            0
+          ]
+        },
+        "id": "w7",
+        "to": {
+          "port": [
+            "gauss_c",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_s",
+            "out",
+            0
+          ]
+        },
+        "id": "w8",
+        "to": {
+          "port": [
+            "gauss_dv",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_v",
+            "out",
+            0
+          ]
+        },
+        "id": "w9",
+        "to": {
+          "port": [
+            "gauss_q",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_dv",
+            "out",
+            0
+          ]
+        },
+        "id": "w10",
+        "to": {
+          "port": [
+            "gauss_v",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_q",
+            "out",
+            0
+          ]
+        },
+        "id": "w11",
+        "to": {
+          "port": [
+            "gauss_scope",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_v",
+            "out",
+            0
+          ]
+        },
+        "id": "w12",
+        "to": {
+          "port": [
+            "gauss_scope",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_s",
+            "out",
+            0
+          ]
+        },
+        "id": "w13",
+        "to": {
+          "port": [
+            "gauss_scope",
+            "in",
+            2
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_c",
+            "out",
+            0
+          ]
+        },
+        "id": "w14",
+        "to": {
+          "port": [
+            "gauss_scope",
+            "in",
+            3
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "trap_c",
+            "out",
+            0
+          ]
+        },
+        "id": "w15",
+        "to": {
+          "port": [
+            "trap_ds",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "trap_v",
+            "out",
+            0
+          ]
+        },
+        "id": "w16",
+        "to": {
+          "port": [
+            "trap_ds",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "trap_s",
+            "out",
+            0
+          ]
+        },
+        "id": "w17",
+        "to": {
+          "port": [
+            "trap_sv",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "trap_v",
+            "out",
+            0
+          ]
+        },
+        "id": "w18",
+        "to": {
+          "port": [
+            "trap_sv",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "trap_sv",
+            "out",
+            0
+          ]
+        },
+        "id": "w19",
+        "to": {
+          "port": [
+            "trap_dc",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "trap_ds",
+            "out",
+            0
+          ]
+        },
+        "id": "w20",
+        "to": {
+          "port": [
+            "trap_s",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "trap_dc",
+            "out",
+            0
+          ]
+        },
+        "id": "w21",
+        "to": {
+          "port": [
+            "trap_c",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "trap_s",
+            "out",
+            0
+          ]
+        },
+        "id": "w22",
+        "to": {
+          "port": [
+            "trap_dv",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "trap_v",
+            "out",
+            0
+          ]
+        },
+        "id": "w23",
+        "to": {
+          "port": [
+            "trap_q",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "trap_dv",
+            "out",
+            0
+          ]
+        },
+        "id": "w24",
+        "to": {
+          "port": [
+            "trap_v",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "trap_q",
+            "out",
+            0
+          ]
+        },
+        "id": "w25",
+        "to": {
+          "port": [
+            "trap_scope",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "trap_v",
+            "out",
+            0
+          ]
+        },
+        "id": "w26",
+        "to": {
+          "port": [
+            "trap_scope",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "trap_s",
+            "out",
+            0
+          ]
+        },
+        "id": "w27",
+        "to": {
+          "port": [
+            "trap_scope",
+            "in",
+            2
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "trap_c",
+            "out",
+            0
+          ]
+        },
+        "id": "w28",
+        "to": {
+          "port": [
+            "trap_scope",
+            "in",
+            3
+          ]
+        }
+      }
+    ]
+  },
+  "document_kind": "s7.diagram",
+  "dt": 0.0125,
+  "id": "pendulum_invariants",
+  "probes": [
+    {
+      "element": "gauss_q",
+      "name": "gauss q",
+      "port": 0
+    },
+    {
+      "element": "gauss_v",
+      "name": "gauss v",
+      "port": 0
+    },
+    {
+      "element": "gauss_s",
+      "name": "gauss s",
+      "port": 0
+    },
+    {
+      "element": "gauss_c",
+      "name": "gauss c",
+      "port": 0
+    },
+    {
+      "element": "trap_q",
+      "name": "trap q",
+      "port": 0
+    },
+    {
+      "element": "trap_v",
+      "name": "trap v",
+      "port": 0
+    },
+    {
+      "element": "trap_s",
+      "name": "trap s",
+      "port": 0
+    },
+    {
+      "element": "trap_c",
+      "name": "trap c",
+      "port": 0
+    }
+  ],
+  "schema": {
+    "connections": [
+      {
+        "from_element": "gauss_c",
+        "from_port": 0,
+        "to_element": "gauss_ds",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_v",
+        "from_port": 0,
+        "to_element": "gauss_ds",
+        "to_port": 1
+      },
+      {
+        "from_element": "gauss_s",
+        "from_port": 0,
+        "to_element": "gauss_sv",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_v",
+        "from_port": 0,
+        "to_element": "gauss_sv",
+        "to_port": 1
+      },
+      {
+        "from_element": "gauss_sv",
+        "from_port": 0,
+        "to_element": "gauss_dc",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_ds",
+        "from_port": 0,
+        "to_element": "gauss_s",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_dc",
+        "from_port": 0,
+        "to_element": "gauss_c",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_s",
+        "from_port": 0,
+        "to_element": "gauss_dv",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_v",
+        "from_port": 0,
+        "to_element": "gauss_q",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_dv",
+        "from_port": 0,
+        "to_element": "gauss_v",
+        "to_port": 0
+      },
+      {
+        "from_element": "trap_c",
+        "from_port": 0,
+        "to_element": "trap_ds",
+        "to_port": 0
+      },
+      {
+        "from_element": "trap_v",
+        "from_port": 0,
+        "to_element": "trap_ds",
+        "to_port": 1
+      },
+      {
+        "from_element": "trap_s",
+        "from_port": 0,
+        "to_element": "trap_sv",
+        "to_port": 0
+      },
+      {
+        "from_element": "trap_v",
+        "from_port": 0,
+        "to_element": "trap_sv",
+        "to_port": 1
+      },
+      {
+        "from_element": "trap_sv",
+        "from_port": 0,
+        "to_element": "trap_dc",
+        "to_port": 0
+      },
+      {
+        "from_element": "trap_ds",
+        "from_port": 0,
+        "to_element": "trap_s",
+        "to_port": 0
+      },
+      {
+        "from_element": "trap_dc",
+        "from_port": 0,
+        "to_element": "trap_c",
+        "to_port": 0
+      },
+      {
+        "from_element": "trap_s",
+        "from_port": 0,
+        "to_element": "trap_dv",
+        "to_port": 0
+      },
+      {
+        "from_element": "trap_v",
+        "from_port": 0,
+        "to_element": "trap_q",
+        "to_port": 0
+      },
+      {
+        "from_element": "trap_dv",
+        "from_port": 0,
+        "to_element": "trap_v",
+        "to_port": 0
+      }
+    ],
+    "elements": [
+      {
+        "id": "gauss_q",
+        "params": {
+          "initial_value": 0.0
+        },
+        "type": "GaussLegendreIntegrator"
+      },
+      {
+        "id": "gauss_v",
+        "params": {
+          "initial_value": 1.9999949999937499
+        },
+        "type": "GaussLegendreIntegrator"
+      },
+      {
+        "id": "gauss_s",
+        "params": {
+          "initial_value": 0.0
+        },
+        "type": "GaussLegendreIntegrator"
+      },
+      {
+        "id": "gauss_c",
+        "params": {
+          "initial_value": 1.0
+        },
+        "type": "GaussLegendreIntegrator"
+      },
+      {
+        "id": "gauss_ds",
+        "params": {
+          "factors": [
+            1,
+            1
+          ]
+        },
+        "type": "Multiply"
+      },
+      {
+        "id": "gauss_sv",
+        "params": {
+          "factors": [
+            1,
+            1
+          ]
+        },
+        "type": "Multiply"
+      },
+      {
+        "id": "gauss_dc",
+        "params": {
+          "factor": -1
+        },
+        "type": "Gain"
+      },
+      {
+        "id": "gauss_dv",
+        "params": {
+          "factor": -1
+        },
+        "type": "Gain"
+      },
+      {
+        "id": "trap_q",
+        "params": {
+          "initial_value": 0.0
+        },
+        "type": "TrapezoidIntegrator"
+      },
+      {
+        "id": "trap_v",
+        "params": {
+          "initial_value": 1.9999949999937499
+        },
+        "type": "TrapezoidIntegrator"
+      },
+      {
+        "id": "trap_s",
+        "params": {
+          "initial_value": 0.0
+        },
+        "type": "TrapezoidIntegrator"
+      },
+      {
+        "id": "trap_c",
+        "params": {
+          "initial_value": 1.0
+        },
+        "type": "TrapezoidIntegrator"
+      },
+      {
+        "id": "trap_ds",
+        "params": {
+          "factors": [
+            1,
+            1
+          ]
+        },
+        "type": "Multiply"
+      },
+      {
+        "id": "trap_sv",
+        "params": {
+          "factors": [
+            1,
+            1
+          ]
+        },
+        "type": "Multiply"
+      },
+      {
+        "id": "trap_dc",
+        "params": {
+          "factor": -1
+        },
+        "type": "Gain"
+      },
+      {
+        "id": "trap_dv",
+        "params": {
+          "factor": -1
+        },
+        "type": "Gain"
+      }
+    ],
+    "name": "pendulum_invariants"
+  },
+  "sheet": {
+    "height_mm": 320.0,
+    "orientation": "landscape",
+    "width_mm": 410.0
+  },
+  "studio_run": {
+    "clear_scope_traces": true,
+    "runtime_seconds": 25
+  }
+}

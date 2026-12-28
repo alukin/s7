@@ -1,0 +1,79 @@
+{
+  "id": "gauss_large_state_small_derivative",
+  "document_kind": "s7.diagram",
+  "dt": 0.001,
+  "schema": {
+    "name": "gauss_large_state_small_derivative",
+    "elements": [
+      {
+        "id": "x",
+        "type": "GaussLegendreIntegrator",
+        "params": {
+          "initial_value": 1000000.0001
+        }
+      },
+      {
+        "id": "equilibrium",
+        "type": "Constant",
+        "params": {
+          "value": 1000000
+        }
+      },
+      {
+        "id": "difference",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "rate",
+        "type": "Gain",
+        "params": {
+          "factor": 10000
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "equilibrium",
+        "from_port": 0,
+        "to_element": "difference",
+        "to_port": 0
+      },
+      {
+        "from_element": "x",
+        "from_port": 0,
+        "to_element": "difference",
+        "to_port": 1
+      },
+      {
+        "from_element": "difference",
+        "from_port": 0,
+        "to_element": "rate",
+        "to_port": 0
+      },
+      {
+        "from_element": "rate",
+        "from_port": 0,
+        "to_element": "x",
+        "to_port": 0
+      }
+    ]
+  },
+  "probes": [
+    {
+      "name": "x",
+      "element": "x",
+      "port": 0
+    },
+    {
+      "name": "rhs",
+      "element": "rate",
+      "port": 0
+    }
+  ]
+}

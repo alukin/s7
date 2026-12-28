@@ -1,0 +1,408 @@
+[
+  {
+    "diagram": "pendulum_below",
+    "duration": 25,
+    "metrics": {
+      "cromer": {
+        "ambiguous_large_step": false,
+        "amplitude_error": [
+          11.151596540289852,
+          0.00014340027412784728
+        ],
+        "analytic_period": 29.957355182230774,
+        "crossings_negative": 0,
+        "crossings_positive": 2,
+        "first_odd_pi_crossing": 5.9955441849127755,
+        "first_reversal": null,
+        "max_abs": [
+          17.402696027731515,
+          2.2154743056841326
+        ],
+        "max_sample": [
+          999,
+          595
+        ],
+        "max_time": [
+          24.975,
+          14.875
+        ],
+        "net_completed_rotations": 2,
+        "physical_energy_max_error": 0.019501114509018258,
+        "regime": "rotation",
+        "sampled_rotation_period": 11.991087588513492
+      },
+      "euler": {
+        "ambiguous_large_step": false,
+        "amplitude_error": [
+          24.909814016936647,
+          0.11467211932260413
+        ],
+        "analytic_period": 29.957355182230774,
+        "crossings_negative": 0,
+        "crossings_positive": 4,
+        "first_odd_pi_crossing": 3.4191139591492097,
+        "first_reversal": null,
+        "max_abs": [
+          31.160913504378314,
+          2.598702843581539
+        ],
+        "max_sample": [
+          999,
+          593
+        ],
+        "max_time": [
+          24.975,
+          14.825
+        ],
+        "net_completed_rotations": 4,
+        "physical_energy_max_error": 0.2682195773211802,
+        "regime": "rotation",
+        "sampled_rotation_period": 6.352144590617291
+      }
+    },
+    "publications": 1000,
+    "rate": 40
+  },
+  {
+    "diagram": "pendulum_above",
+    "duration": 25,
+    "metrics": {
+      "cromer": {
+        "ambiguous_large_step": false,
+        "amplitude_error": [
+          1.0186070068378612,
+          2.6480762242098166e-05
+        ],
+        "analytic_period": 14.978645144462174,
+        "crossings_negative": 0,
+        "crossings_positive": 2,
+        "first_odd_pi_crossing": 6.576351364269205,
+        "first_reversal": null,
+        "max_abs": [
+          3.2299972918800437,
+          1.4421101970104948
+        ],
+        "max_sample": [
+          1125,
+          1032
+        ],
+        "max_time": [
+          14.0625,
+          12.9
+        ],
+        "net_completed_rotations": 1,
+        "physical_energy_max_error": 0.009686458465363756,
+        "regime": "rotation",
+        "sampled_rotation_period": 13.15270277723996
+      },
+      "trap": {
+        "ambiguous_large_step": false,
+        "amplitude_error": [
+          1.018923807784903,
+          0.0
+        ],
+        "analytic_period": 14.978645144462174,
+        "crossings_negative": 0,
+        "crossings_positive": 2,
+        "first_odd_pi_crossing": 6.576278367055805,
+        "first_reversal": null,
+        "max_abs": [
+          3.230165683927644,
+          1.44517954420831
+        ],
+        "max_sample": [
+          1125,
+          1032
+        ],
+        "max_time": [
+          14.0625,
+          12.9
+        ],
+        "net_completed_rotations": 1,
+        "physical_energy_max_error": 5.208534623646344e-05,
+        "regime": "rotation",
+        "sampled_rotation_period": 13.15255677863073
+      }
+    },
+    "publications": 2000,
+    "rate": 80
+  },
+  {
+    "diagram": "pendulum_invariants",
+    "duration": 25,
+    "metrics": {
+      "gauss": {
+        "ambiguous_large_step": false,
+        "amplitude_error": [
+          9.098664044415727e-10,
+          0.0,
+          1.9196866318793582e-11,
+          0.0
+        ],
+        "analytic_period": 29.957355182230774,
+        "circle_defect": 8.196221479295218e-12,
+        "crossings_negative": 0,
+        "crossings_positive": 0,
+        "first_reversal": 7.489338768482346,
+        "lift_consistency": 9.054343681265525e-10,
+        "lifted_energy_drift": 4.076738946423575e-12,
+        "max_abs": [
+          7.006333888059935e-09,
+          3.931063696782644e-09,
+          7.0262077822569324e-09,
+          5.962564553207983e-09
+        ],
+        "max_sample": [
+          1202,
+          1271,
+          1202,
+          1253
+        ],
+        "max_time": [
+          15.025,
+          15.8875,
+          15.025,
+          15.6625
+        ],
+        "net_completed_rotations": 0,
+        "physical_energy_max_error": 7.675551305652561e-10,
+        "regime": "no_sampled_crossing"
+      },
+      "trap": {
+        "ambiguous_large_step": false,
+        "amplitude_error": [
+          0.008721550840583792,
+          0.0,
+          4.0954849588992204e-05,
+          0.0
+        ],
+        "analytic_period": 29.957355182230774,
+        "circle_defect": 0.0001562492187401343,
+        "crossings_negative": 0,
+        "crossings_positive": 0,
+        "first_reversal": 6.401107899422115,
+        "lift_consistency": 0.00011311896669328277,
+        "lifted_energy_drift": 1.953261653353522e-05,
+        "max_abs": [
+          3.6841525556666315,
+          1.6440886267824433,
+          1.9269121271757514,
+          1.9040595532615858
+        ],
+        "max_sample": [
+          1111,
+          1999,
+          1111,
+          1202
+        ],
+        "max_time": [
+          13.8875,
+          24.9875,
+          13.8875,
+          15.025
+        ],
+        "net_completed_rotations": 0,
+        "physical_energy_max_error": 7.70354638115478e-05,
+        "regime": "no_sampled_crossing"
+      }
+    },
+    "publications": 2000,
+    "rate": 80
+  },
+  {
+    "diagram": "stuart_landau_cycle",
+    "duration": 10,
+    "metrics": {
+      "euler": {
+        "amplitude_error": [
+          0.030388023233503092,
+          0.030387672505406083
+        ],
+        "balance_defect": 1.180402805021867,
+        "cycles_at_end": 9.98319323763452,
+        "exact_observer_quadrature_input_error": 6.109834437162398e-06,
+        "exact_observer_quadrature_loss_error": 7.703258905228383e-06,
+        "first_overshoot": 264,
+        "max_abs": [
+          0.08721450437970213,
+          0.0868003470921434
+        ],
+        "max_phase_error": 0.07900983823499352,
+        "max_radius_error": 0.05487118012694481,
+        "max_sample": [
+          269,
+          226
+        ],
+        "max_time": [
+          1.68125,
+          1.4125
+        ],
+        "phase_resolution_warning": false,
+        "relaxation_and_late_errors": {
+          "late": {
+            "phase": 0.07898672738490298,
+            "radius": 0.033960776302398576
+          },
+          "relaxation": {
+            "phase": 0.07900983823499352,
+            "radius": 0.05487118012694481
+          }
+        },
+        "zero_radius": []
+      },
+      "gauss": {
+        "amplitude_error": [
+          8.25639367985076e-09,
+          8.256392569627735e-09
+        ],
+        "balance_defect": 2.8950519035397804e-06,
+        "cycles_at_end": 9.993749969576994,
+        "exact_observer_quadrature_input_error": 6.109834437162398e-06,
+        "exact_observer_quadrature_loss_error": 7.703258905228383e-06,
+        "first_overshoot": 883,
+        "max_abs": [
+          1.8614631475122323e-07,
+          1.9133016085359777e-07
+        ],
+        "max_phase_error": 1.9115339000563836e-07,
+        "max_radius_error": 8.256410333196129e-09,
+        "max_sample": [
+          1559,
+          1599
+        ],
+        "max_time": [
+          9.74375,
+          9.99375
+        ],
+        "phase_resolution_warning": false,
+        "relaxation_and_late_errors": {
+          "late": {
+            "phase": 1.9115339000563836e-07,
+            "radius": 8.256410333196129e-09
+          },
+          "relaxation": {
+            "phase": 2.514375907480826e-08,
+            "radius": 7.8233233224978e-09
+          }
+        },
+        "zero_radius": []
+      }
+    },
+    "publications": 1600,
+    "rate": 160
+  },
+  {
+    "diagram": "duffing_hardening",
+    "duration": 20,
+    "metrics": {
+      "cromer": {
+        "amplitude_error": [
+          3.8334212611790264e-05,
+          5.0238749666142724e-05
+        ],
+        "analytic_period": 4.768022029102461,
+        "downward_crossings": 4,
+        "last_crossing_drift": -0.006666131100381278,
+        "max_abs": [
+          0.008243092149660479,
+          0.001029697240880742
+        ],
+        "max_crossing_drift": 0.006666131100381278,
+        "max_sample": [
+          1431,
+          1530
+        ],
+        "max_time": [
+          17.8875,
+          19.125
+        ],
+        "period_boundary_velocity_max_error": 0.0010246925837921195,
+        "reference_downward_crossings": 4,
+        "reference_interpolation_error": 3.122022462775931e-08,
+        "reference_period_boundary_interpolation_error": 2.4851303797798763e-07,
+        "samples_per_period": 381.4417623281969,
+        "signed_energy_error": [
+          -0.006573641871771452,
+          0.006725761634030714
+        ]
+      },
+      "gauss": {
+        "amplitude_error": [
+          0.0,
+          1.3666268117162872e-10
+        ],
+        "analytic_period": 4.768022029102461,
+        "downward_crossings": 4,
+        "last_crossing_drift": -2.1442449593678248e-08,
+        "max_abs": [
+          6.98473090476881e-09,
+          1.1388481276075613e-08
+        ],
+        "max_crossing_drift": 3.3942958665988954e-08,
+        "max_sample": [
+          1599,
+          1528
+        ],
+        "max_time": [
+          19.9875,
+          19.1
+        ],
+        "period_boundary_velocity_max_error": 2.3714906381352985e-07,
+        "reference_downward_crossings": 4,
+        "reference_interpolation_error": 3.122022462775931e-08,
+        "reference_period_boundary_interpolation_error": 2.4851303797798763e-07,
+        "samples_per_period": 381.4417623281969,
+        "signed_energy_error": [
+          -2.402817944613389e-10,
+          1.7319479184152442e-14
+        ]
+      }
+    },
+    "publications": 1600,
+    "rate": 80
+  },
+  {
+    "diagram": "logistic_growth",
+    "duration": 8,
+    "metrics": {
+      "euler": {
+        "amplitude_error": [
+          2.4091839634365897e-13
+        ],
+        "first_nonpositive": null,
+        "first_outside_envelope": null,
+        "first_wrong_direction": null,
+        "max_abs": [
+          0.09970080742286813
+        ],
+        "max_sample": [
+          2
+        ],
+        "max_time": [
+          0.5
+        ],
+        "rh": 1.0
+      },
+      "gauss": {
+        "amplitude_error": [
+          9.658940314238862e-15
+        ],
+        "first_nonpositive": null,
+        "first_outside_envelope": null,
+        "first_wrong_direction": null,
+        "max_abs": [
+          6.371211997774351e-05
+        ],
+        "max_sample": [
+          1
+        ],
+        "max_time": [
+          0.25
+        ],
+        "rh": 1.0
+      }
+    },
+    "publications": 32,
+    "rate": 4
+  }
+]

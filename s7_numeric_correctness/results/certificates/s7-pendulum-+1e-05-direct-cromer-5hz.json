@@ -1,0 +1,66 @@
+{
+  "backend": "s7",
+  "bits": 160,
+  "classification": "fail",
+  "component_bound_sample_indices": [
+    [
+      500,
+      500
+    ],
+    [
+      117,
+      117
+    ]
+  ],
+  "component_error_intervals": [
+    [
+      "892545184070108191189009786241072494582748761163/22835963083295358096932575511191922182123945984",
+      "892545184070108191189009786241072494582769357573/22835963083295358096932575511191922182123945984"
+    ],
+    [
+      "187402604393690694284223112658657890241549146050657/93536104789177786765035829293842113257979682750464",
+      "187402604393690694284223112658657890241549147575143/93536104789177786765035829293842113257979682750464"
+    ]
+  ],
+  "flint": "3.6.0",
+  "grid": {
+    "count": 501,
+    "physical_time": "n/rate",
+    "rate": 5
+  },
+  "input_sha256": "62f47e5653b36edd7f155ba2b38fc837a07693a26a1c5a75f227e3da2b137098",
+  "method": "cromer",
+  "model": {
+    "case": "pendulum",
+    "initial": [
+      0.0,
+      2.00000499999375
+    ],
+    "lifted": false,
+    "parameters": [],
+    "variant": "+1e-05"
+  },
+  "overall_error_interval": [
+    "892545184070108191189009786241072494582748761163/22835963083295358096932575511191922182123945984",
+    "892545184070108191189009786241072494582769357573/22835963083295358096932575511191922182123945984"
+  ],
+  "python_flint": "0.9.0",
+  "raw_path": "raw/pendulum-+1e-05-direct-cromer-5hz.jsonl",
+  "raw_sha256": "8055874d2dde8829358520e8734138477e836b675101e97406354a83d53f6158",
+  "reference_max_width": "902002399/713623846352979940529142984724747568191373312",
+  "reference_width_budget": "1/1000000000000000000000000000000",
+  "replay": "python3 s7_numeric_correctness/certify_selected.py s7_numeric_correctness/out",
+  "rounding": "Arb outward enclosures; exact rational absolute-error reduction",
+  "sampled_odd_pi_band_changes": {
+    "recorded_positive_negative": [
+      13,
+      0
+    ],
+    "reference_positive_negative": [
+      7,
+      0
+    ]
+  },
+  "target": "1/10",
+  "target_component": 0
+}

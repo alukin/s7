@@ -1,0 +1,8 @@
+{
+  "revision": "f07f67f40d871e45d2094f547fe9aff17c42cc44",
+  "sha256": {
+    "libs7core.so.0": "ea5a8d51f7517ebd49731e9bd92123731f7248c8218555afd50528c6cb63ed24",
+    "s7-research-control": "2fc6376206e24f79cdc78bec99d659c49227b3bc2826d982a0c98204b765df2a",
+    "s7-research-trace": "a0ffa18999227f67a192542cb0edeff832bd885e6d9b174a55a015f26e6b0880"
+  }
+}

@@ -1,0 +1,641 @@
+[
+  {
+    "certificate": {
+      "bits": 160,
+      "classification": "pass",
+      "component_bound_sample_indices": [
+        [
+          2913,
+          2913
+        ],
+        [
+          2940,
+          2940
+        ],
+        [
+          2913,
+          2913
+        ],
+        [
+          2933,
+          2933
+        ]
+      ],
+      "component_error_intervals": [
+        [
+          "41073032778965846058387613741207852532902247/46768052394588893382517914646921056628989841375232",
+          "41073032778965846058387613741207852533687551/46768052394588893382517914646921056628989841375232"
+        ],
+        [
+          "336719038109861804824124568283603890157471/730750818665451459101842416358141509827966271488",
+          "336719038109861804824124568283603890447923/730750818665451459101842416358141509827966271488"
+        ],
+        [
+          "20541103400933574715036991487175565783839575/23384026197294446691258957323460528314494920687616",
+          "41082206801867149430073982974351131568464455/46768052394588893382517914646921056628989841375232"
+        ],
+        [
+          "2060539228561199181937451992265142872761905/2923003274661805836407369665432566039311865085952",
+          "2060539228561199181937451992265142874000629/2923003274661805836407369665432566039311865085952"
+        ]
+      ],
+      "flint": "3.6.0",
+      "grid": {
+        "count": 3001,
+        "physical_time": "n/rate",
+        "rate": 30
+      },
+      "overall_error_interval": [
+        "20541103400933574715036991487175565783839575/23384026197294446691258957323460528314494920687616",
+        "41082206801867149430073982974351131568464455/46768052394588893382517914646921056628989841375232"
+      ],
+      "python_flint": "0.9.0",
+      "reference_max_width": "666739647/1461501637330902918203684832716283019655932542976",
+      "reference_width_budget": "1/1000000000000000000000000000000",
+      "rounding": "Arb outward enclosures; exact rational absolute-error reduction",
+      "sampled_odd_pi_band_changes": {
+        "recorded_positive_negative": [
+          0,
+          0
+        ],
+        "reference_positive_negative": [
+          0,
+          0
+        ]
+      },
+      "target": "1/10",
+      "target_component": 0
+    },
+    "compile": {
+      "compile_ns": 499777,
+      "memory_order": [
+        "q",
+        "v",
+        "s",
+        "c"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ],
+        [
+          "s",
+          0
+        ],
+        [
+          "c",
+          0
+        ]
+      ],
+      "rate": [
+        30,
+        1
+      ],
+      "regions": [
+        {
+          "method": 2,
+          "states": [
+            "v",
+            "s",
+            "c"
+          ],
+          "step": "0x1.1111111111111p-5",
+          "upstream": []
+        },
+        {
+          "method": 2,
+          "states": [
+            "q"
+          ],
+          "step": "0x1.1111111111111p-5",
+          "upstream": [
+            "v"
+          ]
+        }
+      ],
+      "status": "compiled",
+      "trapezoid_rhs": []
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 3001,
+    "horizon": 100,
+    "id": "pendulum-libration",
+    "input_sha256": "fb3d59084b3268a134eba1b821aa3761aa26dbba1262179013222a14d7ab9b7e",
+    "method": "gauss",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        4.57671327502851e-08,
+        0.0,
+        4.849742829549086e-11,
+        0.0
+      ],
+      "analytic_period": 32.36527898127459,
+      "circle_defect": 3.2059910282100645e-12,
+      "crossings_negative": 0,
+      "crossings_positive": 0,
+      "first_reversal": 8.091320351616618,
+      "lift_consistency": 4.5772067659982555e-08,
+      "lifted_energy_drift": 1.6044943151882762e-12,
+      "max_abs": [
+        8.782284203843332e-07,
+        4.607850303539607e-07,
+        8.784245804221991e-07,
+        7.049390763347319e-07
+      ],
+      "max_sample": [
+        2913,
+        2940,
+        2913,
+        2933
+      ],
+      "max_time": [
+        97.1,
+        98.0,
+        97.1,
+        97.76666666666667
+      ],
+      "net_completed_rotations": 0,
+      "period": 32.36527907351374,
+      "physical_energy_max_error": 3.879939880491179e-08,
+      "regime": "no_sampled_crossing"
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999984999994376,
+        0.0,
+        1.0
+      ],
+      "lifted": true,
+      "parameters": [],
+      "variant": "-3e-06"
+    },
+    "publications": 3001,
+    "rate": 30,
+    "raw": "raw/pendulum-libration.jsonl",
+    "regime_matches": true,
+    "resolved_schema_sha256": "b1c10ff99795e3781909dbc4b37563b7923d3ad1e0895a740012c113fbf4f99c",
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 111406,
+      "jacobian_probes": 38288,
+      "line_search_trials": 8412,
+      "newton_iterations": 8412,
+      "observation_ns": 10275322,
+      "status": "complete",
+      "stepping_ns": 8908876
+    }
+  },
+  {
+    "certificate": {
+      "bits": 160,
+      "classification": "pass",
+      "component_bound_sample_indices": [
+        [
+          2670,
+          2670
+        ],
+        [
+          2940,
+          2940
+        ],
+        [
+          2913,
+          2913
+        ],
+        [
+          2933,
+          2933
+        ]
+      ],
+      "component_error_intervals": [
+        [
+          "11474713030629552606112519435486405463483/22835963083295358096932575511191922182123945984",
+          "11474713030629552606112519435670513006523/22835963083295358096932575511191922182123945984"
+        ],
+        [
+          "170115948683343268691220922860812177510751/365375409332725729550921208179070754913983135744",
+          "170115948683343268691220922860812181267281/365375409332725729550921208179070754913983135744"
+        ],
+        [
+          "41532343763340431544043146667111751365340643/46768052394588893382517914646921056628989841375232",
+          "41532343763340431544043146667111751880097229/46768052394588893382517914646921056628989841375232"
+        ],
+        [
+          "2082183488852521845814803231095346354965567/2923003274661805836407369665432566039311865085952",
+          "2082183488852521845814803231095346422201473/2923003274661805836407369665432566039311865085952"
+        ]
+      ],
+      "flint": "3.6.0",
+      "grid": {
+        "count": 3001,
+        "physical_time": "n/rate",
+        "rate": 30
+      },
+      "overall_error_interval": [
+        "41532343763340431544043146667111751365340643/46768052394588893382517914646921056628989841375232",
+        "41532343763340431544043146667111751880097229/46768052394588893382517914646921056628989841375232"
+      ],
+      "python_flint": "0.9.0",
+      "reference_max_width": "44948131/5575186299632655785383929568162090376495104",
+      "reference_width_budget": "1/1000000000000000000000000000000",
+      "rounding": "Arb outward enclosures; exact rational absolute-error reduction",
+      "sampled_odd_pi_band_changes": {
+        "recorded_positive_negative": [
+          6,
+          0
+        ],
+        "reference_positive_negative": [
+          6,
+          0
+        ]
+      },
+      "target": "1/10",
+      "target_component": 0
+    },
+    "compile": {
+      "compile_ns": 1131482,
+      "memory_order": [
+        "q",
+        "v",
+        "s",
+        "c"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ],
+        [
+          "s",
+          0
+        ],
+        [
+          "c",
+          0
+        ]
+      ],
+      "rate": [
+        30,
+        1
+      ],
+      "regions": [
+        {
+          "method": 2,
+          "states": [
+            "v",
+            "s",
+            "c"
+          ],
+          "step": "0x1.1111111111111p-5",
+          "upstream": []
+        },
+        {
+          "method": 2,
+          "states": [
+            "q"
+          ],
+          "step": "0x1.1111111111111p-5",
+          "upstream": [
+            "v"
+          ]
+        }
+      ],
+      "status": "compiled",
+      "trapezoid_rhs": []
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 3001,
+    "horizon": 100,
+    "id": "pendulum-rotation",
+    "input_sha256": "38d560aa8a8be92695cd12a337b0099c48888cef1512bff50848b2a85261ebc9",
+    "method": "gauss",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        4.919140152992441e-07,
+        0.0,
+        6.095779436776638e-11,
+        0.0
+      ],
+      "analytic_period": 16.182628853580315,
+      "circle_defect": 3.2072122735371522e-12,
+      "crossings_negative": 0,
+      "crossings_positive": 6,
+      "first_odd_pi_crossing": 8.09129634861875,
+      "first_reversal": null,
+      "lift_consistency": 5.949927716613197e-07,
+      "lifted_energy_drift": 1.6058265828178264e-12,
+      "max_abs": [
+        5.024843048317962e-07,
+        4.6559222188768956e-07,
+        8.880494619042945e-07,
+        7.12343878273014e-07
+      ],
+      "max_sample": [
+        2670,
+        2940,
+        2913,
+        2933
+      ],
+      "max_time": [
+        89.0,
+        98.0,
+        97.1,
+        97.76666666666667
+      ],
+      "net_completed_rotations": 6,
+      "physical_energy_max_error": 5.860351688369292e-07,
+      "regime": "rotation",
+      "sampled_rotation_period": 16.182590395952687
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        2.0000014999994375,
+        0.0,
+        1.0
+      ],
+      "lifted": true,
+      "parameters": [],
+      "variant": "+3e-06"
+    },
+    "publications": 3001,
+    "rate": 30,
+    "raw": "raw/pendulum-rotation.jsonl",
+    "regime_matches": true,
+    "resolved_schema_sha256": "1ce6497e3f4429d6eb974ebe06f40a8585603c7f652b43bc83779d1fe3af6f84",
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 111160,
+      "jacobian_probes": 38206,
+      "line_search_trials": 8371,
+      "newton_iterations": 8371,
+      "observation_ns": 10792830,
+      "status": "complete",
+      "stepping_ns": 9622606
+    }
+  },
+  {
+    "certificate": {
+      "bits": 160,
+      "classification": "pass",
+      "component_bound_sample_indices": [
+        [
+          5979,
+          5979
+        ],
+        [
+          5939,
+          5939
+        ]
+      ],
+      "component_error_intervals": [
+        [
+          "29098330193011452510676350775783923369384223/23384026197294446691258957323460528314494920687616",
+          "7274582548252863127669087693945980842358417/5846006549323611672814739330865132078623730171904"
+        ],
+        [
+          "319236882827110803852794931731930518759957685/187072209578355573530071658587684226515959365500928",
+          "319236882827110803852794931731930518760562415/187072209578355573530071658587684226515959365500928"
+        ]
+      ],
+      "flint": "3.6.0",
+      "grid": {
+        "count": 6001,
+        "physical_time": "n/rate",
+        "rate": 30
+      },
+      "overall_error_interval": [
+        "319236882827110803852794931731930518759957685/187072209578355573530071658587684226515959365500928",
+        "319236882827110803852794931731930518760562415/187072209578355573530071658587684226515959365500928"
+      ],
+      "python_flint": "0.9.0",
+      "reference_max_width": "2381/730750818665451459101842416358141509827966271488",
+      "reference_width_budget": "1/1000000000000000000000000000000",
+      "rounding": "Arb outward enclosures; exact rational absolute-error reduction",
+      "sampled_odd_pi_band_changes": null,
+      "target": "1/1000",
+      "target_component": 0
+    },
+    "compile": {
+      "compile_ns": 592874,
+      "memory_order": [
+        "q",
+        "v"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        30,
+        1
+      ],
+      "regions": [
+        {
+          "method": 2,
+          "states": [
+            "q",
+            "v"
+          ],
+          "step": "0x1.1111111111111p-5",
+          "upstream": []
+        }
+      ],
+      "status": "compiled",
+      "trapezoid_rhs": []
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 6001,
+    "horizon": 200,
+    "id": "duffing-amplitude",
+    "input_sha256": "55621b19baa3b7982f1a52953e355475d51fad663d80b9863ae10e5158870a74",
+    "method": "gauss",
+    "metrics": {
+      "amplitude_error": [
+        0.0,
+        2.078919147940894e-09
+      ],
+      "analytic_period": 5.278970256942445,
+      "downward_crossings": 38,
+      "last_crossing_drift": 2.0258114830085105e-06,
+      "max_abs": [
+        1.244367840998184e-06,
+        1.7064901491605985e-06
+      ],
+      "max_crossing_drift": 2.0258114830085105e-06,
+      "max_sample": [
+        5979,
+        5939
+      ],
+      "max_time": [
+        199.3,
+        197.96666666666667
+      ],
+      "period_boundary_velocity_max_error": 3.3384077717186003e-06,
+      "reference_downward_crossings": 38,
+      "reference_interpolation_error": 5.914696714626189e-07,
+      "reference_period_boundary_interpolation_error": 1.8697340906492083e-06,
+      "samples_per_period": 158.36910770827336,
+      "signed_energy_error": [
+        -2.508749985530301e-09,
+        6.250555628639631e-14
+      ]
+    },
+    "model": {
+      "case": "duffing",
+      "initial": [
+        0.75,
+        0.0
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "duffing-amplitude"
+    },
+    "publications": 6001,
+    "rate": 30,
+    "raw": "raw/duffing-amplitude.jsonl",
+    "resolved_schema_sha256": "7e59e4dd0a22efc21b3aed2a619112432fe15c5ab1101e48a1faa47c2b4d4235",
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 137453,
+      "jacobian_probes": 47780,
+      "line_search_trials": 11945,
+      "newton_iterations": 11945,
+      "observation_ns": 14564627,
+      "status": "complete",
+      "stepping_ns": 13801580
+    }
+  },
+  {
+    "certificate": {
+      "bits": 160,
+      "classification": "pass",
+      "component_bound_sample_indices": [
+        [
+          7,
+          7
+        ]
+      ],
+      "component_error_intervals": [
+        [
+          "515060434139360911583567600403936792490193/1461501637330902918203684832716283019655932542976",
+          "515060434139360911583567600403936792490201/1461501637330902918203684832716283019655932542976"
+        ]
+      ],
+      "flint": "3.6.0",
+      "grid": {
+        "count": 193,
+        "physical_time": "n/rate",
+        "rate": 12
+      },
+      "overall_error_interval": [
+        "515060434139360911583567600403936792490193/1461501637330902918203684832716283019655932542976",
+        "515060434139360911583567600403936792490201/1461501637330902918203684832716283019655932542976"
+      ],
+      "python_flint": "0.9.0",
+      "reference_max_width": "1/182687704666362864775460604089535377456991567872",
+      "reference_width_budget": "1/1000000000000000000000000000000",
+      "rounding": "Arb outward enclosures; exact rational absolute-error reduction",
+      "sampled_odd_pi_band_changes": null,
+      "target": "3/1000",
+      "target_component": 0
+    },
+    "compile": {
+      "compile_ns": 941866,
+      "memory_order": [
+        "x"
+      ],
+      "ports": [
+        [
+          "x",
+          0
+        ]
+      ],
+      "rate": [
+        12,
+        1
+      ],
+      "regions": [
+        {
+          "method": 2,
+          "states": [
+            "x"
+          ],
+          "step": "0x1.5555555555555p-4",
+          "upstream": []
+        }
+      ],
+      "status": "compiled",
+      "trapezoid_rhs": []
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 193,
+    "horizon": 16,
+    "id": "logistic-growth",
+    "input_sha256": "8b65980ed8d5bb910655a8c3aaf53e474e3766c4ca0f5e2375048539691b9907",
+    "method": "gauss",
+    "metrics": {
+      "amplitude_error": [
+        2.220446049250313e-16
+      ],
+      "first_nonpositive": null,
+      "first_outside_envelope": null,
+      "first_wrong_direction": null,
+      "max_abs": [
+        3.5241865004032036e-07
+      ],
+      "max_sample": [
+        7
+      ],
+      "max_time": [
+        0.5833333333333334
+      ],
+      "rh": 0.25
+    },
+    "model": {
+      "case": "logistic",
+      "initial": [
+        0.25
+      ],
+      "lifted": false,
+      "parameters": [
+        3.0
+      ],
+      "variant": "logistic-growth"
+    },
+    "publications": 193,
+    "rate": 12,
+    "raw": "raw/logistic-growth.jsonl",
+    "resolved_schema_sha256": "b36bcaee11b9f0eb7c4710f6f8d7a719ab6b993b5c921fe8b9a7bfad2522a1b1",
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 1509,
+      "jacobian_probes": 310,
+      "line_search_trials": 155,
+      "newton_iterations": 155,
+      "observation_ns": 581416,
+      "status": "complete",
+      "stepping_ns": 477007
+    }
+  }
+]

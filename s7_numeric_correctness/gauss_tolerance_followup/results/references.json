@@ -1,0 +1,101 @@
+[
+  {
+    "delta": -1e-05,
+    "digits": 55,
+    "duration": 100,
+    "file": "-1e-05-80hz-55d-stored.tsv.gz",
+    "max_picard_iterations": 22,
+    "rate": 80,
+    "represented_step_hex": "0x1.999999999999ap-7",
+    "represented_tableau": true,
+    "samples": 8001
+  },
+  {
+    "delta": -1e-05,
+    "digits": 55,
+    "duration": 100,
+    "file": "-1e-05-160hz-55d-stored.tsv.gz",
+    "max_picard_iterations": 19,
+    "rate": 160,
+    "represented_step_hex": "0x1.999999999999ap-8",
+    "represented_tableau": true,
+    "samples": 16001
+  },
+  {
+    "delta": -1e-05,
+    "digits": 55,
+    "duration": 100,
+    "file": "-1e-05-320hz-55d-stored.tsv.gz",
+    "max_picard_iterations": 17,
+    "rate": 320,
+    "represented_step_hex": "0x1.999999999999ap-9",
+    "represented_tableau": true,
+    "samples": 32001
+  },
+  {
+    "delta": 1e-05,
+    "digits": 55,
+    "duration": 100,
+    "file": "+1e-05-80hz-55d-stored.tsv.gz",
+    "max_picard_iterations": 22,
+    "rate": 80,
+    "represented_step_hex": "0x1.999999999999ap-7",
+    "represented_tableau": true,
+    "samples": 8001
+  },
+  {
+    "delta": 1e-05,
+    "digits": 55,
+    "duration": 100,
+    "file": "+1e-05-160hz-55d-stored.tsv.gz",
+    "max_picard_iterations": 19,
+    "rate": 160,
+    "represented_step_hex": "0x1.999999999999ap-8",
+    "represented_tableau": true,
+    "samples": 16001
+  },
+  {
+    "delta": 1e-05,
+    "digits": 55,
+    "duration": 100,
+    "file": "+1e-05-320hz-55d-stored.tsv.gz",
+    "max_picard_iterations": 17,
+    "rate": 320,
+    "represented_step_hex": "0x1.999999999999ap-9",
+    "represented_tableau": true,
+    "samples": 32001
+  },
+  {
+    "delta": -1e-05,
+    "digits": 75,
+    "duration": 100,
+    "file": "-1e-05-320hz-75d-stored.tsv.gz",
+    "max_picard_iterations": 24,
+    "rate": 320,
+    "represented_step_hex": "0x1.999999999999ap-9",
+    "represented_tableau": true,
+    "samples": 32001
+  },
+  {
+    "delta": 1e-05,
+    "digits": 75,
+    "duration": 100,
+    "file": "+1e-05-320hz-75d-stored.tsv.gz",
+    "max_picard_iterations": 24,
+    "rate": 320,
+    "represented_step_hex": "0x1.999999999999ap-9",
+    "represented_tableau": true,
+    "samples": 32001
+  },
+  {
+    "delta": -1e-05,
+    "digits": 55,
+    "duration": 100,
+    "file": "-1e-05-320hz-55d-exact.tsv.gz",
+    "max_picard_iterations": 17,
+    "rate": 320,
+    "represented_step_hex": "0x1.999999999999ap-9",
+    "represented_tableau": false,
+    "samples": 32001
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "reference": "Harmonic oscillator x'=-y, y'=x, (x,y)=(1,0), exact complex signal e^(it).",
+  "duration": 4,
+  "rates_hz": [8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536],
+  "precision_bits": 192,
+  "methods": ["s7-gauss", "s7-gauss-tight", "native-rk4"],
+  "stage_tolerances": {
+    "s7-gauss": "production",
+    "s7-gauss-tight": "absolute and relative 1e-15, retaining the 16*epsilon rounding term"
+  },
+  "grid": "Score every sample at exact dyadic t=n/rate. Compare the actual F64 state and a high-precision enclosure of the exact-arithmetic update against the same analytic solution. Compare the F64 state against the exact-arithmetic update separately.",
+  "norm": "Maximum sampled Euclidean state error."
+}

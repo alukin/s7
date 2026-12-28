@@ -1,0 +1,1856 @@
+{
+  "original_build_checks": [
+    {
+      "bit_identical": true,
+      "delta": -1e-05,
+      "rate": 80,
+      "trajectory_sha256": "eeb917367048e9000432ed980c60f79f83178c9fb85516c145df1d158c55594c"
+    },
+    {
+      "bit_identical": true,
+      "delta": -1e-05,
+      "rate": 160,
+      "trajectory_sha256": "3acfe6f003b0ca24996364a3fb4d1f21e915c29e7266c364fd8091ff13a8dc1b"
+    },
+    {
+      "bit_identical": true,
+      "delta": -1e-05,
+      "rate": 320,
+      "trajectory_sha256": "ca528fff5d970b731f84f401ef4647ec69f68a924d66c70f52f51a97a3de9db1"
+    },
+    {
+      "bit_identical": true,
+      "delta": 1e-05,
+      "rate": 80,
+      "trajectory_sha256": "7ee7a78a2383dd206bb8445f6dbf77ad89d14d4b42ab89c57292222e0efd42c4"
+    },
+    {
+      "bit_identical": true,
+      "delta": 1e-05,
+      "rate": 160,
+      "trajectory_sha256": "56029b5332ec4d397f4c7a05b96310d3a61f1a580e16ddabbd8679d6205e83c5"
+    },
+    {
+      "bit_identical": true,
+      "delta": 1e-05,
+      "rate": 320,
+      "trajectory_sha256": "a5407d8636977b90a1eff9cc73aa5e906beb0804c6371e9eb3a977a0880184a8"
+    }
+  ],
+  "reference_checks": [
+    {
+      "delta": -1e-05,
+      "max_state_difference_55_vs_75_digits": [
+        5.18043601582482e-42,
+        2.5902273884718873e-42,
+        5.1804356360279417e-42,
+        3.987890577794893e-42
+      ],
+      "max_state_difference_stored_vs_exact_tableau": [
+        3.3759824988601442e-21,
+        2.006504137893954e-21,
+        3.396761733960628e-21,
+        3.0097988382817318e-21
+      ],
+      "rate": 320,
+      "step_hex": "0x1.999999999999ap-9"
+    },
+    {
+      "delta": 1e-05,
+      "max_state_difference_55_vs_75_digits": [
+        5.00454648858513e-42,
+        2.5022688178347045e-42,
+        5.0045441490808055e-42,
+        3.8525004415560036e-42
+      ],
+      "rate": 320,
+      "step_hex": "0x1.999999999999ap-9"
+    }
+  ],
+  "rows": [
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "3021229063832915951184874054742378910001915225/47890485652059026823698344598447161988085597568237568",
+          "3021229063832915951184874054742378910736509095/47890485652059026823698344598447161988085597568237568"
+        ],
+        "samples_compared": 8001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-gauss-80hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 4.614044560695335e-08,
+      "endpoint": [
+        "0x1.8e192b0d90feep+1",
+        "-0x1.fe0325e753908p-6",
+        "0x1.0197aef9f397ep-5",
+        "-0x1.ffbf2f6bee739p-1"
+      ],
+      "expected_sampled_band_counts": [
+        0,
+        0
+      ],
+      "id": "-1e-05-gauss-80hz",
+      "input_sha256": "3cda75b78cb127a128ee5706d32f7781c936e06a0595870f00f11b76e9e9ee59",
+      "max_normalized_residual": 0.9998458606246426,
+      "median_normalized_residual": 0.005592889379143473,
+      "method": "gauss",
+      "newton_iterations": 20023,
+      "probes": "inputs/-1e-05-gauss-80hz.probes.json",
+      "publication_count": 8001,
+      "publications": 8001,
+      "rate": 80,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 3980,
+        "3": 4021
+      },
+      "terminal": {
+        "derivative_vectors": 264320,
+        "jacobian_probes": 88134,
+        "line_search_trials": 20023,
+        "newton_iterations": 20023,
+        "observation_ns": 27504704,
+        "status": "complete",
+        "stepping_ns": 22100636
+      },
+      "trace": "raw/-1e-05-gauss-80hz.jsonl",
+      "trajectory_sha256": "eeb917367048e9000432ed980c60f79f83178c9fb85516c145df1d158c55594c",
+      "variant": "production",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "239976706746161189483563337270106013089011565/11972621413014756705924586149611790497021399392059392",
+          "239976706746161189483563337270106013362934419/11972621413014756705924586149611790497021399392059392"
+        ],
+        "samples_compared": 8001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-gauss-80hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 3.096093760187326e-09,
+      "endpoint": [
+        "0x1.8e192b0bd7763p+1",
+        "-0x1.fe0326c60220cp-6",
+        "0x1.0197af68503ap-5",
+        "-0x1.ffbf2f6bbf01bp-1"
+      ],
+      "expected_sampled_band_counts": [
+        0,
+        0
+      ],
+      "id": "-1e-05-gauss-80hz",
+      "input_sha256": "3cda75b78cb127a128ee5706d32f7781c936e06a0595870f00f11b76e9e9ee59",
+      "max_normalized_residual": 0.9976116174883908,
+      "median_normalized_residual": 0.01528637455197378,
+      "method": "gauss",
+      "newton_iterations": 21162,
+      "probes": "inputs/-1e-05-gauss-80hz.probes.json",
+      "publication_count": 8001,
+      "publications": 8001,
+      "rate": 80,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 2841,
+        "3": 5160
+      },
+      "terminal": {
+        "derivative_vectors": 280266,
+        "jacobian_probes": 94968,
+        "line_search_trials": 21162,
+        "newton_iterations": 21162,
+        "observation_ns": 28610742,
+        "status": "complete",
+        "stepping_ns": 22859254
+      },
+      "trace": "raw/-1e-05-gauss-80hz.jsonl",
+      "trajectory_sha256": "5cbc0bf7d9f44ee8947666e87991f0d9560f399fc51d04d6c37b3aa67ca2342a",
+      "variant": "tolerance-1e-14",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "206127057359904904065807099761925950527379309/11972621413014756705924586149611790497021399392059392",
+          "206127057359904904065807099761925950801302163/11972621413014756705924586149611790497021399392059392"
+        ],
+        "samples_compared": 8001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-gauss-80hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 7.002744804963904e-10,
+      "endpoint": [
+        "0x1.8e192b0bb7c35p+1",
+        "-0x1.fe0326d5f715p-6",
+        "0x1.0197af7039c0dp-5",
+        "-0x1.ffbf2f6bbb0bcp-1"
+      ],
+      "expected_sampled_band_counts": [
+        0,
+        0
+      ],
+      "id": "-1e-05-gauss-80hz",
+      "input_sha256": "3cda75b78cb127a128ee5706d32f7781c936e06a0595870f00f11b76e9e9ee59",
+      "max_normalized_residual": 0.9994200353359054,
+      "median_normalized_residual": 0.01164472555254483,
+      "method": "gauss",
+      "newton_iterations": 22397,
+      "probes": "inputs/-1e-05-gauss-80hz.probes.json",
+      "publication_count": 8001,
+      "publications": 8001,
+      "rate": 80,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 2032,
+        "3": 5543,
+        "4": 426
+      },
+      "terminal": {
+        "derivative_vectors": 294148,
+        "jacobian_probes": 100674,
+        "line_search_trials": 22397,
+        "newton_iterations": 22397,
+        "observation_ns": 28989009,
+        "status": "complete",
+        "stepping_ns": 24904594
+      },
+      "trace": "raw/-1e-05-gauss-80hz.jsonl",
+      "trajectory_sha256": "440e9214be0313396b23e7ac0c6ce1199e550d187b2673765d4993bf942428e1",
+      "variant": "tolerance-1e-15",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "254945874365169558568620447726294068816385901/11972621413014756705924586149611790497021399392059392",
+          "254945874365169558568620447726294069090308755/11972621413014756705924586149611790497021399392059392"
+        ],
+        "samples_compared": 8001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-gauss-80hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 4.34652194826385e-09,
+      "endpoint": [
+        "0x1.8e192b0be6e45p+1",
+        "-0x1.fe0326be36915p-6",
+        "0x1.0197af647182fp-5",
+        "-0x1.ffbf2f6bc0f1bp-1"
+      ],
+      "expected_sampled_band_counts": [
+        0,
+        0
+      ],
+      "id": "-1e-05-gauss-80hz",
+      "input_sha256": "3cda75b78cb127a128ee5706d32f7781c936e06a0595870f00f11b76e9e9ee59",
+      "max_normalized_residual": 0.9994323923807656,
+      "median_normalized_residual": 0.0064194460313896605,
+      "method": "gauss",
+      "newton_iterations": 22903,
+      "probes": "inputs/-1e-05-gauss-80hz.probes.json",
+      "publication_count": 8001,
+      "publications": 8001,
+      "rate": 80,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 1714,
+        "3": 5673,
+        "4": 614
+      },
+      "terminal": {
+        "derivative_vectors": 299728,
+        "jacobian_probes": 102958,
+        "line_search_trials": 22903,
+        "newton_iterations": 22903,
+        "observation_ns": 27811490,
+        "status": "complete",
+        "stepping_ns": 23977473
+      },
+      "trace": "raw/-1e-05-gauss-80hz.jsonl",
+      "trajectory_sha256": "bfeefb9ddaafe926be7ac2e760e979d79b0319ca46f2f24ebd6f62fdd025909c",
+      "variant": "near-floor",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "176877778517666885133413474914892112073652405/11972621413014756705924586149611790497021399392059392",
+          "176877778517666885133413474914892112434742091/11972621413014756705924586149611790497021399392059392"
+        ],
+        "samples_compared": 8001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-gauss-80hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 2.2719808305648742e-09,
+      "endpoint": [
+        "0x1.8e192b0ba58dcp+1",
+        "-0x1.fe0326df2b316p-6",
+        "0x1.0197af74c59cep-5",
+        "-0x1.ffbf2f6bb8bfcp-1"
+      ],
+      "expected_sampled_band_counts": [
+        0,
+        0
+      ],
+      "id": "-1e-05-gauss-80hz",
+      "input_sha256": "3cda75b78cb127a128ee5706d32f7781c936e06a0595870f00f11b76e9e9ee59",
+      "max_normalized_residual": 0.9998090068126931,
+      "median_normalized_residual": 0.006137615811805454,
+      "method": "gauss",
+      "newton_iterations": 24979,
+      "probes": "inputs/-1e-05-gauss-80hz.probes.json",
+      "publication_count": 8001,
+      "publications": 8001,
+      "rate": 80,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 647,
+        "3": 5731,
+        "4": 1623
+      },
+      "terminal": {
+        "derivative_vectors": 320720,
+        "jacobian_probes": 111378,
+        "line_search_trials": 24979,
+        "newton_iterations": 24979,
+        "observation_ns": 28433480,
+        "status": "complete",
+        "stepping_ns": 25447662
+      },
+      "trace": "raw/-1e-05-gauss-80hz.jsonl",
+      "trajectory_sha256": "6fa2f2ba0595e65fa423884c256797b5cfad5c9d1fc779a1398f8febb0b0be8a",
+      "variant": "lower-floor-diagnostic",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "65536450141901301307184684891135166415479235929/47890485652059026823698344598447161988085597568237568",
+          "65536450141901301307184684891135166416213829799/47890485652059026823698344598447161988085597568237568"
+        ],
+        "samples_compared": 16001,
+        "through_time": "100"
+      },
+      "classification": "fail",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-gauss-160hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 1.367405800147525e-06,
+      "endpoint": [
+        "0x1.8e192b3fa2577p+1",
+        "-0x1.fe030bbc495a7p-6",
+        "0x1.0197a20249b69p-5",
+        "-0x1.ffbf2f726d7ep-1"
+      ],
+      "expected_sampled_band_counts": [
+        0,
+        0
+      ],
+      "id": "-1e-05-gauss-160hz",
+      "input_sha256": "2cbdb2afa4586bc0a2c463c3b0fdfd94b73ebfe1e90999e28c59fe378320c2a2",
+      "max_normalized_residual": 0.9985796223329653,
+      "median_normalized_residual": 0.001996252524595477,
+      "method": "gauss",
+      "newton_iterations": 36378,
+      "probes": "inputs/-1e-05-gauss-160hz.probes.json",
+      "publication_count": 16001,
+      "publications": 16001,
+      "rate": 160,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 11625,
+        "3": 4376
+      },
+      "terminal": {
+        "derivative_vectors": 477290,
+        "jacobian_probes": 154264,
+        "line_search_trials": 36378,
+        "newton_iterations": 36378,
+        "observation_ns": 54747943,
+        "status": "complete",
+        "stepping_ns": 42335451
+      },
+      "trace": "raw/-1e-05-gauss-160hz.jsonl",
+      "trajectory_sha256": "3acfe6f003b0ca24996364a3fb4d1f21e915c29e7266c364fd8091ff13a8dc1b",
+      "variant": "production",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "1096442852328509449554767428679833857829102937/47890485652059026823698344598447161988085597568237568",
+          "1096442852328509449554767428679833858563696807/47890485652059026823698344598447161988085597568237568"
+        ],
+        "samples_compared": 16001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-gauss-160hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 2.1835664197103283e-08,
+      "endpoint": [
+        "0x1.8e192b0a1becp+1",
+        "-0x1.fe0326ba54fcp-6",
+        "0x1.0197af628113cp-5",
+        "-0x1.ffbf2f6bbfe3ap-1"
+      ],
+      "expected_sampled_band_counts": [
+        0,
+        0
+      ],
+      "id": "-1e-05-gauss-160hz",
+      "input_sha256": "2cbdb2afa4586bc0a2c463c3b0fdfd94b73ebfe1e90999e28c59fe378320c2a2",
+      "max_normalized_residual": 0.9976213931515769,
+      "median_normalized_residual": 0.005602240102932171,
+      "method": "gauss",
+      "newton_iterations": 38641,
+      "probes": "inputs/-1e-05-gauss-160hz.probes.json",
+      "publication_count": 16001,
+      "publications": 16001,
+      "rate": 160,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 9362,
+        "3": 6639
+      },
+      "terminal": {
+        "derivative_vectors": 508972,
+        "jacobian_probes": 167842,
+        "line_search_trials": 38641,
+        "newton_iterations": 38641,
+        "observation_ns": 55082758,
+        "status": "complete",
+        "stepping_ns": 43629680
+      },
+      "trace": "raw/-1e-05-gauss-160hz.jsonl",
+      "trajectory_sha256": "cd17335a7da96bf9e1f85232ba4fa427dd2cdf96207b66b0810a939fbd1726c4",
+      "variant": "tolerance-1e-14",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "62642086352401076611300919480623670161705837/23945242826029513411849172299223580994042798784118784",
+          "62642086352401076611300919480623670624876691/23945242826029513411849172299223580994042798784118784"
+        ],
+        "samples_compared": 16001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-gauss-160hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 1.5568911873374e-09,
+      "endpoint": [
+        "0x1.8e192b096a982p+1",
+        "-0x1.fe032713e7208p-6",
+        "0x1.0197af8ed452ep-5",
+        "-0x1.ffbf2f6bab345p-1"
+      ],
+      "expected_sampled_band_counts": [
+        0,
+        0
+      ],
+      "id": "-1e-05-gauss-160hz",
+      "input_sha256": "2cbdb2afa4586bc0a2c463c3b0fdfd94b73ebfe1e90999e28c59fe378320c2a2",
+      "max_normalized_residual": 0.9991885657350204,
+      "median_normalized_residual": 0.012509165876208752,
+      "method": "gauss",
+      "newton_iterations": 40196,
+      "probes": "inputs/-1e-05-gauss-160hz.probes.json",
+      "publication_count": 16001,
+      "publications": 16001,
+      "rate": 160,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 7810,
+        "3": 8188,
+        "4": 3
+      },
+      "terminal": {
+        "derivative_vectors": 530718,
+        "jacobian_probes": 177160,
+        "line_search_trials": 40196,
+        "newton_iterations": 40196,
+        "observation_ns": 54870162,
+        "status": "complete",
+        "stepping_ns": 44991423
+      },
+      "trace": "raw/-1e-05-gauss-160hz.jsonl",
+      "trajectory_sha256": "83adf1b7b0678c6130dcdb6c0255ba877266e55e69059ac5abd199f4a5742730",
+      "variant": "tolerance-1e-15",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "42564248094217194729368762247726583357770605/23945242826029513411849172299223580994042798784118784",
+          "42564248094217194729368762247726583820941459/23945242826029513411849172299223580994042798784118784"
+        ],
+        "samples_compared": 16001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-gauss-160hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 7.183699522515238e-10,
+      "endpoint": [
+        "0x1.8e192b0959909p+1",
+        "-0x1.fe03271c78139p-6",
+        "0x1.0197af9317bbcp-5",
+        "-0x1.ffbf2f6ba94a1p-1"
+      ],
+      "expected_sampled_band_counts": [
+        0,
+        0
+      ],
+      "id": "-1e-05-gauss-160hz",
+      "input_sha256": "2cbdb2afa4586bc0a2c463c3b0fdfd94b73ebfe1e90999e28c59fe378320c2a2",
+      "max_normalized_residual": 0.9996364354919012,
+      "median_normalized_residual": 0.0485980897172419,
+      "method": "gauss",
+      "newton_iterations": 41131,
+      "probes": "inputs/-1e-05-gauss-160hz.probes.json",
+      "publication_count": 16001,
+      "publications": 16001,
+      "rate": 160,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 7037,
+        "3": 8799,
+        "4": 165
+      },
+      "terminal": {
+        "derivative_vectors": 542512,
+        "jacobian_probes": 182122,
+        "line_search_trials": 41131,
+        "newton_iterations": 41131,
+        "observation_ns": 55419836,
+        "status": "complete",
+        "stepping_ns": 45583762
+      },
+      "trace": "raw/-1e-05-gauss-160hz.jsonl",
+      "trajectory_sha256": "0645c5e0b86f0f7f966d03c54fc17a0d4562d7f0259c125e03ec6e13223592cc",
+      "variant": "near-floor",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "60866403737378402646471062110995782316198765/23945242826029513411849172299223580994042798784118784",
+          "60866403737378402646471062110995782779369619/23945242826029513411849172299223580994042798784118784"
+        ],
+        "samples_compared": 16001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-gauss-160hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 1.7092128239242417e-09,
+      "endpoint": [
+        "0x1.8e192b095c649p+1",
+        "-0x1.fe03271b01dfp-6",
+        "0x1.0197af926103p-5",
+        "-0x1.ffbf2f6ba9d82p-1"
+      ],
+      "expected_sampled_band_counts": [
+        0,
+        0
+      ],
+      "id": "-1e-05-gauss-160hz",
+      "input_sha256": "2cbdb2afa4586bc0a2c463c3b0fdfd94b73ebfe1e90999e28c59fe378320c2a2",
+      "max_normalized_residual": 0.9997177820403511,
+      "median_normalized_residual": 0.02954308472304848,
+      "method": "gauss",
+      "newton_iterations": 44279,
+      "probes": "inputs/-1e-05-gauss-160hz.probes.json",
+      "publication_count": 16001,
+      "publications": 16001,
+      "rate": 160,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 5058,
+        "3": 9609,
+        "4": 1334
+      },
+      "terminal": {
+        "derivative_vectors": 577232,
+        "jacobian_probes": 196334,
+        "line_search_trials": 44279,
+        "newton_iterations": 44279,
+        "observation_ns": 54815171,
+        "status": "complete",
+        "stepping_ns": 46838524
+      },
+      "trace": "raw/-1e-05-gauss-160hz.jsonl",
+      "trajectory_sha256": "1bf6fba9c59ec33ea8a3a2858e7cb8189048ca5286d6a3c281cbd4591c8b2731",
+      "variant": "lower-floor-diagnostic",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "172435284195042421047403514036473502155277759803/23945242826029513411849172299223580994042798784118784",
+          "172435284195042421047403514036473502155616814325/23945242826029513411849172299223580994042798784118784"
+        ],
+        "samples_compared": 32001,
+        "through_time": "100"
+      },
+      "classification": "fail",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-gauss-320hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 7.201299657488055e-06,
+      "endpoint": [
+        "0x1.8e1929f145622p+1",
+        "-0x1.fe03b451896a7p-6",
+        "0x1.0197f588ccacbp-5",
+        "-0x1.ffbf2f4870babp-1"
+      ],
+      "expected_sampled_band_counts": [
+        0,
+        0
+      ],
+      "id": "-1e-05-gauss-320hz",
+      "input_sha256": "2cbf066f8d5e9a12f1a60b02dc2d616d662d8a1d1a7d04cff9587be27f77f497",
+      "max_normalized_residual": 0.998657038449237,
+      "median_normalized_residual": 0.0007674523868048742,
+      "method": "gauss",
+      "newton_iterations": 65056,
+      "probes": "inputs/-1e-05-gauss-320hz.probes.json",
+      "publication_count": 32001,
+      "publications": 32001,
+      "rate": 320,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 30947,
+        "3": 1054
+      },
+      "terminal": {
+        "derivative_vectors": 846782,
+        "jacobian_probes": 262332,
+        "line_search_trials": 65056,
+        "newton_iterations": 65056,
+        "observation_ns": 110952138,
+        "status": "complete",
+        "stepping_ns": 78771089
+      },
+      "trace": "raw/-1e-05-gauss-320hz.jsonl",
+      "trajectory_sha256": "ca528fff5d970b731f84f401ef4647ec69f68a924d66c70f52f51a97a3de9db1",
+      "variant": "production",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "64186422165680527287338368512455399635683638027/23945242826029513411849172299223580994042798784118784",
+          "64186422165680527287338368512455399636022692549/23945242826029513411849172299223580994042798784118784"
+        ],
+        "samples_compared": 32001,
+        "through_time": "100"
+      },
+      "classification": "fail",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-gauss-320hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 2.680483880054731e-06,
+      "endpoint": [
+        "0x1.8e192b7148dfdp+1",
+        "-0x1.fe02f2a1b122bp-6",
+        "0x1.01979592fe4dap-5",
+        "-0x1.ffbf2f78baea6p-1"
+      ],
+      "expected_sampled_band_counts": [
+        0,
+        0
+      ],
+      "id": "-1e-05-gauss-320hz",
+      "input_sha256": "2cbf066f8d5e9a12f1a60b02dc2d616d662d8a1d1a7d04cff9587be27f77f497",
+      "max_normalized_residual": 0.9896366843022267,
+      "median_normalized_residual": 0.0038310283771003685,
+      "method": "gauss",
+      "newton_iterations": 67366,
+      "probes": "inputs/-1e-05-gauss-320hz.probes.json",
+      "publication_count": 32001,
+      "publications": 32001,
+      "rate": 320,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 28637,
+        "3": 3364
+      },
+      "terminal": {
+        "derivative_vectors": 879122,
+        "jacobian_probes": 276192,
+        "line_search_trials": 67366,
+        "newton_iterations": 67366,
+        "observation_ns": 108581007,
+        "status": "complete",
+        "stepping_ns": 78733052
+      },
+      "trace": "raw/-1e-05-gauss-320hz.jsonl",
+      "trajectory_sha256": "3ad3d3f4bfb8b09488aa50ef40d08e9bbc29756ad4579b2eb61e6441a02ba9fa",
+      "variant": "tolerance-1e-14",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "976528115701073436561010363808739306464606987/23945242826029513411849172299223580994042798784118784",
+          "976528115701073436561010363808739306803661509/23945242826029513411849172299223580994042798784118784"
+        ],
+        "samples_compared": 32001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-gauss-320hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 4.0715534032047415e-08,
+      "endpoint": [
+        "0x1.8e192b0acb43ep+1",
+        "-0x1.fe0326535286dp-6",
+        "0x1.0197af2f6906bp-5",
+        "-0x1.ffbf2f6bdaf77p-1"
+      ],
+      "expected_sampled_band_counts": [
+        0,
+        0
+      ],
+      "id": "-1e-05-gauss-320hz",
+      "input_sha256": "2cbf066f8d5e9a12f1a60b02dc2d616d662d8a1d1a7d04cff9587be27f77f497",
+      "max_normalized_residual": 0.9994010557234214,
+      "median_normalized_residual": 0.004641042099903737,
+      "method": "gauss",
+      "newton_iterations": 73768,
+      "probes": "inputs/-1e-05-gauss-320hz.probes.json",
+      "publication_count": 32001,
+      "publications": 32001,
+      "rate": 320,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 22235,
+        "3": 9766
+      },
+      "terminal": {
+        "derivative_vectors": 968750,
+        "jacobian_probes": 314604,
+        "line_search_trials": 73768,
+        "newton_iterations": 73768,
+        "observation_ns": 109942182,
+        "status": "complete",
+        "stepping_ns": 83454676
+      },
+      "trace": "raw/-1e-05-gauss-320hz.jsonl",
+      "trajectory_sha256": "42b5ae906df718179febd2895dfc4941fde863a62031deb0f422b0802d095946",
+      "variant": "tolerance-1e-15",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "308186436964915762540371309328824473932266251/23945242826029513411849172299223580994042798784118784",
+          "308186436964915762540371309328824474271320773/23945242826029513411849172299223580994042798784118784"
+        ],
+        "samples_compared": 32001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-gauss-320hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 1.2804283200644634e-08,
+      "endpoint": [
+        "0x1.8e192b09ad42fp+1",
+        "-0x1.fe0326e38c96cp-6",
+        "0x1.0197af76e270ep-5",
+        "-0x1.ffbf2f6bb7598p-1"
+      ],
+      "expected_sampled_band_counts": [
+        0,
+        0
+      ],
+      "id": "-1e-05-gauss-320hz",
+      "input_sha256": "2cbf066f8d5e9a12f1a60b02dc2d616d662d8a1d1a7d04cff9587be27f77f497",
+      "max_normalized_residual": 0.9996376486485613,
+      "median_normalized_residual": 0.016263117075550067,
+      "method": "gauss",
+      "newton_iterations": 75161,
+      "probes": "inputs/-1e-05-gauss-320hz.probes.json",
+      "publication_count": 32001,
+      "publications": 32001,
+      "rate": 320,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 20842,
+        "3": 11159
+      },
+      "terminal": {
+        "derivative_vectors": 988252,
+        "jacobian_probes": 322962,
+        "line_search_trials": 75161,
+        "newton_iterations": 75161,
+        "observation_ns": 108239015,
+        "status": "complete",
+        "stepping_ns": 84433196
+      },
+      "trace": "raw/-1e-05-gauss-320hz.jsonl",
+      "trajectory_sha256": "c5057df1a3fc30831ec86fb0215c912260626e638c058d4aef0b643f4b01fdd2",
+      "variant": "near-floor",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "142011740646028682754338508522664861664279307/23945242826029513411849172299223580994042798784118784",
+          "142011740646028682754338508522664862003333829/23945242826029513411849172299223580994042798784118784"
+        ],
+        "samples_compared": 32001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": -1e-05,
+      "diagram": "inputs/-1e-05-gauss-320hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 5.864504075153871e-09,
+      "endpoint": [
+        "0x1.8e192b096009fp+1",
+        "-0x1.fe03270a78cfp-6",
+        "0x1.0197af8a2fc59p-5",
+        "-0x1.ffbf2f6bade64p-1"
+      ],
+      "expected_sampled_band_counts": [
+        0,
+        0
+      ],
+      "id": "-1e-05-gauss-320hz",
+      "input_sha256": "2cbf066f8d5e9a12f1a60b02dc2d616d662d8a1d1a7d04cff9587be27f77f497",
+      "max_normalized_residual": 0.9994718922192105,
+      "median_normalized_residual": 0.02269818202051694,
+      "method": "gauss",
+      "newton_iterations": 78585,
+      "probes": "inputs/-1e-05-gauss-320hz.probes.json",
+      "publication_count": 32001,
+      "publications": 32001,
+      "rate": 320,
+      "returncode": 0,
+      "sampled_band_counts": [
+        0,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 17504,
+        "3": 14411,
+        "4": 86
+      },
+      "terminal": {
+        "derivative_vectors": 1035500,
+        "jacobian_probes": 343162,
+        "line_search_trials": 78585,
+        "newton_iterations": 78585,
+        "observation_ns": 110812336,
+        "status": "complete",
+        "stepping_ns": 88040276
+      },
+      "trace": "raw/-1e-05-gauss-320hz.jsonl",
+      "trajectory_sha256": "1cb7f10ed307c56ac275023d53d030a6b40fd4fd1c82763d25672ffd627781cd",
+      "variant": "lower-floor-diagnostic",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "4841243057843001885511382543436667176322971/374144419156711147060143317175368453031918731001856",
+          "4841243057843001885511382543436668611426405/374144419156711147060143317175368453031918731001856"
+        ],
+        "samples_compared": 8001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-gauss-80hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 1.8994690370537725e-08,
+      "endpoint": [
+        "0x1.46f987eccbb0cp+5",
+        "0x1.01ae09d206996p-5",
+        "-0x1.fe10041b82b1cp-6",
+        "-0x1.ffc077d1ce65p-1"
+      ],
+      "expected_sampled_band_counts": [
+        7,
+        0
+      ],
+      "id": "+1e-05-gauss-80hz",
+      "input_sha256": "0d3a0afb5b8684dd55051b737ef8d93b13d9c36544de06e79b683420dd96ecdd",
+      "max_normalized_residual": 0.9996724486249379,
+      "median_normalized_residual": 0.0007665977069232296,
+      "method": "gauss",
+      "newton_iterations": 20024,
+      "probes": "inputs/+1e-05-gauss-80hz.probes.json",
+      "publication_count": 8001,
+      "publications": 8001,
+      "rate": 80,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 3979,
+        "3": 4022
+      },
+      "terminal": {
+        "derivative_vectors": 264334,
+        "jacobian_probes": 88140,
+        "line_search_trials": 20024,
+        "newton_iterations": 20024,
+        "observation_ns": 26915120,
+        "status": "complete",
+        "stepping_ns": 22355992
+      },
+      "trace": "raw/+1e-05-gauss-80hz.jsonl",
+      "trajectory_sha256": "7ee7a78a2383dd206bb8445f6dbf77ad89d14d4b42ab89c57292222e0efd42c4",
+      "variant": "production",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "133916360541845492378027823178208093705/11417981541647679048466287755595961091061972992",
+          "133916360541845492378027823185235978481/11417981541647679048466287755595961091061972992"
+        ],
+        "samples_compared": 8001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-gauss-80hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 4.3947461558903916e-10,
+      "endpoint": [
+        "0x1.46f987ecbfd04p+5",
+        "0x1.01ae09a289df1p-5",
+        "-0x1.fe1003bbbd9a1p-6",
+        "-0x1.ffc077d1ee2dap-1"
+      ],
+      "expected_sampled_band_counts": [
+        7,
+        0
+      ],
+      "id": "+1e-05-gauss-80hz",
+      "input_sha256": "0d3a0afb5b8684dd55051b737ef8d93b13d9c36544de06e79b683420dd96ecdd",
+      "max_normalized_residual": 0.9977914833166325,
+      "median_normalized_residual": 0.0005864918631039703,
+      "method": "gauss",
+      "newton_iterations": 21162,
+      "probes": "inputs/+1e-05-gauss-80hz.probes.json",
+      "publication_count": 8001,
+      "publications": 8001,
+      "rate": 80,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 2841,
+        "3": 5160
+      },
+      "terminal": {
+        "derivative_vectors": 280266,
+        "jacobian_probes": 94968,
+        "line_search_trials": 21162,
+        "newton_iterations": 21162,
+        "observation_ns": 27254087,
+        "status": "complete",
+        "stepping_ns": 22885821
+      },
+      "trace": "raw/+1e-05-gauss-80hz.jsonl",
+      "trajectory_sha256": "e48c142b4f137f0a7bb910831ffa8553a3c0d683c591c5d123ad510f7eb60cd8",
+      "variant": "tolerance-1e-14",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "133954914792615246786080052209771333459/11417981541647679048466287755595961091061972992",
+          "133954914792615246786080052213087910431/11417981541647679048466287755595961091061972992"
+        ],
+        "samples_compared": 8001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-gauss-80hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 1.494180311674333e-09,
+      "endpoint": [
+        "0x1.46f987ecc09p+5",
+        "0x1.01ae09a5789d3p-5",
+        "-0x1.fe1003c1aa654p-6",
+        "-0x1.ffc077d1ecb5fp-1"
+      ],
+      "expected_sampled_band_counts": [
+        7,
+        0
+      ],
+      "id": "+1e-05-gauss-80hz",
+      "input_sha256": "0d3a0afb5b8684dd55051b737ef8d93b13d9c36544de06e79b683420dd96ecdd",
+      "max_normalized_residual": 0.9964244929380545,
+      "median_normalized_residual": 0.0007996766428603411,
+      "method": "gauss",
+      "newton_iterations": 22007,
+      "probes": "inputs/+1e-05-gauss-80hz.probes.json",
+      "publication_count": 8001,
+      "publications": 8001,
+      "rate": 80,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 2031,
+        "3": 5935,
+        "4": 35
+      },
+      "terminal": {
+        "derivative_vectors": 291816,
+        "jacobian_probes": 99898,
+        "line_search_trials": 22007,
+        "newton_iterations": 22007,
+        "observation_ns": 27373617,
+        "status": "complete",
+        "stepping_ns": 23309560
+      },
+      "trace": "raw/+1e-05-gauss-80hz.jsonl",
+      "trajectory_sha256": "f06995fc90e1682293481c2cec4f44d197a8ed88b1cb00154df6617e1cffc5c2",
+      "variant": "tolerance-1e-15",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "268170263217872042711121577863961889415/22835963083295358096932575511191922182123945984",
+          "268170263217872042711121577866764608315/22835963083295358096932575511191922182123945984"
+        ],
+        "samples_compared": 8001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-gauss-80hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 5.207219649865736e-09,
+      "endpoint": [
+        "0x1.46f987ecc3f58p+5",
+        "0x1.01ae09b2fcec9p-5",
+        "-0x1.fe1003dcdd3ccp-6",
+        "-0x1.ffc077d1e5ec4p-1"
+      ],
+      "expected_sampled_band_counts": [
+        7,
+        0
+      ],
+      "id": "+1e-05-gauss-80hz",
+      "input_sha256": "0d3a0afb5b8684dd55051b737ef8d93b13d9c36544de06e79b683420dd96ecdd",
+      "max_normalized_residual": 0.9975516496595617,
+      "median_normalized_residual": 0.0006716303385193024,
+      "method": "gauss",
+      "newton_iterations": 22401,
+      "probes": "inputs/+1e-05-gauss-80hz.probes.json",
+      "publication_count": 8001,
+      "publications": 8001,
+      "rate": 80,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 1647,
+        "3": 6309,
+        "4": 45
+      },
+      "terminal": {
+        "derivative_vectors": 297252,
+        "jacobian_probes": 102222,
+        "line_search_trials": 22401,
+        "newton_iterations": 22401,
+        "observation_ns": 27793719,
+        "status": "complete",
+        "stepping_ns": 24087159
+      },
+      "trace": "raw/+1e-05-gauss-80hz.jsonl",
+      "trajectory_sha256": "ca4e6bb71827633730f84720a9e76d175faa91467064738ed7ed1a508c8c45f1",
+      "variant": "near-floor",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "268170314318268622474163602297177179171/22835963083295358096932575511191922182123945984",
+          "268170314318268622474163602300667024015/22835963083295358096932575511191922182123945984"
+        ],
+        "samples_compared": 8001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-gauss-80hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 5.346514447784146e-09,
+      "endpoint": [
+        "0x1.46f987ecc3d7ap+5",
+        "0x1.01ae09b280145p-5",
+        "-0x1.fe1003dbe536p-6",
+        "-0x1.ffc077d1e62dfp-1"
+      ],
+      "expected_sampled_band_counts": [
+        7,
+        0
+      ],
+      "id": "+1e-05-gauss-80hz",
+      "input_sha256": "0d3a0afb5b8684dd55051b737ef8d93b13d9c36544de06e79b683420dd96ecdd",
+      "max_normalized_residual": 0.9982110359928658,
+      "median_normalized_residual": 0.002259895793541143,
+      "method": "gauss",
+      "newton_iterations": 23506,
+      "probes": "inputs/+1e-05-gauss-80hz.probes.json",
+      "publication_count": 8001,
+      "publications": 8001,
+      "rate": 80,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 647,
+        "3": 7204,
+        "4": 150
+      },
+      "terminal": {
+        "derivative_vectors": 311882,
+        "jacobian_probes": 108432,
+        "line_search_trials": 23506,
+        "newton_iterations": 23506,
+        "observation_ns": 26973160,
+        "status": "complete",
+        "stepping_ns": 24202775
+      },
+      "trace": "raw/+1e-05-gauss-80hz.jsonl",
+      "trajectory_sha256": "5b44a9d807b1bca4b49d40550086c93e0494b9fe7fd0a758daa2c083c2b7f3d7",
+      "variant": "lower-floor-diagnostic",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "517386918886571042754924333156457241976403799/374144419156711147060143317175368453031918731001856",
+          "517386918886571042754924333156457243211204777/374144419156711147060143317175368453031918731001856"
+        ],
+        "samples_compared": 16001,
+        "through_time": "100"
+      },
+      "classification": "fail",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-gauss-160hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 1.3832334011017362e-06,
+      "endpoint": [
+        "0x1.46f987eeddbfdp+5",
+        "0x1.01ae17ebcbe84p-5",
+        "-0x1.fe1020890d396p-6",
+        "-0x1.ffc077cab059cp-1"
+      ],
+      "expected_sampled_band_counts": [
+        7,
+        0
+      ],
+      "id": "+1e-05-gauss-160hz",
+      "input_sha256": "166724f7da3ae686bcd7ee6ea7ab5ae05a81b438b82953220e1c87a7fbd3ab47",
+      "max_normalized_residual": 0.99939990308318,
+      "median_normalized_residual": 0.0006687905273943543,
+      "method": "gauss",
+      "newton_iterations": 36387,
+      "probes": "inputs/+1e-05-gauss-160hz.probes.json",
+      "publication_count": 16001,
+      "publications": 16001,
+      "rate": 160,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 11616,
+        "3": 4385
+      },
+      "terminal": {
+        "derivative_vectors": 477416,
+        "jacobian_probes": 154318,
+        "line_search_trials": 36387,
+        "newton_iterations": 36387,
+        "observation_ns": 54205526,
+        "status": "complete",
+        "stepping_ns": 41038632
+      },
+      "trace": "raw/+1e-05-gauss-160hz.jsonl",
+      "trajectory_sha256": "56029b5332ec4d397f4c7a05b96310d3a61f1a580e16ddabbd8679d6205e83c5",
+      "variant": "production",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "6331022846096564241141131298860118149330775/374144419156711147060143317175368453031918731001856",
+          "6331022846096564241141131298860119384131753/374144419156711147060143317175368453031918731001856"
+        ],
+        "samples_compared": 16001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-gauss-160hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 1.7301237280210165e-08,
+      "endpoint": [
+        "0x1.46f987eb5825p+5",
+        "0x1.01ae09efdee95p-5",
+        "-0x1.fe100457e0152p-6",
+        "-0x1.ffc077d1c53dcp-1"
+      ],
+      "expected_sampled_band_counts": [
+        7,
+        0
+      ],
+      "id": "+1e-05-gauss-160hz",
+      "input_sha256": "166724f7da3ae686bcd7ee6ea7ab5ae05a81b438b82953220e1c87a7fbd3ab47",
+      "max_normalized_residual": 0.9998458011793863,
+      "median_normalized_residual": 0.0011594336844953622,
+      "method": "gauss",
+      "newton_iterations": 38640,
+      "probes": "inputs/+1e-05-gauss-160hz.probes.json",
+      "publication_count": 16001,
+      "publications": 16001,
+      "rate": 160,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 9363,
+        "3": 6638
+      },
+      "terminal": {
+        "derivative_vectors": 508958,
+        "jacobian_probes": 167836,
+        "line_search_trials": 38640,
+        "newton_iterations": 38640,
+        "observation_ns": 55652589,
+        "status": "complete",
+        "stepping_ns": 43365154
+      },
+      "trace": "raw/+1e-05-gauss-160hz.jsonl",
+      "trajectory_sha256": "f2d90144a7a9837f3aa9ae027eaec9f4e473facbccd2c6c9bc3dc203c767b0a9",
+      "variant": "tolerance-1e-14",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "848653311493434997379218476234858413826111/374144419156711147060143317175368453031918731001856",
+          "848653311493434997379218476234859666202561/374144419156711147060143317175368453031918731001856"
+        ],
+        "samples_compared": 16001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-gauss-160hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 2.6480768174248554e-09,
+      "endpoint": [
+        "0x1.46f987eb5054bp+5",
+        "0x1.01ae09d0c0531p-5",
+        "-0x1.fe10041904e3dp-6",
+        "-0x1.ffc077d1d68eap-1"
+      ],
+      "expected_sampled_band_counts": [
+        7,
+        0
+      ],
+      "id": "+1e-05-gauss-160hz",
+      "input_sha256": "166724f7da3ae686bcd7ee6ea7ab5ae05a81b438b82953220e1c87a7fbd3ab47",
+      "max_normalized_residual": 0.9999075883882754,
+      "median_normalized_residual": 0.003419756043078481,
+      "method": "gauss",
+      "newton_iterations": 40192,
+      "probes": "inputs/+1e-05-gauss-160hz.probes.json",
+      "publication_count": 16001,
+      "publications": 16001,
+      "rate": 160,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 7812,
+        "3": 8188,
+        "4": 1
+      },
+      "terminal": {
+        "derivative_vectors": 530678,
+        "jacobian_probes": 177144,
+        "line_search_trials": 40192,
+        "newton_iterations": 40192,
+        "observation_ns": 54164072,
+        "status": "complete",
+        "stepping_ns": 43671655
+      },
+      "trace": "raw/+1e-05-gauss-160hz.jsonl",
+      "trajectory_sha256": "ef81d9c95f492c08c010e2dc215ef470ad8e925d6134f320145936049a45ea2e",
+      "variant": "tolerance-1e-15",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "1677634018093771313866344337532565587551063/374144419156711147060143317175368453031918731001856",
+          "1677634018093771313866344337532566822100137/374144419156711147060143317175368453031918731001856"
+        ],
+        "samples_compared": 16001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-gauss-160hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 4.103885738807988e-09,
+      "endpoint": [
+        "0x1.46f987eb4b23cp+5",
+        "0x1.01ae09bc2319dp-5",
+        "-0x1.fe1003ef8285p-6",
+        "-0x1.ffc077d1e1285p-1"
+      ],
+      "expected_sampled_band_counts": [
+        7,
+        0
+      ],
+      "id": "+1e-05-gauss-160hz",
+      "input_sha256": "166724f7da3ae686bcd7ee6ea7ab5ae05a81b438b82953220e1c87a7fbd3ab47",
+      "max_normalized_residual": 0.9994544364776643,
+      "median_normalized_residual": 0.0027544232048135804,
+      "method": "gauss",
+      "newton_iterations": 40964,
+      "probes": "inputs/+1e-05-gauss-160hz.probes.json",
+      "publication_count": 16001,
+      "publications": 16001,
+      "rate": 160,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 7053,
+        "3": 8934,
+        "4": 14
+      },
+      "terminal": {
+        "derivative_vectors": 541382,
+        "jacobian_probes": 181724,
+        "line_search_trials": 40964,
+        "newton_iterations": 40964,
+        "observation_ns": 54326401,
+        "status": "complete",
+        "stepping_ns": 44618959
+      },
+      "trace": "raw/+1e-05-gauss-160hz.jsonl",
+      "trajectory_sha256": "e71f1baa8becbb3edba7fd047c808e91c2caa332cc0906edd7d8985377df4ed0",
+      "variant": "near-floor",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "33600843992843990782455726453600193533/45671926166590716193865151022383844364247891968",
+          "33600843992843990782455726454137246551/45671926166590716193865151022383844364247891968"
+        ],
+        "samples_compared": 16001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-gauss-160hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 9.309298316633182e-10,
+      "endpoint": [
+        "0x1.46f987eb4efc4p+5",
+        "0x1.01ae09cb65451p-5",
+        "-0x1.fe10040e3c683p-6",
+        "-0x1.ffc077d1d9a5p-1"
+      ],
+      "expected_sampled_band_counts": [
+        7,
+        0
+      ],
+      "id": "+1e-05-gauss-160hz",
+      "input_sha256": "166724f7da3ae686bcd7ee6ea7ab5ae05a81b438b82953220e1c87a7fbd3ab47",
+      "max_normalized_residual": 0.999858366786246,
+      "median_normalized_residual": 0.004420245024314886,
+      "method": "gauss",
+      "newton_iterations": 43061,
+      "probes": "inputs/+1e-05-gauss-160hz.probes.json",
+      "publication_count": 16001,
+      "publications": 16001,
+      "rate": 160,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 5057,
+        "3": 10829,
+        "4": 115
+      },
+      "terminal": {
+        "derivative_vectors": 569932,
+        "jacobian_probes": 193902,
+        "line_search_trials": 43061,
+        "newton_iterations": 43061,
+        "observation_ns": 53617960,
+        "status": "complete",
+        "stepping_ns": 45310060
+      },
+      "trace": "raw/+1e-05-gauss-160hz.jsonl",
+      "trajectory_sha256": "ad306fa28a8b9128ea016c5e0d1d872ba770dacf72788889b061d0f6f99f5510",
+      "variant": "lower-floor-diagnostic",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "2713154594214780408085292016576764050816141981/374144419156711147060143317175368453031918731001856",
+          "2713154594214780408085292016576764052046607715/374144419156711147060143317175368453031918731001856"
+        ],
+        "samples_compared": 32001,
+        "through_time": "100"
+      },
+      "classification": "fail",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-gauss-320hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 7.251600113354428e-06,
+      "endpoint": [
+        "0x1.46f987d970939p+5",
+        "0x1.01adc3479b8edp-5",
+        "-0x1.fe0f75d57af29p-6",
+        "-0x1.ffc077f5481a4p-1"
+      ],
+      "expected_sampled_band_counts": [
+        7,
+        0
+      ],
+      "id": "+1e-05-gauss-320hz",
+      "input_sha256": "26438ee9fea269a7799744b7cdceca5b82adf893449b82b0e30dfe0d27cab8d5",
+      "max_normalized_residual": 0.9998821869585739,
+      "median_normalized_residual": 0.0006276413790906309,
+      "method": "gauss",
+      "newton_iterations": 65058,
+      "probes": "inputs/+1e-05-gauss-320hz.probes.json",
+      "publication_count": 32001,
+      "publications": 32001,
+      "rate": 320,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 30945,
+        "3": 1056
+      },
+      "terminal": {
+        "derivative_vectors": 846810,
+        "jacobian_probes": 262344,
+        "line_search_trials": 65058,
+        "newton_iterations": 65058,
+        "observation_ns": 107913348,
+        "status": "complete",
+        "stepping_ns": 77392755
+      },
+      "trace": "raw/+1e-05-gauss-320hz.jsonl",
+      "trajectory_sha256": "a5407d8636977b90a1eff9cc73aa5e906beb0804c6371e9eb3a977a0880184a8",
+      "variant": "production",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "972361820193715806310093515540891212521933469/374144419156711147060143317175368453031918731001856",
+          "972361820193715806310093515540891213752399203/374144419156711147060143317175368453031918731001856"
+        ],
+        "samples_compared": 32001,
+        "through_time": "100"
+      },
+      "classification": "fail",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-gauss-320hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 2.598918097542125e-06,
+      "endpoint": [
+        "0x1.46f987f193f79p+5",
+        "0x1.01ae2307c0377p-5",
+        "-0x1.fe1036f453688p-6",
+        "-0x1.ffc077c525f24p-1"
+      ],
+      "expected_sampled_band_counts": [
+        7,
+        0
+      ],
+      "id": "+1e-05-gauss-320hz",
+      "input_sha256": "26438ee9fea269a7799744b7cdceca5b82adf893449b82b0e30dfe0d27cab8d5",
+      "max_normalized_residual": 0.9998514887720553,
+      "median_normalized_residual": 0.001928419398485116,
+      "method": "gauss",
+      "newton_iterations": 67381,
+      "probes": "inputs/+1e-05-gauss-320hz.probes.json",
+      "publication_count": 32001,
+      "publications": 32001,
+      "rate": 320,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 28622,
+        "3": 3379
+      },
+      "terminal": {
+        "derivative_vectors": 879332,
+        "jacobian_probes": 276282,
+        "line_search_trials": 67381,
+        "newton_iterations": 67381,
+        "observation_ns": 108717285,
+        "status": "complete",
+        "stepping_ns": 79050692
+      },
+      "trace": "raw/+1e-05-gauss-320hz.jsonl",
+      "trajectory_sha256": "e8377494617b8ad326a93bf85a387a9bd0441575751553fee12d20d0e2399fc6",
+      "variant": "tolerance-1e-14",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "12601149216606652518048125533703503759542941/374144419156711147060143317175368453031918731001856",
+          "12601149216606652518048125533703504990008675/374144419156711147060143317175368453031918731001856"
+        ],
+        "samples_compared": 32001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-gauss-320hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 3.370364602010057e-08,
+      "endpoint": [
+        "0x1.46f987eb4babbp+5",
+        "0x1.01ae0a1c5e762p-5",
+        "-0x1.fe1004b19c0f8p-6",
+        "-0x1.ffc077d1b042dp-1"
+      ],
+      "expected_sampled_band_counts": [
+        7,
+        0
+      ],
+      "id": "+1e-05-gauss-320hz",
+      "input_sha256": "26438ee9fea269a7799744b7cdceca5b82adf893449b82b0e30dfe0d27cab8d5",
+      "max_normalized_residual": 0.9985130041308413,
+      "median_normalized_residual": 0.0021408502795570543,
+      "method": "gauss",
+      "newton_iterations": 73779,
+      "probes": "inputs/+1e-05-gauss-320hz.probes.json",
+      "publication_count": 32001,
+      "publications": 32001,
+      "rate": 320,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 22224,
+        "3": 9777
+      },
+      "terminal": {
+        "derivative_vectors": 968904,
+        "jacobian_probes": 314670,
+        "line_search_trials": 73779,
+        "newton_iterations": 73779,
+        "observation_ns": 107840153,
+        "status": "complete",
+        "stepping_ns": 83362607
+      },
+      "trace": "raw/+1e-05-gauss-320hz.jsonl",
+      "trajectory_sha256": "70d267efb1ba416e155636e8752b2e7cb802422ad68838c535c2813bfaae9f54",
+      "variant": "tolerance-1e-15",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "2325188182288589705252964550240757322367309/748288838313422294120286634350736906063837462003712",
+          "2325188182288589705252964550240759374462643/748288838313422294120286634350736906063837462003712"
+        ],
+        "samples_compared": 32001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-gauss-320hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 3.127123713997298e-09,
+      "endpoint": [
+        "0x1.46f987eb38c14p+5",
+        "0x1.01ae09d14e7dfp-5",
+        "-0x1.fe10041a2e606p-6",
+        "-0x1.ffc077d1d64b9p-1"
+      ],
+      "expected_sampled_band_counts": [
+        7,
+        0
+      ],
+      "id": "+1e-05-gauss-320hz",
+      "input_sha256": "26438ee9fea269a7799744b7cdceca5b82adf893449b82b0e30dfe0d27cab8d5",
+      "max_normalized_residual": 0.9994211255667922,
+      "median_normalized_residual": 0.0130901852030269,
+      "method": "gauss",
+      "newton_iterations": 75170,
+      "probes": "inputs/+1e-05-gauss-320hz.probes.json",
+      "publication_count": 32001,
+      "publications": 32001,
+      "rate": 320,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 20833,
+        "3": 11168
+      },
+      "terminal": {
+        "derivative_vectors": 988378,
+        "jacobian_probes": 323016,
+        "line_search_trials": 75170,
+        "newton_iterations": 75170,
+        "observation_ns": 107958699,
+        "status": "complete",
+        "stepping_ns": 84087780
+      },
+      "trace": "raw/+1e-05-gauss-320hz.jsonl",
+      "trajectory_sha256": "05c9359eb815487a239eed330252adc28336ece79ba625535b84eb455570d52f",
+      "variant": "near-floor",
+      "zero_newton_fraction": 0.0
+    },
+    {
+      "ambiguous_band_samples": 0,
+      "analytic_angle_error": {
+        "interval_rad": [
+          "1799260269120542317258424478201493950597789/374144419156711147060143317175368453031918731001856",
+          "1799260269120542317258424478201495181063523/374144419156711147060143317175368453031918731001856"
+        ],
+        "samples_compared": 32001,
+        "through_time": "100"
+      },
+      "classification": "pass",
+      "delta": 1e-05,
+      "diagram": "inputs/+1e-05-gauss-320hz.s7diagram",
+      "discrete_angle_error_estimate_rad": 4.785260264227982e-09,
+      "endpoint": [
+        "0x1.46f987eb34499p+5",
+        "0x1.01ae09bf7e1a4p-5",
+        "-0x1.fe1003f63c6ecp-6",
+        "-0x1.ffc077d1df8c2p-1"
+      ],
+      "expected_sampled_band_counts": [
+        7,
+        0
+      ],
+      "id": "+1e-05-gauss-320hz",
+      "input_sha256": "26438ee9fea269a7799744b7cdceca5b82adf893449b82b0e30dfe0d27cab8d5",
+      "max_normalized_residual": 0.9995594702913827,
+      "median_normalized_residual": 0.009493591442630784,
+      "method": "gauss",
+      "newton_iterations": 78512,
+      "probes": "inputs/+1e-05-gauss-320hz.probes.json",
+      "publication_count": 32001,
+      "publications": 32001,
+      "rate": 320,
+      "returncode": 0,
+      "sampled_band_counts": [
+        7,
+        0
+      ],
+      "status": "complete",
+      "stderr": "",
+      "steps_by_newton_iterations": {
+        "2": 17502,
+        "3": 14488,
+        "4": 11
+      },
+      "terminal": {
+        "derivative_vectors": 1035078,
+        "jacobian_probes": 343024,
+        "line_search_trials": 78512,
+        "newton_iterations": 78512,
+        "observation_ns": 109524182,
+        "status": "complete",
+        "stepping_ns": 87685040
+      },
+      "trace": "raw/+1e-05-gauss-320hz.jsonl",
+      "trajectory_sha256": "329a3c97ac024470ff3dd162f3a7ce8a9a9a9d049dce4163079947946cac14e9",
+      "variant": "lower-floor-diagnostic",
+      "zero_newton_fraction": 0.0
+    }
+  ]
+}

@@ -1,0 +1,379 @@
+{
+  "pendulum": {
+    "changed_publication_counts": [
+      {
+        "id": "pendulum--1e-05-direct-trap-10hz",
+        "new_metrics": {
+          "ambiguous_large_step": false,
+          "amplitude_error": [
+            64.50244690840748,
+            0.0
+          ],
+          "analytic_period": 29.957355182230774,
+          "crossings_negative": 0,
+          "crossings_positive": 11,
+          "first_odd_pi_crossing": 4.582545362159298,
+          "first_reversal": null,
+          "max_abs": [
+            64.52942431594259,
+            3.6350371596130238
+          ],
+          "max_sample": [
+            1000,
+            454
+          ],
+          "max_time": [
+            100.0,
+            45.4
+          ],
+          "net_completed_rotations": 10,
+          "physical_energy_max_error": 0.003339431140481297,
+          "regime": "rotation",
+          "sampled_rotation_period": 9.16504176509897
+        },
+        "new_publications": 1001,
+        "new_status": "complete",
+        "old_publications": 859,
+        "old_status": "step_failed",
+        "raw_sha256": "97e8ee34b152f15bf1056c3ce63bf6a7f28090ecd6971ff67f3ee7bb47af67aa",
+        "terminal": {
+          "derivative_vectors": 0,
+          "jacobian_probes": 0,
+          "line_search_trials": 0,
+          "newton_iterations": 0,
+          "observation_ns": 2330350,
+          "status": "complete",
+          "stepping_ns": 1795540
+        }
+      }
+    ],
+    "changed_shared_traces": 0,
+    "transitions": [
+      {
+        "baseline": "complete",
+        "case_count": 208,
+        "prototype": "complete"
+      },
+      {
+        "baseline": "step_failed",
+        "case_count": 1,
+        "prototype": "complete"
+      },
+      {
+        "baseline": "step_failed",
+        "case_count": 25,
+        "prototype": "step_failed"
+      },
+      {
+        "baseline": "validation_rejected",
+        "case_count": 42,
+        "prototype": "validation_rejected"
+      }
+    ]
+  },
+  "pilot_angle_certificate": {
+    "bits": 160,
+    "classification": "fail",
+    "component_bound_sample_indices": [
+      [
+        1000,
+        1000
+      ],
+      [
+        454,
+        454
+      ]
+    ],
+    "component_error_intervals": [
+      [
+        "23577464823442667580097945087312128488896858202515/365375409332725729550921208179070754913983135744",
+        "23577464823442667580097945087312128488896875279603/365375409332725729550921208179070754913983135744"
+      ],
+      [
+        "2656306380266554383253384346216947387987070567611/730750818665451459101842416358141509827966271488",
+        "2656306380266554383253384346216947387987070654319/730750818665451459101842416358141509827966271488"
+      ]
+    ],
+    "flint": "3.6.0",
+    "grid": {
+      "count": 1001,
+      "physical_time": "n/rate",
+      "rate": 10
+    },
+    "overall_error_interval": [
+      "23577464823442667580097945087312128488896858202515/365375409332725729550921208179070754913983135744",
+      "23577464823442667580097945087312128488896875279603/365375409332725729550921208179070754913983135744"
+    ],
+    "python_flint": "0.9.0",
+    "raw_path": "out/trapezoid-followup/raw/pendulum--1e-05-direct-trap-10hz.jsonl",
+    "raw_sha256": "97e8ee34b152f15bf1056c3ce63bf6a7f28090ecd6971ff67f3ee7bb47af67aa",
+    "reference_max_width": "30147259/91343852333181432387730302044767688728495783936",
+    "reference_width_budget": "1/1000000000000000000000000000000",
+    "rounding": "Arb outward enclosures; exact rational absolute-error reduction",
+    "sampled_odd_pi_band_changes": {
+      "recorded_positive_negative": [
+        11,
+        0
+      ],
+      "reference_positive_negative": [
+        0,
+        0
+      ]
+    },
+    "target": "1/10",
+    "target_component": 0
+  },
+  "prototype_patch_sha256": "90fe6348e4b14049ee54a73e71f9e234abef5fd4efba496e196e4375140f78b4",
+  "sensitivity": {
+    "changed_publication_counts": [
+      {
+        "id": "c02-5hz-+1ulp-qv",
+        "new_metrics": null,
+        "new_publications": 482,
+        "new_status": "step_failed",
+        "old_publications": 397,
+        "old_status": "step_failed",
+        "raw_sha256": "739787bb00eb0b3e6a59edc0132c451b533b73aac854aa39ef151fd77370603e",
+        "terminal": {
+          "after_retry": [
+            "0x1.39909ab311435p+6",
+            "0x1.c4ce0a541b5f3p-3"
+          ],
+          "after_retry_step": 482,
+          "attempted_step": 483,
+          "completed_step": 482,
+          "error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 7.23622e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+          "restored": [
+            "0x1.39909ab311435p+6",
+            "0x1.c4ce0a541b5f3p-3"
+          ],
+          "retry_error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 7.23622e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+          "status": "step_failed"
+        }
+      },
+      {
+        "id": "c02-5hz-+1ulp-vq",
+        "new_metrics": null,
+        "new_publications": 482,
+        "new_status": "step_failed",
+        "old_publications": 397,
+        "old_status": "step_failed",
+        "raw_sha256": "a2f1686e9772376e387056e9c0891e3d716ed53a8d679aed70f9931241d15e69",
+        "terminal": {
+          "after_retry": [
+            "0x1.39909ab311435p+6",
+            "0x1.c4ce0a541b5f3p-3"
+          ],
+          "after_retry_step": 482,
+          "attempted_step": 483,
+          "completed_step": 482,
+          "error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 7.23622e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+          "restored": [
+            "0x1.39909ab311435p+6",
+            "0x1.c4ce0a541b5f3p-3"
+          ],
+          "retry_error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 7.23622e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+          "status": "step_failed"
+        }
+      },
+      {
+        "id": "c02-10hz-+0ulp-qv",
+        "new_metrics": {
+          "ambiguous_large_step": false,
+          "amplitude_error": [
+            64.50244690840748,
+            0.0
+          ],
+          "analytic_period": 29.957355182230774,
+          "crossings_negative": 0,
+          "crossings_positive": 11,
+          "first_odd_pi_crossing": 4.582545362159298,
+          "first_reversal": null,
+          "max_abs": [
+            64.52942431594259,
+            3.6350371596130238
+          ],
+          "max_sample": [
+            1000,
+            454
+          ],
+          "max_time": [
+            100.0,
+            45.4
+          ],
+          "net_completed_rotations": 10,
+          "physical_energy_max_error": 0.003339431140481297,
+          "regime": "rotation",
+          "sampled_rotation_period": 9.16504176509897
+        },
+        "new_publications": 1001,
+        "new_status": "complete",
+        "old_publications": 859,
+        "old_status": "step_failed",
+        "raw_sha256": "49ff836418a2f482b5b109942a876ac72c34a1901ac13f3197c9a0fe42b046fd",
+        "terminal": {
+          "derivative_vectors": 0,
+          "jacobian_probes": 0,
+          "line_search_trials": 0,
+          "newton_iterations": 0,
+          "observation_ns": 2427509,
+          "status": "complete",
+          "stepping_ns": 1784209
+        }
+      },
+      {
+        "id": "c02-10hz-+0ulp-vq",
+        "new_metrics": {
+          "ambiguous_large_step": false,
+          "amplitude_error": [
+            64.50244690840748,
+            0.0
+          ],
+          "analytic_period": 29.957355182230774,
+          "crossings_negative": 0,
+          "crossings_positive": 11,
+          "first_odd_pi_crossing": 4.582545362159298,
+          "first_reversal": null,
+          "max_abs": [
+            64.52942431594259,
+            3.6350371596130238
+          ],
+          "max_sample": [
+            1000,
+            454
+          ],
+          "max_time": [
+            100.0,
+            45.4
+          ],
+          "net_completed_rotations": 10,
+          "physical_energy_max_error": 0.003339431140481297,
+          "regime": "rotation",
+          "sampled_rotation_period": 9.16504176509897
+        },
+        "new_publications": 1001,
+        "new_status": "complete",
+        "old_publications": 859,
+        "old_status": "step_failed",
+        "raw_sha256": "6820df0f98055566274454d1ebc3086c2741ad01814e6c887959520692b987a1",
+        "terminal": {
+          "derivative_vectors": 0,
+          "jacobian_probes": 0,
+          "line_search_trials": 0,
+          "newton_iterations": 0,
+          "observation_ns": 2402205,
+          "status": "complete",
+          "stepping_ns": 1799928
+        }
+      },
+      {
+        "id": "c02-10hz-+1ulp-qv",
+        "new_metrics": {
+          "ambiguous_large_step": false,
+          "amplitude_error": [
+            64.50244690840739,
+            0.0
+          ],
+          "analytic_period": 29.957355182319592,
+          "crossings_negative": 0,
+          "crossings_positive": 11,
+          "first_odd_pi_crossing": 4.582545362159298,
+          "first_reversal": null,
+          "max_abs": [
+            64.5294243159329,
+            3.6350371597170774
+          ],
+          "max_sample": [
+            1000,
+            454
+          ],
+          "max_time": [
+            100.0,
+            45.4
+          ],
+          "net_completed_rotations": 10,
+          "physical_energy_max_error": 0.003339431140480631,
+          "regime": "rotation",
+          "sampled_rotation_period": 9.16504176509897
+        },
+        "new_publications": 1001,
+        "new_status": "complete",
+        "old_publications": 859,
+        "old_status": "step_failed",
+        "raw_sha256": "a4bc62c7f9edad1d90dbb11d1fdc763b7e6035f3ec78c7a973c99fd0eb168281",
+        "terminal": {
+          "derivative_vectors": 0,
+          "jacobian_probes": 0,
+          "line_search_trials": 0,
+          "newton_iterations": 0,
+          "observation_ns": 2406546,
+          "status": "complete",
+          "stepping_ns": 1794829
+        }
+      },
+      {
+        "id": "c02-10hz-+1ulp-vq",
+        "new_metrics": {
+          "ambiguous_large_step": false,
+          "amplitude_error": [
+            64.50244690840739,
+            0.0
+          ],
+          "analytic_period": 29.957355182319592,
+          "crossings_negative": 0,
+          "crossings_positive": 11,
+          "first_odd_pi_crossing": 4.582545362159298,
+          "first_reversal": null,
+          "max_abs": [
+            64.5294243159329,
+            3.6350371597170774
+          ],
+          "max_sample": [
+            1000,
+            454
+          ],
+          "max_time": [
+            100.0,
+            45.4
+          ],
+          "net_completed_rotations": 10,
+          "physical_energy_max_error": 0.003339431140480631,
+          "regime": "rotation",
+          "sampled_rotation_period": 9.16504176509897
+        },
+        "new_publications": 1001,
+        "new_status": "complete",
+        "old_publications": 859,
+        "old_status": "step_failed",
+        "raw_sha256": "dac2d1d941c60938ce88b8e9e3157c145135f0f65b52bd9520b67160723dab63",
+        "terminal": {
+          "derivative_vectors": 0,
+          "jacobian_probes": 0,
+          "line_search_trials": 0,
+          "newton_iterations": 0,
+          "observation_ns": 2319042,
+          "status": "complete",
+          "stepping_ns": 1788040
+        }
+      }
+    ],
+    "changed_shared_traces": 0,
+    "transitions": [
+      {
+        "baseline": "complete",
+        "case_count": 28,
+        "prototype": "complete"
+      },
+      {
+        "baseline": "step_failed",
+        "case_count": 4,
+        "prototype": "complete"
+      },
+      {
+        "baseline": "step_failed",
+        "case_count": 4,
+        "prototype": "step_failed"
+      }
+    ]
+  }
+}

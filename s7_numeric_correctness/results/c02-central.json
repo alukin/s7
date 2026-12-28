@@ -1,0 +1,411 @@
+{
+  "compile": {
+    "compile_ns": 390827,
+    "memory_order": [
+      "q",
+      "v"
+    ],
+    "ports": [
+      [
+        "q",
+        0
+      ],
+      [
+        "v",
+        0
+      ]
+    ],
+    "rate": [
+      10,
+      1
+    ],
+    "regions": [],
+    "status": "compiled",
+    "trapezoid_rhs": [
+      "sin_q",
+      "dv"
+    ]
+  },
+  "derivative_rollback": {
+    "boundary": {
+      "after_retry": [
+        "0x1.dc73e736f2a68p+5",
+        "0x1.408e428a68a03p-3",
+        "0x1.10ef8a5f3404ep-3",
+        "-0x1.10ef8a5f3404ep-3"
+      ],
+      "after_retry_step": 859,
+      "attempted_step": 860,
+      "completed_step": 859,
+      "error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 2.50676e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+      "restored": [
+        "0x1.dc73e736f2a68p+5",
+        "0x1.408e428a68a03p-3",
+        "0x1.10ef8a5f3404ep-3",
+        "-0x1.10ef8a5f3404ep-3"
+      ],
+      "retry_error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 2.50676e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+      "status": "step_failed"
+    },
+    "raw": "raw/c02-central-with-derivatives.jsonl",
+    "raw_sha256": "3fb962b94ebaa5fd65f75d6de3b6afcf21e0d3965d3d935d357908fb5088b018"
+  },
+  "diagnosis": {
+    "base": [
+      "0x1.dc92ab9e05380p+5",
+      "0x1.26c9cae8f5341p-3"
+    ],
+    "cycle_is_two": true,
+    "fixed_point": [
+      "59.5854529000574650807518281500866388448833505466892290643404142340609465082",
+      "0.132790495580243313744718578241877753714306497627198240547613727720754178008"
+    ],
+    "independent_root": [
+      "59.5854529000574650807518281500866388448833505466892290643404142340609465082",
+      "0.132790495580243313744718578241877753714306497627198240547613727720754178008"
+    ],
+    "last_eight_trials": [
+      {
+        "candidate": [
+          "0x1.dcaf01ee18c2ep+5",
+          "0x1.0ff4769de4ec1p-3"
+        ],
+        "delta_ulps": [
+          -1.0,
+          13.0
+        ],
+        "derivative": [
+          "0x1.0ff4769de4eb4p-3",
+          "-0x1.ac818f3eea65fp-4"
+        ],
+        "iteration": 57,
+        "passes": [
+          true,
+          false
+        ],
+        "relative_residual": [
+          1.1102230246251565e-16,
+          2.50676354687577e-15
+        ],
+        "scale": [
+          59.58545290005747,
+          0.14393957637244095
+        ],
+        "tolerance": [
+          1.0584502678777857e-13,
+          2.556880509495602e-16
+        ],
+        "trial": [
+          "0x1.dcaf01ee18c2fp+5",
+          "0x1.0ff4769de4eb4p-3"
+        ]
+      },
+      {
+        "candidate": [
+          "0x1.dcaf01ee18c2fp+5",
+          "0x1.0ff4769de4eb4p-3"
+        ],
+        "delta_ulps": [
+          1.0,
+          -13.0
+        ],
+        "derivative": [
+          "0x1.0ff4769de4ec1p-3",
+          "-0x1.ac818f3eea85cp-4"
+        ],
+        "iteration": 58,
+        "passes": [
+          true,
+          false
+        ],
+        "relative_residual": [
+          1.1102230246251565e-16,
+          2.50676354687577e-15
+        ],
+        "scale": [
+          59.58545290005747,
+          0.14393957637244095
+        ],
+        "tolerance": [
+          1.0584502678777857e-13,
+          2.556880509495602e-16
+        ],
+        "trial": [
+          "0x1.dcaf01ee18c2ep+5",
+          "0x1.0ff4769de4ec1p-3"
+        ]
+      },
+      {
+        "candidate": [
+          "0x1.dcaf01ee18c2ep+5",
+          "0x1.0ff4769de4ec1p-3"
+        ],
+        "delta_ulps": [
+          -1.0,
+          13.0
+        ],
+        "derivative": [
+          "0x1.0ff4769de4eb4p-3",
+          "-0x1.ac818f3eea65fp-4"
+        ],
+        "iteration": 59,
+        "passes": [
+          true,
+          false
+        ],
+        "relative_residual": [
+          1.1102230246251565e-16,
+          2.50676354687577e-15
+        ],
+        "scale": [
+          59.58545290005747,
+          0.14393957637244095
+        ],
+        "tolerance": [
+          1.0584502678777857e-13,
+          2.556880509495602e-16
+        ],
+        "trial": [
+          "0x1.dcaf01ee18c2fp+5",
+          "0x1.0ff4769de4eb4p-3"
+        ]
+      },
+      {
+        "candidate": [
+          "0x1.dcaf01ee18c2fp+5",
+          "0x1.0ff4769de4eb4p-3"
+        ],
+        "delta_ulps": [
+          1.0,
+          -13.0
+        ],
+        "derivative": [
+          "0x1.0ff4769de4ec1p-3",
+          "-0x1.ac818f3eea85cp-4"
+        ],
+        "iteration": 60,
+        "passes": [
+          true,
+          false
+        ],
+        "relative_residual": [
+          1.1102230246251565e-16,
+          2.50676354687577e-15
+        ],
+        "scale": [
+          59.58545290005747,
+          0.14393957637244095
+        ],
+        "tolerance": [
+          1.0584502678777857e-13,
+          2.556880509495602e-16
+        ],
+        "trial": [
+          "0x1.dcaf01ee18c2ep+5",
+          "0x1.0ff4769de4ec1p-3"
+        ]
+      },
+      {
+        "candidate": [
+          "0x1.dcaf01ee18c2ep+5",
+          "0x1.0ff4769de4ec1p-3"
+        ],
+        "delta_ulps": [
+          -1.0,
+          13.0
+        ],
+        "derivative": [
+          "0x1.0ff4769de4eb4p-3",
+          "-0x1.ac818f3eea65fp-4"
+        ],
+        "iteration": 61,
+        "passes": [
+          true,
+          false
+        ],
+        "relative_residual": [
+          1.1102230246251565e-16,
+          2.50676354687577e-15
+        ],
+        "scale": [
+          59.58545290005747,
+          0.14393957637244095
+        ],
+        "tolerance": [
+          1.0584502678777857e-13,
+          2.556880509495602e-16
+        ],
+        "trial": [
+          "0x1.dcaf01ee18c2fp+5",
+          "0x1.0ff4769de4eb4p-3"
+        ]
+      },
+      {
+        "candidate": [
+          "0x1.dcaf01ee18c2fp+5",
+          "0x1.0ff4769de4eb4p-3"
+        ],
+        "delta_ulps": [
+          1.0,
+          -13.0
+        ],
+        "derivative": [
+          "0x1.0ff4769de4ec1p-3",
+          "-0x1.ac818f3eea85cp-4"
+        ],
+        "iteration": 62,
+        "passes": [
+          true,
+          false
+        ],
+        "relative_residual": [
+          1.1102230246251565e-16,
+          2.50676354687577e-15
+        ],
+        "scale": [
+          59.58545290005747,
+          0.14393957637244095
+        ],
+        "tolerance": [
+          1.0584502678777857e-13,
+          2.556880509495602e-16
+        ],
+        "trial": [
+          "0x1.dcaf01ee18c2ep+5",
+          "0x1.0ff4769de4ec1p-3"
+        ]
+      },
+      {
+        "candidate": [
+          "0x1.dcaf01ee18c2ep+5",
+          "0x1.0ff4769de4ec1p-3"
+        ],
+        "delta_ulps": [
+          -1.0,
+          13.0
+        ],
+        "derivative": [
+          "0x1.0ff4769de4eb4p-3",
+          "-0x1.ac818f3eea65fp-4"
+        ],
+        "iteration": 63,
+        "passes": [
+          true,
+          false
+        ],
+        "relative_residual": [
+          1.1102230246251565e-16,
+          2.50676354687577e-15
+        ],
+        "scale": [
+          59.58545290005747,
+          0.14393957637244095
+        ],
+        "tolerance": [
+          1.0584502678777857e-13,
+          2.556880509495602e-16
+        ],
+        "trial": [
+          "0x1.dcaf01ee18c2fp+5",
+          "0x1.0ff4769de4eb4p-3"
+        ]
+      },
+      {
+        "candidate": [
+          "0x1.dcaf01ee18c2fp+5",
+          "0x1.0ff4769de4eb4p-3"
+        ],
+        "delta_ulps": [
+          1.0,
+          -13.0
+        ],
+        "derivative": [
+          "0x1.0ff4769de4ec1p-3",
+          "-0x1.ac818f3eea85cp-4"
+        ],
+        "iteration": 64,
+        "passes": [
+          true,
+          false
+        ],
+        "relative_residual": [
+          1.1102230246251565e-16,
+          2.50676354687577e-15
+        ],
+        "scale": [
+          59.58545290005747,
+          0.14393957637244095
+        ],
+        "tolerance": [
+          1.0584502678777857e-13,
+          2.556880509495602e-16
+        ],
+        "trial": [
+          "0x1.dcaf01ee18c2ep+5",
+          "0x1.0ff4769de4ec1p-3"
+        ]
+      }
+    ],
+    "native_accepted": false,
+    "real_contraction_bound": 0.05,
+    "regrouped_last_iterate": [
+      "0x1.dcaf01ee18c2ep+5",
+      "0x1.0ff4769de4eb4p-3"
+    ],
+    "root_agreement": "4.1033939e-87",
+    "round_to_f64": [
+      "0x1.dcaf01ee18c2ep+5",
+      "0x1.0ff4769de4ebap-3"
+    ]
+  },
+  "evidence_status": "empirical",
+  "expected_publications": 1001,
+  "horizon": 100,
+  "id": "c02-10hz-+0ulp-qv",
+  "input_sha256": "58781cff019a346cff09a017eeb4475d0505da390eb9a633d5d243bd98dfec67",
+  "last_valid": {
+    "gauss_residual": 0.0,
+    "model_ns": 85900000000,
+    "n": 858,
+    "step": 859,
+    "values": [
+      "0x1.dc73e736f2a68p+5",
+      "0x1.408e428a68a03p-3"
+    ]
+  },
+  "method": "trap",
+  "model": {
+    "case": "pendulum",
+    "initial": [
+      0.0,
+      1.9999949999937499
+    ],
+    "lifted": false,
+    "parameters": [],
+    "variant": "-1e-05"
+  },
+  "offset_ulp": 0,
+  "publications": 859,
+  "rate": 10,
+  "raw": "raw/c02-10hz-+0ulp-qv.jsonl",
+  "raw_sha256": "393d1a358ccf417a3ea121e1eed39281155683dea7cc4d2607c03d224e28b453",
+  "resolved_schema_sha256": "ee95b5edb3420948765098ccc39b2812c074523ef4bc65e8104db815ffe2fd39",
+  "reverse": false,
+  "status": "step_failed",
+  "terminal": {
+    "after_retry": [
+      "0x1.dc73e736f2a68p+5",
+      "0x1.408e428a68a03p-3"
+    ],
+    "after_retry_step": 859,
+    "attempted_step": 860,
+    "completed_step": 859,
+    "error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 2.50676e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+    "restored": [
+      "0x1.dc73e736f2a68p+5",
+      "0x1.408e428a68a03p-3"
+    ],
+    "retry_error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 2.50676e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+    "status": "step_failed"
+  }
+}

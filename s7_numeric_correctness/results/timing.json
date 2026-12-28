@@ -1,0 +1,2348 @@
+[
+  {
+    "checksum": -64.40223440236242,
+    "derivative_vectors": null,
+    "id": "pendulum--1e-05-lift-trap-5hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 1142296,
+        "median_ns": 833406,
+        "min_ns": 765515
+      },
+      "s7_compile": {
+        "max_ns": 578697,
+        "median_ns": 510183,
+        "min_ns": 488253
+      },
+      "s7_observe": {
+        "max_ns": 1698236,
+        "median_ns": 1681759,
+        "min_ns": 1669956
+      },
+      "s7_step": {
+        "max_ns": 1126732,
+        "median_ns": 1089923,
+        "min_ns": 1069877
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 8528,
+    "native_linear_solves": 0,
+    "publications": 501,
+    "rate": 5,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 33.77648275038635,
+    "derivative_vectors": 21704,
+    "id": "pendulum--1e-05-lift-gauss-5hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 2661894,
+        "median_ns": 1360215,
+        "min_ns": 1301332
+      },
+      "s7_compile": {
+        "max_ns": 1195246,
+        "median_ns": 485390,
+        "min_ns": 471981
+      },
+      "s7_observe": {
+        "max_ns": 2119103,
+        "median_ns": 1710820,
+        "min_ns": 1678597
+      },
+      "s7_step": {
+        "max_ns": 2115602,
+        "median_ns": 1624078,
+        "min_ns": 1580068
+      }
+    },
+    "method": "gauss",
+    "native_derivative_vectors": 43518,
+    "native_linear_solves": 1221,
+    "publications": 501,
+    "rate": 5,
+    "repetitions": 7,
+    "trial_newton_iterations": 1715
+  },
+  {
+    "checksum": -67.48329307804782,
+    "derivative_vectors": null,
+    "id": "pendulum--1e-05-lift-trap-10hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 1532645,
+        "median_ns": 1433253,
+        "min_ns": 1412042
+      },
+      "s7_compile": {
+        "max_ns": 1208586,
+        "median_ns": 503827,
+        "min_ns": 479244
+      },
+      "s7_observe": {
+        "max_ns": 4309291,
+        "median_ns": 3338281,
+        "min_ns": 3318178
+      },
+      "s7_step": {
+        "max_ns": 2285654,
+        "median_ns": 1918235,
+        "min_ns": 1895952
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 12683,
+    "native_linear_solves": 0,
+    "publications": 1001,
+    "rate": 10,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 33.77533021007259,
+    "derivative_vectors": 41310,
+    "id": "pendulum--1e-05-lift-gauss-10hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 5518354,
+        "median_ns": 2526329,
+        "min_ns": 2494210
+      },
+      "s7_compile": {
+        "max_ns": 1176180,
+        "median_ns": 497193,
+        "min_ns": 476660
+      },
+      "s7_observe": {
+        "max_ns": 8071771,
+        "median_ns": 3384320,
+        "min_ns": 3299245
+      },
+      "s7_step": {
+        "max_ns": 7394399,
+        "median_ns": 3194969,
+        "min_ns": 3117261
+      }
+    },
+    "method": "gauss",
+    "native_derivative_vectors": 81694,
+    "native_linear_solves": 2285,
+    "publications": 1001,
+    "rate": 10,
+    "repetitions": 7,
+    "trial_newton_iterations": 3216
+  },
+  {
+    "checksum": -42.05743109396748,
+    "derivative_vectors": null,
+    "id": "pendulum--1e-05-lift-trap-20hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 4342789,
+        "median_ns": 3851376,
+        "min_ns": 2741346
+      },
+      "s7_compile": {
+        "max_ns": 1218713,
+        "median_ns": 1027280,
+        "min_ns": 491466
+      },
+      "s7_observe": {
+        "max_ns": 7682506,
+        "median_ns": 6831505,
+        "min_ns": 6670378
+      },
+      "s7_step": {
+        "max_ns": 3909183,
+        "median_ns": 3660401,
+        "min_ns": 3557406
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 20508,
+    "native_linear_solves": 0,
+    "publications": 2001,
+    "rate": 20,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 33.77525743627524,
+    "derivative_vectors": 79930,
+    "id": "pendulum--1e-05-lift-gauss-20hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 9838740,
+        "median_ns": 5102237,
+        "min_ns": 4757377
+      },
+      "s7_compile": {
+        "max_ns": 1224021,
+        "median_ns": 956881,
+        "min_ns": 480152
+      },
+      "s7_observe": {
+        "max_ns": 7530884,
+        "median_ns": 7301484,
+        "min_ns": 6697477
+      },
+      "s7_step": {
+        "max_ns": 7259598,
+        "median_ns": 6732480,
+        "min_ns": 6169820
+      }
+    },
+    "method": "gauss",
+    "native_derivative_vectors": 146792,
+    "native_linear_solves": 4082,
+    "publications": 2001,
+    "rate": 20,
+    "repetitions": 7,
+    "trial_newton_iterations": 6102
+  },
+  {
+    "checksum": 32.53594599384917,
+    "derivative_vectors": null,
+    "id": "pendulum--1e-05-lift-trap-40hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 8043137,
+        "median_ns": 7155356,
+        "min_ns": 5264758
+      },
+      "s7_compile": {
+        "max_ns": 1204744,
+        "median_ns": 1042227,
+        "min_ns": 483225
+      },
+      "s7_observe": {
+        "max_ns": 19206571,
+        "median_ns": 14012939,
+        "min_ns": 13361623
+      },
+      "s7_step": {
+        "max_ns": 8541110,
+        "median_ns": 7118960,
+        "min_ns": 6839899
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 33482,
+    "native_linear_solves": 0,
+    "publications": 4001,
+    "rate": 40,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 33.77525287228484,
+    "derivative_vectors": 145270,
+    "id": "pendulum--1e-05-lift-gauss-40hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 13390520,
+        "median_ns": 12967569,
+        "min_ns": 9563772
+      },
+      "s7_compile": {
+        "max_ns": 1264319,
+        "median_ns": 962958,
+        "min_ns": 490279
+      },
+      "s7_observe": {
+        "max_ns": 18430513,
+        "median_ns": 14156497,
+        "min_ns": 13554108
+      },
+      "s7_step": {
+        "max_ns": 14098341,
+        "median_ns": 12254247,
+        "min_ns": 11769019
+      }
+    },
+    "method": "gauss",
+    "native_derivative_vectors": 288004,
+    "native_linear_solves": 8000,
+    "publications": 4001,
+    "rate": 40,
+    "repetitions": 7,
+    "trial_newton_iterations": 10948
+  },
+  {
+    "checksum": 57.46439404358967,
+    "derivative_vectors": null,
+    "id": "pendulum--1e-05-lift-euler-80hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 10042361,
+        "median_ns": 9293546,
+        "min_ns": 8983803
+      },
+      "s7_compile": {
+        "max_ns": 1188402,
+        "median_ns": 971478,
+        "min_ns": 478057
+      },
+      "s7_observe": {
+        "max_ns": 29119145,
+        "median_ns": 27305958,
+        "min_ns": 26750517
+      },
+      "s7_step": {
+        "max_ns": 10434850,
+        "median_ns": 10205222,
+        "min_ns": 10093833
+      }
+    },
+    "method": "euler",
+    "native_derivative_vectors": 8001,
+    "native_linear_solves": 0,
+    "publications": 8001,
+    "rate": 80,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": -59.49055281287472,
+    "derivative_vectors": null,
+    "id": "pendulum--1e-05-lift-trap-80hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 13864856,
+        "median_ns": 10541244,
+        "min_ns": 10422204
+      },
+      "s7_compile": {
+        "max_ns": 1030494,
+        "median_ns": 521078,
+        "min_ns": 504107
+      },
+      "s7_observe": {
+        "max_ns": 30149753,
+        "median_ns": 26838416,
+        "min_ns": 26518802
+      },
+      "s7_step": {
+        "max_ns": 14243478,
+        "median_ns": 13652101,
+        "min_ns": 13401184
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 58827,
+    "native_linear_solves": 0,
+    "publications": 8001,
+    "rate": 80,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 33.77525259409953,
+    "derivative_vectors": 264320,
+    "id": "pendulum--1e-05-lift-gauss-80hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 23747071,
+        "median_ns": 22855854,
+        "min_ns": 18843814
+      },
+      "s7_compile": {
+        "max_ns": 1148872,
+        "median_ns": 976995,
+        "min_ns": 507040
+      },
+      "s7_observe": {
+        "max_ns": 28137924,
+        "median_ns": 27626902,
+        "min_ns": 27143502
+      },
+      "s7_step": {
+        "max_ns": 23240047,
+        "median_ns": 22679696,
+        "min_ns": 22218253
+      }
+    },
+    "method": "gauss",
+    "native_derivative_vectors": 574950,
+    "native_linear_solves": 15969,
+    "publications": 8001,
+    "rate": 80,
+    "repetitions": 7,
+    "trial_newton_iterations": 20023
+  },
+  {
+    "checksum": -47.568000028911726,
+    "derivative_vectors": null,
+    "id": "pendulum--1e-05-lift-euler-160hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 19756950,
+        "median_ns": 18867145,
+        "min_ns": 18290185
+      },
+      "s7_compile": {
+        "max_ns": 1176529,
+        "median_ns": 552437,
+        "min_ns": 470863
+      },
+      "s7_observe": {
+        "max_ns": 54863653,
+        "median_ns": 54074794,
+        "min_ns": 53729771
+      },
+      "s7_step": {
+        "max_ns": 20414823,
+        "median_ns": 20174017,
+        "min_ns": 20114187
+      }
+    },
+    "method": "euler",
+    "native_derivative_vectors": 16001,
+    "native_linear_solves": 0,
+    "publications": 16001,
+    "rate": 160,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": -69.83484718960143,
+    "derivative_vectors": null,
+    "id": "pendulum--1e-05-lift-trap-160hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 22113351,
+        "median_ns": 20928688,
+        "min_ns": 20648124
+      },
+      "s7_compile": {
+        "max_ns": 1242947,
+        "median_ns": 570176,
+        "min_ns": 478126
+      },
+      "s7_observe": {
+        "max_ns": 56248697,
+        "median_ns": 53677649,
+        "min_ns": 53235712
+      },
+      "s7_step": {
+        "max_ns": 26592909,
+        "median_ns": 26338420,
+        "min_ns": 26282992
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 106873,
+    "native_linear_solves": 0,
+    "publications": 16001,
+    "rate": 160,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 33.77525276668688,
+    "derivative_vectors": 477290,
+    "id": "pendulum--1e-05-lift-gauss-160hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 42928821,
+        "median_ns": 38311330,
+        "min_ns": 37409499
+      },
+      "s7_compile": {
+        "max_ns": 1219691,
+        "median_ns": 1007376,
+        "min_ns": 492654
+      },
+      "s7_observe": {
+        "max_ns": 54814500,
+        "median_ns": 54518303,
+        "min_ns": 54031919
+      },
+      "s7_step": {
+        "max_ns": 42206269,
+        "median_ns": 42142411,
+        "min_ns": 41602394
+      }
+    },
+    "method": "gauss",
+    "native_derivative_vectors": 1134766,
+    "native_linear_solves": 31493,
+    "publications": 16001,
+    "rate": 160,
+    "repetitions": 7,
+    "trial_newton_iterations": 36378
+  },
+  {
+    "checksum": 5249.652587405751,
+    "derivative_vectors": null,
+    "id": "pendulum-+1e-05-direct-euler-5hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 704323,
+        "median_ns": 600920,
+        "min_ns": 545354
+      },
+      "s7_compile": {
+        "max_ns": 595388,
+        "median_ns": 363100,
+        "min_ns": 338795
+      },
+      "s7_observe": {
+        "max_ns": 1871087,
+        "median_ns": 1212008,
+        "min_ns": 1147553
+      },
+      "s7_step": {
+        "max_ns": 806720,
+        "median_ns": 648675,
+        "min_ns": 600752
+      }
+    },
+    "method": "euler",
+    "native_derivative_vectors": 501,
+    "native_linear_solves": 0,
+    "publications": 501,
+    "rate": 5,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 1304.8788741917992,
+    "derivative_vectors": null,
+    "id": "pendulum-+1e-05-direct-trap-5hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 1571766,
+        "median_ns": 888924,
+        "min_ns": 861129
+      },
+      "s7_compile": {
+        "max_ns": 665648,
+        "median_ns": 366941,
+        "min_ns": 355766
+      },
+      "s7_observe": {
+        "max_ns": 1917470,
+        "median_ns": 1197978,
+        "min_ns": 1150469
+      },
+      "s7_step": {
+        "max_ns": 1327813,
+        "median_ns": 932850,
+        "min_ns": 894722
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 7167,
+    "native_linear_solves": 0,
+    "publications": 501,
+    "rate": 5,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 1298.7488161050785,
+    "derivative_vectors": null,
+    "id": "pendulum-+1e-05-direct-cromer-5hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 808267,
+        "median_ns": 602721,
+        "min_ns": 579414
+      },
+      "s7_compile": {
+        "max_ns": 681571,
+        "median_ns": 359747,
+        "min_ns": 315329
+      },
+      "s7_observe": {
+        "max_ns": 2001542,
+        "median_ns": 1231348,
+        "min_ns": 1203969
+      },
+      "s7_step": {
+        "max_ns": 810864,
+        "median_ns": 661266,
+        "min_ns": 632886
+      }
+    },
+    "method": "cromer",
+    "native_derivative_vectors": 501,
+    "native_linear_solves": 0,
+    "publications": 501,
+    "rate": 5,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 3998.382396063586,
+    "derivative_vectors": null,
+    "id": "pendulum-+1e-05-direct-euler-10hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 1680699,
+        "median_ns": 1204256,
+        "min_ns": 1160465
+      },
+      "s7_compile": {
+        "max_ns": 674796,
+        "median_ns": 623534,
+        "min_ns": 355277
+      },
+      "s7_observe": {
+        "max_ns": 3406544,
+        "median_ns": 2975458,
+        "min_ns": 2390089
+      },
+      "s7_step": {
+        "max_ns": 1511479,
+        "median_ns": 1399040,
+        "min_ns": 1275017
+      }
+    },
+    "method": "euler",
+    "native_derivative_vectors": 1001,
+    "native_linear_solves": 0,
+    "publications": 1001,
+    "rate": 10,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 1108.5878668690132,
+    "derivative_vectors": null,
+    "id": "pendulum-+1e-05-direct-trap-10hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 2754954,
+        "median_ns": 1817868,
+        "min_ns": 1639915
+      },
+      "s7_compile": {
+        "max_ns": 673609,
+        "median_ns": 486438,
+        "min_ns": 373436
+      },
+      "s7_observe": {
+        "max_ns": 2817414,
+        "median_ns": 2404243,
+        "min_ns": 2275617
+      },
+      "s7_step": {
+        "max_ns": 1958651,
+        "median_ns": 1749057,
+        "min_ns": 1722346
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 11439,
+    "native_linear_solves": 0,
+    "publications": 1001,
+    "rate": 10,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 1105.996526771425,
+    "derivative_vectors": null,
+    "id": "pendulum-+1e-05-direct-cromer-10hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 1564431,
+        "median_ns": 1456506,
+        "min_ns": 1167713
+      },
+      "s7_compile": {
+        "max_ns": 582607,
+        "median_ns": 347735,
+        "min_ns": 318612
+      },
+      "s7_observe": {
+        "max_ns": 2533576,
+        "median_ns": 2421584,
+        "min_ns": 2403335
+      },
+      "s7_step": {
+        "max_ns": 1381848,
+        "median_ns": 1269487,
+        "min_ns": 1259996
+      }
+    },
+    "method": "cromer",
+    "native_derivative_vectors": 1001,
+    "native_linear_solves": 0,
+    "publications": 1001,
+    "rate": 10,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 3104.2434834304972,
+    "derivative_vectors": null,
+    "id": "pendulum-+1e-05-direct-euler-20hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 3197926,
+        "median_ns": 3134102,
+        "min_ns": 2887735
+      },
+      "s7_compile": {
+        "max_ns": 804978,
+        "median_ns": 774110,
+        "min_ns": 360236
+      },
+      "s7_observe": {
+        "max_ns": 7297646,
+        "median_ns": 5210901,
+        "min_ns": 4791968
+      },
+      "s7_step": {
+        "max_ns": 3101645,
+        "median_ns": 2611167,
+        "min_ns": 2590697
+      }
+    },
+    "method": "euler",
+    "native_derivative_vectors": 2001,
+    "native_linear_solves": 0,
+    "publications": 2001,
+    "rate": 20,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 955.6127221095212,
+    "derivative_vectors": null,
+    "id": "pendulum-+1e-05-direct-trap-20hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 5118955,
+        "median_ns": 4869982,
+        "min_ns": 2909131
+      },
+      "s7_compile": {
+        "max_ns": 816014,
+        "median_ns": 688206,
+        "min_ns": 368337
+      },
+      "s7_observe": {
+        "max_ns": 6310963,
+        "median_ns": 5121394,
+        "min_ns": 4813532
+      },
+      "s7_step": {
+        "max_ns": 4065970,
+        "median_ns": 3562740,
+        "min_ns": 3444115
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 19155,
+    "native_linear_solves": 0,
+    "publications": 2001,
+    "rate": 20,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 955.6079114310872,
+    "derivative_vectors": null,
+    "id": "pendulum-+1e-05-direct-cromer-20hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 3163831,
+        "median_ns": 3060594,
+        "min_ns": 2337467
+      },
+      "s7_compile": {
+        "max_ns": 791081,
+        "median_ns": 424559,
+        "min_ns": 321545
+      },
+      "s7_observe": {
+        "max_ns": 5418202,
+        "median_ns": 4991031,
+        "min_ns": 4785679
+      },
+      "s7_step": {
+        "max_ns": 2650627,
+        "median_ns": 2521308,
+        "min_ns": 2472070
+      }
+    },
+    "method": "cromer",
+    "native_derivative_vectors": 2001,
+    "native_linear_solves": 0,
+    "publications": 2001,
+    "rate": 20,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 2496.1941138890243,
+    "derivative_vectors": null,
+    "id": "pendulum-+1e-05-direct-euler-40hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 6271396,
+        "median_ns": 6015584,
+        "min_ns": 4702901
+      },
+      "s7_compile": {
+        "max_ns": 756160,
+        "median_ns": 354858,
+        "min_ns": 333977
+      },
+      "s7_observe": {
+        "max_ns": 10529848,
+        "median_ns": 9552187,
+        "min_ns": 9387010
+      },
+      "s7_step": {
+        "max_ns": 5467480,
+        "median_ns": 5168327,
+        "min_ns": 4942666
+      }
+    },
+    "method": "euler",
+    "native_derivative_vectors": 4001,
+    "native_linear_solves": 0,
+    "publications": 4001,
+    "rate": 40,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 854.624097554652,
+    "derivative_vectors": null,
+    "id": "pendulum-+1e-05-direct-trap-40hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 8491599,
+        "median_ns": 8033142,
+        "min_ns": 5616182
+      },
+      "s7_compile": {
+        "max_ns": 836337,
+        "median_ns": 699171,
+        "min_ns": 369805
+      },
+      "s7_observe": {
+        "max_ns": 11263051,
+        "median_ns": 9961597,
+        "min_ns": 9465043
+      },
+      "s7_step": {
+        "max_ns": 7079921,
+        "median_ns": 6513032,
+        "min_ns": 6400397
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 31876,
+    "native_linear_solves": 0,
+    "publications": 4001,
+    "rate": 40,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 854.6293438796843,
+    "derivative_vectors": null,
+    "id": "pendulum-+1e-05-direct-cromer-40hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 6096085,
+        "median_ns": 5917157,
+        "min_ns": 4606070
+      },
+      "s7_compile": {
+        "max_ns": 683876,
+        "median_ns": 335653,
+        "min_ns": 318682
+      },
+      "s7_observe": {
+        "max_ns": 12858007,
+        "median_ns": 9635948,
+        "min_ns": 9446060
+      },
+      "s7_step": {
+        "max_ns": 5824930,
+        "median_ns": 5047906,
+        "min_ns": 4948853
+      }
+    },
+    "method": "cromer",
+    "native_derivative_vectors": 4001,
+    "native_linear_solves": 0,
+    "publications": 4001,
+    "rate": 40,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 2076.614188819883,
+    "derivative_vectors": null,
+    "id": "pendulum-+1e-05-direct-euler-80hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 10782412,
+        "median_ns": 9938152,
+        "min_ns": 9239421
+      },
+      "s7_compile": {
+        "max_ns": 803442,
+        "median_ns": 766078,
+        "min_ns": 338656
+      },
+      "s7_observe": {
+        "max_ns": 19974375,
+        "median_ns": 19300705,
+        "min_ns": 19048338
+      },
+      "s7_step": {
+        "max_ns": 10411365,
+        "median_ns": 10117169,
+        "min_ns": 9964880
+      }
+    },
+    "method": "euler",
+    "native_derivative_vectors": 8001,
+    "native_linear_solves": 0,
+    "publications": 8001,
+    "rate": 80,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 754.674003356082,
+    "derivative_vectors": null,
+    "id": "pendulum-+1e-05-direct-trap-80hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 13716826,
+        "median_ns": 13308964,
+        "min_ns": 10972834
+      },
+      "s7_compile": {
+        "max_ns": 697355,
+        "median_ns": 506551,
+        "min_ns": 354859
+      },
+      "s7_observe": {
+        "max_ns": 20018764,
+        "median_ns": 19374743,
+        "min_ns": 19021548
+      },
+      "s7_step": {
+        "max_ns": 12562221,
+        "median_ns": 12271796,
+        "min_ns": 11977038
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 55713,
+    "native_linear_solves": 0,
+    "publications": 8001,
+    "rate": 80,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 754.6712176019215,
+    "derivative_vectors": null,
+    "id": "pendulum-+1e-05-direct-cromer-80hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 10635142,
+        "median_ns": 10491700,
+        "min_ns": 9116727
+      },
+      "s7_compile": {
+        "max_ns": 652448,
+        "median_ns": 567871,
+        "min_ns": 324478
+      },
+      "s7_observe": {
+        "max_ns": 20082002,
+        "median_ns": 19342963,
+        "min_ns": 19016666
+      },
+      "s7_step": {
+        "max_ns": 10263216,
+        "median_ns": 10113944,
+        "min_ns": 9981896
+      }
+    },
+    "method": "cromer",
+    "native_derivative_vectors": 8001,
+    "native_linear_solves": 0,
+    "publications": 8001,
+    "rate": 80,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 1773.1953387076364,
+    "derivative_vectors": null,
+    "id": "pendulum-+1e-05-direct-euler-160hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 20109176,
+        "median_ns": 19773331,
+        "min_ns": 18482934
+      },
+      "s7_compile": {
+        "max_ns": 770966,
+        "median_ns": 618505,
+        "min_ns": 354579
+      },
+      "s7_observe": {
+        "max_ns": 38607182,
+        "median_ns": 38311155,
+        "min_ns": 37925245
+      },
+      "s7_step": {
+        "max_ns": 20350210,
+        "median_ns": 20061305,
+        "min_ns": 19824774
+      }
+    },
+    "method": "euler",
+    "native_derivative_vectors": 16001,
+    "native_linear_solves": 0,
+    "publications": 16001,
+    "rate": 160,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 752.0918528346646,
+    "derivative_vectors": null,
+    "id": "pendulum-+1e-05-direct-trap-160hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 24373155,
+        "median_ns": 24063738,
+        "min_ns": 22744007
+      },
+      "s7_compile": {
+        "max_ns": 883899,
+        "median_ns": 676543,
+        "min_ns": 349621
+      },
+      "s7_observe": {
+        "max_ns": 38844849,
+        "median_ns": 38541105,
+        "min_ns": 38041414
+      },
+      "s7_step": {
+        "max_ns": 24603529,
+        "median_ns": 24192859,
+        "min_ns": 23800217
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 101862,
+    "native_linear_solves": 0,
+    "publications": 16001,
+    "rate": 160,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 752.1398576631839,
+    "derivative_vectors": null,
+    "id": "pendulum-+1e-05-direct-cromer-160hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 19949227,
+        "median_ns": 19250898,
+        "min_ns": 18338591
+      },
+      "s7_compile": {
+        "max_ns": 684923,
+        "median_ns": 583096,
+        "min_ns": 323011
+      },
+      "s7_observe": {
+        "max_ns": 39278291,
+        "median_ns": 38623473,
+        "min_ns": 38412525
+      },
+      "s7_step": {
+        "max_ns": 20810370,
+        "median_ns": 20090987,
+        "min_ns": 19939819
+      }
+    },
+    "method": "cromer",
+    "native_derivative_vectors": 16001,
+    "native_linear_solves": 0,
+    "publications": 16001,
+    "rate": 160,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": -14.574697425319213,
+    "derivative_vectors": null,
+    "id": "stuart-a2-r0.125-direct-euler-10hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 738129,
+        "median_ns": 618293,
+        "min_ns": 513745
+      },
+      "s7_compile": {
+        "max_ns": 1737137,
+        "median_ns": 685203,
+        "min_ns": 652029
+      },
+      "s7_observe": {
+        "max_ns": 1860105,
+        "median_ns": 1221725,
+        "min_ns": 1208093
+      },
+      "s7_step": {
+        "max_ns": 789399,
+        "median_ns": 659156,
+        "min_ns": 637639
+      }
+    },
+    "method": "euler",
+    "native_derivative_vectors": 501,
+    "native_linear_solves": 0,
+    "publications": 501,
+    "rate": 10,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": -10.12666646868098,
+    "derivative_vectors": null,
+    "id": "stuart-a2-r0.125-direct-trap-10hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 1689153,
+        "median_ns": 955342,
+        "min_ns": 907088
+      },
+      "s7_compile": {
+        "max_ns": 1406094,
+        "median_ns": 697355,
+        "min_ns": 684364
+      },
+      "s7_observe": {
+        "max_ns": 1825898,
+        "median_ns": 1219966,
+        "min_ns": 1200759
+      },
+      "s7_step": {
+        "max_ns": 1974330,
+        "median_ns": 1295679,
+        "min_ns": 1265518
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 15533,
+    "native_linear_solves": 0,
+    "publications": 501,
+    "rate": 10,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 14.92810523166306,
+    "derivative_vectors": 20813,
+    "id": "stuart-a2-r0.125-direct-gauss-10hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 2407674,
+        "median_ns": 2352000,
+        "min_ns": 1145505
+      },
+      "s7_compile": {
+        "max_ns": 1543749,
+        "median_ns": 946685,
+        "min_ns": 662505
+      },
+      "s7_observe": {
+        "max_ns": 2075931,
+        "median_ns": 1225196,
+        "min_ns": 1206714
+      },
+      "s7_step": {
+        "max_ns": 2508029,
+        "median_ns": 1930180,
+        "min_ns": 1751877
+      }
+    },
+    "method": "gauss",
+    "native_derivative_vectors": 37914,
+    "native_linear_solves": 1995,
+    "publications": 501,
+    "rate": 10,
+    "repetitions": 7,
+    "trial_newton_iterations": 1931
+  },
+  {
+    "checksum": -19.899424793768112,
+    "derivative_vectors": null,
+    "id": "stuart-a2-r0.125-direct-euler-20hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 1492003,
+        "median_ns": 1170377,
+        "min_ns": 1071479
+      },
+      "s7_compile": {
+        "max_ns": 1734553,
+        "median_ns": 1417339,
+        "min_ns": 679755
+      },
+      "s7_observe": {
+        "max_ns": 3286331,
+        "median_ns": 2411241,
+        "min_ns": 2374423
+      },
+      "s7_step": {
+        "max_ns": 1466619,
+        "median_ns": 1357075,
+        "min_ns": 1225633
+      }
+    },
+    "method": "euler",
+    "native_derivative_vectors": 1001,
+    "native_linear_solves": 0,
+    "publications": 1001,
+    "rate": 20,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": -22.239454407870106,
+    "derivative_vectors": null,
+    "id": "stuart-a2-r0.125-direct-trap-20hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 2650683,
+        "median_ns": 1685609,
+        "min_ns": 1528879
+      },
+      "s7_compile": {
+        "max_ns": 1811098,
+        "median_ns": 715304,
+        "min_ns": 698682
+      },
+      "s7_observe": {
+        "max_ns": 2683197,
+        "median_ns": 2419681,
+        "min_ns": 2371652
+      },
+      "s7_step": {
+        "max_ns": 2458235,
+        "median_ns": 2096591,
+        "min_ns": 2071396
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 19357,
+    "native_linear_solves": 0,
+    "publications": 1001,
+    "rate": 20,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 15.93384309830692,
+    "derivative_vectors": 32953,
+    "id": "stuart-a2-r0.125-direct-gauss-20hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 3984865,
+        "median_ns": 2030960,
+        "min_ns": 2008312
+      },
+      "s7_compile": {
+        "max_ns": 1590961,
+        "median_ns": 647210,
+        "min_ns": 633731
+      },
+      "s7_observe": {
+        "max_ns": 2805124,
+        "median_ns": 2405096,
+        "min_ns": 2391666
+      },
+      "s7_step": {
+        "max_ns": 3890933,
+        "median_ns": 3099711,
+        "min_ns": 3040645
+      }
+    },
+    "method": "gauss",
+    "native_derivative_vectors": 58058,
+    "native_linear_solves": 3003,
+    "publications": 1001,
+    "rate": 20,
+    "repetitions": 7,
+    "trial_newton_iterations": 2995
+  },
+  {
+    "checksum": 24.86809948553817,
+    "derivative_vectors": null,
+    "id": "stuart-a2-r0.125-direct-euler-40hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 2980921,
+        "median_ns": 2955371,
+        "min_ns": 2299174
+      },
+      "s7_compile": {
+        "max_ns": 1740559,
+        "median_ns": 1279055,
+        "min_ns": 685063
+      },
+      "s7_observe": {
+        "max_ns": 5202083,
+        "median_ns": 4843851,
+        "min_ns": 4729771
+      },
+      "s7_step": {
+        "max_ns": 2601886,
+        "median_ns": 2539813,
+        "min_ns": 2488334
+      }
+    },
+    "method": "euler",
+    "native_derivative_vectors": 2001,
+    "native_linear_solves": 0,
+    "publications": 2001,
+    "rate": 40,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 3.224506633971745,
+    "derivative_vectors": null,
+    "id": "stuart-a2-r0.125-direct-trap-40hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 4618752,
+        "median_ns": 4487725,
+        "min_ns": 2801108
+      },
+      "s7_compile": {
+        "max_ns": 1629164,
+        "median_ns": 1520562,
+        "min_ns": 718587
+      },
+      "s7_observe": {
+        "max_ns": 5346005,
+        "median_ns": 4762041,
+        "min_ns": 4723589
+      },
+      "s7_step": {
+        "max_ns": 4181813,
+        "median_ns": 3819079,
+        "min_ns": 3744320
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 28468,
+    "native_linear_solves": 0,
+    "publications": 2001,
+    "rate": 40,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 15.995855469555396,
+    "derivative_vectors": 65553,
+    "id": "stuart-a2-r0.125-direct-gauss-40hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 7942198,
+        "median_ns": 5132341,
+        "min_ns": 3981776
+      },
+      "s7_compile": {
+        "max_ns": 1580206,
+        "median_ns": 641552,
+        "min_ns": 627376
+      },
+      "s7_observe": {
+        "max_ns": 4941252,
+        "median_ns": 4799834,
+        "min_ns": 4755700
+      },
+      "s7_step": {
+        "max_ns": 6803780,
+        "median_ns": 6225376,
+        "min_ns": 6117398
+      }
+    },
+    "method": "gauss",
+    "native_derivative_vectors": 115860,
+    "native_linear_solves": 5992,
+    "publications": 2001,
+    "rate": 40,
+    "repetitions": 7,
+    "trial_newton_iterations": 5955
+  },
+  {
+    "checksum": 19.406593611324357,
+    "derivative_vectors": null,
+    "id": "stuart-a2-r0.125-direct-euler-80hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 5827804,
+        "median_ns": 5517833,
+        "min_ns": 4642858
+      },
+      "s7_compile": {
+        "max_ns": 1814101,
+        "median_ns": 1454354,
+        "min_ns": 682130
+      },
+      "s7_observe": {
+        "max_ns": 10264475,
+        "median_ns": 9996620,
+        "min_ns": 9608590
+      },
+      "s7_step": {
+        "max_ns": 5189064,
+        "median_ns": 5160036,
+        "min_ns": 4994960
+      }
+    },
+    "method": "euler",
+    "native_derivative_vectors": 4001,
+    "native_linear_solves": 0,
+    "publications": 4001,
+    "rate": 80,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 13.227344587110444,
+    "derivative_vectors": null,
+    "id": "stuart-a2-r0.125-direct-trap-80hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 8366346,
+        "median_ns": 7952372,
+        "min_ns": 5526594
+      },
+      "s7_compile": {
+        "max_ns": 1505686,
+        "median_ns": 1397853,
+        "min_ns": 698542
+      },
+      "s7_observe": {
+        "max_ns": 10194859,
+        "median_ns": 9661271,
+        "min_ns": 9452183
+      },
+      "s7_step": {
+        "max_ns": 7563157,
+        "median_ns": 7272333,
+        "min_ns": 7220648
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 45721,
+    "native_linear_solves": 0,
+    "publications": 4001,
+    "rate": 80,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 15.999740718930353,
+    "derivative_vectors": 92023,
+    "id": "stuart-a2-r0.125-direct-gauss-80hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 12845173,
+        "median_ns": 9026395,
+        "min_ns": 8049008
+      },
+      "s7_compile": {
+        "max_ns": 1618758,
+        "median_ns": 643858,
+        "min_ns": 626468
+      },
+      "s7_observe": {
+        "max_ns": 9894430,
+        "median_ns": 9656694,
+        "min_ns": 9540235
+      },
+      "s7_step": {
+        "max_ns": 10737733,
+        "median_ns": 10440139,
+        "min_ns": 10284013
+      }
+    },
+    "method": "gauss",
+    "native_derivative_vectors": 231086,
+    "native_linear_solves": 11949,
+    "publications": 4001,
+    "rate": 80,
+    "repetitions": 7,
+    "trial_newton_iterations": 8002
+  },
+  {
+    "checksum": 16.458581957919158,
+    "derivative_vectors": null,
+    "id": "stuart-a2-r0.125-direct-euler-160hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 10154528,
+        "median_ns": 9399207,
+        "min_ns": 9059420
+      },
+      "s7_compile": {
+        "max_ns": 1763747,
+        "median_ns": 1730153,
+        "min_ns": 691279
+      },
+      "s7_observe": {
+        "max_ns": 19721799,
+        "median_ns": 19544752,
+        "min_ns": 19102551
+      },
+      "s7_step": {
+        "max_ns": 11347475,
+        "median_ns": 10134437,
+        "min_ns": 10103069
+      }
+    },
+    "method": "euler",
+    "native_derivative_vectors": 8001,
+    "native_linear_solves": 0,
+    "publications": 8001,
+    "rate": 160,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 15.342558814924983,
+    "derivative_vectors": null,
+    "id": "stuart-a2-r0.125-direct-trap-160hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 13274115,
+        "median_ns": 12848559,
+        "min_ns": 11172885
+      },
+      "s7_compile": {
+        "max_ns": 1823949,
+        "median_ns": 1350152,
+        "min_ns": 690092
+      },
+      "s7_observe": {
+        "max_ns": 20020681,
+        "median_ns": 19324018,
+        "min_ns": 19024594
+      },
+      "s7_step": {
+        "max_ns": 14328097,
+        "median_ns": 14112431,
+        "min_ns": 13800758
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 75215,
+    "native_linear_solves": 0,
+    "publications": 8001,
+    "rate": 160,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 15.999983790703993,
+    "derivative_vectors": 184023,
+    "id": "stuart-a2-r0.125-direct-gauss-160hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 20308986,
+        "median_ns": 16070979,
+        "min_ns": 15674492
+      },
+      "s7_compile": {
+        "max_ns": 1653957,
+        "median_ns": 1345054,
+        "min_ns": 705876
+      },
+      "s7_observe": {
+        "max_ns": 20195191,
+        "median_ns": 19617676,
+        "min_ns": 19123167
+      },
+      "s7_step": {
+        "max_ns": 21649470,
+        "median_ns": 21340820,
+        "min_ns": 20450991
+      }
+    },
+    "method": "gauss",
+    "native_derivative_vectors": 430668,
+    "native_linear_solves": 22148,
+    "publications": 8001,
+    "rate": 160,
+    "repetitions": 7,
+    "trial_newton_iterations": 16002
+  },
+  {
+    "checksum": 15.90276013212921,
+    "derivative_vectors": null,
+    "id": "stuart-a2-r0.125-direct-euler-320hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 19673704,
+        "median_ns": 18248797,
+        "min_ns": 18190050
+      },
+      "s7_compile": {
+        "max_ns": 1757950,
+        "median_ns": 1476353,
+        "min_ns": 659083
+      },
+      "s7_observe": {
+        "max_ns": 39017167,
+        "median_ns": 38425103,
+        "min_ns": 38170397
+      },
+      "s7_step": {
+        "max_ns": 20366725,
+        "median_ns": 20184465,
+        "min_ns": 20083258
+      }
+    },
+    "method": "euler",
+    "native_derivative_vectors": 16001,
+    "native_linear_solves": 0,
+    "publications": 16001,
+    "rate": 320,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 15.838005055871944,
+    "derivative_vectors": null,
+    "id": "stuart-a2-r0.125-direct-trap-320hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 22989260,
+        "median_ns": 22389938,
+        "min_ns": 20592067
+      },
+      "s7_compile": {
+        "max_ns": 1840920,
+        "median_ns": 1027769,
+        "min_ns": 711324
+      },
+      "s7_observe": {
+        "max_ns": 39296774,
+        "median_ns": 38364561,
+        "min_ns": 37946159
+      },
+      "s7_step": {
+        "max_ns": 28304138,
+        "median_ns": 27136387,
+        "min_ns": 26935888
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 129731,
+    "native_linear_solves": 0,
+    "publications": 16001,
+    "rate": 320,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 15.999998986850404,
+    "derivative_vectors": 368023,
+    "id": "stuart-a2-r0.125-direct-gauss-320hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 32554172,
+        "median_ns": 29382693,
+        "min_ns": 28678223
+      },
+      "s7_compile": {
+        "max_ns": 1339955,
+        "median_ns": 650841,
+        "min_ns": 622207
+      },
+      "s7_observe": {
+        "max_ns": 39391458,
+        "median_ns": 38892725,
+        "min_ns": 38153054
+      },
+      "s7_step": {
+        "max_ns": 42740836,
+        "median_ns": 42318809,
+        "min_ns": 41048890
+      }
+    },
+    "method": "gauss",
+    "native_derivative_vectors": 640040,
+    "native_linear_solves": 32002,
+    "publications": 16001,
+    "rate": 320,
+    "repetitions": 7,
+    "trial_newton_iterations": 32002
+  },
+  {
+    "checksum": 12.883139603847725,
+    "derivative_vectors": null,
+    "id": "duffing-A1-direct-cromer-10hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 2977496,
+        "median_ns": 2341666,
+        "min_ns": 2310361
+      },
+      "s7_compile": {
+        "max_ns": 853099,
+        "median_ns": 412127,
+        "min_ns": 349411
+      },
+      "s7_observe": {
+        "max_ns": 5672976,
+        "median_ns": 4896517,
+        "min_ns": 4788100
+      },
+      "s7_step": {
+        "max_ns": 2679699,
+        "median_ns": 2556092,
+        "min_ns": 2438476
+      }
+    },
+    "method": "cromer",
+    "native_derivative_vectors": 2001,
+    "native_linear_solves": 0,
+    "publications": 2001,
+    "rate": 10,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 26.141281004268702,
+    "derivative_vectors": null,
+    "id": "duffing-A1-direct-trap-10hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 4493723,
+        "median_ns": 4404814,
+        "min_ns": 2735868
+      },
+      "s7_compile": {
+        "max_ns": 916444,
+        "median_ns": 432172,
+        "min_ns": 398020
+      },
+      "s7_observe": {
+        "max_ns": 5372808,
+        "median_ns": 4807488,
+        "min_ns": 4729248
+      },
+      "s7_step": {
+        "max_ns": 3710919,
+        "median_ns": 3442281,
+        "min_ns": 3350791
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 28050,
+    "native_linear_solves": 0,
+    "publications": 2001,
+    "rate": 10,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 22.84606516720065,
+    "derivative_vectors": 46023,
+    "id": "duffing-A1-direct-gauss-10hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 7249624,
+        "median_ns": 4029317,
+        "min_ns": 3793518
+      },
+      "s7_compile": {
+        "max_ns": 890464,
+        "median_ns": 411150,
+        "min_ns": 394807
+      },
+      "s7_observe": {
+        "max_ns": 4927611,
+        "median_ns": 4741013,
+        "min_ns": 4630337
+      },
+      "s7_step": {
+        "max_ns": 4728130,
+        "median_ns": 4539337,
+        "min_ns": 4496689
+      }
+    },
+    "method": "gauss",
+    "native_derivative_vectors": 107112,
+    "native_linear_solves": 5506,
+    "publications": 2001,
+    "rate": 10,
+    "repetitions": 7,
+    "trial_newton_iterations": 4002
+  },
+  {
+    "checksum": 21.041076501912507,
+    "derivative_vectors": null,
+    "id": "duffing-A1-direct-cromer-20hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 5890490,
+        "median_ns": 5843244,
+        "min_ns": 4619649
+      },
+      "s7_compile": {
+        "max_ns": 831937,
+        "median_ns": 389011,
+        "min_ns": 362402
+      },
+      "s7_observe": {
+        "max_ns": 10178327,
+        "median_ns": 9643499,
+        "min_ns": 9506855
+      },
+      "s7_step": {
+        "max_ns": 5117644,
+        "median_ns": 5046510,
+        "min_ns": 4939534
+      }
+    },
+    "method": "cromer",
+    "native_derivative_vectors": 4001,
+    "native_linear_solves": 0,
+    "publications": 4001,
+    "rate": 20,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 24.061408631300484,
+    "derivative_vectors": null,
+    "id": "duffing-A1-direct-trap-20hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 7757857,
+        "median_ns": 7449061,
+        "min_ns": 7113037
+      },
+      "s7_compile": {
+        "max_ns": 952970,
+        "median_ns": 897098,
+        "min_ns": 403048
+      },
+      "s7_observe": {
+        "max_ns": 11074551,
+        "median_ns": 10068449,
+        "min_ns": 9485994
+      },
+      "s7_step": {
+        "max_ns": 7037399,
+        "median_ns": 6526290,
+        "min_ns": 6236318
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 44290,
+    "native_linear_solves": 0,
+    "publications": 4001,
+    "rate": 20,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 22.841470191245463,
+    "derivative_vectors": 92023,
+    "id": "duffing-A1-direct-gauss-20hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 11368550,
+        "median_ns": 10273658,
+        "min_ns": 7188804
+      },
+      "s7_compile": {
+        "max_ns": 855334,
+        "median_ns": 767335,
+        "min_ns": 409264
+      },
+      "s7_observe": {
+        "max_ns": 10619679,
+        "median_ns": 9814111,
+        "min_ns": 9456730
+      },
+      "s7_step": {
+        "max_ns": 9850152,
+        "median_ns": 9359756,
+        "min_ns": 9064938
+      }
+    },
+    "method": "gauss",
+    "native_derivative_vectors": 160040,
+    "native_linear_solves": 8002,
+    "publications": 4001,
+    "rate": 20,
+    "repetitions": 7,
+    "trial_newton_iterations": 8002
+  },
+  {
+    "checksum": 22.487303778212056,
+    "derivative_vectors": null,
+    "id": "duffing-A1-direct-cromer-40hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 10397258,
+        "median_ns": 10034394,
+        "min_ns": 9411409
+      },
+      "s7_compile": {
+        "max_ns": 815874,
+        "median_ns": 703012,
+        "min_ns": 355906
+      },
+      "s7_observe": {
+        "max_ns": 19939503,
+        "median_ns": 19167309,
+        "min_ns": 18928170
+      },
+      "s7_step": {
+        "max_ns": 10063630,
+        "median_ns": 9922886,
+        "min_ns": 9810629
+      }
+    },
+    "method": "cromer",
+    "native_derivative_vectors": 8001,
+    "native_linear_solves": 0,
+    "publications": 8001,
+    "rate": 40,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 23.17053622442268,
+    "derivative_vectors": null,
+    "id": "duffing-A1-direct-trap-40hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 12701185,
+        "median_ns": 11203853,
+        "min_ns": 10337729
+      },
+      "s7_compile": {
+        "max_ns": 947523,
+        "median_ns": 821741,
+        "min_ns": 398997
+      },
+      "s7_observe": {
+        "max_ns": 20032963,
+        "median_ns": 19420362,
+        "min_ns": 18802619
+      },
+      "s7_step": {
+        "max_ns": 12642567,
+        "median_ns": 12362455,
+        "min_ns": 12097806
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 74031,
+    "native_linear_solves": 0,
+    "publications": 8001,
+    "rate": 40,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 22.84118243418361,
+    "derivative_vectors": 182763,
+    "id": "duffing-A1-direct-gauss-40hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 18021648,
+        "median_ns": 17769356,
+        "min_ns": 14032351
+      },
+      "s7_compile": {
+        "max_ns": 931669,
+        "median_ns": 452565,
+        "min_ns": 393410
+      },
+      "s7_observe": {
+        "max_ns": 19673510,
+        "median_ns": 19139513,
+        "min_ns": 18683333
+      },
+      "s7_step": {
+        "max_ns": 19171442,
+        "median_ns": 18110563,
+        "min_ns": 17641415
+      }
+    },
+    "method": "gauss",
+    "native_derivative_vectors": 320040,
+    "native_linear_solves": 16002,
+    "publications": 8001,
+    "rate": 40,
+    "repetitions": 7,
+    "trial_newton_iterations": 15876
+  },
+  {
+    "checksum": 22.780756815315897,
+    "derivative_vectors": null,
+    "id": "duffing-A1-direct-cromer-80hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 19632848,
+        "median_ns": 19049452,
+        "min_ns": 18162080
+      },
+      "s7_compile": {
+        "max_ns": 869162,
+        "median_ns": 719355,
+        "min_ns": 677311
+      },
+      "s7_observe": {
+        "max_ns": 38930009,
+        "median_ns": 38757536,
+        "min_ns": 38296524
+      },
+      "s7_step": {
+        "max_ns": 19960759,
+        "median_ns": 19813091,
+        "min_ns": 19553339
+      }
+    },
+    "method": "cromer",
+    "native_derivative_vectors": 16001,
+    "native_linear_solves": 0,
+    "publications": 16001,
+    "rate": 80,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 22.925005943385205,
+    "derivative_vectors": null,
+    "id": "duffing-A1-direct-trap-80hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 22536640,
+        "median_ns": 22311545,
+        "min_ns": 21013491
+      },
+      "s7_compile": {
+        "max_ns": 929224,
+        "median_ns": 775017,
+        "min_ns": 398718
+      },
+      "s7_observe": {
+        "max_ns": 38679583,
+        "median_ns": 38177812,
+        "min_ns": 37886841
+      },
+      "s7_step": {
+        "max_ns": 23921266,
+        "median_ns": 23812648,
+        "min_ns": 23645382
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 128008,
+    "native_linear_solves": 0,
+    "publications": 16001,
+    "rate": 80,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 22.841164441404146,
+    "derivative_vectors": 353193,
+    "id": "duffing-A1-direct-gauss-80hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 32155615,
+        "median_ns": 31552396,
+        "min_ns": 28015988
+      },
+      "s7_compile": {
+        "max_ns": 873702,
+        "median_ns": 664879,
+        "min_ns": 389570
+      },
+      "s7_observe": {
+        "max_ns": 39144889,
+        "median_ns": 38488434,
+        "min_ns": 37696039
+      },
+      "s7_step": {
+        "max_ns": 36708820,
+        "median_ns": 35913696,
+        "min_ns": 35351762
+      }
+    },
+    "method": "gauss",
+    "native_derivative_vectors": 640040,
+    "native_linear_solves": 32002,
+    "publications": 16001,
+    "rate": 80,
+    "repetitions": 7,
+    "trial_newton_iterations": 30519
+  },
+  {
+    "checksum": 22.83864042678675,
+    "derivative_vectors": null,
+    "id": "duffing-A1-direct-cromer-160hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 38557794,
+        "median_ns": 37382703,
+        "min_ns": 36786961
+      },
+      "s7_compile": {
+        "max_ns": 809239,
+        "median_ns": 421276,
+        "min_ns": 365055
+      },
+      "s7_observe": {
+        "max_ns": 77357571,
+        "median_ns": 76483409,
+        "min_ns": 75699992
+      },
+      "s7_step": {
+        "max_ns": 40326881,
+        "median_ns": 39794932,
+        "min_ns": 39556664
+      }
+    },
+    "method": "cromer",
+    "native_derivative_vectors": 32001,
+    "native_linear_solves": 0,
+    "publications": 32001,
+    "rate": 160,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 22.86221726324868,
+    "derivative_vectors": null,
+    "id": "duffing-A1-direct-trap-160hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 43633248,
+        "median_ns": 42303572,
+        "min_ns": 40445337
+      },
+      "s7_compile": {
+        "max_ns": 988798,
+        "median_ns": 760281,
+        "min_ns": 408007
+      },
+      "s7_observe": {
+        "max_ns": 76716719,
+        "median_ns": 75993402,
+        "min_ns": 75610999
+      },
+      "s7_step": {
+        "max_ns": 47516970,
+        "median_ns": 46785287,
+        "min_ns": 46104312
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 228312,
+    "native_linear_solves": 0,
+    "publications": 32001,
+    "rate": 160,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 22.84116331719894,
+    "derivative_vectors": 648603,
+    "id": "duffing-A1-direct-gauss-160hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 60357096,
+        "median_ns": 58856793,
+        "min_ns": 57658323
+      },
+      "s7_compile": {
+        "max_ns": 918050,
+        "median_ns": 855823,
+        "min_ns": 403817
+      },
+      "s7_observe": {
+        "max_ns": 76578958,
+        "median_ns": 75859171,
+        "min_ns": 75061235
+      },
+      "s7_step": {
+        "max_ns": 69096687,
+        "median_ns": 68706992,
+        "min_ns": 67955815
+      }
+    },
+    "method": "gauss",
+    "native_derivative_vectors": 1280040,
+    "native_linear_solves": 64002,
+    "publications": 32001,
+    "rate": 160,
+    "repetitions": 7,
+    "trial_newton_iterations": 55260
+  },
+  {
+    "checksum": -54.11097979216406,
+    "derivative_vectors": null,
+    "id": "duffing-A1-direct-euler-320hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 75800352,
+        "median_ns": 74743139,
+        "min_ns": 73408608
+      },
+      "s7_compile": {
+        "max_ns": 994596,
+        "median_ns": 783468,
+        "min_ns": 391315
+      },
+      "s7_observe": {
+        "max_ns": 153030685,
+        "median_ns": 151795190,
+        "min_ns": 150531718
+      },
+      "s7_step": {
+        "max_ns": 79658066,
+        "median_ns": 78983089,
+        "min_ns": 78125227
+      }
+    },
+    "method": "euler",
+    "native_derivative_vectors": 64001,
+    "native_linear_solves": 0,
+    "publications": 64001,
+    "rate": 320,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 22.84670915962861,
+    "derivative_vectors": null,
+    "id": "duffing-A1-direct-cromer-320hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 74656114,
+        "median_ns": 74139406,
+        "min_ns": 72908599
+      },
+      "s7_compile": {
+        "max_ns": 856032,
+        "median_ns": 742123,
+        "min_ns": 575484
+      },
+      "s7_observe": {
+        "max_ns": 154527509,
+        "median_ns": 151849270,
+        "min_ns": 151090966
+      },
+      "s7_step": {
+        "max_ns": 80693164,
+        "median_ns": 78965782,
+        "min_ns": 78510487
+      }
+    },
+    "method": "cromer",
+    "native_derivative_vectors": 64001,
+    "native_linear_solves": 0,
+    "publications": 64001,
+    "rate": 320,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 22.846432575273393,
+    "derivative_vectors": null,
+    "id": "duffing-A1-direct-trap-320hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 82094348,
+        "median_ns": 80138090,
+        "min_ns": 79261375
+      },
+      "s7_compile": {
+        "max_ns": 1030982,
+        "median_ns": 907923,
+        "min_ns": 393341
+      },
+      "s7_observe": {
+        "max_ns": 154262254,
+        "median_ns": 152667349,
+        "min_ns": 151591922
+      },
+      "s7_step": {
+        "max_ns": 92107402,
+        "median_ns": 90690639,
+        "min_ns": 90442136
+      }
+    },
+    "method": "trap",
+    "native_derivative_vectors": 387237,
+    "native_linear_solves": 0,
+    "publications": 64001,
+    "rate": 320,
+    "repetitions": 7,
+    "trial_newton_iterations": null
+  },
+  {
+    "checksum": 22.841163250888282,
+    "derivative_vectors": 1033163,
+    "id": "duffing-A1-direct-gauss-320hz",
+    "intervals": {
+      "native_step": {
+        "max_ns": 115719914,
+        "median_ns": 114904509,
+        "min_ns": 112023055
+      },
+      "s7_compile": {
+        "max_ns": 925663,
+        "median_ns": 511929,
+        "min_ns": 412616
+      },
+      "s7_observe": {
+        "max_ns": 153387278,
+        "median_ns": 151190125,
+        "min_ns": 148641428
+      },
+      "s7_step": {
+        "max_ns": 127040545,
+        "median_ns": 125468902,
+        "min_ns": 124032735
+      }
+    },
+    "method": "gauss",
+    "native_derivative_vectors": 2558906,
+    "native_linear_solves": 127939,
+    "publications": 64001,
+    "rate": 320,
+    "repetitions": 7,
+    "trial_newton_iterations": 84116
+  }
+]

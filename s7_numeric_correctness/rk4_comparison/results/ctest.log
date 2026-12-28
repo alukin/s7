@@ -1,0 +1,13 @@
+Test project /home/al/projects/s7/s7l2/build-numeric-research
+    Start  49: s7core_coupled_integration_smoke
+1/4 Test  #49: s7core_coupled_integration_smoke ...............   Passed    0.02 sec
+    Start 215: s7tests_gauss_predictions_smoke
+2/4 Test #215: s7tests_gauss_predictions_smoke ................   Passed    0.09 sec
+    Start 222: s7tests_numerical_integration_research_smoke
+3/4 Test #222: s7tests_numerical_integration_research_smoke ...   Passed    0.01 sec
+    Start 229: s7tests_nonlinear_pendulum_smoke
+4/4 Test #229: s7tests_nonlinear_pendulum_smoke ...............   Passed    1.20 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   1.32 sec

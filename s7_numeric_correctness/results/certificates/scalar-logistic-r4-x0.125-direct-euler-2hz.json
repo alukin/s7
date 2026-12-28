@@ -1,0 +1,50 @@
+{
+  "backend": "scalar",
+  "bits": 160,
+  "classification": "fail",
+  "component_bound_sample_indices": [
+    [
+      1,
+      1
+    ]
+  ],
+  "component_error_intervals": [
+    [
+      "248117915243387427597459111925316102717176300177/1461501637330902918203684832716283019655932542976",
+      "248117915243387427597459111925316102717176300181/1461501637330902918203684832716283019655932542976"
+    ]
+  ],
+  "flint": "3.6.0",
+  "grid": {
+    "count": 33,
+    "physical_time": "n/rate",
+    "rate": 2
+  },
+  "input_sha256": null,
+  "method": "euler",
+  "model": {
+    "case": "logistic",
+    "initial": [
+      0.125
+    ],
+    "lifted": false,
+    "parameters": [
+      4.0
+    ],
+    "variant": "r4-x0.125"
+  },
+  "overall_error_interval": [
+    "248117915243387427597459111925316102717176300177/1461501637330902918203684832716283019655932542976",
+    "248117915243387427597459111925316102717176300181/1461501637330902918203684832716283019655932542976"
+  ],
+  "python_flint": "0.9.0",
+  "raw_path": "native/logistic-r4-x0.125-direct-euler-2hz.txt",
+  "raw_sha256": "5f3d77f2c8afa846d6efcffc4302b9a8078d5eb3358d56477ecd441fdc04d577",
+  "reference_max_width": "1/182687704666362864775460604089535377456991567872",
+  "reference_width_budget": "1/1000000000000000000000000000000",
+  "replay": "python3 s7_numeric_correctness/certify_selected.py s7_numeric_correctness/out",
+  "rounding": "Arb outward enclosures; exact rational absolute-error reduction",
+  "sampled_odd_pi_band_changes": null,
+  "target": "3/1000",
+  "target_component": 0
+}

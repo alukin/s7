@@ -1,0 +1,242 @@
+[
+  {
+    "case": "duffing-A0.25",
+    "rate": 184,
+    "runs": [
+      {
+        "compile_ns": 83599,
+        "derivative_vectors": 478413,
+        "endpoint": [
+          "-0x1.d28c888b4ad76p-3",
+          "0x1.b1ae95bda0a8fp-4"
+        ],
+        "jacobian_probes": 147204,
+        "newton_iterations": 36801,
+        "stage_residual_evaluations": 220806,
+        "stepping_ns": 19010098
+      },
+      {
+        "compile_ns": 96799,
+        "derivative_vectors": 478413,
+        "endpoint": [
+          "-0x1.d28c888b4ad76p-3",
+          "0x1.b1ae95bda0a8fp-4"
+        ],
+        "jacobian_probes": 147204,
+        "newton_iterations": 36801,
+        "stage_residual_evaluations": 220806,
+        "stepping_ns": 19044529
+      },
+      {
+        "compile_ns": 102037,
+        "derivative_vectors": 478413,
+        "endpoint": [
+          "-0x1.d28c888b4ad76p-3",
+          "0x1.b1ae95bda0a8fp-4"
+        ],
+        "jacobian_probes": 147204,
+        "newton_iterations": 36801,
+        "stage_residual_evaluations": 220806,
+        "stepping_ns": 18932366
+      },
+      {
+        "compile_ns": 98056,
+        "derivative_vectors": 478413,
+        "endpoint": [
+          "-0x1.d28c888b4ad76p-3",
+          "0x1.b1ae95bda0a8fp-4"
+        ],
+        "jacobian_probes": 147204,
+        "newton_iterations": 36801,
+        "stage_residual_evaluations": 220806,
+        "stepping_ns": 19056542
+      },
+      {
+        "compile_ns": 100989,
+        "derivative_vectors": 478413,
+        "endpoint": [
+          "-0x1.d28c888b4ad76p-3",
+          "0x1.b1ae95bda0a8fp-4"
+        ],
+        "jacobian_probes": 147204,
+        "newton_iterations": 36801,
+        "stage_residual_evaluations": 220806,
+        "stepping_ns": 19056891
+      },
+      {
+        "compile_ns": 98824,
+        "derivative_vectors": 478413,
+        "endpoint": [
+          "-0x1.d28c888b4ad76p-3",
+          "0x1.b1ae95bda0a8fp-4"
+        ],
+        "jacobian_probes": 147204,
+        "newton_iterations": 36801,
+        "stage_residual_evaluations": 220806,
+        "stepping_ns": 18836475
+      },
+      {
+        "compile_ns": 96868,
+        "derivative_vectors": 478413,
+        "endpoint": [
+          "-0x1.d28c888b4ad76p-3",
+          "0x1.b1ae95bda0a8fp-4"
+        ],
+        "jacobian_probes": 147204,
+        "newton_iterations": 36801,
+        "stage_residual_evaluations": 220806,
+        "stepping_ns": 18924194
+      },
+      {
+        "compile_ns": 97497,
+        "derivative_vectors": 478413,
+        "endpoint": [
+          "-0x1.d28c888b4ad76p-3",
+          "0x1.b1ae95bda0a8fp-4"
+        ],
+        "jacobian_probes": 147204,
+        "newton_iterations": 36801,
+        "stage_residual_evaluations": 220806,
+        "stepping_ns": 18996269
+      },
+      {
+        "compile_ns": 111604,
+        "derivative_vectors": 478413,
+        "endpoint": [
+          "-0x1.d28c888b4ad76p-3",
+          "0x1.b1ae95bda0a8fp-4"
+        ],
+        "jacobian_probes": 147204,
+        "newton_iterations": 36801,
+        "stage_residual_evaluations": 220806,
+        "stepping_ns": 19050326
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 19056891,
+      "median_ns": 19010098,
+      "min_ns": 18836475
+    },
+    "variant": "production"
+  },
+  {
+    "case": "duffing-A0.25",
+    "rate": 144,
+    "runs": [
+      {
+        "compile_ns": 119357,
+        "derivative_vectors": 554383,
+        "endpoint": [
+          "-0x1.d28c888aeaf47p-3",
+          "0x1.b1ae95bf60fd7p-4"
+        ],
+        "jacobian_probes": 187192,
+        "newton_iterations": 46798,
+        "stage_residual_evaluations": 262791,
+        "stepping_ns": 21910354
+      },
+      {
+        "compile_ns": 110208,
+        "derivative_vectors": 554383,
+        "endpoint": [
+          "-0x1.d28c888aeaf47p-3",
+          "0x1.b1ae95bf60fd7p-4"
+        ],
+        "jacobian_probes": 187192,
+        "newton_iterations": 46798,
+        "stage_residual_evaluations": 262791,
+        "stepping_ns": 21779682
+      },
+      {
+        "compile_ns": 95471,
+        "derivative_vectors": 554383,
+        "endpoint": [
+          "-0x1.d28c888aeaf47p-3",
+          "0x1.b1ae95bf60fd7p-4"
+        ],
+        "jacobian_probes": 187192,
+        "newton_iterations": 46798,
+        "stage_residual_evaluations": 262791,
+        "stepping_ns": 21947160
+      },
+      {
+        "compile_ns": 100221,
+        "derivative_vectors": 554383,
+        "endpoint": [
+          "-0x1.d28c888aeaf47p-3",
+          "0x1.b1ae95bf60fd7p-4"
+        ],
+        "jacobian_probes": 187192,
+        "newton_iterations": 46798,
+        "stage_residual_evaluations": 262791,
+        "stepping_ns": 21915662
+      },
+      {
+        "compile_ns": 100780,
+        "derivative_vectors": 554383,
+        "endpoint": [
+          "-0x1.d28c888aeaf47p-3",
+          "0x1.b1ae95bf60fd7p-4"
+        ],
+        "jacobian_probes": 187192,
+        "newton_iterations": 46798,
+        "stage_residual_evaluations": 262791,
+        "stepping_ns": 21839815
+      },
+      {
+        "compile_ns": 102595,
+        "derivative_vectors": 554383,
+        "endpoint": [
+          "-0x1.d28c888aeaf47p-3",
+          "0x1.b1ae95bf60fd7p-4"
+        ],
+        "jacobian_probes": 187192,
+        "newton_iterations": 46798,
+        "stage_residual_evaluations": 262791,
+        "stepping_ns": 21951420
+      },
+      {
+        "compile_ns": 95961,
+        "derivative_vectors": 554383,
+        "endpoint": [
+          "-0x1.d28c888aeaf47p-3",
+          "0x1.b1ae95bf60fd7p-4"
+        ],
+        "jacobian_probes": 187192,
+        "newton_iterations": 46798,
+        "stage_residual_evaluations": 262791,
+        "stepping_ns": 21877529
+      },
+      {
+        "compile_ns": 112652,
+        "derivative_vectors": 554383,
+        "endpoint": [
+          "-0x1.d28c888aeaf47p-3",
+          "0x1.b1ae95bf60fd7p-4"
+        ],
+        "jacobian_probes": 187192,
+        "newton_iterations": 46798,
+        "stage_residual_evaluations": 262791,
+        "stepping_ns": 21847987
+      },
+      {
+        "compile_ns": 128576,
+        "derivative_vectors": 554383,
+        "endpoint": [
+          "-0x1.d28c888aeaf47p-3",
+          "0x1.b1ae95bf60fd7p-4"
+        ],
+        "jacobian_probes": 187192,
+        "newton_iterations": 46798,
+        "stage_residual_evaluations": 262791,
+        "stepping_ns": 22387992
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 22387992,
+      "median_ns": 21910354,
+      "min_ns": 21779682
+    },
+    "variant": "tolerance-1e-14"
+  }
+]

@@ -1,0 +1,34 @@
+{
+  "baseline_sha": "f07f67f40d871e45d2094f547fe9aff17c42cc44",
+  "hypothesis": "Tighter Gauss solves can recover accuracy where the production stop dominates; at coarse grids the discretization error should dominate and the extra work may not pay off.",
+  "variants": [
+    {"id": "production", "atol_rtol": "1e-13", "rounding_factor": "16"},
+    {"id": "tolerance-1e-14", "atol_rtol": "1e-14", "rounding_factor": "16"},
+    {"id": "tolerance-1e-15", "atol_rtol": "1e-15", "rounding_factor": "16"},
+    {"id": "near-floor", "atol_rtol": "1e-16", "rounding_factor": "16"}
+  ],
+  "rates": [10, 20, 40, 80, 160, 320, 640],
+  "duffing": {"amplitudes": [0.25, 1, 4], "duration": 200},
+  "stuart_landau": {
+    "cases": [
+      {"a": 0.25, "radius": 0.125},
+      {"a": 2, "radius": 0.125},
+      {"a": 2, "radius": 1},
+      {"a": 2, "radius": 2},
+      {"a": 8, "radius": 0.125},
+      {"a": 8, "radius": 2}
+    ],
+    "duration": 50,
+    "late_window_start_in_a_times_t": 8
+  },
+  "original_controls": ["duffing-A1-160hz", "stuart-a2-r0.125-160hz"],
+  "targets": ["1e-3", "1e-5", "1e-7", "1e-9", "1e-11", "1e-13"],
+  "criteria": {
+    "duffing": "Maximum sampled position error divided by initial amplitude and maximum phase error in radians at paired downward zero crossings of a piecewise cubic Hermite reconstruction. Require the exact downward-crossing count and check reconstruction bias by applying the same reconstruction to exact analytic samples.",
+    "stuart_landau": "Maximum absolute radius error relative to the unit cycle and maximum sampled unwrapped phase error in radians. Report each metric before and after t=8/a and require the full horizon maxima.",
+    "pass": "Complete execution and both certified error upper bounds no larger than target; unresolved enclosures are ineligible.",
+    "selection": "Rank eligible cases by measured median stepping time. Disclose overlap of observed timing ranges for the fastest production and fastest nonproduction cases. Treat budgets as test conditions, not production runtime defaults."
+  },
+  "timing": {"warmups": 2, "repetitions": 7, "cpu": 2},
+  "precision_bits": 160
+}

@@ -1,0 +1,5582 @@
+[
+  {
+    "compile": {
+      "compile_ns": 366242,
+      "memory_order": [
+        "q",
+        "v"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        5,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 501,
+    "horizon": 100,
+    "id": "c02-5hz--1ulp-qv",
+    "input_sha256": "58ab41e5ec9d934c9ed220ce1c783751ab82e2993b08ba8d7a627f08b51e374b",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        76.95906383834345,
+        0.0
+      ],
+      "analytic_period": 29.95735518214196,
+      "crossings_negative": 0,
+      "crossings_positive": 13,
+      "first_odd_pi_crossing": 3.8803932896259363,
+      "first_reversal": null,
+      "max_abs": [
+        76.98604124588815,
+        3.8545333591578026
+      ],
+      "max_sample": [
+        500,
+        76
+      ],
+      "max_time": [
+        100.0,
+        15.2
+      ],
+      "net_completed_rotations": 12,
+      "physical_energy_max_error": 0.013432276722813441,
+      "regime": "rotation",
+      "sampled_rotation_period": 7.7608467964377335
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937496
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": -1,
+    "publications": 501,
+    "rate": 5,
+    "raw": "raw/c02-5hz--1ulp-qv.jsonl",
+    "resolved_schema_sha256": "4ad0441d4215c0991db35e26c09ad55b18e55c387456ae33bb3e24241e3c4004",
+    "reverse": false,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 1210261,
+      "status": "complete",
+      "stepping_ns": 959740
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 527294,
+      "memory_order": [
+        "v",
+        "q"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        5,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 501,
+    "horizon": 100,
+    "id": "c02-5hz--1ulp-vq",
+    "input_sha256": "ad2466e2b2af1bc00c1caf6d9627b11390cefde1e538c9162cee19ca3cec94dc",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        76.95906383834345,
+        0.0
+      ],
+      "analytic_period": 29.95735518214196,
+      "crossings_negative": 0,
+      "crossings_positive": 13,
+      "first_odd_pi_crossing": 3.8803932896259363,
+      "first_reversal": null,
+      "max_abs": [
+        76.98604124588815,
+        3.8545333591578026
+      ],
+      "max_sample": [
+        500,
+        76
+      ],
+      "max_time": [
+        100.0,
+        15.2
+      ],
+      "net_completed_rotations": 12,
+      "physical_energy_max_error": 0.013432276722813441,
+      "regime": "rotation",
+      "sampled_rotation_period": 7.7608467964377335
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937496
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": -1,
+    "publications": 501,
+    "rate": 5,
+    "raw": "raw/c02-5hz--1ulp-vq.jsonl",
+    "resolved_schema_sha256": "6744d6d0d2c8c64d66a4baacc2f968977621bbd9b917e5403834292d52c702fd",
+    "reverse": true,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 1170738,
+      "status": "complete",
+      "stepping_ns": 911628
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 367080,
+      "memory_order": [
+        "q",
+        "v"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        5,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 501,
+    "horizon": 100,
+    "id": "c02-5hz-+0ulp-qv",
+    "input_sha256": "fe7500219e7d78f3d3dcc2404cac63312b97d1bb75b54bfcebcdac91883e69e7",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        76.95906383833493,
+        0.0
+      ],
+      "analytic_period": 29.957355182230774,
+      "crossings_negative": 0,
+      "crossings_positive": 13,
+      "first_odd_pi_crossing": 3.880393289625924,
+      "first_reversal": null,
+      "max_abs": [
+        76.98604124587004,
+        3.854533359176748
+      ],
+      "max_sample": [
+        500,
+        76
+      ],
+      "max_time": [
+        100.0,
+        15.2
+      ],
+      "net_completed_rotations": 12,
+      "physical_energy_max_error": 0.013432276722813885,
+      "regime": "rotation",
+      "sampled_rotation_period": 7.760846796437678
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937499
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 0,
+    "publications": 501,
+    "rate": 5,
+    "raw": "raw/c02-5hz-+0ulp-qv.jsonl",
+    "resolved_schema_sha256": "ee95b5edb3420948765098ccc39b2812c074523ef4bc65e8104db815ffe2fd39",
+    "reverse": false,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 1245598,
+      "status": "complete",
+      "stepping_ns": 962531
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 513884,
+      "memory_order": [
+        "v",
+        "q"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        5,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 501,
+    "horizon": 100,
+    "id": "c02-5hz-+0ulp-vq",
+    "input_sha256": "9a407a76233efcc1b3bb7afbb35959090db4a16dc5f461163e8700337b0847d0",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        76.95906383833493,
+        0.0
+      ],
+      "analytic_period": 29.957355182230774,
+      "crossings_negative": 0,
+      "crossings_positive": 13,
+      "first_odd_pi_crossing": 3.880393289625924,
+      "first_reversal": null,
+      "max_abs": [
+        76.98604124587004,
+        3.854533359176748
+      ],
+      "max_sample": [
+        500,
+        76
+      ],
+      "max_time": [
+        100.0,
+        15.2
+      ],
+      "net_completed_rotations": 12,
+      "physical_energy_max_error": 0.013432276722813885,
+      "regime": "rotation",
+      "sampled_rotation_period": 7.760846796437678
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937499
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 0,
+    "publications": 501,
+    "rate": 5,
+    "raw": "raw/c02-5hz-+0ulp-vq.jsonl",
+    "resolved_schema_sha256": "6f371f215773fb73da79c330bc12d3853af6706ee64cd29ef8e3fe10f4ad51de",
+    "reverse": true,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 1231851,
+      "status": "complete",
+      "stepping_ns": 957282
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 601953,
+      "memory_order": [
+        "q",
+        "v"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        5,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "diagnosis": {
+      "base": [
+        "0x1.0549698e31d5bp+6",
+        "0x1.5243adc5bbadfp-1"
+      ],
+      "cycle_is_two": true,
+      "fixed_point": [
+        "65.4426986483380446002173930545525544547679961065141310428609409535796271685",
+        "0.549396639340489500139190130405268677374925062782902518508034127296421495589"
+      ],
+      "independent_root": [
+        "65.4426986483380446002173930545525544547679961065141310428609409535796271685",
+        "0.549396639340489500139190130405268677374925062782902518508034127296421495589"
+      ],
+      "last_eight_trials": [
+        {
+          "candidate": [
+            "0x1.05c552cb62619p+6",
+            "0x1.194a842cffda4p-1"
+          ],
+          "delta_ulps": [
+            -1.0,
+            11.0
+          ],
+          "derivative": [
+            "0x1.194a842cffd99p-1",
+            "-0x1.0329bc0393490p-1"
+          ],
+          "iteration": 57,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            1.848487935346719e-15
+          ],
+          "scale": [
+            65.44269864833805,
+            0.660672598254532
+          ],
+          "tolerance": [
+            1.1624958533278482e-13,
+            1.1735902885137718e-15
+          ],
+          "trial": [
+            "0x1.05c552cb6261ap+6",
+            "0x1.194a842cffd99p-1"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.05c552cb6261ap+6",
+            "0x1.194a842cffd99p-1"
+          ],
+          "delta_ulps": [
+            1.0,
+            -11.0
+          ],
+          "derivative": [
+            "0x1.194a842cffda4p-1",
+            "-0x1.0329bc03934fep-1"
+          ],
+          "iteration": 58,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            1.848487935346719e-15
+          ],
+          "scale": [
+            65.44269864833805,
+            0.660672598254532
+          ],
+          "tolerance": [
+            1.1624958533278482e-13,
+            1.1735902885137718e-15
+          ],
+          "trial": [
+            "0x1.05c552cb62619p+6",
+            "0x1.194a842cffda4p-1"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.05c552cb62619p+6",
+            "0x1.194a842cffda4p-1"
+          ],
+          "delta_ulps": [
+            -1.0,
+            11.0
+          ],
+          "derivative": [
+            "0x1.194a842cffd99p-1",
+            "-0x1.0329bc0393490p-1"
+          ],
+          "iteration": 59,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            1.848487935346719e-15
+          ],
+          "scale": [
+            65.44269864833805,
+            0.660672598254532
+          ],
+          "tolerance": [
+            1.1624958533278482e-13,
+            1.1735902885137718e-15
+          ],
+          "trial": [
+            "0x1.05c552cb6261ap+6",
+            "0x1.194a842cffd99p-1"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.05c552cb6261ap+6",
+            "0x1.194a842cffd99p-1"
+          ],
+          "delta_ulps": [
+            1.0,
+            -11.0
+          ],
+          "derivative": [
+            "0x1.194a842cffda4p-1",
+            "-0x1.0329bc03934fep-1"
+          ],
+          "iteration": 60,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            1.848487935346719e-15
+          ],
+          "scale": [
+            65.44269864833805,
+            0.660672598254532
+          ],
+          "tolerance": [
+            1.1624958533278482e-13,
+            1.1735902885137718e-15
+          ],
+          "trial": [
+            "0x1.05c552cb62619p+6",
+            "0x1.194a842cffda4p-1"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.05c552cb62619p+6",
+            "0x1.194a842cffda4p-1"
+          ],
+          "delta_ulps": [
+            -1.0,
+            11.0
+          ],
+          "derivative": [
+            "0x1.194a842cffd99p-1",
+            "-0x1.0329bc0393490p-1"
+          ],
+          "iteration": 61,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            1.848487935346719e-15
+          ],
+          "scale": [
+            65.44269864833805,
+            0.660672598254532
+          ],
+          "tolerance": [
+            1.1624958533278482e-13,
+            1.1735902885137718e-15
+          ],
+          "trial": [
+            "0x1.05c552cb6261ap+6",
+            "0x1.194a842cffd99p-1"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.05c552cb6261ap+6",
+            "0x1.194a842cffd99p-1"
+          ],
+          "delta_ulps": [
+            1.0,
+            -11.0
+          ],
+          "derivative": [
+            "0x1.194a842cffda4p-1",
+            "-0x1.0329bc03934fep-1"
+          ],
+          "iteration": 62,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            1.848487935346719e-15
+          ],
+          "scale": [
+            65.44269864833805,
+            0.660672598254532
+          ],
+          "tolerance": [
+            1.1624958533278482e-13,
+            1.1735902885137718e-15
+          ],
+          "trial": [
+            "0x1.05c552cb62619p+6",
+            "0x1.194a842cffda4p-1"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.05c552cb62619p+6",
+            "0x1.194a842cffda4p-1"
+          ],
+          "delta_ulps": [
+            -1.0,
+            11.0
+          ],
+          "derivative": [
+            "0x1.194a842cffd99p-1",
+            "-0x1.0329bc0393490p-1"
+          ],
+          "iteration": 63,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            1.848487935346719e-15
+          ],
+          "scale": [
+            65.44269864833805,
+            0.660672598254532
+          ],
+          "tolerance": [
+            1.1624958533278482e-13,
+            1.1735902885137718e-15
+          ],
+          "trial": [
+            "0x1.05c552cb6261ap+6",
+            "0x1.194a842cffd99p-1"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.05c552cb6261ap+6",
+            "0x1.194a842cffd99p-1"
+          ],
+          "delta_ulps": [
+            1.0,
+            -11.0
+          ],
+          "derivative": [
+            "0x1.194a842cffda4p-1",
+            "-0x1.0329bc03934fep-1"
+          ],
+          "iteration": 64,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            1.848487935346719e-15
+          ],
+          "scale": [
+            65.44269864833805,
+            0.660672598254532
+          ],
+          "tolerance": [
+            1.1624958533278482e-13,
+            1.1735902885137718e-15
+          ],
+          "trial": [
+            "0x1.05c552cb62619p+6",
+            "0x1.194a842cffda4p-1"
+          ]
+        }
+      ],
+      "native_accepted": false,
+      "real_contraction_bound": 0.1,
+      "regrouped_last_iterate": [
+        "0x1.05c552cb6261ap+6",
+        "0x1.194a842cffda4p-1"
+      ],
+      "root_agreement": "1.4701378e-94",
+      "round_to_f64": [
+        "0x1.05c552cb62619p+6",
+        "0x1.194a842cffd9fp-1"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 501,
+    "horizon": 100,
+    "id": "c02-5hz-+1ulp-qv",
+    "input_sha256": "d57a30b8a2308f295efced2a3caf138622954dfc92d623726ee5e698fce97ea7",
+    "last_valid": {
+      "gauss_residual": 0.0,
+      "model_ns": 79400000000,
+      "n": 396,
+      "step": 397,
+      "values": [
+        "0x1.04b491f34e826p+6",
+        "0x1.95f258aae4d2ap-1"
+      ]
+    },
+    "method": "trap",
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.99999499999375
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 1,
+    "publications": 397,
+    "rate": 5,
+    "raw": "raw/c02-5hz-+1ulp-qv.jsonl",
+    "resolved_schema_sha256": "598f68307e5c27083dd95e88877976dfaf68d0563fc664241cab30c5b0f9a0bd",
+    "reverse": false,
+    "status": "step_failed",
+    "terminal": {
+      "after_retry": [
+        "0x1.04b491f34e826p+6",
+        "0x1.95f258aae4d2ap-1"
+      ],
+      "after_retry_step": 397,
+      "attempted_step": 398,
+      "completed_step": 397,
+      "error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 1.84849e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+      "restored": [
+        "0x1.04b491f34e826p+6",
+        "0x1.95f258aae4d2ap-1"
+      ],
+      "retry_error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 1.84849e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+      "status": "step_failed"
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 641622,
+      "memory_order": [
+        "v",
+        "q"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        5,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "diagnosis": {
+      "base": [
+        "0x1.0549698e31d5bp+6",
+        "0x1.5243adc5bbadfp-1"
+      ],
+      "cycle_is_two": true,
+      "fixed_point": [
+        "65.4426986483380446002173930545525544547679961065141310428609409535796271685",
+        "0.549396639340489500139190130405268677374925062782902518508034127296421495589"
+      ],
+      "independent_root": [
+        "65.4426986483380446002173930545525544547679961065141310428609409535796271685",
+        "0.549396639340489500139190130405268677374925062782902518508034127296421495589"
+      ],
+      "last_eight_trials": [
+        {
+          "candidate": [
+            "0x1.05c552cb62619p+6",
+            "0x1.194a842cffda4p-1"
+          ],
+          "delta_ulps": [
+            -1.0,
+            11.0
+          ],
+          "derivative": [
+            "0x1.194a842cffd99p-1",
+            "-0x1.0329bc0393490p-1"
+          ],
+          "iteration": 57,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            1.848487935346719e-15
+          ],
+          "scale": [
+            65.44269864833805,
+            0.660672598254532
+          ],
+          "tolerance": [
+            1.1624958533278482e-13,
+            1.1735902885137718e-15
+          ],
+          "trial": [
+            "0x1.05c552cb6261ap+6",
+            "0x1.194a842cffd99p-1"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.05c552cb6261ap+6",
+            "0x1.194a842cffd99p-1"
+          ],
+          "delta_ulps": [
+            1.0,
+            -11.0
+          ],
+          "derivative": [
+            "0x1.194a842cffda4p-1",
+            "-0x1.0329bc03934fep-1"
+          ],
+          "iteration": 58,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            1.848487935346719e-15
+          ],
+          "scale": [
+            65.44269864833805,
+            0.660672598254532
+          ],
+          "tolerance": [
+            1.1624958533278482e-13,
+            1.1735902885137718e-15
+          ],
+          "trial": [
+            "0x1.05c552cb62619p+6",
+            "0x1.194a842cffda4p-1"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.05c552cb62619p+6",
+            "0x1.194a842cffda4p-1"
+          ],
+          "delta_ulps": [
+            -1.0,
+            11.0
+          ],
+          "derivative": [
+            "0x1.194a842cffd99p-1",
+            "-0x1.0329bc0393490p-1"
+          ],
+          "iteration": 59,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            1.848487935346719e-15
+          ],
+          "scale": [
+            65.44269864833805,
+            0.660672598254532
+          ],
+          "tolerance": [
+            1.1624958533278482e-13,
+            1.1735902885137718e-15
+          ],
+          "trial": [
+            "0x1.05c552cb6261ap+6",
+            "0x1.194a842cffd99p-1"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.05c552cb6261ap+6",
+            "0x1.194a842cffd99p-1"
+          ],
+          "delta_ulps": [
+            1.0,
+            -11.0
+          ],
+          "derivative": [
+            "0x1.194a842cffda4p-1",
+            "-0x1.0329bc03934fep-1"
+          ],
+          "iteration": 60,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            1.848487935346719e-15
+          ],
+          "scale": [
+            65.44269864833805,
+            0.660672598254532
+          ],
+          "tolerance": [
+            1.1624958533278482e-13,
+            1.1735902885137718e-15
+          ],
+          "trial": [
+            "0x1.05c552cb62619p+6",
+            "0x1.194a842cffda4p-1"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.05c552cb62619p+6",
+            "0x1.194a842cffda4p-1"
+          ],
+          "delta_ulps": [
+            -1.0,
+            11.0
+          ],
+          "derivative": [
+            "0x1.194a842cffd99p-1",
+            "-0x1.0329bc0393490p-1"
+          ],
+          "iteration": 61,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            1.848487935346719e-15
+          ],
+          "scale": [
+            65.44269864833805,
+            0.660672598254532
+          ],
+          "tolerance": [
+            1.1624958533278482e-13,
+            1.1735902885137718e-15
+          ],
+          "trial": [
+            "0x1.05c552cb6261ap+6",
+            "0x1.194a842cffd99p-1"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.05c552cb6261ap+6",
+            "0x1.194a842cffd99p-1"
+          ],
+          "delta_ulps": [
+            1.0,
+            -11.0
+          ],
+          "derivative": [
+            "0x1.194a842cffda4p-1",
+            "-0x1.0329bc03934fep-1"
+          ],
+          "iteration": 62,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            1.848487935346719e-15
+          ],
+          "scale": [
+            65.44269864833805,
+            0.660672598254532
+          ],
+          "tolerance": [
+            1.1624958533278482e-13,
+            1.1735902885137718e-15
+          ],
+          "trial": [
+            "0x1.05c552cb62619p+6",
+            "0x1.194a842cffda4p-1"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.05c552cb62619p+6",
+            "0x1.194a842cffda4p-1"
+          ],
+          "delta_ulps": [
+            -1.0,
+            11.0
+          ],
+          "derivative": [
+            "0x1.194a842cffd99p-1",
+            "-0x1.0329bc0393490p-1"
+          ],
+          "iteration": 63,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            1.848487935346719e-15
+          ],
+          "scale": [
+            65.44269864833805,
+            0.660672598254532
+          ],
+          "tolerance": [
+            1.1624958533278482e-13,
+            1.1735902885137718e-15
+          ],
+          "trial": [
+            "0x1.05c552cb6261ap+6",
+            "0x1.194a842cffd99p-1"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.05c552cb6261ap+6",
+            "0x1.194a842cffd99p-1"
+          ],
+          "delta_ulps": [
+            1.0,
+            -11.0
+          ],
+          "derivative": [
+            "0x1.194a842cffda4p-1",
+            "-0x1.0329bc03934fep-1"
+          ],
+          "iteration": 64,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            1.848487935346719e-15
+          ],
+          "scale": [
+            65.44269864833805,
+            0.660672598254532
+          ],
+          "tolerance": [
+            1.1624958533278482e-13,
+            1.1735902885137718e-15
+          ],
+          "trial": [
+            "0x1.05c552cb62619p+6",
+            "0x1.194a842cffda4p-1"
+          ]
+        }
+      ],
+      "native_accepted": false,
+      "real_contraction_bound": 0.1,
+      "regrouped_last_iterate": [
+        "0x1.05c552cb6261ap+6",
+        "0x1.194a842cffda4p-1"
+      ],
+      "root_agreement": "1.4701378e-94",
+      "round_to_f64": [
+        "0x1.05c552cb62619p+6",
+        "0x1.194a842cffd9fp-1"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 501,
+    "horizon": 100,
+    "id": "c02-5hz-+1ulp-vq",
+    "input_sha256": "cfea9201144523b378dbcfbfc4ad530c123cde3a82d1e5e5e3f6ff9381862a1d",
+    "last_valid": {
+      "gauss_residual": 0.0,
+      "model_ns": 79400000000,
+      "n": 396,
+      "step": 397,
+      "values": [
+        "0x1.04b491f34e826p+6",
+        "0x1.95f258aae4d2ap-1"
+      ]
+    },
+    "method": "trap",
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.99999499999375
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 1,
+    "publications": 397,
+    "rate": 5,
+    "raw": "raw/c02-5hz-+1ulp-vq.jsonl",
+    "resolved_schema_sha256": "7f1e5a2b9e803bcb2e3d51aec5263b99f894cec4da56c715b4e416ae18a66748",
+    "reverse": true,
+    "status": "step_failed",
+    "terminal": {
+      "after_retry": [
+        "0x1.04b491f34e826p+6",
+        "0x1.95f258aae4d2ap-1"
+      ],
+      "after_retry_step": 397,
+      "attempted_step": 398,
+      "completed_step": 397,
+      "error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 1.84849e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+      "restored": [
+        "0x1.04b491f34e826p+6",
+        "0x1.95f258aae4d2ap-1"
+      ],
+      "retry_error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 1.84849e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+      "status": "step_failed"
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 734021,
+      "memory_order": [
+        "q",
+        "v"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        9,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 901,
+    "horizon": 100,
+    "id": "c02-9hz--1ulp-qv",
+    "input_sha256": "6bb1795f56683221893bbcb7bfd1ca0548fb7eec992f7c2d246f6e685dcb40fd",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        68.26367891348099,
+        0.0
+      ],
+      "analytic_period": 29.95735518214196,
+      "crossings_negative": 0,
+      "crossings_positive": 11,
+      "first_odd_pi_crossing": 4.476147920489116,
+      "first_reversal": null,
+      "max_abs": [
+        68.29065634637216,
+        3.98179352163663
+      ],
+      "max_sample": [
+        900,
+        404
+      ],
+      "max_time": [
+        100.0,
+        44.888888888888886
+      ],
+      "net_completed_rotations": 11,
+      "physical_energy_max_error": 0.004124537230726588,
+      "regime": "rotation",
+      "sampled_rotation_period": 8.95237601444597
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937496
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": -1,
+    "publications": 901,
+    "rate": 9,
+    "raw": "raw/c02-9hz--1ulp-qv.jsonl",
+    "resolved_schema_sha256": "4ad0441d4215c0991db35e26c09ad55b18e55c387456ae33bb3e24241e3c4004",
+    "reverse": false,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 4486117,
+      "status": "complete",
+      "stepping_ns": 2777668
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 758675,
+      "memory_order": [
+        "v",
+        "q"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        9,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 901,
+    "horizon": 100,
+    "id": "c02-9hz--1ulp-vq",
+    "input_sha256": "c940a291166dd58192163e8ddba0dea09775a1000c1b361b2cdc6c969a2d61a6",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        68.26367891348099,
+        0.0
+      ],
+      "analytic_period": 29.95735518214196,
+      "crossings_negative": 0,
+      "crossings_positive": 11,
+      "first_odd_pi_crossing": 4.476147920489116,
+      "first_reversal": null,
+      "max_abs": [
+        68.29065634637216,
+        3.98179352163663
+      ],
+      "max_sample": [
+        900,
+        404
+      ],
+      "max_time": [
+        100.0,
+        44.888888888888886
+      ],
+      "net_completed_rotations": 11,
+      "physical_energy_max_error": 0.004124537230726588,
+      "regime": "rotation",
+      "sampled_rotation_period": 8.95237601444597
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937496
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": -1,
+    "publications": 901,
+    "rate": 9,
+    "raw": "raw/c02-9hz--1ulp-vq.jsonl",
+    "resolved_schema_sha256": "6744d6d0d2c8c64d66a4baacc2f968977621bbd9b917e5403834292d52c702fd",
+    "reverse": true,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 2470528,
+      "status": "complete",
+      "stepping_ns": 1771994
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 633452,
+      "memory_order": [
+        "q",
+        "v"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        9,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 901,
+    "horizon": 100,
+    "id": "c02-9hz-+0ulp-qv",
+    "input_sha256": "09e006c93bfb4178169cecb8abf8bb61dae8a4a8a8464ecc7f3918cba0c1fab7",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        68.263678913421,
+        0.0
+      ],
+      "analytic_period": 29.957355182230774,
+      "crossings_negative": 0,
+      "crossings_positive": 11,
+      "first_odd_pi_crossing": 4.476147920489096,
+      "first_reversal": null,
+      "max_abs": [
+        68.29065634630258,
+        3.981793521624459
+      ],
+      "max_sample": [
+        900,
+        404
+      ],
+      "max_time": [
+        100.0,
+        44.888888888888886
+      ],
+      "net_completed_rotations": 11,
+      "physical_energy_max_error": 0.004124537230728587,
+      "regime": "rotation",
+      "sampled_rotation_period": 8.952376014446163
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937499
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 0,
+    "publications": 901,
+    "rate": 9,
+    "raw": "raw/c02-9hz-+0ulp-qv.jsonl",
+    "resolved_schema_sha256": "ee95b5edb3420948765098ccc39b2812c074523ef4bc65e8104db815ffe2fd39",
+    "reverse": false,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 2563207,
+      "status": "complete",
+      "stepping_ns": 1772841
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 711533,
+      "memory_order": [
+        "v",
+        "q"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        9,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 901,
+    "horizon": 100,
+    "id": "c02-9hz-+0ulp-vq",
+    "input_sha256": "9f0ba7c641d4fa4022f457c7f2dfb05dc83deb9eba554f8de10b87a1a050bc2d",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        68.263678913421,
+        0.0
+      ],
+      "analytic_period": 29.957355182230774,
+      "crossings_negative": 0,
+      "crossings_positive": 11,
+      "first_odd_pi_crossing": 4.476147920489096,
+      "first_reversal": null,
+      "max_abs": [
+        68.29065634630258,
+        3.981793521624459
+      ],
+      "max_sample": [
+        900,
+        404
+      ],
+      "max_time": [
+        100.0,
+        44.888888888888886
+      ],
+      "net_completed_rotations": 11,
+      "physical_energy_max_error": 0.004124537230728587,
+      "regime": "rotation",
+      "sampled_rotation_period": 8.952376014446163
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937499
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 0,
+    "publications": 901,
+    "rate": 9,
+    "raw": "raw/c02-9hz-+0ulp-vq.jsonl",
+    "resolved_schema_sha256": "6f371f215773fb73da79c330bc12d3853af6706ee64cd29ef8e3fe10f4ad51de",
+    "reverse": true,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 2525653,
+      "status": "complete",
+      "stepping_ns": 1794627
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 785494,
+      "memory_order": [
+        "q",
+        "v"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        9,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 901,
+    "horizon": 100,
+    "id": "c02-9hz-+1ulp-qv",
+    "input_sha256": "13a25a9c730cd996eaf8b4f92d87dc419e0ccc1b0b69594c3c2bc70bca3fc12d",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        68.26367891344516,
+        0.0
+      ],
+      "analytic_period": 29.957355182319592,
+      "crossings_negative": 0,
+      "crossings_positive": 11,
+      "first_odd_pi_crossing": 4.476147920489031,
+      "first_reversal": null,
+      "max_abs": [
+        68.29065634631715,
+        3.9817935216112073
+      ],
+      "max_sample": [
+        900,
+        404
+      ],
+      "max_time": [
+        100.0,
+        44.888888888888886
+      ],
+      "net_completed_rotations": 11,
+      "physical_energy_max_error": 0.004124537230731251,
+      "regime": "rotation",
+      "sampled_rotation_period": 8.952376014446187
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.99999499999375
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 1,
+    "publications": 901,
+    "rate": 9,
+    "raw": "raw/c02-9hz-+1ulp-qv.jsonl",
+    "resolved_schema_sha256": "598f68307e5c27083dd95e88877976dfaf68d0563fc664241cab30c5b0f9a0bd",
+    "reverse": false,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 3109419,
+      "status": "complete",
+      "stepping_ns": 2100668
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 647978,
+      "memory_order": [
+        "v",
+        "q"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        9,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 901,
+    "horizon": 100,
+    "id": "c02-9hz-+1ulp-vq",
+    "input_sha256": "19eb71531e65feccdc1269293588e43d56aa960f79793e8b9718123708e8fef0",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        68.26367891344516,
+        0.0
+      ],
+      "analytic_period": 29.957355182319592,
+      "crossings_negative": 0,
+      "crossings_positive": 11,
+      "first_odd_pi_crossing": 4.476147920489031,
+      "first_reversal": null,
+      "max_abs": [
+        68.29065634631715,
+        3.9817935216112073
+      ],
+      "max_sample": [
+        900,
+        404
+      ],
+      "max_time": [
+        100.0,
+        44.888888888888886
+      ],
+      "net_completed_rotations": 11,
+      "physical_energy_max_error": 0.004124537230731251,
+      "regime": "rotation",
+      "sampled_rotation_period": 8.952376014446187
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.99999499999375
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 1,
+    "publications": 901,
+    "rate": 9,
+    "raw": "raw/c02-9hz-+1ulp-vq.jsonl",
+    "resolved_schema_sha256": "7f1e5a2b9e803bcb2e3d51aec5263b99f894cec4da56c715b4e416ae18a66748",
+    "reverse": true,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 3163550,
+      "status": "complete",
+      "stepping_ns": 2109455
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 745196,
+      "memory_order": [
+        "q",
+        "v"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        10,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 1001,
+    "horizon": 100,
+    "id": "c02-10hz--1ulp-qv",
+    "input_sha256": "c0e8afc82cb0d19e65e2d34af7dd3a14ae10db280b12fd90c39f2fad6929f48a",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        64.50244690848214,
+        0.0
+      ],
+      "analytic_period": 29.95735518214196,
+      "crossings_negative": 0,
+      "crossings_positive": 11,
+      "first_odd_pi_crossing": 4.582545362159389,
+      "first_reversal": null,
+      "max_abs": [
+        64.52942431602683,
+        3.635037159514564
+      ],
+      "max_sample": [
+        1000,
+        454
+      ],
+      "max_time": [
+        100.0,
+        45.4
+      ],
+      "net_completed_rotations": 10,
+      "physical_energy_max_error": 0.003339431140480853,
+      "regime": "rotation",
+      "sampled_rotation_period": 9.165041765099161
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937496
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": -1,
+    "publications": 1001,
+    "rate": 10,
+    "raw": "raw/c02-10hz--1ulp-qv.jsonl",
+    "resolved_schema_sha256": "4ad0441d4215c0991db35e26c09ad55b18e55c387456ae33bb3e24241e3c4004",
+    "reverse": false,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 3295202,
+      "status": "complete",
+      "stepping_ns": 2181415
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 370921,
+      "memory_order": [
+        "v",
+        "q"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        10,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 1001,
+    "horizon": 100,
+    "id": "c02-10hz--1ulp-vq",
+    "input_sha256": "bfbf86361a9cf50449509150740af02bbd7e514fffc9a590c75d794f6e2dbb4e",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        64.50244690848214,
+        0.0
+      ],
+      "analytic_period": 29.95735518214196,
+      "crossings_negative": 0,
+      "crossings_positive": 11,
+      "first_odd_pi_crossing": 4.582545362159389,
+      "first_reversal": null,
+      "max_abs": [
+        64.52942431602683,
+        3.635037159514564
+      ],
+      "max_sample": [
+        1000,
+        454
+      ],
+      "max_time": [
+        100.0,
+        45.4
+      ],
+      "net_completed_rotations": 10,
+      "physical_energy_max_error": 0.003339431140480853,
+      "regime": "rotation",
+      "sampled_rotation_period": 9.165041765099161
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937496
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": -1,
+    "publications": 1001,
+    "rate": 10,
+    "raw": "raw/c02-10hz--1ulp-vq.jsonl",
+    "resolved_schema_sha256": "6744d6d0d2c8c64d66a4baacc2f968977621bbd9b917e5403834292d52c702fd",
+    "reverse": true,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 2366820,
+      "status": "complete",
+      "stepping_ns": 1837293
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 390827,
+      "memory_order": [
+        "q",
+        "v"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        10,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "diagnosis": {
+      "base": [
+        "0x1.dc92ab9e05380p+5",
+        "0x1.26c9cae8f5341p-3"
+      ],
+      "cycle_is_two": true,
+      "fixed_point": [
+        "59.5854529000574650807518281500866388448833505466892290643404142340609465082",
+        "0.132790495580243313744718578241877753714306497627198240547613727720754178008"
+      ],
+      "independent_root": [
+        "59.5854529000574650807518281500866388448833505466892290643404142340609465082",
+        "0.132790495580243313744718578241877753714306497627198240547613727720754178008"
+      ],
+      "last_eight_trials": [
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ],
+          "delta_ulps": [
+            -1.0,
+            13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4eb4p-3",
+            "-0x1.ac818f3eea65fp-4"
+          ],
+          "iteration": 57,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ],
+          "delta_ulps": [
+            1.0,
+            -13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4ec1p-3",
+            "-0x1.ac818f3eea85cp-4"
+          ],
+          "iteration": 58,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ],
+          "delta_ulps": [
+            -1.0,
+            13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4eb4p-3",
+            "-0x1.ac818f3eea65fp-4"
+          ],
+          "iteration": 59,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ],
+          "delta_ulps": [
+            1.0,
+            -13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4ec1p-3",
+            "-0x1.ac818f3eea85cp-4"
+          ],
+          "iteration": 60,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ],
+          "delta_ulps": [
+            -1.0,
+            13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4eb4p-3",
+            "-0x1.ac818f3eea65fp-4"
+          ],
+          "iteration": 61,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ],
+          "delta_ulps": [
+            1.0,
+            -13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4ec1p-3",
+            "-0x1.ac818f3eea85cp-4"
+          ],
+          "iteration": 62,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ],
+          "delta_ulps": [
+            -1.0,
+            13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4eb4p-3",
+            "-0x1.ac818f3eea65fp-4"
+          ],
+          "iteration": 63,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ],
+          "delta_ulps": [
+            1.0,
+            -13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4ec1p-3",
+            "-0x1.ac818f3eea85cp-4"
+          ],
+          "iteration": 64,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ]
+        }
+      ],
+      "native_accepted": false,
+      "real_contraction_bound": 0.05,
+      "regrouped_last_iterate": [
+        "0x1.dcaf01ee18c2ep+5",
+        "0x1.0ff4769de4eb4p-3"
+      ],
+      "root_agreement": "4.1033939e-87",
+      "round_to_f64": [
+        "0x1.dcaf01ee18c2ep+5",
+        "0x1.0ff4769de4ebap-3"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 1001,
+    "horizon": 100,
+    "id": "c02-10hz-+0ulp-qv",
+    "input_sha256": "58781cff019a346cff09a017eeb4475d0505da390eb9a633d5d243bd98dfec67",
+    "last_valid": {
+      "gauss_residual": 0.0,
+      "model_ns": 85900000000,
+      "n": 858,
+      "step": 859,
+      "values": [
+        "0x1.dc73e736f2a68p+5",
+        "0x1.408e428a68a03p-3"
+      ]
+    },
+    "method": "trap",
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937499
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 0,
+    "publications": 859,
+    "rate": 10,
+    "raw": "raw/c02-10hz-+0ulp-qv.jsonl",
+    "resolved_schema_sha256": "ee95b5edb3420948765098ccc39b2812c074523ef4bc65e8104db815ffe2fd39",
+    "reverse": false,
+    "status": "step_failed",
+    "terminal": {
+      "after_retry": [
+        "0x1.dc73e736f2a68p+5",
+        "0x1.408e428a68a03p-3"
+      ],
+      "after_retry_step": 859,
+      "attempted_step": 860,
+      "completed_step": 859,
+      "error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 2.50676e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+      "restored": [
+        "0x1.dc73e736f2a68p+5",
+        "0x1.408e428a68a03p-3"
+      ],
+      "retry_error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 2.50676e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+      "status": "step_failed"
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 814757,
+      "memory_order": [
+        "v",
+        "q"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        10,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "diagnosis": {
+      "base": [
+        "0x1.dc92ab9e05380p+5",
+        "0x1.26c9cae8f5341p-3"
+      ],
+      "cycle_is_two": true,
+      "fixed_point": [
+        "59.5854529000574650807518281500866388448833505466892290643404142340609465082",
+        "0.132790495580243313744718578241877753714306497627198240547613727720754178008"
+      ],
+      "independent_root": [
+        "59.5854529000574650807518281500866388448833505466892290643404142340609465082",
+        "0.132790495580243313744718578241877753714306497627198240547613727720754178008"
+      ],
+      "last_eight_trials": [
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ],
+          "delta_ulps": [
+            -1.0,
+            13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4eb4p-3",
+            "-0x1.ac818f3eea65fp-4"
+          ],
+          "iteration": 57,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ],
+          "delta_ulps": [
+            1.0,
+            -13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4ec1p-3",
+            "-0x1.ac818f3eea85cp-4"
+          ],
+          "iteration": 58,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ],
+          "delta_ulps": [
+            -1.0,
+            13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4eb4p-3",
+            "-0x1.ac818f3eea65fp-4"
+          ],
+          "iteration": 59,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ],
+          "delta_ulps": [
+            1.0,
+            -13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4ec1p-3",
+            "-0x1.ac818f3eea85cp-4"
+          ],
+          "iteration": 60,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ],
+          "delta_ulps": [
+            -1.0,
+            13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4eb4p-3",
+            "-0x1.ac818f3eea65fp-4"
+          ],
+          "iteration": 61,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ],
+          "delta_ulps": [
+            1.0,
+            -13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4ec1p-3",
+            "-0x1.ac818f3eea85cp-4"
+          ],
+          "iteration": 62,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ],
+          "delta_ulps": [
+            -1.0,
+            13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4eb4p-3",
+            "-0x1.ac818f3eea65fp-4"
+          ],
+          "iteration": 63,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ],
+          "delta_ulps": [
+            1.0,
+            -13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4ec1p-3",
+            "-0x1.ac818f3eea85cp-4"
+          ],
+          "iteration": 64,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ]
+        }
+      ],
+      "native_accepted": false,
+      "real_contraction_bound": 0.05,
+      "regrouped_last_iterate": [
+        "0x1.dcaf01ee18c2ep+5",
+        "0x1.0ff4769de4eb4p-3"
+      ],
+      "root_agreement": "4.1033939e-87",
+      "round_to_f64": [
+        "0x1.dcaf01ee18c2ep+5",
+        "0x1.0ff4769de4ebap-3"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 1001,
+    "horizon": 100,
+    "id": "c02-10hz-+0ulp-vq",
+    "input_sha256": "bf45e43b43d253804b52e5c26a89251eb9c1be4aa59f5e285e3181e3e47741bf",
+    "last_valid": {
+      "gauss_residual": 0.0,
+      "model_ns": 85900000000,
+      "n": 858,
+      "step": 859,
+      "values": [
+        "0x1.dc73e736f2a68p+5",
+        "0x1.408e428a68a03p-3"
+      ]
+    },
+    "method": "trap",
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937499
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 0,
+    "publications": 859,
+    "rate": 10,
+    "raw": "raw/c02-10hz-+0ulp-vq.jsonl",
+    "resolved_schema_sha256": "6f371f215773fb73da79c330bc12d3853af6706ee64cd29ef8e3fe10f4ad51de",
+    "reverse": true,
+    "status": "step_failed",
+    "terminal": {
+      "after_retry": [
+        "0x1.dc73e736f2a68p+5",
+        "0x1.408e428a68a03p-3"
+      ],
+      "after_retry_step": 859,
+      "attempted_step": 860,
+      "completed_step": 859,
+      "error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 2.50676e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+      "restored": [
+        "0x1.dc73e736f2a68p+5",
+        "0x1.408e428a68a03p-3"
+      ],
+      "retry_error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 2.50676e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+      "status": "step_failed"
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 645674,
+      "memory_order": [
+        "q",
+        "v"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        10,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "diagnosis": {
+      "base": [
+        "0x1.dc92ab9e05380p+5",
+        "0x1.26c9cae8f5341p-3"
+      ],
+      "cycle_is_two": true,
+      "fixed_point": [
+        "59.5854529000574650807518281500866388448833505466892290643404142340609465082",
+        "0.132790495580243313744718578241877753714306497627198240547613727720754178008"
+      ],
+      "independent_root": [
+        "59.5854529000574650807518281500866388448833505466892290643404142340609465082",
+        "0.132790495580243313744718578241877753714306497627198240547613727720754178008"
+      ],
+      "last_eight_trials": [
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ],
+          "delta_ulps": [
+            -1.0,
+            13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4eb4p-3",
+            "-0x1.ac818f3eea65fp-4"
+          ],
+          "iteration": 57,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ],
+          "delta_ulps": [
+            1.0,
+            -13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4ec1p-3",
+            "-0x1.ac818f3eea85cp-4"
+          ],
+          "iteration": 58,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ],
+          "delta_ulps": [
+            -1.0,
+            13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4eb4p-3",
+            "-0x1.ac818f3eea65fp-4"
+          ],
+          "iteration": 59,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ],
+          "delta_ulps": [
+            1.0,
+            -13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4ec1p-3",
+            "-0x1.ac818f3eea85cp-4"
+          ],
+          "iteration": 60,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ],
+          "delta_ulps": [
+            -1.0,
+            13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4eb4p-3",
+            "-0x1.ac818f3eea65fp-4"
+          ],
+          "iteration": 61,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ],
+          "delta_ulps": [
+            1.0,
+            -13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4ec1p-3",
+            "-0x1.ac818f3eea85cp-4"
+          ],
+          "iteration": 62,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ],
+          "delta_ulps": [
+            -1.0,
+            13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4eb4p-3",
+            "-0x1.ac818f3eea65fp-4"
+          ],
+          "iteration": 63,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ],
+          "delta_ulps": [
+            1.0,
+            -13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4ec1p-3",
+            "-0x1.ac818f3eea85cp-4"
+          ],
+          "iteration": 64,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ]
+        }
+      ],
+      "native_accepted": false,
+      "real_contraction_bound": 0.05,
+      "regrouped_last_iterate": [
+        "0x1.dcaf01ee18c2ep+5",
+        "0x1.0ff4769de4eb4p-3"
+      ],
+      "root_agreement": "4.1033939e-87",
+      "round_to_f64": [
+        "0x1.dcaf01ee18c2ep+5",
+        "0x1.0ff4769de4ebap-3"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 1001,
+    "horizon": 100,
+    "id": "c02-10hz-+1ulp-qv",
+    "input_sha256": "9ba94bbe8653077bfc158060006574eb2cc4d6e457b41d0dd1d859b81674363f",
+    "last_valid": {
+      "gauss_residual": 0.0,
+      "model_ns": 85900000000,
+      "n": 858,
+      "step": 859,
+      "values": [
+        "0x1.dc73e736f2a68p+5",
+        "0x1.408e428a68a03p-3"
+      ]
+    },
+    "method": "trap",
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.99999499999375
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 1,
+    "publications": 859,
+    "rate": 10,
+    "raw": "raw/c02-10hz-+1ulp-qv.jsonl",
+    "resolved_schema_sha256": "598f68307e5c27083dd95e88877976dfaf68d0563fc664241cab30c5b0f9a0bd",
+    "reverse": false,
+    "status": "step_failed",
+    "terminal": {
+      "after_retry": [
+        "0x1.dc73e736f2a68p+5",
+        "0x1.408e428a68a03p-3"
+      ],
+      "after_retry_step": 859,
+      "attempted_step": 860,
+      "completed_step": 859,
+      "error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 2.50676e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+      "restored": [
+        "0x1.dc73e736f2a68p+5",
+        "0x1.408e428a68a03p-3"
+      ],
+      "retry_error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 2.50676e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+      "status": "step_failed"
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 371341,
+      "memory_order": [
+        "v",
+        "q"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        10,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "diagnosis": {
+      "base": [
+        "0x1.dc92ab9e05380p+5",
+        "0x1.26c9cae8f5341p-3"
+      ],
+      "cycle_is_two": true,
+      "fixed_point": [
+        "59.5854529000574650807518281500866388448833505466892290643404142340609465082",
+        "0.132790495580243313744718578241877753714306497627198240547613727720754178008"
+      ],
+      "independent_root": [
+        "59.5854529000574650807518281500866388448833505466892290643404142340609465082",
+        "0.132790495580243313744718578241877753714306497627198240547613727720754178008"
+      ],
+      "last_eight_trials": [
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ],
+          "delta_ulps": [
+            -1.0,
+            13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4eb4p-3",
+            "-0x1.ac818f3eea65fp-4"
+          ],
+          "iteration": 57,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ],
+          "delta_ulps": [
+            1.0,
+            -13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4ec1p-3",
+            "-0x1.ac818f3eea85cp-4"
+          ],
+          "iteration": 58,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ],
+          "delta_ulps": [
+            -1.0,
+            13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4eb4p-3",
+            "-0x1.ac818f3eea65fp-4"
+          ],
+          "iteration": 59,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ],
+          "delta_ulps": [
+            1.0,
+            -13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4ec1p-3",
+            "-0x1.ac818f3eea85cp-4"
+          ],
+          "iteration": 60,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ],
+          "delta_ulps": [
+            -1.0,
+            13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4eb4p-3",
+            "-0x1.ac818f3eea65fp-4"
+          ],
+          "iteration": 61,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ],
+          "delta_ulps": [
+            1.0,
+            -13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4ec1p-3",
+            "-0x1.ac818f3eea85cp-4"
+          ],
+          "iteration": 62,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ],
+          "delta_ulps": [
+            -1.0,
+            13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4eb4p-3",
+            "-0x1.ac818f3eea65fp-4"
+          ],
+          "iteration": 63,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.dcaf01ee18c2fp+5",
+            "0x1.0ff4769de4eb4p-3"
+          ],
+          "delta_ulps": [
+            1.0,
+            -13.0
+          ],
+          "derivative": [
+            "0x1.0ff4769de4ec1p-3",
+            "-0x1.ac818f3eea85cp-4"
+          ],
+          "iteration": 64,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            1.1102230246251565e-16,
+            2.50676354687577e-15
+          ],
+          "scale": [
+            59.58545290005747,
+            0.14393957637244095
+          ],
+          "tolerance": [
+            1.0584502678777857e-13,
+            2.556880509495602e-16
+          ],
+          "trial": [
+            "0x1.dcaf01ee18c2ep+5",
+            "0x1.0ff4769de4ec1p-3"
+          ]
+        }
+      ],
+      "native_accepted": false,
+      "real_contraction_bound": 0.05,
+      "regrouped_last_iterate": [
+        "0x1.dcaf01ee18c2ep+5",
+        "0x1.0ff4769de4eb4p-3"
+      ],
+      "root_agreement": "4.1033939e-87",
+      "round_to_f64": [
+        "0x1.dcaf01ee18c2ep+5",
+        "0x1.0ff4769de4ebap-3"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 1001,
+    "horizon": 100,
+    "id": "c02-10hz-+1ulp-vq",
+    "input_sha256": "3ea0e7fe9b0b5e711fe9b478bb94a26e7a30944f74d89b01d6f39b4b8d88619a",
+    "last_valid": {
+      "gauss_residual": 0.0,
+      "model_ns": 85900000000,
+      "n": 858,
+      "step": 859,
+      "values": [
+        "0x1.dc73e736f2a68p+5",
+        "0x1.408e428a68a03p-3"
+      ]
+    },
+    "method": "trap",
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.99999499999375
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 1,
+    "publications": 859,
+    "rate": 10,
+    "raw": "raw/c02-10hz-+1ulp-vq.jsonl",
+    "resolved_schema_sha256": "7f1e5a2b9e803bcb2e3d51aec5263b99f894cec4da56c715b4e416ae18a66748",
+    "reverse": true,
+    "status": "step_failed",
+    "terminal": {
+      "after_retry": [
+        "0x1.dc73e736f2a68p+5",
+        "0x1.408e428a68a03p-3"
+      ],
+      "after_retry_step": 859,
+      "attempted_step": 860,
+      "completed_step": 859,
+      "error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 2.50676e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+      "restored": [
+        "0x1.dc73e736f2a68p+5",
+        "0x1.408e428a68a03p-3"
+      ],
+      "retry_error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 2.50676e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+      "status": "step_failed"
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 825512,
+      "memory_order": [
+        "q",
+        "v"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        11,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 1101,
+    "horizon": 100,
+    "id": "c02-11hz--1ulp-qv",
+    "input_sha256": "742f295f84cbcc2a33a4fb074721350b60393914206d266e52c7554a56377dfa",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        63.0427448645043,
+        0.0
+      ],
+      "analytic_period": 29.95735518214196,
+      "crossings_negative": 0,
+      "crossings_positive": 11,
+      "first_odd_pi_crossing": 4.6787046920222615,
+      "first_reversal": null,
+      "max_abs": [
+        63.06972229757095,
+        3.9972779836447425
+      ],
+      "max_sample": [
+        1100,
+        824
+      ],
+      "max_time": [
+        100.0,
+        74.9090909090909
+      ],
+      "net_completed_rotations": 10,
+      "physical_energy_max_error": 0.0027589786498336544,
+      "regime": "rotation",
+      "sampled_rotation_period": 9.357409625488966
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937496
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": -1,
+    "publications": 1101,
+    "rate": 11,
+    "raw": "raw/c02-11hz--1ulp-qv.jsonl",
+    "resolved_schema_sha256": "4ad0441d4215c0991db35e26c09ad55b18e55c387456ae33bb3e24241e3c4004",
+    "reverse": false,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 3131025,
+      "status": "complete",
+      "stepping_ns": 2170224
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 681432,
+      "memory_order": [
+        "v",
+        "q"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        11,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 1101,
+    "horizon": 100,
+    "id": "c02-11hz--1ulp-vq",
+    "input_sha256": "e006bc55f83bf4e581a376e73ec4e391d29ca1c90b9d1c9a683166e39abb5c49",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        63.0427448645043,
+        0.0
+      ],
+      "analytic_period": 29.95735518214196,
+      "crossings_negative": 0,
+      "crossings_positive": 11,
+      "first_odd_pi_crossing": 4.6787046920222615,
+      "first_reversal": null,
+      "max_abs": [
+        63.06972229757095,
+        3.9972779836447425
+      ],
+      "max_sample": [
+        1100,
+        824
+      ],
+      "max_time": [
+        100.0,
+        74.9090909090909
+      ],
+      "net_completed_rotations": 10,
+      "physical_energy_max_error": 0.0027589786498336544,
+      "regime": "rotation",
+      "sampled_rotation_period": 9.357409625488966
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937496
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": -1,
+    "publications": 1101,
+    "rate": 11,
+    "raw": "raw/c02-11hz--1ulp-vq.jsonl",
+    "resolved_schema_sha256": "6744d6d0d2c8c64d66a4baacc2f968977621bbd9b917e5403834292d52c702fd",
+    "reverse": true,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 3378778,
+      "status": "complete",
+      "stepping_ns": 2274830
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 622975,
+      "memory_order": [
+        "q",
+        "v"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        11,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 1101,
+    "horizon": 100,
+    "id": "c02-11hz-+0ulp-qv",
+    "input_sha256": "c55b5e03beec54be86586595a7312c10dfc86059c15a43233edd0d5f773c8545",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        63.04274486447728,
+        0.0
+      ],
+      "analytic_period": 29.957355182230774,
+      "crossings_negative": 0,
+      "crossings_positive": 11,
+      "first_odd_pi_crossing": 4.67870469202224,
+      "first_reversal": null,
+      "max_abs": [
+        63.06972229753435,
+        3.9972779836548344
+      ],
+      "max_sample": [
+        1100,
+        824
+      ],
+      "max_time": [
+        100.0,
+        74.9090909090909
+      ],
+      "net_completed_rotations": 10,
+      "physical_energy_max_error": 0.002758978649786581,
+      "regime": "rotation",
+      "sampled_rotation_period": 9.357409625488964
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937499
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 0,
+    "publications": 1101,
+    "rate": 11,
+    "raw": "raw/c02-11hz-+0ulp-qv.jsonl",
+    "resolved_schema_sha256": "ee95b5edb3420948765098ccc39b2812c074523ef4bc65e8104db815ffe2fd39",
+    "reverse": false,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 3542671,
+      "status": "complete",
+      "stepping_ns": 2283706
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 361004,
+      "memory_order": [
+        "v",
+        "q"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        11,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 1101,
+    "horizon": 100,
+    "id": "c02-11hz-+0ulp-vq",
+    "input_sha256": "a29c5d5b0b8cfdd81110eac8951de8d62d9e9bc6e0358a5dcf3bf8027314b011",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        63.04274486447728,
+        0.0
+      ],
+      "analytic_period": 29.957355182230774,
+      "crossings_negative": 0,
+      "crossings_positive": 11,
+      "first_odd_pi_crossing": 4.67870469202224,
+      "first_reversal": null,
+      "max_abs": [
+        63.06972229753435,
+        3.9972779836548344
+      ],
+      "max_sample": [
+        1100,
+        824
+      ],
+      "max_time": [
+        100.0,
+        74.9090909090909
+      ],
+      "net_completed_rotations": 10,
+      "physical_energy_max_error": 0.002758978649786581,
+      "regime": "rotation",
+      "sampled_rotation_period": 9.357409625488964
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937499
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 0,
+    "publications": 1101,
+    "rate": 11,
+    "raw": "raw/c02-11hz-+0ulp-vq.jsonl",
+    "resolved_schema_sha256": "6f371f215773fb73da79c330bc12d3853af6706ee64cd29ef8e3fe10f4ad51de",
+    "reverse": true,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 2788583,
+      "status": "complete",
+      "stepping_ns": 1928773
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 372947,
+      "memory_order": [
+        "q",
+        "v"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        11,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "diagnosis": {
+      "base": [
+        "0x1.144a10edb328dp+5",
+        "0x1.3c0df4db24e8cp-4"
+      ],
+      "cycle_is_two": true,
+      "fixed_point": [
+        "34.5431059102555728666722456457867191545790144277856877175694249385151720996",
+        "0.0755360544377462087445670643103197209095903072226786430103463610513527478348"
+      ],
+      "independent_root": [
+        "34.5431059102555728666722456457867191545790144277856877175694249385151720996",
+        "0.0755360544377462087445670643103197209095903072226786430103463610513527478348"
+      ],
+      "last_eight_trials": [
+        {
+          "candidate": [
+            "0x1.145847e9567efp+5",
+            "0x1.35654b37a9f81p-4"
+          ],
+          "delta_ulps": [
+            -1.0,
+            23.0
+          ],
+          "derivative": [
+            "0x1.35654b37a9f6ap-4",
+            "-0x1.d84729caa3fe1p-7"
+          ],
+          "iteration": 57,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            4.136623783516569e-15
+          ],
+          "scale": [
+            34.543105910255576,
+            0.07716174742591358
+          ],
+          "tolerance": [
+            6.136088243780971e-14,
+            1.3706679778009627e-16
+          ],
+          "trial": [
+            "0x1.145847e9567f0p+5",
+            "0x1.35654b37a9f6ap-4"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.145847e9567f0p+5",
+            "0x1.35654b37a9f6ap-4"
+          ],
+          "delta_ulps": [
+            1.0,
+            -23.0
+          ],
+          "derivative": [
+            "0x1.35654b37a9f81p-4",
+            "-0x1.d84729caa4fe1p-7"
+          ],
+          "iteration": 58,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            4.136623783516569e-15
+          ],
+          "scale": [
+            34.543105910255576,
+            0.07716174742591358
+          ],
+          "tolerance": [
+            6.136088243780971e-14,
+            1.3706679778009627e-16
+          ],
+          "trial": [
+            "0x1.145847e9567efp+5",
+            "0x1.35654b37a9f81p-4"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.145847e9567efp+5",
+            "0x1.35654b37a9f81p-4"
+          ],
+          "delta_ulps": [
+            -1.0,
+            23.0
+          ],
+          "derivative": [
+            "0x1.35654b37a9f6ap-4",
+            "-0x1.d84729caa3fe1p-7"
+          ],
+          "iteration": 59,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            4.136623783516569e-15
+          ],
+          "scale": [
+            34.543105910255576,
+            0.07716174742591358
+          ],
+          "tolerance": [
+            6.136088243780971e-14,
+            1.3706679778009627e-16
+          ],
+          "trial": [
+            "0x1.145847e9567f0p+5",
+            "0x1.35654b37a9f6ap-4"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.145847e9567f0p+5",
+            "0x1.35654b37a9f6ap-4"
+          ],
+          "delta_ulps": [
+            1.0,
+            -23.0
+          ],
+          "derivative": [
+            "0x1.35654b37a9f81p-4",
+            "-0x1.d84729caa4fe1p-7"
+          ],
+          "iteration": 60,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            4.136623783516569e-15
+          ],
+          "scale": [
+            34.543105910255576,
+            0.07716174742591358
+          ],
+          "tolerance": [
+            6.136088243780971e-14,
+            1.3706679778009627e-16
+          ],
+          "trial": [
+            "0x1.145847e9567efp+5",
+            "0x1.35654b37a9f81p-4"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.145847e9567efp+5",
+            "0x1.35654b37a9f81p-4"
+          ],
+          "delta_ulps": [
+            -1.0,
+            23.0
+          ],
+          "derivative": [
+            "0x1.35654b37a9f6ap-4",
+            "-0x1.d84729caa3fe1p-7"
+          ],
+          "iteration": 61,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            4.136623783516569e-15
+          ],
+          "scale": [
+            34.543105910255576,
+            0.07716174742591358
+          ],
+          "tolerance": [
+            6.136088243780971e-14,
+            1.3706679778009627e-16
+          ],
+          "trial": [
+            "0x1.145847e9567f0p+5",
+            "0x1.35654b37a9f6ap-4"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.145847e9567f0p+5",
+            "0x1.35654b37a9f6ap-4"
+          ],
+          "delta_ulps": [
+            1.0,
+            -23.0
+          ],
+          "derivative": [
+            "0x1.35654b37a9f81p-4",
+            "-0x1.d84729caa4fe1p-7"
+          ],
+          "iteration": 62,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            4.136623783516569e-15
+          ],
+          "scale": [
+            34.543105910255576,
+            0.07716174742591358
+          ],
+          "tolerance": [
+            6.136088243780971e-14,
+            1.3706679778009627e-16
+          ],
+          "trial": [
+            "0x1.145847e9567efp+5",
+            "0x1.35654b37a9f81p-4"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.145847e9567efp+5",
+            "0x1.35654b37a9f81p-4"
+          ],
+          "delta_ulps": [
+            -1.0,
+            23.0
+          ],
+          "derivative": [
+            "0x1.35654b37a9f6ap-4",
+            "-0x1.d84729caa3fe1p-7"
+          ],
+          "iteration": 63,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            4.136623783516569e-15
+          ],
+          "scale": [
+            34.543105910255576,
+            0.07716174742591358
+          ],
+          "tolerance": [
+            6.136088243780971e-14,
+            1.3706679778009627e-16
+          ],
+          "trial": [
+            "0x1.145847e9567f0p+5",
+            "0x1.35654b37a9f6ap-4"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.145847e9567f0p+5",
+            "0x1.35654b37a9f6ap-4"
+          ],
+          "delta_ulps": [
+            1.0,
+            -23.0
+          ],
+          "derivative": [
+            "0x1.35654b37a9f81p-4",
+            "-0x1.d84729caa4fe1p-7"
+          ],
+          "iteration": 64,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            4.136623783516569e-15
+          ],
+          "scale": [
+            34.543105910255576,
+            0.07716174742591358
+          ],
+          "tolerance": [
+            6.136088243780971e-14,
+            1.3706679778009627e-16
+          ],
+          "trial": [
+            "0x1.145847e9567efp+5",
+            "0x1.35654b37a9f81p-4"
+          ]
+        }
+      ],
+      "native_accepted": false,
+      "real_contraction_bound": 0.045454545454545456,
+      "regrouped_last_iterate": [
+        "0x1.145847e9567efp+5",
+        "0x1.35654b37a9f6ap-4"
+      ],
+      "root_agreement": "1.1649327e-95",
+      "round_to_f64": [
+        "0x1.145847e9567f0p+5",
+        "0x1.35654b37a9f75p-4"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 1101,
+    "horizon": 100,
+    "id": "c02-11hz-+1ulp-qv",
+    "input_sha256": "bc8e88e034fe15f09330975d226f85dec668de0240ea584c71315700678505a6",
+    "last_valid": {
+      "gauss_residual": 0.0,
+      "model_ns": 51181818182,
+      "n": 562,
+      "step": 563,
+      "values": [
+        "0x1.143b7d3c605fp+5",
+        "0x1.4554855f8a772p-4"
+      ]
+    },
+    "method": "trap",
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.99999499999375
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 1,
+    "publications": 563,
+    "rate": 11,
+    "raw": "raw/c02-11hz-+1ulp-qv.jsonl",
+    "resolved_schema_sha256": "598f68307e5c27083dd95e88877976dfaf68d0563fc664241cab30c5b0f9a0bd",
+    "reverse": false,
+    "status": "step_failed",
+    "terminal": {
+      "after_retry": [
+        "0x1.143b7d3c605fp+5",
+        "0x1.4554855f8a772p-4"
+      ],
+      "after_retry_step": 563,
+      "attempted_step": 564,
+      "completed_step": 563,
+      "error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 4.13662e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+      "restored": [
+        "0x1.143b7d3c605fp+5",
+        "0x1.4554855f8a772p-4"
+      ],
+      "retry_error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 4.13662e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+      "status": "step_failed"
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 376369,
+      "memory_order": [
+        "v",
+        "q"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        11,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "diagnosis": {
+      "base": [
+        "0x1.144a10edb328dp+5",
+        "0x1.3c0df4db24e8cp-4"
+      ],
+      "cycle_is_two": true,
+      "fixed_point": [
+        "34.5431059102555728666722456457867191545790144277856877175694249385151720996",
+        "0.0755360544377462087445670643103197209095903072226786430103463610513527478348"
+      ],
+      "independent_root": [
+        "34.5431059102555728666722456457867191545790144277856877175694249385151720996",
+        "0.0755360544377462087445670643103197209095903072226786430103463610513527478348"
+      ],
+      "last_eight_trials": [
+        {
+          "candidate": [
+            "0x1.145847e9567efp+5",
+            "0x1.35654b37a9f81p-4"
+          ],
+          "delta_ulps": [
+            -1.0,
+            23.0
+          ],
+          "derivative": [
+            "0x1.35654b37a9f6ap-4",
+            "-0x1.d84729caa3fe1p-7"
+          ],
+          "iteration": 57,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            4.136623783516569e-15
+          ],
+          "scale": [
+            34.543105910255576,
+            0.07716174742591358
+          ],
+          "tolerance": [
+            6.136088243780971e-14,
+            1.3706679778009627e-16
+          ],
+          "trial": [
+            "0x1.145847e9567f0p+5",
+            "0x1.35654b37a9f6ap-4"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.145847e9567f0p+5",
+            "0x1.35654b37a9f6ap-4"
+          ],
+          "delta_ulps": [
+            1.0,
+            -23.0
+          ],
+          "derivative": [
+            "0x1.35654b37a9f81p-4",
+            "-0x1.d84729caa4fe1p-7"
+          ],
+          "iteration": 58,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            4.136623783516569e-15
+          ],
+          "scale": [
+            34.543105910255576,
+            0.07716174742591358
+          ],
+          "tolerance": [
+            6.136088243780971e-14,
+            1.3706679778009627e-16
+          ],
+          "trial": [
+            "0x1.145847e9567efp+5",
+            "0x1.35654b37a9f81p-4"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.145847e9567efp+5",
+            "0x1.35654b37a9f81p-4"
+          ],
+          "delta_ulps": [
+            -1.0,
+            23.0
+          ],
+          "derivative": [
+            "0x1.35654b37a9f6ap-4",
+            "-0x1.d84729caa3fe1p-7"
+          ],
+          "iteration": 59,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            4.136623783516569e-15
+          ],
+          "scale": [
+            34.543105910255576,
+            0.07716174742591358
+          ],
+          "tolerance": [
+            6.136088243780971e-14,
+            1.3706679778009627e-16
+          ],
+          "trial": [
+            "0x1.145847e9567f0p+5",
+            "0x1.35654b37a9f6ap-4"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.145847e9567f0p+5",
+            "0x1.35654b37a9f6ap-4"
+          ],
+          "delta_ulps": [
+            1.0,
+            -23.0
+          ],
+          "derivative": [
+            "0x1.35654b37a9f81p-4",
+            "-0x1.d84729caa4fe1p-7"
+          ],
+          "iteration": 60,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            4.136623783516569e-15
+          ],
+          "scale": [
+            34.543105910255576,
+            0.07716174742591358
+          ],
+          "tolerance": [
+            6.136088243780971e-14,
+            1.3706679778009627e-16
+          ],
+          "trial": [
+            "0x1.145847e9567efp+5",
+            "0x1.35654b37a9f81p-4"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.145847e9567efp+5",
+            "0x1.35654b37a9f81p-4"
+          ],
+          "delta_ulps": [
+            -1.0,
+            23.0
+          ],
+          "derivative": [
+            "0x1.35654b37a9f6ap-4",
+            "-0x1.d84729caa3fe1p-7"
+          ],
+          "iteration": 61,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            4.136623783516569e-15
+          ],
+          "scale": [
+            34.543105910255576,
+            0.07716174742591358
+          ],
+          "tolerance": [
+            6.136088243780971e-14,
+            1.3706679778009627e-16
+          ],
+          "trial": [
+            "0x1.145847e9567f0p+5",
+            "0x1.35654b37a9f6ap-4"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.145847e9567f0p+5",
+            "0x1.35654b37a9f6ap-4"
+          ],
+          "delta_ulps": [
+            1.0,
+            -23.0
+          ],
+          "derivative": [
+            "0x1.35654b37a9f81p-4",
+            "-0x1.d84729caa4fe1p-7"
+          ],
+          "iteration": 62,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            4.136623783516569e-15
+          ],
+          "scale": [
+            34.543105910255576,
+            0.07716174742591358
+          ],
+          "tolerance": [
+            6.136088243780971e-14,
+            1.3706679778009627e-16
+          ],
+          "trial": [
+            "0x1.145847e9567efp+5",
+            "0x1.35654b37a9f81p-4"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.145847e9567efp+5",
+            "0x1.35654b37a9f81p-4"
+          ],
+          "delta_ulps": [
+            -1.0,
+            23.0
+          ],
+          "derivative": [
+            "0x1.35654b37a9f6ap-4",
+            "-0x1.d84729caa3fe1p-7"
+          ],
+          "iteration": 63,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            4.136623783516569e-15
+          ],
+          "scale": [
+            34.543105910255576,
+            0.07716174742591358
+          ],
+          "tolerance": [
+            6.136088243780971e-14,
+            1.3706679778009627e-16
+          ],
+          "trial": [
+            "0x1.145847e9567f0p+5",
+            "0x1.35654b37a9f6ap-4"
+          ]
+        },
+        {
+          "candidate": [
+            "0x1.145847e9567f0p+5",
+            "0x1.35654b37a9f6ap-4"
+          ],
+          "delta_ulps": [
+            1.0,
+            -23.0
+          ],
+          "derivative": [
+            "0x1.35654b37a9f81p-4",
+            "-0x1.d84729caa4fe1p-7"
+          ],
+          "iteration": 64,
+          "passes": [
+            true,
+            false
+          ],
+          "relative_residual": [
+            2.220446049250313e-16,
+            4.136623783516569e-15
+          ],
+          "scale": [
+            34.543105910255576,
+            0.07716174742591358
+          ],
+          "tolerance": [
+            6.136088243780971e-14,
+            1.3706679778009627e-16
+          ],
+          "trial": [
+            "0x1.145847e9567efp+5",
+            "0x1.35654b37a9f81p-4"
+          ]
+        }
+      ],
+      "native_accepted": false,
+      "real_contraction_bound": 0.045454545454545456,
+      "regrouped_last_iterate": [
+        "0x1.145847e9567efp+5",
+        "0x1.35654b37a9f6ap-4"
+      ],
+      "root_agreement": "1.1649327e-95",
+      "round_to_f64": [
+        "0x1.145847e9567f0p+5",
+        "0x1.35654b37a9f75p-4"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 1101,
+    "horizon": 100,
+    "id": "c02-11hz-+1ulp-vq",
+    "input_sha256": "e9bf9c2eb35763b10fb478e27f74c9d045af0c9e3d31c7401eba85c9ac20c956",
+    "last_valid": {
+      "gauss_residual": 0.0,
+      "model_ns": 51181818182,
+      "n": 562,
+      "step": 563,
+      "values": [
+        "0x1.143b7d3c605fp+5",
+        "0x1.4554855f8a772p-4"
+      ]
+    },
+    "method": "trap",
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.99999499999375
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 1,
+    "publications": 563,
+    "rate": 11,
+    "raw": "raw/c02-11hz-+1ulp-vq.jsonl",
+    "resolved_schema_sha256": "7f1e5a2b9e803bcb2e3d51aec5263b99f894cec4da56c715b4e416ae18a66748",
+    "reverse": true,
+    "status": "step_failed",
+    "terminal": {
+      "after_retry": [
+        "0x1.143b7d3c605fp+5",
+        "0x1.4554855f8a772p-4"
+      ],
+      "after_retry_step": 563,
+      "attempted_step": 564,
+      "completed_step": 563,
+      "error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 4.13662e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+      "restored": [
+        "0x1.143b7d3c605fp+5",
+        "0x1.4554855f8a772p-4"
+      ],
+      "retry_error": "Implicit TrapezoidIntegrator did not converge after 64 fixed-point iterations. Largest relative residual: 4.13662e-15 at 'v'. Reduce dt (fixed-point solver requires a contractive step).",
+      "status": "step_failed"
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 356325,
+      "memory_order": [
+        "q",
+        "v"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        20,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 2001,
+    "horizon": 100,
+    "id": "c02-20hz--1ulp-qv",
+    "input_sha256": "35d5927d34082d77fa8f950bf3d48bd1679889fc6641f1cd4526d9949d47bf91",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        56.537636013039354,
+        0.0
+      ],
+      "analytic_period": 29.95735518214196,
+      "crossings_negative": 0,
+      "crossings_positive": 9,
+      "first_odd_pi_crossing": 5.282800121514547,
+      "first_reversal": null,
+      "max_abs": [
+        56.56461343280619,
+        3.5996600798678635
+      ],
+      "max_sample": [
+        2000,
+        1489
+      ],
+      "max_time": [
+        100.0,
+        74.45
+      ],
+      "net_completed_rotations": 9,
+      "physical_energy_max_error": 0.0008337072530628653,
+      "regime": "rotation",
+      "sampled_rotation_period": 10.565596447129778
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937496
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": -1,
+    "publications": 2001,
+    "rate": 20,
+    "raw": "raw/c02-20hz--1ulp-qv.jsonl",
+    "resolved_schema_sha256": "4ad0441d4215c0991db35e26c09ad55b18e55c387456ae33bb3e24241e3c4004",
+    "reverse": false,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 4943582,
+      "status": "complete",
+      "stepping_ns": 3420626
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 1023160,
+      "memory_order": [
+        "v",
+        "q"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        20,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 2001,
+    "horizon": 100,
+    "id": "c02-20hz--1ulp-vq",
+    "input_sha256": "0453e86e59f26e10ca64d8a5979712de13c7d35e7db152a73ec4948487f003c3",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        56.537636013039354,
+        0.0
+      ],
+      "analytic_period": 29.95735518214196,
+      "crossings_negative": 0,
+      "crossings_positive": 9,
+      "first_odd_pi_crossing": 5.282800121514547,
+      "first_reversal": null,
+      "max_abs": [
+        56.56461343280619,
+        3.5996600798678635
+      ],
+      "max_sample": [
+        2000,
+        1489
+      ],
+      "max_time": [
+        100.0,
+        74.45
+      ],
+      "net_completed_rotations": 9,
+      "physical_energy_max_error": 0.0008337072530628653,
+      "regime": "rotation",
+      "sampled_rotation_period": 10.565596447129778
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937496
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": -1,
+    "publications": 2001,
+    "rate": 20,
+    "raw": "raw/c02-20hz--1ulp-vq.jsonl",
+    "resolved_schema_sha256": "6744d6d0d2c8c64d66a4baacc2f968977621bbd9b917e5403834292d52c702fd",
+    "reverse": true,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 5012181,
+      "status": "complete",
+      "stepping_ns": 4053705
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 398648,
+      "memory_order": [
+        "q",
+        "v"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        20,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 2001,
+    "horizon": 100,
+    "id": "c02-20hz-+0ulp-qv",
+    "input_sha256": "8d1d25339a4dbb4da51b573afac3f4de8484ed6a260c3b9702a5cdecff88a7d1",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        56.53763601303542,
+        0.0
+      ],
+      "analytic_period": 29.957355182230774,
+      "crossings_negative": 0,
+      "crossings_positive": 9,
+      "first_odd_pi_crossing": 5.282800121514161,
+      "first_reversal": null,
+      "max_abs": [
+        56.564613432792676,
+        3.5996600797141256
+      ],
+      "max_sample": [
+        2000,
+        1489
+      ],
+      "max_time": [
+        100.0,
+        74.45
+      ],
+      "net_completed_rotations": 9,
+      "physical_energy_max_error": 0.0008337072530404388,
+      "regime": "rotation",
+      "sampled_rotation_period": 10.565596447128328
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937499
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 0,
+    "publications": 2001,
+    "rate": 20,
+    "raw": "raw/c02-20hz-+0ulp-qv.jsonl",
+    "resolved_schema_sha256": "ee95b5edb3420948765098ccc39b2812c074523ef4bc65e8104db815ffe2fd39",
+    "reverse": false,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 4928968,
+      "status": "complete",
+      "stepping_ns": 3393441
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 561306,
+      "memory_order": [
+        "v",
+        "q"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        20,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 2001,
+    "horizon": 100,
+    "id": "c02-20hz-+0ulp-vq",
+    "input_sha256": "c999f966ad493cce2c83ee4d87a8cfc168545cb1fcc0e2ae44610741db5fae22",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        56.53763601303542,
+        0.0
+      ],
+      "analytic_period": 29.957355182230774,
+      "crossings_negative": 0,
+      "crossings_positive": 9,
+      "first_odd_pi_crossing": 5.282800121514161,
+      "first_reversal": null,
+      "max_abs": [
+        56.564613432792676,
+        3.5996600797141256
+      ],
+      "max_sample": [
+        2000,
+        1489
+      ],
+      "max_time": [
+        100.0,
+        74.45
+      ],
+      "net_completed_rotations": 9,
+      "physical_energy_max_error": 0.0008337072530404388,
+      "regime": "rotation",
+      "sampled_rotation_period": 10.565596447128328
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937499
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 0,
+    "publications": 2001,
+    "rate": 20,
+    "raw": "raw/c02-20hz-+0ulp-vq.jsonl",
+    "resolved_schema_sha256": "6f371f215773fb73da79c330bc12d3853af6706ee64cd29ef8e3fe10f4ad51de",
+    "reverse": true,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 4964607,
+      "status": "complete",
+      "stepping_ns": 3820103
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 402001,
+      "memory_order": [
+        "q",
+        "v"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        20,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 2001,
+    "horizon": 100,
+    "id": "c02-20hz-+1ulp-qv",
+    "input_sha256": "3e702a680b2fdb939d21b1367926c0b353280854e36a99afb6c019ab0926c379",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        56.53763601303135,
+        0.0
+      ],
+      "analytic_period": 29.957355182319592,
+      "crossings_negative": 0,
+      "crossings_positive": 9,
+      "first_odd_pi_crossing": 5.282800121513902,
+      "first_reversal": null,
+      "max_abs": [
+        56.564613432779026,
+        3.5996600796035936
+      ],
+      "max_sample": [
+        2000,
+        1489
+      ],
+      "max_time": [
+        100.0,
+        74.45
+      ],
+      "net_completed_rotations": 9,
+      "physical_energy_max_error": 0.0008337072530306688,
+      "regime": "rotation",
+      "sampled_rotation_period": 10.565596447128062
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.99999499999375
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 1,
+    "publications": 2001,
+    "rate": 20,
+    "raw": "raw/c02-20hz-+1ulp-qv.jsonl",
+    "resolved_schema_sha256": "598f68307e5c27083dd95e88877976dfaf68d0563fc664241cab30c5b0f9a0bd",
+    "reverse": false,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 4964873,
+      "status": "complete",
+      "stepping_ns": 3440042
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 796947,
+      "memory_order": [
+        "v",
+        "q"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        20,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 2001,
+    "horizon": 100,
+    "id": "c02-20hz-+1ulp-vq",
+    "input_sha256": "3b557c32d9a5520e27d32e2d5fcdaaa57ff48199202e7394f3a2bbb1c4a15d1b",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        56.53763601303135,
+        0.0
+      ],
+      "analytic_period": 29.957355182319592,
+      "crossings_negative": 0,
+      "crossings_positive": 9,
+      "first_odd_pi_crossing": 5.282800121513902,
+      "first_reversal": null,
+      "max_abs": [
+        56.564613432779026,
+        3.5996600796035936
+      ],
+      "max_sample": [
+        2000,
+        1489
+      ],
+      "max_time": [
+        100.0,
+        74.45
+      ],
+      "net_completed_rotations": 9,
+      "physical_energy_max_error": 0.0008337072530306688,
+      "regime": "rotation",
+      "sampled_rotation_period": 10.565596447128062
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.99999499999375
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 1,
+    "publications": 2001,
+    "rate": 20,
+    "raw": "raw/c02-20hz-+1ulp-vq.jsonl",
+    "resolved_schema_sha256": "7f1e5a2b9e803bcb2e3d51aec5263b99f894cec4da56c715b4e416ae18a66748",
+    "reverse": true,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 5475274,
+      "status": "complete",
+      "stepping_ns": 3736586
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 358839,
+      "memory_order": [
+        "q",
+        "v"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        40,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 4001,
+    "horizon": 100,
+    "id": "c02-40hz--1ulp-qv",
+    "input_sha256": "f7319196f91b62af9f2e8c4006ddecd015156e84ac127342dc974fc08e9a4883",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        50.20346037177427,
+        0.0
+      ],
+      "analytic_period": 29.95735518214196,
+      "crossings_negative": 0,
+      "crossings_positive": 8,
+      "first_odd_pi_crossing": 5.995314089593439,
+      "first_reversal": null,
+      "max_abs": [
+        50.23043781567209,
+        2.221418088771052
+      ],
+      "max_sample": [
+        4000,
+        2991
+      ],
+      "max_time": [
+        100.0,
+        74.775
+      ],
+      "net_completed_rotations": 8,
+      "physical_energy_max_error": 0.00020835512615335894,
+      "regime": "rotation",
+      "sampled_rotation_period": 11.99062735539595
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937496
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": -1,
+    "publications": 4001,
+    "rate": 40,
+    "raw": "raw/c02-40hz--1ulp-qv.jsonl",
+    "resolved_schema_sha256": "4ad0441d4215c0991db35e26c09ad55b18e55c387456ae33bb3e24241e3c4004",
+    "reverse": false,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 9614221,
+      "status": "complete",
+      "stepping_ns": 6475163
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 346827,
+      "memory_order": [
+        "v",
+        "q"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        40,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 4001,
+    "horizon": 100,
+    "id": "c02-40hz--1ulp-vq",
+    "input_sha256": "528897816c83fbe0c77575658d5b64793546ed31f747ae8fe645569cefa4546c",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        50.20346037177427,
+        0.0
+      ],
+      "analytic_period": 29.95735518214196,
+      "crossings_negative": 0,
+      "crossings_positive": 8,
+      "first_odd_pi_crossing": 5.995314089593439,
+      "first_reversal": null,
+      "max_abs": [
+        50.23043781567209,
+        2.221418088771052
+      ],
+      "max_sample": [
+        4000,
+        2991
+      ],
+      "max_time": [
+        100.0,
+        74.775
+      ],
+      "net_completed_rotations": 8,
+      "physical_energy_max_error": 0.00020835512615335894,
+      "regime": "rotation",
+      "sampled_rotation_period": 11.99062735539595
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937496
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": -1,
+    "publications": 4001,
+    "rate": 40,
+    "raw": "raw/c02-40hz--1ulp-vq.jsonl",
+    "resolved_schema_sha256": "6744d6d0d2c8c64d66a4baacc2f968977621bbd9b917e5403834292d52c702fd",
+    "reverse": true,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 9670500,
+      "status": "complete",
+      "stepping_ns": 6595282
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 362960,
+      "memory_order": [
+        "q",
+        "v"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        40,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 4001,
+    "horizon": 100,
+    "id": "c02-40hz-+0ulp-qv",
+    "input_sha256": "a9a8d08dce463d906d66951a636ceeedb13c8b99de62f2a51c39bd10c4004e84",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        50.20346037177417,
+        0.0
+      ],
+      "analytic_period": 29.957355182230774,
+      "crossings_negative": 0,
+      "crossings_positive": 8,
+      "first_odd_pi_crossing": 5.995314089593439,
+      "first_reversal": null,
+      "max_abs": [
+        50.230437815662405,
+        2.2214180887190875
+      ],
+      "max_sample": [
+        4000,
+        2991
+      ],
+      "max_time": [
+        100.0,
+        74.775
+      ],
+      "net_completed_rotations": 8,
+      "physical_energy_max_error": 0.0002083551261531369,
+      "regime": "rotation",
+      "sampled_rotation_period": 11.99062735539595
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937499
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 0,
+    "publications": 4001,
+    "rate": 40,
+    "raw": "raw/c02-40hz-+0ulp-qv.jsonl",
+    "resolved_schema_sha256": "ee95b5edb3420948765098ccc39b2812c074523ef4bc65e8104db815ffe2fd39",
+    "reverse": false,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 9607298,
+      "status": "complete",
+      "stepping_ns": 6382987
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 1015128,
+      "memory_order": [
+        "v",
+        "q"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        40,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 4001,
+    "horizon": 100,
+    "id": "c02-40hz-+0ulp-vq",
+    "input_sha256": "683f1fdfacd05262dc0092d359250515b2d3a5e92de1d1293212198a3d9c83c0",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        50.20346037177417,
+        0.0
+      ],
+      "analytic_period": 29.957355182230774,
+      "crossings_negative": 0,
+      "crossings_positive": 8,
+      "first_odd_pi_crossing": 5.995314089593439,
+      "first_reversal": null,
+      "max_abs": [
+        50.230437815662405,
+        2.2214180887190875
+      ],
+      "max_sample": [
+        4000,
+        2991
+      ],
+      "max_time": [
+        100.0,
+        74.775
+      ],
+      "net_completed_rotations": 8,
+      "physical_energy_max_error": 0.0002083551261531369,
+      "regime": "rotation",
+      "sampled_rotation_period": 11.99062735539595
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.9999949999937499
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 0,
+    "publications": 4001,
+    "rate": 40,
+    "raw": "raw/c02-40hz-+0ulp-vq.jsonl",
+    "resolved_schema_sha256": "6f371f215773fb73da79c330bc12d3853af6706ee64cd29ef8e3fe10f4ad51de",
+    "reverse": true,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 10357332,
+      "status": "complete",
+      "stepping_ns": 6897925
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 364287,
+      "memory_order": [
+        "q",
+        "v"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        40,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 4001,
+    "horizon": 100,
+    "id": "c02-40hz-+1ulp-qv",
+    "input_sha256": "e76180d8ab2a5c4c4477ae9ce0295ec4a7937131826b0dced4d84cccdcea49f6",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        50.20346037175486,
+        0.0
+      ],
+      "analytic_period": 29.957355182319592,
+      "crossings_negative": 0,
+      "crossings_positive": 8,
+      "first_odd_pi_crossing": 5.995314089587913,
+      "first_reversal": null,
+      "max_abs": [
+        50.23043781563351,
+        2.2214180885999784
+      ],
+      "max_sample": [
+        4000,
+        2991
+      ],
+      "max_time": [
+        100.0,
+        74.775
+      ],
+      "net_completed_rotations": 8,
+      "physical_energy_max_error": 0.00020835512613204266,
+      "regime": "rotation",
+      "sampled_rotation_period": 11.990627355373855
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.99999499999375
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 1,
+    "publications": 4001,
+    "rate": 40,
+    "raw": "raw/c02-40hz-+1ulp-qv.jsonl",
+    "resolved_schema_sha256": "598f68307e5c27083dd95e88877976dfaf68d0563fc664241cab30c5b0f9a0bd",
+    "reverse": false,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 9684651,
+      "status": "complete",
+      "stepping_ns": 6383803
+    }
+  },
+  {
+    "compile": {
+      "compile_ns": 800509,
+      "memory_order": [
+        "v",
+        "q"
+      ],
+      "ports": [
+        [
+          "q",
+          0
+        ],
+        [
+          "v",
+          0
+        ]
+      ],
+      "rate": [
+        40,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": [
+        "sin_q",
+        "dv"
+      ]
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 4001,
+    "horizon": 100,
+    "id": "c02-40hz-+1ulp-vq",
+    "input_sha256": "e2ed0b11e1d2eb3b463e2930915902b16cba3bf32335d0e84f13b42c22b1c50d",
+    "method": "trap",
+    "metrics": {
+      "ambiguous_large_step": false,
+      "amplitude_error": [
+        50.20346037175486,
+        0.0
+      ],
+      "analytic_period": 29.957355182319592,
+      "crossings_negative": 0,
+      "crossings_positive": 8,
+      "first_odd_pi_crossing": 5.995314089587913,
+      "first_reversal": null,
+      "max_abs": [
+        50.23043781563351,
+        2.2214180885999784
+      ],
+      "max_sample": [
+        4000,
+        2991
+      ],
+      "max_time": [
+        100.0,
+        74.775
+      ],
+      "net_completed_rotations": 8,
+      "physical_energy_max_error": 0.00020835512613204266,
+      "regime": "rotation",
+      "sampled_rotation_period": 11.990627355373855
+    },
+    "model": {
+      "case": "pendulum",
+      "initial": [
+        0.0,
+        1.99999499999375
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "-1e-05"
+    },
+    "offset_ulp": 1,
+    "publications": 4001,
+    "rate": 40,
+    "raw": "raw/c02-40hz-+1ulp-vq.jsonl",
+    "resolved_schema_sha256": "7f1e5a2b9e803bcb2e3d51aec5263b99f894cec4da56c715b4e416ae18a66748",
+    "reverse": true,
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 10325247,
+      "status": "complete",
+      "stepping_ns": 6797635
+    }
+  }
+]

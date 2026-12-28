@@ -1,0 +1,25 @@
+{
+  "baseline": "f07f67f40d871e45d2094f547fe9aff17c42cc44",
+  "hypothesis": "The original 10 Hz false crossing survives an accurately solved discrete step; the leading separatrix energy shift at bottom launch is about h^2/3.",
+  "initial_data": "Use the existing F64 bottom-launch fixture q=0, v=sqrt(4+2*delta). Enclose these exact represented values. Use the exact represented F64 step for the discrete map and n/rate for physical reference time.",
+  "pilot": {"delta": -1e-5, "rate": 10, "duration": 100, "repeat_precision_bits": 384},
+  "regime_grid": [
+    {"deltas": [-0.001, 0.001], "duration": 30, "rates": [5, 10, 16, 18, 20, 32, 64]},
+    {"deltas": [-0.00001, 0.00001], "duration": 100, "rates": [5, 10, 20, 40, 80, 160, 180, 182, 183, 184, 192, 256, 384]},
+    {"deltas": [-0.0000001, 0.0000001], "duration": 20, "rates": [160, 512, 1024, 1792, 1825, 1826, 1830, 1920]}
+  ],
+  "precision_bits": 256,
+  "regime_definition": "Libration requires no sampled odd-pi band changes and a sign reversal of velocity. Positive rotation requires a positive band change and positive velocity at every sample. Retain all ambiguous or incomplete outcomes.",
+  "cost": {
+    "deltas": [-0.00001, 0.00001],
+    "duration": 100,
+    "max_angle_error_rad": "0.1",
+    "require_equal_directional_band_counts": true,
+    "direct_trapezoid_rates": [160, 192, 256, 384, 512, 768, 1024, 1536, 2048, 3072, 4096, 6144, 8192],
+    "lifted_gauss_rates": [5, 10, 20, 40, 80, 160],
+    "selection": "Scan ascending rates per branch and method through the first certified pass. Record validation, stepping, and accuracy failures without ranking them as eligible. The selected rate is the coarsest measured pass, not a claim about untested rates.",
+    "warmups": 2,
+    "repetitions": 11,
+    "metric": "Native S7 NodeRuntime stepping time for the same number of model time units with no per-step observation or serialization; capture endpoint separately after the timed loop."
+  }
+}

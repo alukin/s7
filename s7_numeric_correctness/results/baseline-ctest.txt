@@ -1,0 +1,44 @@
+Test project /home/al/projects/s7/s7l2/build-numeric-research
+      Start  32: s7core_local_conformance_ab
+      Start  33: s7core_local_conformance_ba
+      Start  47: s7core_trapezoid_smoke
+      Start  49: s7core_coupled_integration_smoke
+      Start 213: s7tests_example_diagram_geometry
+ 1/11 Test  #32: s7core_local_conformance_ab ....................   Passed    0.01 sec
+ 2/11 Test  #33: s7core_local_conformance_ba ....................   Passed    0.01 sec
+      Start 214: s7tests_linear_examples_smoke
+      Start 215: s7tests_gauss_predictions_smoke
+ 3/11 Test  #47: s7core_trapezoid_smoke .........................   Passed    0.02 sec
+      Start 216: s7tests_gauss_saved_profiles
+ 4/11 Test  #49: s7core_coupled_integration_smoke ...............   Passed    0.02 sec
+      Start 222: s7tests_numerical_integration_research_smoke
+ 5/11 Test #222: s7tests_numerical_integration_research_smoke ...   Passed    0.02 sec
+      Start 227: s7tests_diagram_harness_smoke
+ 6/11 Test #227: s7tests_diagram_harness_smoke ..................   Passed    0.01 sec
+      Start 229: s7tests_nonlinear_pendulum_smoke
+ 7/11 Test #213: s7tests_example_diagram_geometry ...............***Failed    0.08 sec
+examples/modulation/pid-gain-schedule.s7diagram: missing index link
+examples/modulation/pwm-duty-control.s7diagram: missing index link
+examples/modulation/rc-time-constant.s7diagram: missing index link
+examples/modulation/speed-dependent-damping.s7diagram: missing index link
+examples/modulation/vco-frequency-control.s7diagram: missing index link
+examples/sweeps/dc-motor.s7diagram: missing index link
+examples/sweeps/first-order-pid.s7diagram: missing index link
+examples/sweeps/live-gain-ramp.s7diagram: missing index link
+examples/sweeps/oscillator.s7diagram: missing index link
+examples/sweeps/pendulum.s7diagram: missing index link
+examples/sweeps/rc.s7diagram: missing index link
+examples/sweeps/rlc.s7diagram: missing index link
+Checked 169 example diagrams: 12 issue(s)
+
+ 8/11 Test #215: s7tests_gauss_predictions_smoke ................   Passed    0.10 sec
+ 9/11 Test #214: s7tests_linear_examples_smoke ..................   Passed    0.22 sec
+10/11 Test #216: s7tests_gauss_saved_profiles ...................   Passed    0.85 sec
+11/11 Test #229: s7tests_nonlinear_pendulum_smoke ...............   Passed    1.17 sec
+
+91% tests passed, 1 tests failed out of 11
+
+Total Test time (real) =   1.24 sec
+
+The following tests FAILED:
+	213 - s7tests_example_diagram_geometry (Failed)

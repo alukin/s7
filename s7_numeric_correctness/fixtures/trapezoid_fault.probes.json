@@ -1,0 +1,24 @@
+{
+  "probes": [
+    {
+      "element": "q",
+      "name": "q",
+      "port": 0
+    },
+    {
+      "element": "v",
+      "name": "v",
+      "port": 0
+    },
+    {
+      "name": "sin_q",
+      "element": "sin_q",
+      "port": 0
+    },
+    {
+      "name": "dv",
+      "element": "dv",
+      "port": 0
+    }
+  ]
+}

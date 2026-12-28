@@ -1,0 +1,4232 @@
+[
+  {
+    "delta": -1e-05,
+    "pinned_cpu": 2,
+    "rate": 80,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 139262,
+        "derivative_vectors": 264320,
+        "endpoint": [
+          "0x1.8e192b0d90feep+1",
+          "-0x1.fe0325e753908p-6",
+          "0x1.0197aef9f397ep-5",
+          "-0x1.ffbf2f6bee739p-1"
+        ],
+        "jacobian_probes": 88134,
+        "newton_iterations": 20023,
+        "stage_residual_evaluations": 124159,
+        "stepping_ns": 11211526
+      },
+      {
+        "compile_ns": 134513,
+        "derivative_vectors": 264320,
+        "endpoint": [
+          "0x1.8e192b0d90feep+1",
+          "-0x1.fe0325e753908p-6",
+          "0x1.0197aef9f397ep-5",
+          "-0x1.ffbf2f6bee739p-1"
+        ],
+        "jacobian_probes": 88134,
+        "newton_iterations": 20023,
+        "stage_residual_evaluations": 124159,
+        "stepping_ns": 11390527
+      },
+      {
+        "compile_ns": 135350,
+        "derivative_vectors": 264320,
+        "endpoint": [
+          "0x1.8e192b0d90feep+1",
+          "-0x1.fe0325e753908p-6",
+          "0x1.0197aef9f397ep-5",
+          "-0x1.ffbf2f6bee739p-1"
+        ],
+        "jacobian_probes": 88134,
+        "newton_iterations": 20023,
+        "stage_residual_evaluations": 124159,
+        "stepping_ns": 11137705
+      },
+      {
+        "compile_ns": 134233,
+        "derivative_vectors": 264320,
+        "endpoint": [
+          "0x1.8e192b0d90feep+1",
+          "-0x1.fe0325e753908p-6",
+          "0x1.0197aef9f397ep-5",
+          "-0x1.ffbf2f6bee739p-1"
+        ],
+        "jacobian_probes": 88134,
+        "newton_iterations": 20023,
+        "stage_residual_evaluations": 124159,
+        "stepping_ns": 10955422
+      },
+      {
+        "compile_ns": 136328,
+        "derivative_vectors": 264320,
+        "endpoint": [
+          "0x1.8e192b0d90feep+1",
+          "-0x1.fe0325e753908p-6",
+          "0x1.0197aef9f397ep-5",
+          "-0x1.ffbf2f6bee739p-1"
+        ],
+        "jacobian_probes": 88134,
+        "newton_iterations": 20023,
+        "stage_residual_evaluations": 124159,
+        "stepping_ns": 11034341
+      },
+      {
+        "compile_ns": 131928,
+        "derivative_vectors": 264320,
+        "endpoint": [
+          "0x1.8e192b0d90feep+1",
+          "-0x1.fe0325e753908p-6",
+          "0x1.0197aef9f397ep-5",
+          "-0x1.ffbf2f6bee739p-1"
+        ],
+        "jacobian_probes": 88134,
+        "newton_iterations": 20023,
+        "stage_residual_evaluations": 124159,
+        "stepping_ns": 11073382
+      },
+      {
+        "compile_ns": 134932,
+        "derivative_vectors": 264320,
+        "endpoint": [
+          "0x1.8e192b0d90feep+1",
+          "-0x1.fe0325e753908p-6",
+          "0x1.0197aef9f397ep-5",
+          "-0x1.ffbf2f6bee739p-1"
+        ],
+        "jacobian_probes": 88134,
+        "newton_iterations": 20023,
+        "stage_residual_evaluations": 124159,
+        "stepping_ns": 11002075
+      },
+      {
+        "compile_ns": 132906,
+        "derivative_vectors": 264320,
+        "endpoint": [
+          "0x1.8e192b0d90feep+1",
+          "-0x1.fe0325e753908p-6",
+          "0x1.0197aef9f397ep-5",
+          "-0x1.ffbf2f6bee739p-1"
+        ],
+        "jacobian_probes": 88134,
+        "newton_iterations": 20023,
+        "stage_residual_evaluations": 124159,
+        "stepping_ns": 11269703
+      },
+      {
+        "compile_ns": 137445,
+        "derivative_vectors": 264320,
+        "endpoint": [
+          "0x1.8e192b0d90feep+1",
+          "-0x1.fe0325e753908p-6",
+          "0x1.0197aef9f397ep-5",
+          "-0x1.ffbf2f6bee739p-1"
+        ],
+        "jacobian_probes": 88134,
+        "newton_iterations": 20023,
+        "stage_residual_evaluations": 124159,
+        "stepping_ns": 11087280
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 11390527,
+      "median_ns": 11087280,
+      "min_ns": 10955422
+    },
+    "variant": "production",
+    "warmups": 2
+  },
+  {
+    "delta": -1e-05,
+    "pinned_cpu": 2,
+    "rate": 80,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 128087,
+        "derivative_vectors": 280266,
+        "endpoint": [
+          "0x1.8e192b0bd7763p+1",
+          "-0x1.fe0326c60220cp-6",
+          "0x1.0197af68503ap-5",
+          "-0x1.ffbf2f6bbf01bp-1"
+        ],
+        "jacobian_probes": 94968,
+        "newton_iterations": 21162,
+        "stage_residual_evaluations": 132132,
+        "stepping_ns": 12134744
+      },
+      {
+        "compile_ns": 135350,
+        "derivative_vectors": 280266,
+        "endpoint": [
+          "0x1.8e192b0bd7763p+1",
+          "-0x1.fe0326c60220cp-6",
+          "0x1.0197af68503ap-5",
+          "-0x1.ffbf2f6bbf01bp-1"
+        ],
+        "jacobian_probes": 94968,
+        "newton_iterations": 21162,
+        "stage_residual_evaluations": 132132,
+        "stepping_ns": 11777232
+      },
+      {
+        "compile_ns": 133674,
+        "derivative_vectors": 280266,
+        "endpoint": [
+          "0x1.8e192b0bd7763p+1",
+          "-0x1.fe0326c60220cp-6",
+          "0x1.0197af68503ap-5",
+          "-0x1.ffbf2f6bbf01bp-1"
+        ],
+        "jacobian_probes": 94968,
+        "newton_iterations": 21162,
+        "stage_residual_evaluations": 132132,
+        "stepping_ns": 12149969
+      },
+      {
+        "compile_ns": 140030,
+        "derivative_vectors": 280266,
+        "endpoint": [
+          "0x1.8e192b0bd7763p+1",
+          "-0x1.fe0326c60220cp-6",
+          "0x1.0197af68503ap-5",
+          "-0x1.ffbf2f6bbf01bp-1"
+        ],
+        "jacobian_probes": 94968,
+        "newton_iterations": 21162,
+        "stage_residual_evaluations": 132132,
+        "stepping_ns": 11662414
+      },
+      {
+        "compile_ns": 138912,
+        "derivative_vectors": 280266,
+        "endpoint": [
+          "0x1.8e192b0bd7763p+1",
+          "-0x1.fe0326c60220cp-6",
+          "0x1.0197af68503ap-5",
+          "-0x1.ffbf2f6bbf01bp-1"
+        ],
+        "jacobian_probes": 94968,
+        "newton_iterations": 21162,
+        "stage_residual_evaluations": 132132,
+        "stepping_ns": 11615342
+      },
+      {
+        "compile_ns": 134094,
+        "derivative_vectors": 280266,
+        "endpoint": [
+          "0x1.8e192b0bd7763p+1",
+          "-0x1.fe0326c60220cp-6",
+          "0x1.0197af68503ap-5",
+          "-0x1.ffbf2f6bbf01bp-1"
+        ],
+        "jacobian_probes": 94968,
+        "newton_iterations": 21162,
+        "stage_residual_evaluations": 132132,
+        "stepping_ns": 11882412
+      },
+      {
+        "compile_ns": 134303,
+        "derivative_vectors": 280266,
+        "endpoint": [
+          "0x1.8e192b0bd7763p+1",
+          "-0x1.fe0326c60220cp-6",
+          "0x1.0197af68503ap-5",
+          "-0x1.ffbf2f6bbf01bp-1"
+        ],
+        "jacobian_probes": 94968,
+        "newton_iterations": 21162,
+        "stage_residual_evaluations": 132132,
+        "stepping_ns": 11702991
+      },
+      {
+        "compile_ns": 133674,
+        "derivative_vectors": 280266,
+        "endpoint": [
+          "0x1.8e192b0bd7763p+1",
+          "-0x1.fe0326c60220cp-6",
+          "0x1.0197af68503ap-5",
+          "-0x1.ffbf2f6bbf01bp-1"
+        ],
+        "jacobian_probes": 94968,
+        "newton_iterations": 21162,
+        "stage_residual_evaluations": 132132,
+        "stepping_ns": 11878989
+      },
+      {
+        "compile_ns": 150227,
+        "derivative_vectors": 280266,
+        "endpoint": [
+          "0x1.8e192b0bd7763p+1",
+          "-0x1.fe0326c60220cp-6",
+          "0x1.0197af68503ap-5",
+          "-0x1.ffbf2f6bbf01bp-1"
+        ],
+        "jacobian_probes": 94968,
+        "newton_iterations": 21162,
+        "stage_residual_evaluations": 132132,
+        "stepping_ns": 11854476
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 12149969,
+      "median_ns": 11854476,
+      "min_ns": 11615342
+    },
+    "variant": "tolerance-1e-14",
+    "warmups": 2
+  },
+  {
+    "delta": -1e-05,
+    "pinned_cpu": 2,
+    "rate": 80,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 163985,
+        "derivative_vectors": 294148,
+        "endpoint": [
+          "0x1.8e192b0bb7c35p+1",
+          "-0x1.fe0326d5f715p-6",
+          "0x1.0197af7039c0dp-5",
+          "-0x1.ffbf2f6bbb0bcp-1"
+        ],
+        "jacobian_probes": 100674,
+        "newton_iterations": 22397,
+        "stage_residual_evaluations": 139073,
+        "stepping_ns": 12421089
+      },
+      {
+        "compile_ns": 135979,
+        "derivative_vectors": 294148,
+        "endpoint": [
+          "0x1.8e192b0bb7c35p+1",
+          "-0x1.fe0326d5f715p-6",
+          "0x1.0197af7039c0dp-5",
+          "-0x1.ffbf2f6bbb0bcp-1"
+        ],
+        "jacobian_probes": 100674,
+        "newton_iterations": 22397,
+        "stage_residual_evaluations": 139073,
+        "stepping_ns": 12541004
+      },
+      {
+        "compile_ns": 133395,
+        "derivative_vectors": 294148,
+        "endpoint": [
+          "0x1.8e192b0bb7c35p+1",
+          "-0x1.fe0326d5f715p-6",
+          "0x1.0197af7039c0dp-5",
+          "-0x1.ffbf2f6bbb0bcp-1"
+        ],
+        "jacobian_probes": 100674,
+        "newton_iterations": 22397,
+        "stage_residual_evaluations": 139073,
+        "stepping_ns": 12428422
+      },
+      {
+        "compile_ns": 134303,
+        "derivative_vectors": 294148,
+        "endpoint": [
+          "0x1.8e192b0bb7c35p+1",
+          "-0x1.fe0326d5f715p-6",
+          "0x1.0197af7039c0dp-5",
+          "-0x1.ffbf2f6bbb0bcp-1"
+        ],
+        "jacobian_probes": 100674,
+        "newton_iterations": 22397,
+        "stage_residual_evaluations": 139073,
+        "stepping_ns": 12714697
+      },
+      {
+        "compile_ns": 133534,
+        "derivative_vectors": 294148,
+        "endpoint": [
+          "0x1.8e192b0bb7c35p+1",
+          "-0x1.fe0326d5f715p-6",
+          "0x1.0197af7039c0dp-5",
+          "-0x1.ffbf2f6bbb0bcp-1"
+        ],
+        "jacobian_probes": 100674,
+        "newton_iterations": 22397,
+        "stage_residual_evaluations": 139073,
+        "stepping_ns": 12846486
+      },
+      {
+        "compile_ns": 136049,
+        "derivative_vectors": 294148,
+        "endpoint": [
+          "0x1.8e192b0bb7c35p+1",
+          "-0x1.fe0326d5f715p-6",
+          "0x1.0197af7039c0dp-5",
+          "-0x1.ffbf2f6bbb0bcp-1"
+        ],
+        "jacobian_probes": 100674,
+        "newton_iterations": 22397,
+        "stage_residual_evaluations": 139073,
+        "stepping_ns": 12894187
+      },
+      {
+        "compile_ns": 138423,
+        "derivative_vectors": 294148,
+        "endpoint": [
+          "0x1.8e192b0bb7c35p+1",
+          "-0x1.fe0326d5f715p-6",
+          "0x1.0197af7039c0dp-5",
+          "-0x1.ffbf2f6bbb0bcp-1"
+        ],
+        "jacobian_probes": 100674,
+        "newton_iterations": 22397,
+        "stage_residual_evaluations": 139073,
+        "stepping_ns": 12693536
+      },
+      {
+        "compile_ns": 150506,
+        "derivative_vectors": 294148,
+        "endpoint": [
+          "0x1.8e192b0bb7c35p+1",
+          "-0x1.fe0326d5f715p-6",
+          "0x1.0197af7039c0dp-5",
+          "-0x1.ffbf2f6bbb0bcp-1"
+        ],
+        "jacobian_probes": 100674,
+        "newton_iterations": 22397,
+        "stage_residual_evaluations": 139073,
+        "stepping_ns": 12965144
+      },
+      {
+        "compile_ns": 148689,
+        "derivative_vectors": 294148,
+        "endpoint": [
+          "0x1.8e192b0bb7c35p+1",
+          "-0x1.fe0326d5f715p-6",
+          "0x1.0197af7039c0dp-5",
+          "-0x1.ffbf2f6bbb0bcp-1"
+        ],
+        "jacobian_probes": 100674,
+        "newton_iterations": 22397,
+        "stage_residual_evaluations": 139073,
+        "stepping_ns": 12935812
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 12965144,
+      "median_ns": 12714697,
+      "min_ns": 12421089
+    },
+    "variant": "tolerance-1e-15",
+    "warmups": 2
+  },
+  {
+    "delta": -1e-05,
+    "pinned_cpu": 2,
+    "rate": 80,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 129135,
+        "derivative_vectors": 299728,
+        "endpoint": [
+          "0x1.8e192b0be6e45p+1",
+          "-0x1.fe0326be36915p-6",
+          "0x1.0197af647182fp-5",
+          "-0x1.ffbf2f6bc0f1bp-1"
+        ],
+        "jacobian_probes": 102958,
+        "newton_iterations": 22903,
+        "stage_residual_evaluations": 141863,
+        "stepping_ns": 12485412
+      },
+      {
+        "compile_ns": 135420,
+        "derivative_vectors": 299728,
+        "endpoint": [
+          "0x1.8e192b0be6e45p+1",
+          "-0x1.fe0326be36915p-6",
+          "0x1.0197af647182fp-5",
+          "-0x1.ffbf2f6bc0f1bp-1"
+        ],
+        "jacobian_probes": 102958,
+        "newton_iterations": 22903,
+        "stage_residual_evaluations": 141863,
+        "stepping_ns": 13210075
+      },
+      {
+        "compile_ns": 135351,
+        "derivative_vectors": 299728,
+        "endpoint": [
+          "0x1.8e192b0be6e45p+1",
+          "-0x1.fe0326be36915p-6",
+          "0x1.0197af647182fp-5",
+          "-0x1.ffbf2f6bc0f1bp-1"
+        ],
+        "jacobian_probes": 102958,
+        "newton_iterations": 22903,
+        "stage_residual_evaluations": 141863,
+        "stepping_ns": 12786983
+      },
+      {
+        "compile_ns": 136049,
+        "derivative_vectors": 299728,
+        "endpoint": [
+          "0x1.8e192b0be6e45p+1",
+          "-0x1.fe0326be36915p-6",
+          "0x1.0197af647182fp-5",
+          "-0x1.ffbf2f6bc0f1bp-1"
+        ],
+        "jacobian_probes": 102958,
+        "newton_iterations": 22903,
+        "stage_residual_evaluations": 141863,
+        "stepping_ns": 13264200
+      },
+      {
+        "compile_ns": 145407,
+        "derivative_vectors": 299728,
+        "endpoint": [
+          "0x1.8e192b0be6e45p+1",
+          "-0x1.fe0326be36915p-6",
+          "0x1.0197af647182fp-5",
+          "-0x1.ffbf2f6bc0f1bp-1"
+        ],
+        "jacobian_probes": 102958,
+        "newton_iterations": 22903,
+        "stage_residual_evaluations": 141863,
+        "stepping_ns": 13104057
+      },
+      {
+        "compile_ns": 135490,
+        "derivative_vectors": 299728,
+        "endpoint": [
+          "0x1.8e192b0be6e45p+1",
+          "-0x1.fe0326be36915p-6",
+          "0x1.0197af647182fp-5",
+          "-0x1.ffbf2f6bc0f1bp-1"
+        ],
+        "jacobian_probes": 102958,
+        "newton_iterations": 22903,
+        "stage_residual_evaluations": 141863,
+        "stepping_ns": 12754856
+      },
+      {
+        "compile_ns": 135351,
+        "derivative_vectors": 299728,
+        "endpoint": [
+          "0x1.8e192b0be6e45p+1",
+          "-0x1.fe0326be36915p-6",
+          "0x1.0197af647182fp-5",
+          "-0x1.ffbf2f6bc0f1bp-1"
+        ],
+        "jacobian_probes": 102958,
+        "newton_iterations": 22903,
+        "stage_residual_evaluations": 141863,
+        "stepping_ns": 13177319
+      },
+      {
+        "compile_ns": 139052,
+        "derivative_vectors": 299728,
+        "endpoint": [
+          "0x1.8e192b0be6e45p+1",
+          "-0x1.fe0326be36915p-6",
+          "0x1.0197af647182fp-5",
+          "-0x1.ffbf2f6bc0f1bp-1"
+        ],
+        "jacobian_probes": 102958,
+        "newton_iterations": 22903,
+        "stage_residual_evaluations": 141863,
+        "stepping_ns": 12683688
+      },
+      {
+        "compile_ns": 136678,
+        "derivative_vectors": 299728,
+        "endpoint": [
+          "0x1.8e192b0be6e45p+1",
+          "-0x1.fe0326be36915p-6",
+          "0x1.0197af647182fp-5",
+          "-0x1.ffbf2f6bc0f1bp-1"
+        ],
+        "jacobian_probes": 102958,
+        "newton_iterations": 22903,
+        "stage_residual_evaluations": 141863,
+        "stepping_ns": 12941957
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 13264200,
+      "median_ns": 12941957,
+      "min_ns": 12485412
+    },
+    "variant": "near-floor",
+    "warmups": 2
+  },
+  {
+    "delta": -1e-05,
+    "pinned_cpu": 2,
+    "rate": 80,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 153300,
+        "derivative_vectors": 320720,
+        "endpoint": [
+          "0x1.8e192b0ba58dcp+1",
+          "-0x1.fe0326df2b316p-6",
+          "0x1.0197af74c59cep-5",
+          "-0x1.ffbf2f6bb8bfcp-1"
+        ],
+        "jacobian_probes": 111378,
+        "newton_iterations": 24979,
+        "stage_residual_evaluations": 152359,
+        "stepping_ns": 13829698
+      },
+      {
+        "compile_ns": 134443,
+        "derivative_vectors": 320720,
+        "endpoint": [
+          "0x1.8e192b0ba58dcp+1",
+          "-0x1.fe0326df2b316p-6",
+          "0x1.0197af74c59cep-5",
+          "-0x1.ffbf2f6bb8bfcp-1"
+        ],
+        "jacobian_probes": 111378,
+        "newton_iterations": 24979,
+        "stage_residual_evaluations": 152359,
+        "stepping_ns": 13630512
+      },
+      {
+        "compile_ns": 134582,
+        "derivative_vectors": 320720,
+        "endpoint": [
+          "0x1.8e192b0ba58dcp+1",
+          "-0x1.fe0326df2b316p-6",
+          "0x1.0197af74c59cep-5",
+          "-0x1.ffbf2f6bb8bfcp-1"
+        ],
+        "jacobian_probes": 111378,
+        "newton_iterations": 24979,
+        "stage_residual_evaluations": 152359,
+        "stepping_ns": 13749730
+      },
+      {
+        "compile_ns": 140030,
+        "derivative_vectors": 320720,
+        "endpoint": [
+          "0x1.8e192b0ba58dcp+1",
+          "-0x1.fe0326df2b316p-6",
+          "0x1.0197af74c59cep-5",
+          "-0x1.ffbf2f6bb8bfcp-1"
+        ],
+        "jacobian_probes": 111378,
+        "newton_iterations": 24979,
+        "stage_residual_evaluations": 152359,
+        "stepping_ns": 13556831
+      },
+      {
+        "compile_ns": 133325,
+        "derivative_vectors": 320720,
+        "endpoint": [
+          "0x1.8e192b0ba58dcp+1",
+          "-0x1.fe0326df2b316p-6",
+          "0x1.0197af74c59cep-5",
+          "-0x1.ffbf2f6bb8bfcp-1"
+        ],
+        "jacobian_probes": 111378,
+        "newton_iterations": 24979,
+        "stage_residual_evaluations": 152359,
+        "stepping_ns": 13739114
+      },
+      {
+        "compile_ns": 136398,
+        "derivative_vectors": 320720,
+        "endpoint": [
+          "0x1.8e192b0ba58dcp+1",
+          "-0x1.fe0326df2b316p-6",
+          "0x1.0197af74c59cep-5",
+          "-0x1.ffbf2f6bb8bfcp-1"
+        ],
+        "jacobian_probes": 111378,
+        "newton_iterations": 24979,
+        "stage_residual_evaluations": 152359,
+        "stepping_ns": 13524146
+      },
+      {
+        "compile_ns": 133395,
+        "derivative_vectors": 320720,
+        "endpoint": [
+          "0x1.8e192b0ba58dcp+1",
+          "-0x1.fe0326df2b316p-6",
+          "0x1.0197af74c59cep-5",
+          "-0x1.ffbf2f6bb8bfcp-1"
+        ],
+        "jacobian_probes": 111378,
+        "newton_iterations": 24979,
+        "stage_residual_evaluations": 152359,
+        "stepping_ns": 13966445
+      },
+      {
+        "compile_ns": 133814,
+        "derivative_vectors": 320720,
+        "endpoint": [
+          "0x1.8e192b0ba58dcp+1",
+          "-0x1.fe0326df2b316p-6",
+          "0x1.0197af74c59cep-5",
+          "-0x1.ffbf2f6bb8bfcp-1"
+        ],
+        "jacobian_probes": 111378,
+        "newton_iterations": 24979,
+        "stage_residual_evaluations": 152359,
+        "stepping_ns": 13708803
+      },
+      {
+        "compile_ns": 133814,
+        "derivative_vectors": 320720,
+        "endpoint": [
+          "0x1.8e192b0ba58dcp+1",
+          "-0x1.fe0326df2b316p-6",
+          "0x1.0197af74c59cep-5",
+          "-0x1.ffbf2f6bb8bfcp-1"
+        ],
+        "jacobian_probes": 111378,
+        "newton_iterations": 24979,
+        "stage_residual_evaluations": 152359,
+        "stepping_ns": 13874605
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 13966445,
+      "median_ns": 13739114,
+      "min_ns": 13524146
+    },
+    "variant": "lower-floor-diagnostic",
+    "warmups": 2
+  },
+  {
+    "delta": -1e-05,
+    "pinned_cpu": 2,
+    "rate": 160,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 154138,
+        "derivative_vectors": 477290,
+        "endpoint": [
+          "0x1.8e192b3fa2577p+1",
+          "-0x1.fe030bbc495a7p-6",
+          "0x1.0197a20249b69p-5",
+          "-0x1.ffbf2f726d7ep-1"
+        ],
+        "jacobian_probes": 154264,
+        "newton_iterations": 36378,
+        "stage_residual_evaluations": 222644,
+        "stepping_ns": 19819896
+      },
+      {
+        "compile_ns": 134861,
+        "derivative_vectors": 477290,
+        "endpoint": [
+          "0x1.8e192b3fa2577p+1",
+          "-0x1.fe030bbc495a7p-6",
+          "0x1.0197a20249b69p-5",
+          "-0x1.ffbf2f726d7ep-1"
+        ],
+        "jacobian_probes": 154264,
+        "newton_iterations": 36378,
+        "stage_residual_evaluations": 222644,
+        "stepping_ns": 19423133
+      },
+      {
+        "compile_ns": 136259,
+        "derivative_vectors": 477290,
+        "endpoint": [
+          "0x1.8e192b3fa2577p+1",
+          "-0x1.fe030bbc495a7p-6",
+          "0x1.0197a20249b69p-5",
+          "-0x1.ffbf2f726d7ep-1"
+        ],
+        "jacobian_probes": 154264,
+        "newton_iterations": 36378,
+        "stage_residual_evaluations": 222644,
+        "stepping_ns": 19751591
+      },
+      {
+        "compile_ns": 135630,
+        "derivative_vectors": 477290,
+        "endpoint": [
+          "0x1.8e192b3fa2577p+1",
+          "-0x1.fe030bbc495a7p-6",
+          "0x1.0197a20249b69p-5",
+          "-0x1.ffbf2f726d7ep-1"
+        ],
+        "jacobian_probes": 154264,
+        "newton_iterations": 36378,
+        "stage_residual_evaluations": 222644,
+        "stepping_ns": 19734411
+      },
+      {
+        "compile_ns": 135630,
+        "derivative_vectors": 477290,
+        "endpoint": [
+          "0x1.8e192b3fa2577p+1",
+          "-0x1.fe030bbc495a7p-6",
+          "0x1.0197a20249b69p-5",
+          "-0x1.ffbf2f726d7ep-1"
+        ],
+        "jacobian_probes": 154264,
+        "newton_iterations": 36378,
+        "stage_residual_evaluations": 222644,
+        "stepping_ns": 19814029
+      },
+      {
+        "compile_ns": 136398,
+        "derivative_vectors": 477290,
+        "endpoint": [
+          "0x1.8e192b3fa2577p+1",
+          "-0x1.fe030bbc495a7p-6",
+          "0x1.0197a20249b69p-5",
+          "-0x1.ffbf2f726d7ep-1"
+        ],
+        "jacobian_probes": 154264,
+        "newton_iterations": 36378,
+        "stage_residual_evaluations": 222644,
+        "stepping_ns": 19763046
+      },
+      {
+        "compile_ns": 134372,
+        "derivative_vectors": 477290,
+        "endpoint": [
+          "0x1.8e192b3fa2577p+1",
+          "-0x1.fe030bbc495a7p-6",
+          "0x1.0197a20249b69p-5",
+          "-0x1.ffbf2f726d7ep-1"
+        ],
+        "jacobian_probes": 154264,
+        "newton_iterations": 36378,
+        "stage_residual_evaluations": 222644,
+        "stepping_ns": 19587328
+      },
+      {
+        "compile_ns": 138144,
+        "derivative_vectors": 477290,
+        "endpoint": [
+          "0x1.8e192b3fa2577p+1",
+          "-0x1.fe030bbc495a7p-6",
+          "0x1.0197a20249b69p-5",
+          "-0x1.ffbf2f726d7ep-1"
+        ],
+        "jacobian_probes": 154264,
+        "newton_iterations": 36378,
+        "stage_residual_evaluations": 222644,
+        "stepping_ns": 19835959
+      },
+      {
+        "compile_ns": 135281,
+        "derivative_vectors": 477290,
+        "endpoint": [
+          "0x1.8e192b3fa2577p+1",
+          "-0x1.fe030bbc495a7p-6",
+          "0x1.0197a20249b69p-5",
+          "-0x1.ffbf2f726d7ep-1"
+        ],
+        "jacobian_probes": 154264,
+        "newton_iterations": 36378,
+        "stage_residual_evaluations": 222644,
+        "stepping_ns": 19736296
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 19835959,
+      "median_ns": 19751591,
+      "min_ns": 19423133
+    },
+    "variant": "production",
+    "warmups": 2
+  },
+  {
+    "delta": -1e-05,
+    "pinned_cpu": 2,
+    "rate": 160,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 171249,
+        "derivative_vectors": 508972,
+        "endpoint": [
+          "0x1.8e192b0a1becp+1",
+          "-0x1.fe0326ba54fcp-6",
+          "0x1.0197af628113cp-5",
+          "-0x1.ffbf2f6bbfe3ap-1"
+        ],
+        "jacobian_probes": 167842,
+        "newton_iterations": 38641,
+        "stage_residual_evaluations": 238485,
+        "stepping_ns": 21412184
+      },
+      {
+        "compile_ns": 135001,
+        "derivative_vectors": 508972,
+        "endpoint": [
+          "0x1.8e192b0a1becp+1",
+          "-0x1.fe0326ba54fcp-6",
+          "0x1.0197af628113cp-5",
+          "-0x1.ffbf2f6bbfe3ap-1"
+        ],
+        "jacobian_probes": 167842,
+        "newton_iterations": 38641,
+        "stage_residual_evaluations": 238485,
+        "stepping_ns": 21425383
+      },
+      {
+        "compile_ns": 148480,
+        "derivative_vectors": 508972,
+        "endpoint": [
+          "0x1.8e192b0a1becp+1",
+          "-0x1.fe0326ba54fcp-6",
+          "0x1.0197af628113cp-5",
+          "-0x1.ffbf2f6bbfe3ap-1"
+        ],
+        "jacobian_probes": 167842,
+        "newton_iterations": 38641,
+        "stage_residual_evaluations": 238485,
+        "stepping_ns": 21984385
+      },
+      {
+        "compile_ns": 147154,
+        "derivative_vectors": 508972,
+        "endpoint": [
+          "0x1.8e192b0a1becp+1",
+          "-0x1.fe0326ba54fcp-6",
+          "0x1.0197af628113cp-5",
+          "-0x1.ffbf2f6bbfe3ap-1"
+        ],
+        "jacobian_probes": 167842,
+        "newton_iterations": 38641,
+        "stage_residual_evaluations": 238485,
+        "stepping_ns": 21755100
+      },
+      {
+        "compile_ns": 133674,
+        "derivative_vectors": 508972,
+        "endpoint": [
+          "0x1.8e192b0a1becp+1",
+          "-0x1.fe0326ba54fcp-6",
+          "0x1.0197af628113cp-5",
+          "-0x1.ffbf2f6bbfe3ap-1"
+        ],
+        "jacobian_probes": 167842,
+        "newton_iterations": 38641,
+        "stage_residual_evaluations": 238485,
+        "stepping_ns": 21311473
+      },
+      {
+        "compile_ns": 135071,
+        "derivative_vectors": 508972,
+        "endpoint": [
+          "0x1.8e192b0a1becp+1",
+          "-0x1.fe0326ba54fcp-6",
+          "0x1.0197af628113cp-5",
+          "-0x1.ffbf2f6bbfe3ap-1"
+        ],
+        "jacobian_probes": 167842,
+        "newton_iterations": 38641,
+        "stage_residual_evaluations": 238485,
+        "stepping_ns": 20852693
+      },
+      {
+        "compile_ns": 133325,
+        "derivative_vectors": 508972,
+        "endpoint": [
+          "0x1.8e192b0a1becp+1",
+          "-0x1.fe0326ba54fcp-6",
+          "0x1.0197af628113cp-5",
+          "-0x1.ffbf2f6bbfe3ap-1"
+        ],
+        "jacobian_probes": 167842,
+        "newton_iterations": 38641,
+        "stage_residual_evaluations": 238485,
+        "stepping_ns": 21369791
+      },
+      {
+        "compile_ns": 133395,
+        "derivative_vectors": 508972,
+        "endpoint": [
+          "0x1.8e192b0a1becp+1",
+          "-0x1.fe0326ba54fcp-6",
+          "0x1.0197af628113cp-5",
+          "-0x1.ffbf2f6bbfe3ap-1"
+        ],
+        "jacobian_probes": 167842,
+        "newton_iterations": 38641,
+        "stage_residual_evaluations": 238485,
+        "stepping_ns": 21672199
+      },
+      {
+        "compile_ns": 133884,
+        "derivative_vectors": 508972,
+        "endpoint": [
+          "0x1.8e192b0a1becp+1",
+          "-0x1.fe0326ba54fcp-6",
+          "0x1.0197af628113cp-5",
+          "-0x1.ffbf2f6bbfe3ap-1"
+        ],
+        "jacobian_probes": 167842,
+        "newton_iterations": 38641,
+        "stage_residual_evaluations": 238485,
+        "stepping_ns": 21601660
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 21984385,
+      "median_ns": 21425383,
+      "min_ns": 20852693
+    },
+    "variant": "tolerance-1e-14",
+    "warmups": 2
+  },
+  {
+    "delta": -1e-05,
+    "pinned_cpu": 2,
+    "rate": 160,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 146246,
+        "derivative_vectors": 530718,
+        "endpoint": [
+          "0x1.8e192b096a982p+1",
+          "-0x1.fe032713e7208p-6",
+          "0x1.0197af8ed452ep-5",
+          "-0x1.ffbf2f6bab345p-1"
+        ],
+        "jacobian_probes": 177160,
+        "newton_iterations": 40196,
+        "stage_residual_evaluations": 249358,
+        "stepping_ns": 22493171
+      },
+      {
+        "compile_ns": 133395,
+        "derivative_vectors": 530718,
+        "endpoint": [
+          "0x1.8e192b096a982p+1",
+          "-0x1.fe032713e7208p-6",
+          "0x1.0197af8ed452ep-5",
+          "-0x1.ffbf2f6bab345p-1"
+        ],
+        "jacobian_probes": 177160,
+        "newton_iterations": 40196,
+        "stage_residual_evaluations": 249358,
+        "stepping_ns": 21966645
+      },
+      {
+        "compile_ns": 173553,
+        "derivative_vectors": 530718,
+        "endpoint": [
+          "0x1.8e192b096a982p+1",
+          "-0x1.fe032713e7208p-6",
+          "0x1.0197af8ed452ep-5",
+          "-0x1.ffbf2f6bab345p-1"
+        ],
+        "jacobian_probes": 177160,
+        "newton_iterations": 40196,
+        "stage_residual_evaluations": 249358,
+        "stepping_ns": 22588433
+      },
+      {
+        "compile_ns": 135979,
+        "derivative_vectors": 530718,
+        "endpoint": [
+          "0x1.8e192b096a982p+1",
+          "-0x1.fe032713e7208p-6",
+          "0x1.0197af8ed452ep-5",
+          "-0x1.ffbf2f6bab345p-1"
+        ],
+        "jacobian_probes": 177160,
+        "newton_iterations": 40196,
+        "stage_residual_evaluations": 249358,
+        "stepping_ns": 22765409
+      },
+      {
+        "compile_ns": 134023,
+        "derivative_vectors": 530718,
+        "endpoint": [
+          "0x1.8e192b096a982p+1",
+          "-0x1.fe032713e7208p-6",
+          "0x1.0197af8ed452ep-5",
+          "-0x1.ffbf2f6bab345p-1"
+        ],
+        "jacobian_probes": 177160,
+        "newton_iterations": 40196,
+        "stage_residual_evaluations": 249358,
+        "stepping_ns": 22499456
+      },
+      {
+        "compile_ns": 134862,
+        "derivative_vectors": 530718,
+        "endpoint": [
+          "0x1.8e192b096a982p+1",
+          "-0x1.fe032713e7208p-6",
+          "0x1.0197af8ed452ep-5",
+          "-0x1.ffbf2f6bab345p-1"
+        ],
+        "jacobian_probes": 177160,
+        "newton_iterations": 40196,
+        "stage_residual_evaluations": 249358,
+        "stepping_ns": 22694242
+      },
+      {
+        "compile_ns": 135071,
+        "derivative_vectors": 530718,
+        "endpoint": [
+          "0x1.8e192b096a982p+1",
+          "-0x1.fe032713e7208p-6",
+          "0x1.0197af8ed452ep-5",
+          "-0x1.ffbf2f6bab345p-1"
+        ],
+        "jacobian_probes": 177160,
+        "newton_iterations": 40196,
+        "stage_residual_evaluations": 249358,
+        "stepping_ns": 22209061
+      },
+      {
+        "compile_ns": 138354,
+        "derivative_vectors": 530718,
+        "endpoint": [
+          "0x1.8e192b096a982p+1",
+          "-0x1.fe032713e7208p-6",
+          "0x1.0197af8ed452ep-5",
+          "-0x1.ffbf2f6bab345p-1"
+        ],
+        "jacobian_probes": 177160,
+        "newton_iterations": 40196,
+        "stage_residual_evaluations": 249358,
+        "stepping_ns": 22222331
+      },
+      {
+        "compile_ns": 133255,
+        "derivative_vectors": 530718,
+        "endpoint": [
+          "0x1.8e192b096a982p+1",
+          "-0x1.fe032713e7208p-6",
+          "0x1.0197af8ed452ep-5",
+          "-0x1.ffbf2f6bab345p-1"
+        ],
+        "jacobian_probes": 177160,
+        "newton_iterations": 40196,
+        "stage_residual_evaluations": 249358,
+        "stepping_ns": 22264165
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 22765409,
+      "median_ns": 22493171,
+      "min_ns": 21966645
+    },
+    "variant": "tolerance-1e-15",
+    "warmups": 2
+  },
+  {
+    "delta": -1e-05,
+    "pinned_cpu": 2,
+    "rate": 160,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 148970,
+        "derivative_vectors": 542512,
+        "endpoint": [
+          "0x1.8e192b0959909p+1",
+          "-0x1.fe03271c78139p-6",
+          "0x1.0197af9317bbcp-5",
+          "-0x1.ffbf2f6ba94a1p-1"
+        ],
+        "jacobian_probes": 182122,
+        "newton_iterations": 41131,
+        "stage_residual_evaluations": 255255,
+        "stepping_ns": 22864442
+      },
+      {
+        "compile_ns": 134791,
+        "derivative_vectors": 542512,
+        "endpoint": [
+          "0x1.8e192b0959909p+1",
+          "-0x1.fe03271c78139p-6",
+          "0x1.0197af9317bbcp-5",
+          "-0x1.ffbf2f6ba94a1p-1"
+        ],
+        "jacobian_probes": 182122,
+        "newton_iterations": 41131,
+        "stage_residual_evaluations": 255255,
+        "stepping_ns": 23105251
+      },
+      {
+        "compile_ns": 146665,
+        "derivative_vectors": 542512,
+        "endpoint": [
+          "0x1.8e192b0959909p+1",
+          "-0x1.fe03271c78139p-6",
+          "0x1.0197af9317bbcp-5",
+          "-0x1.ffbf2f6ba94a1p-1"
+        ],
+        "jacobian_probes": 182122,
+        "newton_iterations": 41131,
+        "stage_residual_evaluations": 255255,
+        "stepping_ns": 22460486
+      },
+      {
+        "compile_ns": 149039,
+        "derivative_vectors": 542512,
+        "endpoint": [
+          "0x1.8e192b0959909p+1",
+          "-0x1.fe03271c78139p-6",
+          "0x1.0197af9317bbcp-5",
+          "-0x1.ffbf2f6ba94a1p-1"
+        ],
+        "jacobian_probes": 182122,
+        "newton_iterations": 41131,
+        "stage_residual_evaluations": 255255,
+        "stepping_ns": 22972415
+      },
+      {
+        "compile_ns": 135909,
+        "derivative_vectors": 542512,
+        "endpoint": [
+          "0x1.8e192b0959909p+1",
+          "-0x1.fe03271c78139p-6",
+          "0x1.0197af9317bbcp-5",
+          "-0x1.ffbf2f6ba94a1p-1"
+        ],
+        "jacobian_probes": 182122,
+        "newton_iterations": 41131,
+        "stage_residual_evaluations": 255255,
+        "stepping_ns": 22897057
+      },
+      {
+        "compile_ns": 134652,
+        "derivative_vectors": 542512,
+        "endpoint": [
+          "0x1.8e192b0959909p+1",
+          "-0x1.fe03271c78139p-6",
+          "0x1.0197af9317bbcp-5",
+          "-0x1.ffbf2f6ba94a1p-1"
+        ],
+        "jacobian_probes": 182122,
+        "newton_iterations": 41131,
+        "stage_residual_evaluations": 255255,
+        "stepping_ns": 23433989
+      },
+      {
+        "compile_ns": 134862,
+        "derivative_vectors": 542512,
+        "endpoint": [
+          "0x1.8e192b0959909p+1",
+          "-0x1.fe03271c78139p-6",
+          "0x1.0197af9317bbcp-5",
+          "-0x1.ffbf2f6ba94a1p-1"
+        ],
+        "jacobian_probes": 182122,
+        "newton_iterations": 41131,
+        "stage_residual_evaluations": 255255,
+        "stepping_ns": 22717358
+      },
+      {
+        "compile_ns": 139331,
+        "derivative_vectors": 542512,
+        "endpoint": [
+          "0x1.8e192b0959909p+1",
+          "-0x1.fe03271c78139p-6",
+          "0x1.0197af9317bbcp-5",
+          "-0x1.ffbf2f6ba94a1p-1"
+        ],
+        "jacobian_probes": 182122,
+        "newton_iterations": 41131,
+        "stage_residual_evaluations": 255255,
+        "stepping_ns": 22681390
+      },
+      {
+        "compile_ns": 134373,
+        "derivative_vectors": 542512,
+        "endpoint": [
+          "0x1.8e192b0959909p+1",
+          "-0x1.fe03271c78139p-6",
+          "0x1.0197af9317bbcp-5",
+          "-0x1.ffbf2f6ba94a1p-1"
+        ],
+        "jacobian_probes": 182122,
+        "newton_iterations": 41131,
+        "stage_residual_evaluations": 255255,
+        "stepping_ns": 22541989
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 23433989,
+      "median_ns": 22864442,
+      "min_ns": 22460486
+    },
+    "variant": "near-floor",
+    "warmups": 2
+  },
+  {
+    "delta": -1e-05,
+    "pinned_cpu": 2,
+    "rate": 160,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 170480,
+        "derivative_vectors": 577232,
+        "endpoint": [
+          "0x1.8e192b095c649p+1",
+          "-0x1.fe03271b01dfp-6",
+          "0x1.0197af926103p-5",
+          "-0x1.ffbf2f6ba9d82p-1"
+        ],
+        "jacobian_probes": 196334,
+        "newton_iterations": 44279,
+        "stage_residual_evaluations": 272615,
+        "stepping_ns": 24770871
+      },
+      {
+        "compile_ns": 154976,
+        "derivative_vectors": 577232,
+        "endpoint": [
+          "0x1.8e192b095c649p+1",
+          "-0x1.fe03271b01dfp-6",
+          "0x1.0197af926103p-5",
+          "-0x1.ffbf2f6ba9d82p-1"
+        ],
+        "jacobian_probes": 196334,
+        "newton_iterations": 44279,
+        "stage_residual_evaluations": 272615,
+        "stepping_ns": 25061058
+      },
+      {
+        "compile_ns": 134583,
+        "derivative_vectors": 577232,
+        "endpoint": [
+          "0x1.8e192b095c649p+1",
+          "-0x1.fe03271b01dfp-6",
+          "0x1.0197af926103p-5",
+          "-0x1.ffbf2f6ba9d82p-1"
+        ],
+        "jacobian_probes": 196334,
+        "newton_iterations": 44279,
+        "stage_residual_evaluations": 272615,
+        "stepping_ns": 25025439
+      },
+      {
+        "compile_ns": 136328,
+        "derivative_vectors": 577232,
+        "endpoint": [
+          "0x1.8e192b095c649p+1",
+          "-0x1.fe03271b01dfp-6",
+          "0x1.0197af926103p-5",
+          "-0x1.ffbf2f6ba9d82p-1"
+        ],
+        "jacobian_probes": 196334,
+        "newton_iterations": 44279,
+        "stage_residual_evaluations": 272615,
+        "stepping_ns": 24314256
+      },
+      {
+        "compile_ns": 141147,
+        "derivative_vectors": 577232,
+        "endpoint": [
+          "0x1.8e192b095c649p+1",
+          "-0x1.fe03271b01dfp-6",
+          "0x1.0197af926103p-5",
+          "-0x1.ffbf2f6ba9d82p-1"
+        ],
+        "jacobian_probes": 196334,
+        "newton_iterations": 44279,
+        "stage_residual_evaluations": 272615,
+        "stepping_ns": 24823391
+      },
+      {
+        "compile_ns": 134442,
+        "derivative_vectors": 577232,
+        "endpoint": [
+          "0x1.8e192b095c649p+1",
+          "-0x1.fe03271b01dfp-6",
+          "0x1.0197af926103p-5",
+          "-0x1.ffbf2f6ba9d82p-1"
+        ],
+        "jacobian_probes": 196334,
+        "newton_iterations": 44279,
+        "stage_residual_evaluations": 272615,
+        "stepping_ns": 24843784
+      },
+      {
+        "compile_ns": 132557,
+        "derivative_vectors": 577232,
+        "endpoint": [
+          "0x1.8e192b095c649p+1",
+          "-0x1.fe03271b01dfp-6",
+          "0x1.0197af926103p-5",
+          "-0x1.ffbf2f6ba9d82p-1"
+        ],
+        "jacobian_probes": 196334,
+        "newton_iterations": 44279,
+        "stage_residual_evaluations": 272615,
+        "stepping_ns": 24532297
+      },
+      {
+        "compile_ns": 150227,
+        "derivative_vectors": 577232,
+        "endpoint": [
+          "0x1.8e192b095c649p+1",
+          "-0x1.fe03271b01dfp-6",
+          "0x1.0197af926103p-5",
+          "-0x1.ffbf2f6ba9d82p-1"
+        ],
+        "jacobian_probes": 196334,
+        "newton_iterations": 44279,
+        "stage_residual_evaluations": 272615,
+        "stepping_ns": 24806420
+      },
+      {
+        "compile_ns": 137725,
+        "derivative_vectors": 577232,
+        "endpoint": [
+          "0x1.8e192b095c649p+1",
+          "-0x1.fe03271b01dfp-6",
+          "0x1.0197af926103p-5",
+          "-0x1.ffbf2f6ba9d82p-1"
+        ],
+        "jacobian_probes": 196334,
+        "newton_iterations": 44279,
+        "stage_residual_evaluations": 272615,
+        "stepping_ns": 23872307
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 25061058,
+      "median_ns": 24806420,
+      "min_ns": 23872307
+    },
+    "variant": "lower-floor-diagnostic",
+    "warmups": 2
+  },
+  {
+    "delta": -1e-05,
+    "pinned_cpu": 2,
+    "rate": 320,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 162239,
+        "derivative_vectors": 846782,
+        "endpoint": [
+          "0x1.8e1929f145622p+1",
+          "-0x1.fe03b451896a7p-6",
+          "0x1.0197f588ccacbp-5",
+          "-0x1.ffbf2f4870babp-1"
+        ],
+        "jacobian_probes": 262332,
+        "newton_iterations": 65056,
+        "stage_residual_evaluations": 391390,
+        "stepping_ns": 34516101
+      },
+      {
+        "compile_ns": 134373,
+        "derivative_vectors": 846782,
+        "endpoint": [
+          "0x1.8e1929f145622p+1",
+          "-0x1.fe03b451896a7p-6",
+          "0x1.0197f588ccacbp-5",
+          "-0x1.ffbf2f4870babp-1"
+        ],
+        "jacobian_probes": 262332,
+        "newton_iterations": 65056,
+        "stage_residual_evaluations": 391390,
+        "stepping_ns": 34541942
+      },
+      {
+        "compile_ns": 134303,
+        "derivative_vectors": 846782,
+        "endpoint": [
+          "0x1.8e1929f145622p+1",
+          "-0x1.fe03b451896a7p-6",
+          "0x1.0197f588ccacbp-5",
+          "-0x1.ffbf2f4870babp-1"
+        ],
+        "jacobian_probes": 262332,
+        "newton_iterations": 65056,
+        "stage_residual_evaluations": 391390,
+        "stepping_ns": 34370623
+      },
+      {
+        "compile_ns": 140309,
+        "derivative_vectors": 846782,
+        "endpoint": [
+          "0x1.8e1929f145622p+1",
+          "-0x1.fe03b451896a7p-6",
+          "0x1.0197f588ccacbp-5",
+          "-0x1.ffbf2f4870babp-1"
+        ],
+        "jacobian_probes": 262332,
+        "newton_iterations": 65056,
+        "stage_residual_evaluations": 391390,
+        "stepping_ns": 35354183
+      },
+      {
+        "compile_ns": 135560,
+        "derivative_vectors": 846782,
+        "endpoint": [
+          "0x1.8e1929f145622p+1",
+          "-0x1.fe03b451896a7p-6",
+          "0x1.0197f588ccacbp-5",
+          "-0x1.ffbf2f4870babp-1"
+        ],
+        "jacobian_probes": 262332,
+        "newton_iterations": 65056,
+        "stage_residual_evaluations": 391390,
+        "stepping_ns": 34671425
+      },
+      {
+        "compile_ns": 134792,
+        "derivative_vectors": 846782,
+        "endpoint": [
+          "0x1.8e1929f145622p+1",
+          "-0x1.fe03b451896a7p-6",
+          "0x1.0197f588ccacbp-5",
+          "-0x1.ffbf2f4870babp-1"
+        ],
+        "jacobian_probes": 262332,
+        "newton_iterations": 65056,
+        "stage_residual_evaluations": 391390,
+        "stepping_ns": 34830870
+      },
+      {
+        "compile_ns": 135001,
+        "derivative_vectors": 846782,
+        "endpoint": [
+          "0x1.8e1929f145622p+1",
+          "-0x1.fe03b451896a7p-6",
+          "0x1.0197f588ccacbp-5",
+          "-0x1.ffbf2f4870babp-1"
+        ],
+        "jacobian_probes": 262332,
+        "newton_iterations": 65056,
+        "stage_residual_evaluations": 391390,
+        "stepping_ns": 34897219
+      },
+      {
+        "compile_ns": 137725,
+        "derivative_vectors": 846782,
+        "endpoint": [
+          "0x1.8e1929f145622p+1",
+          "-0x1.fe03b451896a7p-6",
+          "0x1.0197f588ccacbp-5",
+          "-0x1.ffbf2f4870babp-1"
+        ],
+        "jacobian_probes": 262332,
+        "newton_iterations": 65056,
+        "stage_residual_evaluations": 391390,
+        "stepping_ns": 34944291
+      },
+      {
+        "compile_ns": 135350,
+        "derivative_vectors": 846782,
+        "endpoint": [
+          "0x1.8e1929f145622p+1",
+          "-0x1.fe03b451896a7p-6",
+          "0x1.0197f588ccacbp-5",
+          "-0x1.ffbf2f4870babp-1"
+        ],
+        "jacobian_probes": 262332,
+        "newton_iterations": 65056,
+        "stage_residual_evaluations": 391390,
+        "stepping_ns": 34073314
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 35354183,
+      "median_ns": 34671425,
+      "min_ns": 34073314
+    },
+    "variant": "production",
+    "warmups": 2
+  },
+  {
+    "delta": -1e-05,
+    "pinned_cpu": 2,
+    "rate": 320,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 215596,
+        "derivative_vectors": 879122,
+        "endpoint": [
+          "0x1.8e192b7148dfdp+1",
+          "-0x1.fe02f2a1b122bp-6",
+          "0x1.01979592fe4dap-5",
+          "-0x1.ffbf2f78baea6p-1"
+        ],
+        "jacobian_probes": 276192,
+        "newton_iterations": 67366,
+        "stage_residual_evaluations": 407560,
+        "stepping_ns": 35663157
+      },
+      {
+        "compile_ns": 137446,
+        "derivative_vectors": 879122,
+        "endpoint": [
+          "0x1.8e192b7148dfdp+1",
+          "-0x1.fe02f2a1b122bp-6",
+          "0x1.01979592fe4dap-5",
+          "-0x1.ffbf2f78baea6p-1"
+        ],
+        "jacobian_probes": 276192,
+        "newton_iterations": 67366,
+        "stage_residual_evaluations": 407560,
+        "stepping_ns": 36848835
+      },
+      {
+        "compile_ns": 132766,
+        "derivative_vectors": 879122,
+        "endpoint": [
+          "0x1.8e192b7148dfdp+1",
+          "-0x1.fe02f2a1b122bp-6",
+          "0x1.01979592fe4dap-5",
+          "-0x1.ffbf2f78baea6p-1"
+        ],
+        "jacobian_probes": 276192,
+        "newton_iterations": 67366,
+        "stage_residual_evaluations": 407560,
+        "stepping_ns": 35932601
+      },
+      {
+        "compile_ns": 134792,
+        "derivative_vectors": 879122,
+        "endpoint": [
+          "0x1.8e192b7148dfdp+1",
+          "-0x1.fe02f2a1b122bp-6",
+          "0x1.01979592fe4dap-5",
+          "-0x1.ffbf2f78baea6p-1"
+        ],
+        "jacobian_probes": 276192,
+        "newton_iterations": 67366,
+        "stage_residual_evaluations": 407560,
+        "stepping_ns": 36248558
+      },
+      {
+        "compile_ns": 147433,
+        "derivative_vectors": 879122,
+        "endpoint": [
+          "0x1.8e192b7148dfdp+1",
+          "-0x1.fe02f2a1b122bp-6",
+          "0x1.01979592fe4dap-5",
+          "-0x1.ffbf2f78baea6p-1"
+        ],
+        "jacobian_probes": 276192,
+        "newton_iterations": 67366,
+        "stage_residual_evaluations": 407560,
+        "stepping_ns": 36149594
+      },
+      {
+        "compile_ns": 133115,
+        "derivative_vectors": 879122,
+        "endpoint": [
+          "0x1.8e192b7148dfdp+1",
+          "-0x1.fe02f2a1b122bp-6",
+          "0x1.01979592fe4dap-5",
+          "-0x1.ffbf2f78baea6p-1"
+        ],
+        "jacobian_probes": 276192,
+        "newton_iterations": 67366,
+        "stage_residual_evaluations": 407560,
+        "stepping_ns": 36372804
+      },
+      {
+        "compile_ns": 142753,
+        "derivative_vectors": 879122,
+        "endpoint": [
+          "0x1.8e192b7148dfdp+1",
+          "-0x1.fe02f2a1b122bp-6",
+          "0x1.01979592fe4dap-5",
+          "-0x1.ffbf2f78baea6p-1"
+        ],
+        "jacobian_probes": 276192,
+        "newton_iterations": 67366,
+        "stage_residual_evaluations": 407560,
+        "stepping_ns": 36865317
+      },
+      {
+        "compile_ns": 134582,
+        "derivative_vectors": 879122,
+        "endpoint": [
+          "0x1.8e192b7148dfdp+1",
+          "-0x1.fe02f2a1b122bp-6",
+          "0x1.01979592fe4dap-5",
+          "-0x1.ffbf2f78baea6p-1"
+        ],
+        "jacobian_probes": 276192,
+        "newton_iterations": 67366,
+        "stage_residual_evaluations": 407560,
+        "stepping_ns": 35524594
+      },
+      {
+        "compile_ns": 135140,
+        "derivative_vectors": 879122,
+        "endpoint": [
+          "0x1.8e192b7148dfdp+1",
+          "-0x1.fe02f2a1b122bp-6",
+          "0x1.01979592fe4dap-5",
+          "-0x1.ffbf2f78baea6p-1"
+        ],
+        "jacobian_probes": 276192,
+        "newton_iterations": 67366,
+        "stage_residual_evaluations": 407560,
+        "stepping_ns": 36133811
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 36865317,
+      "median_ns": 36149594,
+      "min_ns": 35524594
+    },
+    "variant": "tolerance-1e-14",
+    "warmups": 2
+  },
+  {
+    "delta": -1e-05,
+    "pinned_cpu": 2,
+    "rate": 320,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 167128,
+        "derivative_vectors": 968750,
+        "endpoint": [
+          "0x1.8e192b0acb43ep+1",
+          "-0x1.fe0326535286dp-6",
+          "0x1.0197af2f6906bp-5",
+          "-0x1.ffbf2f6bdaf77p-1"
+        ],
+        "jacobian_probes": 314604,
+        "newton_iterations": 73768,
+        "stage_residual_evaluations": 452374,
+        "stepping_ns": 41044349
+      },
+      {
+        "compile_ns": 137445,
+        "derivative_vectors": 968750,
+        "endpoint": [
+          "0x1.8e192b0acb43ep+1",
+          "-0x1.fe0326535286dp-6",
+          "0x1.0197af2f6906bp-5",
+          "-0x1.ffbf2f6bdaf77p-1"
+        ],
+        "jacobian_probes": 314604,
+        "newton_iterations": 73768,
+        "stage_residual_evaluations": 452374,
+        "stepping_ns": 39137780
+      },
+      {
+        "compile_ns": 149109,
+        "derivative_vectors": 968750,
+        "endpoint": [
+          "0x1.8e192b0acb43ep+1",
+          "-0x1.fe0326535286dp-6",
+          "0x1.0197af2f6906bp-5",
+          "-0x1.ffbf2f6bdaf77p-1"
+        ],
+        "jacobian_probes": 314604,
+        "newton_iterations": 73768,
+        "stage_residual_evaluations": 452374,
+        "stepping_ns": 40757026
+      },
+      {
+        "compile_ns": 151763,
+        "derivative_vectors": 968750,
+        "endpoint": [
+          "0x1.8e192b0acb43ep+1",
+          "-0x1.fe0326535286dp-6",
+          "0x1.0197af2f6906bp-5",
+          "-0x1.ffbf2f6bdaf77p-1"
+        ],
+        "jacobian_probes": 314604,
+        "newton_iterations": 73768,
+        "stage_residual_evaluations": 452374,
+        "stepping_ns": 40972413
+      },
+      {
+        "compile_ns": 138074,
+        "derivative_vectors": 968750,
+        "endpoint": [
+          "0x1.8e192b0acb43ep+1",
+          "-0x1.fe0326535286dp-6",
+          "0x1.0197af2f6906bp-5",
+          "-0x1.ffbf2f6bdaf77p-1"
+        ],
+        "jacobian_probes": 314604,
+        "newton_iterations": 73768,
+        "stage_residual_evaluations": 452374,
+        "stepping_ns": 39566668
+      },
+      {
+        "compile_ns": 133954,
+        "derivative_vectors": 968750,
+        "endpoint": [
+          "0x1.8e192b0acb43ep+1",
+          "-0x1.fe0326535286dp-6",
+          "0x1.0197af2f6906bp-5",
+          "-0x1.ffbf2f6bdaf77p-1"
+        ],
+        "jacobian_probes": 314604,
+        "newton_iterations": 73768,
+        "stage_residual_evaluations": 452374,
+        "stepping_ns": 41014945
+      },
+      {
+        "compile_ns": 137725,
+        "derivative_vectors": 968750,
+        "endpoint": [
+          "0x1.8e192b0acb43ep+1",
+          "-0x1.fe0326535286dp-6",
+          "0x1.0197af2f6906bp-5",
+          "-0x1.ffbf2f6bdaf77p-1"
+        ],
+        "jacobian_probes": 314604,
+        "newton_iterations": 73768,
+        "stage_residual_evaluations": 452374,
+        "stepping_ns": 39096853
+      },
+      {
+        "compile_ns": 134372,
+        "derivative_vectors": 968750,
+        "endpoint": [
+          "0x1.8e192b0acb43ep+1",
+          "-0x1.fe0326535286dp-6",
+          "0x1.0197af2f6906bp-5",
+          "-0x1.ffbf2f6bdaf77p-1"
+        ],
+        "jacobian_probes": 314604,
+        "newton_iterations": 73768,
+        "stage_residual_evaluations": 452374,
+        "stepping_ns": 40335959
+      },
+      {
+        "compile_ns": 132766,
+        "derivative_vectors": 968750,
+        "endpoint": [
+          "0x1.8e192b0acb43ep+1",
+          "-0x1.fe0326535286dp-6",
+          "0x1.0197af2f6906bp-5",
+          "-0x1.ffbf2f6bdaf77p-1"
+        ],
+        "jacobian_probes": 314604,
+        "newton_iterations": 73768,
+        "stage_residual_evaluations": 452374,
+        "stepping_ns": 40275338
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 41044349,
+      "median_ns": 40335959,
+      "min_ns": 39096853
+    },
+    "variant": "tolerance-1e-15",
+    "warmups": 2
+  },
+  {
+    "delta": -1e-05,
+    "pinned_cpu": 2,
+    "rate": 320,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 197998,
+        "derivative_vectors": 988252,
+        "endpoint": [
+          "0x1.8e192b09ad42fp+1",
+          "-0x1.fe0326e38c96cp-6",
+          "0x1.0197af76e270ep-5",
+          "-0x1.ffbf2f6bb7598p-1"
+        ],
+        "jacobian_probes": 322962,
+        "newton_iterations": 75161,
+        "stage_residual_evaluations": 462125,
+        "stepping_ns": 41276637
+      },
+      {
+        "compile_ns": 135141,
+        "derivative_vectors": 988252,
+        "endpoint": [
+          "0x1.8e192b09ad42fp+1",
+          "-0x1.fe0326e38c96cp-6",
+          "0x1.0197af76e270ep-5",
+          "-0x1.ffbf2f6bb7598p-1"
+        ],
+        "jacobian_probes": 322962,
+        "newton_iterations": 75161,
+        "stage_residual_evaluations": 462125,
+        "stepping_ns": 40933372
+      },
+      {
+        "compile_ns": 134513,
+        "derivative_vectors": 988252,
+        "endpoint": [
+          "0x1.8e192b09ad42fp+1",
+          "-0x1.fe0326e38c96cp-6",
+          "0x1.0197af76e270ep-5",
+          "-0x1.ffbf2f6bb7598p-1"
+        ],
+        "jacobian_probes": 322962,
+        "newton_iterations": 75161,
+        "stage_residual_evaluations": 462125,
+        "stepping_ns": 41133325
+      },
+      {
+        "compile_ns": 135979,
+        "derivative_vectors": 988252,
+        "endpoint": [
+          "0x1.8e192b09ad42fp+1",
+          "-0x1.fe0326e38c96cp-6",
+          "0x1.0197af76e270ep-5",
+          "-0x1.ffbf2f6bb7598p-1"
+        ],
+        "jacobian_probes": 322962,
+        "newton_iterations": 75161,
+        "stage_residual_evaluations": 462125,
+        "stepping_ns": 41654892
+      },
+      {
+        "compile_ns": 139541,
+        "derivative_vectors": 988252,
+        "endpoint": [
+          "0x1.8e192b09ad42fp+1",
+          "-0x1.fe0326e38c96cp-6",
+          "0x1.0197af76e270ep-5",
+          "-0x1.ffbf2f6bb7598p-1"
+        ],
+        "jacobian_probes": 322962,
+        "newton_iterations": 75161,
+        "stage_residual_evaluations": 462125,
+        "stepping_ns": 41115795
+      },
+      {
+        "compile_ns": 134582,
+        "derivative_vectors": 988252,
+        "endpoint": [
+          "0x1.8e192b09ad42fp+1",
+          "-0x1.fe0326e38c96cp-6",
+          "0x1.0197af76e270ep-5",
+          "-0x1.ffbf2f6bb7598p-1"
+        ],
+        "jacobian_probes": 322962,
+        "newton_iterations": 75161,
+        "stage_residual_evaluations": 462125,
+        "stepping_ns": 40557981
+      },
+      {
+        "compile_ns": 134442,
+        "derivative_vectors": 988252,
+        "endpoint": [
+          "0x1.8e192b09ad42fp+1",
+          "-0x1.fe0326e38c96cp-6",
+          "0x1.0197af76e270ep-5",
+          "-0x1.ffbf2f6bb7598p-1"
+        ],
+        "jacobian_probes": 322962,
+        "newton_iterations": 75161,
+        "stage_residual_evaluations": 462125,
+        "stepping_ns": 40415368
+      },
+      {
+        "compile_ns": 136258,
+        "derivative_vectors": 988252,
+        "endpoint": [
+          "0x1.8e192b09ad42fp+1",
+          "-0x1.fe0326e38c96cp-6",
+          "0x1.0197af76e270ep-5",
+          "-0x1.ffbf2f6bb7598p-1"
+        ],
+        "jacobian_probes": 322962,
+        "newton_iterations": 75161,
+        "stage_residual_evaluations": 462125,
+        "stepping_ns": 40972413
+      },
+      {
+        "compile_ns": 134721,
+        "derivative_vectors": 988252,
+        "endpoint": [
+          "0x1.8e192b09ad42fp+1",
+          "-0x1.fe0326e38c96cp-6",
+          "0x1.0197af76e270ep-5",
+          "-0x1.ffbf2f6bb7598p-1"
+        ],
+        "jacobian_probes": 322962,
+        "newton_iterations": 75161,
+        "stage_residual_evaluations": 462125,
+        "stepping_ns": 40649612
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 41654892,
+      "median_ns": 40972413,
+      "min_ns": 40415368
+    },
+    "variant": "near-floor",
+    "warmups": 2
+  },
+  {
+    "delta": -1e-05,
+    "pinned_cpu": 2,
+    "rate": 320,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 164544,
+        "derivative_vectors": 1035500,
+        "endpoint": [
+          "0x1.8e192b096009fp+1",
+          "-0x1.fe03270a78cfp-6",
+          "0x1.0197af8a2fc59p-5",
+          "-0x1.ffbf2f6bade64p-1"
+        ],
+        "jacobian_probes": 343162,
+        "newton_iterations": 78585,
+        "stage_residual_evaluations": 485749,
+        "stepping_ns": 44110056
+      },
+      {
+        "compile_ns": 151553,
+        "derivative_vectors": 1035500,
+        "endpoint": [
+          "0x1.8e192b096009fp+1",
+          "-0x1.fe03270a78cfp-6",
+          "0x1.0197af8a2fc59p-5",
+          "-0x1.ffbf2f6bade64p-1"
+        ],
+        "jacobian_probes": 343162,
+        "newton_iterations": 78585,
+        "stage_residual_evaluations": 485749,
+        "stepping_ns": 42712763
+      },
+      {
+        "compile_ns": 146385,
+        "derivative_vectors": 1035500,
+        "endpoint": [
+          "0x1.8e192b096009fp+1",
+          "-0x1.fe03270a78cfp-6",
+          "0x1.0197af8a2fc59p-5",
+          "-0x1.ffbf2f6bade64p-1"
+        ],
+        "jacobian_probes": 343162,
+        "newton_iterations": 78585,
+        "stage_residual_evaluations": 485749,
+        "stepping_ns": 43295859
+      },
+      {
+        "compile_ns": 139541,
+        "derivative_vectors": 1035500,
+        "endpoint": [
+          "0x1.8e192b096009fp+1",
+          "-0x1.fe03270a78cfp-6",
+          "0x1.0197af8a2fc59p-5",
+          "-0x1.ffbf2f6bade64p-1"
+        ],
+        "jacobian_probes": 343162,
+        "newton_iterations": 78585,
+        "stage_residual_evaluations": 485749,
+        "stepping_ns": 44419589
+      },
+      {
+        "compile_ns": 138982,
+        "derivative_vectors": 1035500,
+        "endpoint": [
+          "0x1.8e192b096009fp+1",
+          "-0x1.fe03270a78cfp-6",
+          "0x1.0197af8a2fc59p-5",
+          "-0x1.ffbf2f6bade64p-1"
+        ],
+        "jacobian_probes": 343162,
+        "newton_iterations": 78585,
+        "stage_residual_evaluations": 485749,
+        "stepping_ns": 44508845
+      },
+      {
+        "compile_ns": 134652,
+        "derivative_vectors": 1035500,
+        "endpoint": [
+          "0x1.8e192b096009fp+1",
+          "-0x1.fe03270a78cfp-6",
+          "0x1.0197af8a2fc59p-5",
+          "-0x1.ffbf2f6bade64p-1"
+        ],
+        "jacobian_probes": 343162,
+        "newton_iterations": 78585,
+        "stage_residual_evaluations": 485749,
+        "stepping_ns": 43646945
+      },
+      {
+        "compile_ns": 134163,
+        "derivative_vectors": 1035500,
+        "endpoint": [
+          "0x1.8e192b096009fp+1",
+          "-0x1.fe03270a78cfp-6",
+          "0x1.0197af8a2fc59p-5",
+          "-0x1.ffbf2f6bade64p-1"
+        ],
+        "jacobian_probes": 343162,
+        "newton_iterations": 78585,
+        "stage_residual_evaluations": 485749,
+        "stepping_ns": 43215402
+      },
+      {
+        "compile_ns": 135839,
+        "derivative_vectors": 1035500,
+        "endpoint": [
+          "0x1.8e192b096009fp+1",
+          "-0x1.fe03270a78cfp-6",
+          "0x1.0197af8a2fc59p-5",
+          "-0x1.ffbf2f6bade64p-1"
+        ],
+        "jacobian_probes": 343162,
+        "newton_iterations": 78585,
+        "stage_residual_evaluations": 485749,
+        "stepping_ns": 43815749
+      },
+      {
+        "compile_ns": 149249,
+        "derivative_vectors": 1035500,
+        "endpoint": [
+          "0x1.8e192b096009fp+1",
+          "-0x1.fe03270a78cfp-6",
+          "0x1.0197af8a2fc59p-5",
+          "-0x1.ffbf2f6bade64p-1"
+        ],
+        "jacobian_probes": 343162,
+        "newton_iterations": 78585,
+        "stage_residual_evaluations": 485749,
+        "stepping_ns": 44431810
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 44508845,
+      "median_ns": 43815749,
+      "min_ns": 42712763
+    },
+    "variant": "lower-floor-diagnostic",
+    "warmups": 2
+  },
+  {
+    "delta": 1e-05,
+    "pinned_cpu": 2,
+    "rate": 80,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 156861,
+        "derivative_vectors": 264334,
+        "endpoint": [
+          "0x1.46f987eccbb0cp+5",
+          "0x1.01ae09d206996p-5",
+          "-0x1.fe10041b82b1cp-6",
+          "-0x1.ffc077d1ce65p-1"
+        ],
+        "jacobian_probes": 88140,
+        "newton_iterations": 20024,
+        "stage_residual_evaluations": 124166,
+        "stepping_ns": 11112353
+      },
+      {
+        "compile_ns": 136398,
+        "derivative_vectors": 264334,
+        "endpoint": [
+          "0x1.46f987eccbb0cp+5",
+          "0x1.01ae09d206996p-5",
+          "-0x1.fe10041b82b1cp-6",
+          "-0x1.ffc077d1ce65p-1"
+        ],
+        "jacobian_probes": 88140,
+        "newton_iterations": 20024,
+        "stage_residual_evaluations": 124166,
+        "stepping_ns": 11352883
+      },
+      {
+        "compile_ns": 136747,
+        "derivative_vectors": 264334,
+        "endpoint": [
+          "0x1.46f987eccbb0cp+5",
+          "0x1.01ae09d206996p-5",
+          "-0x1.fe10041b82b1cp-6",
+          "-0x1.ffc077d1ce65p-1"
+        ],
+        "jacobian_probes": 88140,
+        "newton_iterations": 20024,
+        "stage_residual_evaluations": 124166,
+        "stepping_ns": 10960031
+      },
+      {
+        "compile_ns": 138353,
+        "derivative_vectors": 264334,
+        "endpoint": [
+          "0x1.46f987eccbb0cp+5",
+          "0x1.01ae09d206996p-5",
+          "-0x1.fe10041b82b1cp-6",
+          "-0x1.ffc077d1ce65p-1"
+        ],
+        "jacobian_probes": 88140,
+        "newton_iterations": 20024,
+        "stage_residual_evaluations": 124166,
+        "stepping_ns": 11330114
+      },
+      {
+        "compile_ns": 173064,
+        "derivative_vectors": 264334,
+        "endpoint": [
+          "0x1.46f987eccbb0cp+5",
+          "0x1.01ae09d206996p-5",
+          "-0x1.fe10041b82b1cp-6",
+          "-0x1.ffc077d1ce65p-1"
+        ],
+        "jacobian_probes": 88140,
+        "newton_iterations": 20024,
+        "stage_residual_evaluations": 124166,
+        "stepping_ns": 11474264
+      },
+      {
+        "compile_ns": 150436,
+        "derivative_vectors": 264334,
+        "endpoint": [
+          "0x1.46f987eccbb0cp+5",
+          "0x1.01ae09d206996p-5",
+          "-0x1.fe10041b82b1cp-6",
+          "-0x1.ffc077d1ce65p-1"
+        ],
+        "jacobian_probes": 88140,
+        "newton_iterations": 20024,
+        "stage_residual_evaluations": 124166,
+        "stepping_ns": 11072683
+      },
+      {
+        "compile_ns": 137027,
+        "derivative_vectors": 264334,
+        "endpoint": [
+          "0x1.46f987eccbb0cp+5",
+          "0x1.01ae09d206996p-5",
+          "-0x1.fe10041b82b1cp-6",
+          "-0x1.ffc077d1ce65p-1"
+        ],
+        "jacobian_probes": 88140,
+        "newton_iterations": 20024,
+        "stage_residual_evaluations": 124166,
+        "stepping_ns": 11228916
+      },
+      {
+        "compile_ns": 134094,
+        "derivative_vectors": 264334,
+        "endpoint": [
+          "0x1.46f987eccbb0cp+5",
+          "0x1.01ae09d206996p-5",
+          "-0x1.fe10041b82b1cp-6",
+          "-0x1.ffc077d1ce65p-1"
+        ],
+        "jacobian_probes": 88140,
+        "newton_iterations": 20024,
+        "stage_residual_evaluations": 124166,
+        "stepping_ns": 11202656
+      },
+      {
+        "compile_ns": 148759,
+        "derivative_vectors": 264334,
+        "endpoint": [
+          "0x1.46f987eccbb0cp+5",
+          "0x1.01ae09d206996p-5",
+          "-0x1.fe10041b82b1cp-6",
+          "-0x1.ffc077d1ce65p-1"
+        ],
+        "jacobian_probes": 88140,
+        "newton_iterations": 20024,
+        "stage_residual_evaluations": 124166,
+        "stepping_ns": 11315657
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 11474264,
+      "median_ns": 11228916,
+      "min_ns": 10960031
+    },
+    "variant": "production",
+    "warmups": 2
+  },
+  {
+    "delta": 1e-05,
+    "pinned_cpu": 2,
+    "rate": 80,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 153719,
+        "derivative_vectors": 280266,
+        "endpoint": [
+          "0x1.46f987ecbfd04p+5",
+          "0x1.01ae09a289df1p-5",
+          "-0x1.fe1003bbbd9a1p-6",
+          "-0x1.ffc077d1ee2dap-1"
+        ],
+        "jacobian_probes": 94968,
+        "newton_iterations": 21162,
+        "stage_residual_evaluations": 132132,
+        "stepping_ns": 12158000
+      },
+      {
+        "compile_ns": 134093,
+        "derivative_vectors": 280266,
+        "endpoint": [
+          "0x1.46f987ecbfd04p+5",
+          "0x1.01ae09a289df1p-5",
+          "-0x1.fe1003bbbd9a1p-6",
+          "-0x1.ffc077d1ee2dap-1"
+        ],
+        "jacobian_probes": 94968,
+        "newton_iterations": 21162,
+        "stage_residual_evaluations": 132132,
+        "stepping_ns": 12172947
+      },
+      {
+        "compile_ns": 133604,
+        "derivative_vectors": 280266,
+        "endpoint": [
+          "0x1.46f987ecbfd04p+5",
+          "0x1.01ae09a289df1p-5",
+          "-0x1.fe1003bbbd9a1p-6",
+          "-0x1.ffc077d1ee2dap-1"
+        ],
+        "jacobian_probes": 94968,
+        "newton_iterations": 21162,
+        "stage_residual_evaluations": 132132,
+        "stepping_ns": 12297891
+      },
+      {
+        "compile_ns": 137865,
+        "derivative_vectors": 280266,
+        "endpoint": [
+          "0x1.46f987ecbfd04p+5",
+          "0x1.01ae09a289df1p-5",
+          "-0x1.fe1003bbbd9a1p-6",
+          "-0x1.ffc077d1ee2dap-1"
+        ],
+        "jacobian_probes": 94968,
+        "newton_iterations": 21162,
+        "stage_residual_evaluations": 132132,
+        "stepping_ns": 12074332
+      },
+      {
+        "compile_ns": 136747,
+        "derivative_vectors": 280266,
+        "endpoint": [
+          "0x1.46f987ecbfd04p+5",
+          "0x1.01ae09a289df1p-5",
+          "-0x1.fe1003bbbd9a1p-6",
+          "-0x1.ffc077d1ee2dap-1"
+        ],
+        "jacobian_probes": 94968,
+        "newton_iterations": 21162,
+        "stage_residual_evaluations": 132132,
+        "stepping_ns": 12138446
+      },
+      {
+        "compile_ns": 155185,
+        "derivative_vectors": 280266,
+        "endpoint": [
+          "0x1.46f987ecbfd04p+5",
+          "0x1.01ae09a289df1p-5",
+          "-0x1.fe1003bbbd9a1p-6",
+          "-0x1.ffc077d1ee2dap-1"
+        ],
+        "jacobian_probes": 94968,
+        "newton_iterations": 21162,
+        "stage_residual_evaluations": 132132,
+        "stepping_ns": 12028587
+      },
+      {
+        "compile_ns": 137027,
+        "derivative_vectors": 280266,
+        "endpoint": [
+          "0x1.46f987ecbfd04p+5",
+          "0x1.01ae09a289df1p-5",
+          "-0x1.fe1003bbbd9a1p-6",
+          "-0x1.ffc077d1ee2dap-1"
+        ],
+        "jacobian_probes": 94968,
+        "newton_iterations": 21162,
+        "stage_residual_evaluations": 132132,
+        "stepping_ns": 12056104
+      },
+      {
+        "compile_ns": 138633,
+        "derivative_vectors": 280266,
+        "endpoint": [
+          "0x1.46f987ecbfd04p+5",
+          "0x1.01ae09a289df1p-5",
+          "-0x1.fe1003bbbd9a1p-6",
+          "-0x1.ffc077d1ee2dap-1"
+        ],
+        "jacobian_probes": 94968,
+        "newton_iterations": 21162,
+        "stage_residual_evaluations": 132132,
+        "stepping_ns": 11846723
+      },
+      {
+        "compile_ns": 134932,
+        "derivative_vectors": 280266,
+        "endpoint": [
+          "0x1.46f987ecbfd04p+5",
+          "0x1.01ae09a289df1p-5",
+          "-0x1.fe1003bbbd9a1p-6",
+          "-0x1.ffc077d1ee2dap-1"
+        ],
+        "jacobian_probes": 94968,
+        "newton_iterations": 21162,
+        "stage_residual_evaluations": 132132,
+        "stepping_ns": 12089139
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 12297891,
+      "median_ns": 12089139,
+      "min_ns": 11846723
+    },
+    "variant": "tolerance-1e-14",
+    "warmups": 2
+  },
+  {
+    "delta": 1e-05,
+    "pinned_cpu": 2,
+    "rate": 80,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 120684,
+        "derivative_vectors": 291816,
+        "endpoint": [
+          "0x1.46f987ecc09p+5",
+          "0x1.01ae09a5789d3p-5",
+          "-0x1.fe1003c1aa654p-6",
+          "-0x1.ffc077d1ecb5fp-1"
+        ],
+        "jacobian_probes": 99898,
+        "newton_iterations": 22007,
+        "stage_residual_evaluations": 137907,
+        "stepping_ns": 12454612
+      },
+      {
+        "compile_ns": 137655,
+        "derivative_vectors": 291816,
+        "endpoint": [
+          "0x1.46f987ecc09p+5",
+          "0x1.01ae09a5789d3p-5",
+          "-0x1.fe1003c1aa654p-6",
+          "-0x1.ffc077d1ecb5fp-1"
+        ],
+        "jacobian_probes": 99898,
+        "newton_iterations": 22007,
+        "stage_residual_evaluations": 137907,
+        "stepping_ns": 12453285
+      },
+      {
+        "compile_ns": 135001,
+        "derivative_vectors": 291816,
+        "endpoint": [
+          "0x1.46f987ecc09p+5",
+          "0x1.01ae09a5789d3p-5",
+          "-0x1.fe1003c1aa654p-6",
+          "-0x1.ffc077d1ecb5fp-1"
+        ],
+        "jacobian_probes": 99898,
+        "newton_iterations": 22007,
+        "stage_residual_evaluations": 137907,
+        "stepping_ns": 12346080
+      },
+      {
+        "compile_ns": 133186,
+        "derivative_vectors": 291816,
+        "endpoint": [
+          "0x1.46f987ecc09p+5",
+          "0x1.01ae09a5789d3p-5",
+          "-0x1.fe1003c1aa654p-6",
+          "-0x1.ffc077d1ecb5fp-1"
+        ],
+        "jacobian_probes": 99898,
+        "newton_iterations": 22007,
+        "stage_residual_evaluations": 137907,
+        "stepping_ns": 12785376
+      },
+      {
+        "compile_ns": 134792,
+        "derivative_vectors": 291816,
+        "endpoint": [
+          "0x1.46f987ecc09p+5",
+          "0x1.01ae09a5789d3p-5",
+          "-0x1.fe1003c1aa654p-6",
+          "-0x1.ffc077d1ecb5fp-1"
+        ],
+        "jacobian_probes": 99898,
+        "newton_iterations": 22007,
+        "stage_residual_evaluations": 137907,
+        "stepping_ns": 12666577
+      },
+      {
+        "compile_ns": 135560,
+        "derivative_vectors": 291816,
+        "endpoint": [
+          "0x1.46f987ecc09p+5",
+          "0x1.01ae09a5789d3p-5",
+          "-0x1.fe1003c1aa654p-6",
+          "-0x1.ffc077d1ecb5fp-1"
+        ],
+        "jacobian_probes": 99898,
+        "newton_iterations": 22007,
+        "stage_residual_evaluations": 137907,
+        "stepping_ns": 12807655
+      },
+      {
+        "compile_ns": 134093,
+        "derivative_vectors": 291816,
+        "endpoint": [
+          "0x1.46f987ecc09p+5",
+          "0x1.01ae09a5789d3p-5",
+          "-0x1.fe1003c1aa654p-6",
+          "-0x1.ffc077d1ecb5fp-1"
+        ],
+        "jacobian_probes": 99898,
+        "newton_iterations": 22007,
+        "stage_residual_evaluations": 137907,
+        "stepping_ns": 12991963
+      },
+      {
+        "compile_ns": 139052,
+        "derivative_vectors": 291816,
+        "endpoint": [
+          "0x1.46f987ecc09p+5",
+          "0x1.01ae09a5789d3p-5",
+          "-0x1.fe1003c1aa654p-6",
+          "-0x1.ffc077d1ecb5fp-1"
+        ],
+        "jacobian_probes": 99898,
+        "newton_iterations": 22007,
+        "stage_residual_evaluations": 137907,
+        "stepping_ns": 12465507
+      },
+      {
+        "compile_ns": 135280,
+        "derivative_vectors": 291816,
+        "endpoint": [
+          "0x1.46f987ecc09p+5",
+          "0x1.01ae09a5789d3p-5",
+          "-0x1.fe1003c1aa654p-6",
+          "-0x1.ffc077d1ecb5fp-1"
+        ],
+        "jacobian_probes": 99898,
+        "newton_iterations": 22007,
+        "stage_residual_evaluations": 137907,
+        "stepping_ns": 12344893
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 12991963,
+      "median_ns": 12465507,
+      "min_ns": 12344893
+    },
+    "variant": "tolerance-1e-15",
+    "warmups": 2
+  },
+  {
+    "delta": 1e-05,
+    "pinned_cpu": 2,
+    "rate": 80,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 167546,
+        "derivative_vectors": 297252,
+        "endpoint": [
+          "0x1.46f987ecc3f58p+5",
+          "0x1.01ae09b2fcec9p-5",
+          "-0x1.fe1003dcdd3ccp-6",
+          "-0x1.ffc077d1e5ec4p-1"
+        ],
+        "jacobian_probes": 102222,
+        "newton_iterations": 22401,
+        "stage_residual_evaluations": 140625,
+        "stepping_ns": 13049302
+      },
+      {
+        "compile_ns": 137446,
+        "derivative_vectors": 297252,
+        "endpoint": [
+          "0x1.46f987ecc3f58p+5",
+          "0x1.01ae09b2fcec9p-5",
+          "-0x1.fe1003dcdd3ccp-6",
+          "-0x1.ffc077d1e5ec4p-1"
+        ],
+        "jacobian_probes": 102222,
+        "newton_iterations": 22401,
+        "stage_residual_evaluations": 140625,
+        "stepping_ns": 12434777
+      },
+      {
+        "compile_ns": 136258,
+        "derivative_vectors": 297252,
+        "endpoint": [
+          "0x1.46f987ecc3f58p+5",
+          "0x1.01ae09b2fcec9p-5",
+          "-0x1.fe1003dcdd3ccp-6",
+          "-0x1.ffc077d1e5ec4p-1"
+        ],
+        "jacobian_probes": 102222,
+        "newton_iterations": 22401,
+        "stage_residual_evaluations": 140625,
+        "stepping_ns": 12309833
+      },
+      {
+        "compile_ns": 154417,
+        "derivative_vectors": 297252,
+        "endpoint": [
+          "0x1.46f987ecc3f58p+5",
+          "0x1.01ae09b2fcec9p-5",
+          "-0x1.fe1003dcdd3ccp-6",
+          "-0x1.ffc077d1e5ec4p-1"
+        ],
+        "jacobian_probes": 102222,
+        "newton_iterations": 22401,
+        "stage_residual_evaluations": 140625,
+        "stepping_ns": 13055727
+      },
+      {
+        "compile_ns": 133675,
+        "derivative_vectors": 297252,
+        "endpoint": [
+          "0x1.46f987ecc3f58p+5",
+          "0x1.01ae09b2fcec9p-5",
+          "-0x1.fe1003dcdd3ccp-6",
+          "-0x1.ffc077d1e5ec4p-1"
+        ],
+        "jacobian_probes": 102222,
+        "newton_iterations": 22401,
+        "stage_residual_evaluations": 140625,
+        "stepping_ns": 13151758
+      },
+      {
+        "compile_ns": 134861,
+        "derivative_vectors": 297252,
+        "endpoint": [
+          "0x1.46f987ecc3f58p+5",
+          "0x1.01ae09b2fcec9p-5",
+          "-0x1.fe1003dcdd3ccp-6",
+          "-0x1.ffc077d1e5ec4p-1"
+        ],
+        "jacobian_probes": 102222,
+        "newton_iterations": 22401,
+        "stage_residual_evaluations": 140625,
+        "stepping_ns": 12774062
+      },
+      {
+        "compile_ns": 141986,
+        "derivative_vectors": 297252,
+        "endpoint": [
+          "0x1.46f987ecc3f58p+5",
+          "0x1.01ae09b2fcec9p-5",
+          "-0x1.fe1003dcdd3ccp-6",
+          "-0x1.ffc077d1e5ec4p-1"
+        ],
+        "jacobian_probes": 102222,
+        "newton_iterations": 22401,
+        "stage_residual_evaluations": 140625,
+        "stepping_ns": 12792709
+      },
+      {
+        "compile_ns": 138353,
+        "derivative_vectors": 297252,
+        "endpoint": [
+          "0x1.46f987ecc3f58p+5",
+          "0x1.01ae09b2fcec9p-5",
+          "-0x1.fe1003dcdd3ccp-6",
+          "-0x1.ffc077d1e5ec4p-1"
+        ],
+        "jacobian_probes": 102222,
+        "newton_iterations": 22401,
+        "stage_residual_evaluations": 140625,
+        "stepping_ns": 13376713
+      },
+      {
+        "compile_ns": 132627,
+        "derivative_vectors": 297252,
+        "endpoint": [
+          "0x1.46f987ecc3f58p+5",
+          "0x1.01ae09b2fcec9p-5",
+          "-0x1.fe1003dcdd3ccp-6",
+          "-0x1.ffc077d1e5ec4p-1"
+        ],
+        "jacobian_probes": 102222,
+        "newton_iterations": 22401,
+        "stage_residual_evaluations": 140625,
+        "stepping_ns": 12753250
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 13376713,
+      "median_ns": 12792709,
+      "min_ns": 12309833
+    },
+    "variant": "near-floor",
+    "warmups": 2
+  },
+  {
+    "delta": 1e-05,
+    "pinned_cpu": 2,
+    "rate": 80,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 142614,
+        "derivative_vectors": 311882,
+        "endpoint": [
+          "0x1.46f987ecc3d7ap+5",
+          "0x1.01ae09b280145p-5",
+          "-0x1.fe1003dbe536p-6",
+          "-0x1.ffc077d1e62dfp-1"
+        ],
+        "jacobian_probes": 108432,
+        "newton_iterations": 23506,
+        "stage_residual_evaluations": 147940,
+        "stepping_ns": 13592450
+      },
+      {
+        "compile_ns": 134931,
+        "derivative_vectors": 311882,
+        "endpoint": [
+          "0x1.46f987ecc3d7ap+5",
+          "0x1.01ae09b280145p-5",
+          "-0x1.fe1003dbe536p-6",
+          "-0x1.ffc077d1e62dfp-1"
+        ],
+        "jacobian_probes": 108432,
+        "newton_iterations": 23506,
+        "stage_residual_evaluations": 147940,
+        "stepping_ns": 13594685
+      },
+      {
+        "compile_ns": 152741,
+        "derivative_vectors": 311882,
+        "endpoint": [
+          "0x1.46f987ecc3d7ap+5",
+          "0x1.01ae09b280145p-5",
+          "-0x1.fe1003dbe536p-6",
+          "-0x1.ffc077d1e62dfp-1"
+        ],
+        "jacobian_probes": 108432,
+        "newton_iterations": 23506,
+        "stage_residual_evaluations": 147940,
+        "stepping_ns": 13654328
+      },
+      {
+        "compile_ns": 137306,
+        "derivative_vectors": 311882,
+        "endpoint": [
+          "0x1.46f987ecc3d7ap+5",
+          "0x1.01ae09b280145p-5",
+          "-0x1.fe1003dbe536p-6",
+          "-0x1.ffc077d1e62dfp-1"
+        ],
+        "jacobian_probes": 108432,
+        "newton_iterations": 23506,
+        "stage_residual_evaluations": 147940,
+        "stepping_ns": 13832071
+      },
+      {
+        "compile_ns": 148969,
+        "derivative_vectors": 311882,
+        "endpoint": [
+          "0x1.46f987ecc3d7ap+5",
+          "0x1.01ae09b280145p-5",
+          "-0x1.fe1003dbe536p-6",
+          "-0x1.ffc077d1e62dfp-1"
+        ],
+        "jacobian_probes": 108432,
+        "newton_iterations": 23506,
+        "stage_residual_evaluations": 147940,
+        "stepping_ns": 13516883
+      },
+      {
+        "compile_ns": 133674,
+        "derivative_vectors": 311882,
+        "endpoint": [
+          "0x1.46f987ecc3d7ap+5",
+          "0x1.01ae09b280145p-5",
+          "-0x1.fe1003dbe536p-6",
+          "-0x1.ffc077d1e62dfp-1"
+        ],
+        "jacobian_probes": 108432,
+        "newton_iterations": 23506,
+        "stage_residual_evaluations": 147940,
+        "stepping_ns": 13557879
+      },
+      {
+        "compile_ns": 133884,
+        "derivative_vectors": 311882,
+        "endpoint": [
+          "0x1.46f987ecc3d7ap+5",
+          "0x1.01ae09b280145p-5",
+          "-0x1.fe1003dbe536p-6",
+          "-0x1.ffc077d1e62dfp-1"
+        ],
+        "jacobian_probes": 108432,
+        "newton_iterations": 23506,
+        "stage_residual_evaluations": 147940,
+        "stepping_ns": 13829068
+      },
+      {
+        "compile_ns": 135141,
+        "derivative_vectors": 311882,
+        "endpoint": [
+          "0x1.46f987ecc3d7ap+5",
+          "0x1.01ae09b280145p-5",
+          "-0x1.fe1003dbe536p-6",
+          "-0x1.ffc077d1e62dfp-1"
+        ],
+        "jacobian_probes": 108432,
+        "newton_iterations": 23506,
+        "stage_residual_evaluations": 147940,
+        "stepping_ns": 13281521
+      },
+      {
+        "compile_ns": 135351,
+        "derivative_vectors": 311882,
+        "endpoint": [
+          "0x1.46f987ecc3d7ap+5",
+          "0x1.01ae09b280145p-5",
+          "-0x1.fe1003dbe536p-6",
+          "-0x1.ffc077d1e62dfp-1"
+        ],
+        "jacobian_probes": 108432,
+        "newton_iterations": 23506,
+        "stage_residual_evaluations": 147940,
+        "stepping_ns": 13578691
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 13832071,
+      "median_ns": 13592450,
+      "min_ns": 13281521
+    },
+    "variant": "lower-floor-diagnostic",
+    "warmups": 2
+  },
+  {
+    "delta": 1e-05,
+    "pinned_cpu": 2,
+    "rate": 160,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 147084,
+        "derivative_vectors": 477416,
+        "endpoint": [
+          "0x1.46f987eeddbfdp+5",
+          "0x1.01ae17ebcbe84p-5",
+          "-0x1.fe1020890d396p-6",
+          "-0x1.ffc077cab059cp-1"
+        ],
+        "jacobian_probes": 154318,
+        "newton_iterations": 36387,
+        "stage_residual_evaluations": 222707,
+        "stepping_ns": 19511901
+      },
+      {
+        "compile_ns": 134583,
+        "derivative_vectors": 477416,
+        "endpoint": [
+          "0x1.46f987eeddbfdp+5",
+          "0x1.01ae17ebcbe84p-5",
+          "-0x1.fe1020890d396p-6",
+          "-0x1.ffc077cab059cp-1"
+        ],
+        "jacobian_probes": 154318,
+        "newton_iterations": 36387,
+        "stage_residual_evaluations": 222707,
+        "stepping_ns": 20066502
+      },
+      {
+        "compile_ns": 139750,
+        "derivative_vectors": 477416,
+        "endpoint": [
+          "0x1.46f987eeddbfdp+5",
+          "0x1.01ae17ebcbe84p-5",
+          "-0x1.fe1020890d396p-6",
+          "-0x1.ffc077cab059cp-1"
+        ],
+        "jacobian_probes": 154318,
+        "newton_iterations": 36387,
+        "stage_residual_evaluations": 222707,
+        "stepping_ns": 19299167
+      },
+      {
+        "compile_ns": 132626,
+        "derivative_vectors": 477416,
+        "endpoint": [
+          "0x1.46f987eeddbfdp+5",
+          "0x1.01ae17ebcbe84p-5",
+          "-0x1.fe1020890d396p-6",
+          "-0x1.ffc077cab059cp-1"
+        ],
+        "jacobian_probes": 154318,
+        "newton_iterations": 36387,
+        "stage_residual_evaluations": 222707,
+        "stepping_ns": 19217523
+      },
+      {
+        "compile_ns": 150715,
+        "derivative_vectors": 477416,
+        "endpoint": [
+          "0x1.46f987eeddbfdp+5",
+          "0x1.01ae17ebcbe84p-5",
+          "-0x1.fe1020890d396p-6",
+          "-0x1.ffc077cab059cp-1"
+        ],
+        "jacobian_probes": 154318,
+        "newton_iterations": 36387,
+        "stage_residual_evaluations": 222707,
+        "stepping_ns": 19758296
+      },
+      {
+        "compile_ns": 135560,
+        "derivative_vectors": 477416,
+        "endpoint": [
+          "0x1.46f987eeddbfdp+5",
+          "0x1.01ae17ebcbe84p-5",
+          "-0x1.fe1020890d396p-6",
+          "-0x1.ffc077cab059cp-1"
+        ],
+        "jacobian_probes": 154318,
+        "newton_iterations": 36387,
+        "stage_residual_evaluations": 222707,
+        "stepping_ns": 20038984
+      },
+      {
+        "compile_ns": 137376,
+        "derivative_vectors": 477416,
+        "endpoint": [
+          "0x1.46f987eeddbfdp+5",
+          "0x1.01ae17ebcbe84p-5",
+          "-0x1.fe1020890d396p-6",
+          "-0x1.ffc077cab059cp-1"
+        ],
+        "jacobian_probes": 154318,
+        "newton_iterations": 36387,
+        "stage_residual_evaluations": 222707,
+        "stepping_ns": 19425158
+      },
+      {
+        "compile_ns": 136817,
+        "derivative_vectors": 477416,
+        "endpoint": [
+          "0x1.46f987eeddbfdp+5",
+          "0x1.01ae17ebcbe84p-5",
+          "-0x1.fe1020890d396p-6",
+          "-0x1.ffc077cab059cp-1"
+        ],
+        "jacobian_probes": 154318,
+        "newton_iterations": 36387,
+        "stage_residual_evaluations": 222707,
+        "stepping_ns": 19708430
+      },
+      {
+        "compile_ns": 137655,
+        "derivative_vectors": 477416,
+        "endpoint": [
+          "0x1.46f987eeddbfdp+5",
+          "0x1.01ae17ebcbe84p-5",
+          "-0x1.fe1020890d396p-6",
+          "-0x1.ffc077cab059cp-1"
+        ],
+        "jacobian_probes": 154318,
+        "newton_iterations": 36387,
+        "stage_residual_evaluations": 222707,
+        "stepping_ns": 20195287
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 20195287,
+      "median_ns": 19708430,
+      "min_ns": 19217523
+    },
+    "variant": "production",
+    "warmups": 2
+  },
+  {
+    "delta": 1e-05,
+    "pinned_cpu": 2,
+    "rate": 160,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 149039,
+        "derivative_vectors": 508958,
+        "endpoint": [
+          "0x1.46f987eb5825p+5",
+          "0x1.01ae09efdee95p-5",
+          "-0x1.fe100457e0152p-6",
+          "-0x1.ffc077d1c53dcp-1"
+        ],
+        "jacobian_probes": 167836,
+        "newton_iterations": 38640,
+        "stage_residual_evaluations": 238478,
+        "stepping_ns": 21452062
+      },
+      {
+        "compile_ns": 149249,
+        "derivative_vectors": 508958,
+        "endpoint": [
+          "0x1.46f987eb5825p+5",
+          "0x1.01ae09efdee95p-5",
+          "-0x1.fe100457e0152p-6",
+          "-0x1.ffc077d1c53dcp-1"
+        ],
+        "jacobian_probes": 167836,
+        "newton_iterations": 38640,
+        "stage_residual_evaluations": 238478,
+        "stepping_ns": 21080582
+      },
+      {
+        "compile_ns": 134582,
+        "derivative_vectors": 508958,
+        "endpoint": [
+          "0x1.46f987eb5825p+5",
+          "0x1.01ae09efdee95p-5",
+          "-0x1.fe100457e0152p-6",
+          "-0x1.ffc077d1c53dcp-1"
+        ],
+        "jacobian_probes": 167836,
+        "newton_iterations": 38640,
+        "stage_residual_evaluations": 238478,
+        "stepping_ns": 21277531
+      },
+      {
+        "compile_ns": 134722,
+        "derivative_vectors": 508958,
+        "endpoint": [
+          "0x1.46f987eb5825p+5",
+          "0x1.01ae09efdee95p-5",
+          "-0x1.fe100457e0152p-6",
+          "-0x1.ffc077d1c53dcp-1"
+        ],
+        "jacobian_probes": 167836,
+        "newton_iterations": 38640,
+        "stage_residual_evaluations": 238478,
+        "stepping_ns": 20696879
+      },
+      {
+        "compile_ns": 137516,
+        "derivative_vectors": 508958,
+        "endpoint": [
+          "0x1.46f987eb5825p+5",
+          "0x1.01ae09efdee95p-5",
+          "-0x1.fe100457e0152p-6",
+          "-0x1.ffc077d1c53dcp-1"
+        ],
+        "jacobian_probes": 167836,
+        "newton_iterations": 38640,
+        "stage_residual_evaluations": 238478,
+        "stepping_ns": 21175425
+      },
+      {
+        "compile_ns": 153090,
+        "derivative_vectors": 508958,
+        "endpoint": [
+          "0x1.46f987eb5825p+5",
+          "0x1.01ae09efdee95p-5",
+          "-0x1.fe100457e0152p-6",
+          "-0x1.ffc077d1c53dcp-1"
+        ],
+        "jacobian_probes": 167836,
+        "newton_iterations": 38640,
+        "stage_residual_evaluations": 238478,
+        "stepping_ns": 21198612
+      },
+      {
+        "compile_ns": 135979,
+        "derivative_vectors": 508958,
+        "endpoint": [
+          "0x1.46f987eb5825p+5",
+          "0x1.01ae09efdee95p-5",
+          "-0x1.fe100457e0152p-6",
+          "-0x1.ffc077d1c53dcp-1"
+        ],
+        "jacobian_probes": 167836,
+        "newton_iterations": 38640,
+        "stage_residual_evaluations": 238478,
+        "stepping_ns": 20914502
+      },
+      {
+        "compile_ns": 139681,
+        "derivative_vectors": 508958,
+        "endpoint": [
+          "0x1.46f987eb5825p+5",
+          "0x1.01ae09efdee95p-5",
+          "-0x1.fe100457e0152p-6",
+          "-0x1.ffc077d1c53dcp-1"
+        ],
+        "jacobian_probes": 167836,
+        "newton_iterations": 38640,
+        "stage_residual_evaluations": 238478,
+        "stepping_ns": 21314337
+      },
+      {
+        "compile_ns": 135280,
+        "derivative_vectors": 508958,
+        "endpoint": [
+          "0x1.46f987eb5825p+5",
+          "0x1.01ae09efdee95p-5",
+          "-0x1.fe100457e0152p-6",
+          "-0x1.ffc077d1c53dcp-1"
+        ],
+        "jacobian_probes": 167836,
+        "newton_iterations": 38640,
+        "stage_residual_evaluations": 238478,
+        "stepping_ns": 21145464
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 21452062,
+      "median_ns": 21175425,
+      "min_ns": 20696879
+    },
+    "variant": "tolerance-1e-14",
+    "warmups": 2
+  },
+  {
+    "delta": 1e-05,
+    "pinned_cpu": 2,
+    "rate": 160,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 197579,
+        "derivative_vectors": 530678,
+        "endpoint": [
+          "0x1.46f987eb5054bp+5",
+          "0x1.01ae09d0c0531p-5",
+          "-0x1.fe10041904e3dp-6",
+          "-0x1.ffc077d1d68eap-1"
+        ],
+        "jacobian_probes": 177144,
+        "newton_iterations": 40192,
+        "stage_residual_evaluations": 249338,
+        "stepping_ns": 22575792
+      },
+      {
+        "compile_ns": 134093,
+        "derivative_vectors": 530678,
+        "endpoint": [
+          "0x1.46f987eb5054bp+5",
+          "0x1.01ae09d0c0531p-5",
+          "-0x1.fe10041904e3dp-6",
+          "-0x1.ffc077d1d68eap-1"
+        ],
+        "jacobian_probes": 177144,
+        "newton_iterations": 40192,
+        "stage_residual_evaluations": 249338,
+        "stepping_ns": 22175188
+      },
+      {
+        "compile_ns": 135001,
+        "derivative_vectors": 530678,
+        "endpoint": [
+          "0x1.46f987eb5054bp+5",
+          "0x1.01ae09d0c0531p-5",
+          "-0x1.fe10041904e3dp-6",
+          "-0x1.ffc077d1d68eap-1"
+        ],
+        "jacobian_probes": 177144,
+        "newton_iterations": 40192,
+        "stage_residual_evaluations": 249338,
+        "stepping_ns": 23072845
+      },
+      {
+        "compile_ns": 134093,
+        "derivative_vectors": 530678,
+        "endpoint": [
+          "0x1.46f987eb5054bp+5",
+          "0x1.01ae09d0c0531p-5",
+          "-0x1.fe10041904e3dp-6",
+          "-0x1.ffc077d1d68eap-1"
+        ],
+        "jacobian_probes": 177144,
+        "newton_iterations": 40192,
+        "stage_residual_evaluations": 249338,
+        "stepping_ns": 22387852
+      },
+      {
+        "compile_ns": 149249,
+        "derivative_vectors": 530678,
+        "endpoint": [
+          "0x1.46f987eb5054bp+5",
+          "0x1.01ae09d0c0531p-5",
+          "-0x1.fe10041904e3dp-6",
+          "-0x1.ffc077d1d68eap-1"
+        ],
+        "jacobian_probes": 177144,
+        "newton_iterations": 40192,
+        "stage_residual_evaluations": 249338,
+        "stepping_ns": 22555398
+      },
+      {
+        "compile_ns": 148062,
+        "derivative_vectors": 530678,
+        "endpoint": [
+          "0x1.46f987eb5054bp+5",
+          "0x1.01ae09d0c0531p-5",
+          "-0x1.fe10041904e3dp-6",
+          "-0x1.ffc077d1d68eap-1"
+        ],
+        "jacobian_probes": 177144,
+        "newton_iterations": 40192,
+        "stage_residual_evaluations": 249338,
+        "stepping_ns": 23099245
+      },
+      {
+        "compile_ns": 134582,
+        "derivative_vectors": 530678,
+        "endpoint": [
+          "0x1.46f987eb5054bp+5",
+          "0x1.01ae09d0c0531p-5",
+          "-0x1.fe10041904e3dp-6",
+          "-0x1.ffc077d1d68eap-1"
+        ],
+        "jacobian_probes": 177144,
+        "newton_iterations": 40192,
+        "stage_residual_evaluations": 249338,
+        "stepping_ns": 22298666
+      },
+      {
+        "compile_ns": 135490,
+        "derivative_vectors": 530678,
+        "endpoint": [
+          "0x1.46f987eb5054bp+5",
+          "0x1.01ae09d0c0531p-5",
+          "-0x1.fe10041904e3dp-6",
+          "-0x1.ffc077d1d68eap-1"
+        ],
+        "jacobian_probes": 177144,
+        "newton_iterations": 40192,
+        "stage_residual_evaluations": 249338,
+        "stepping_ns": 23142337
+      },
+      {
+        "compile_ns": 133814,
+        "derivative_vectors": 530678,
+        "endpoint": [
+          "0x1.46f987eb5054bp+5",
+          "0x1.01ae09d0c0531p-5",
+          "-0x1.fe10041904e3dp-6",
+          "-0x1.ffc077d1d68eap-1"
+        ],
+        "jacobian_probes": 177144,
+        "newton_iterations": 40192,
+        "stage_residual_evaluations": 249338,
+        "stepping_ns": 22854105
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 23142337,
+      "median_ns": 22575792,
+      "min_ns": 22175188
+    },
+    "variant": "tolerance-1e-15",
+    "warmups": 2
+  },
+  {
+    "delta": 1e-05,
+    "pinned_cpu": 2,
+    "rate": 160,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 150156,
+        "derivative_vectors": 541382,
+        "endpoint": [
+          "0x1.46f987eb4b23cp+5",
+          "0x1.01ae09bc2319dp-5",
+          "-0x1.fe1003ef8285p-6",
+          "-0x1.ffc077d1e1285p-1"
+        ],
+        "jacobian_probes": 181724,
+        "newton_iterations": 40964,
+        "stage_residual_evaluations": 254690,
+        "stepping_ns": 22851032
+      },
+      {
+        "compile_ns": 135909,
+        "derivative_vectors": 541382,
+        "endpoint": [
+          "0x1.46f987eb4b23cp+5",
+          "0x1.01ae09bc2319dp-5",
+          "-0x1.fe1003ef8285p-6",
+          "-0x1.ffc077d1e1285p-1"
+        ],
+        "jacobian_probes": 181724,
+        "newton_iterations": 40964,
+        "stage_residual_evaluations": 254690,
+        "stepping_ns": 22863813
+      },
+      {
+        "compile_ns": 135979,
+        "derivative_vectors": 541382,
+        "endpoint": [
+          "0x1.46f987eb4b23cp+5",
+          "0x1.01ae09bc2319dp-5",
+          "-0x1.fe1003ef8285p-6",
+          "-0x1.ffc077d1e1285p-1"
+        ],
+        "jacobian_probes": 181724,
+        "newton_iterations": 40964,
+        "stage_residual_evaluations": 254690,
+        "stepping_ns": 23123758
+      },
+      {
+        "compile_ns": 141217,
+        "derivative_vectors": 541382,
+        "endpoint": [
+          "0x1.46f987eb4b23cp+5",
+          "0x1.01ae09bc2319dp-5",
+          "-0x1.fe1003ef8285p-6",
+          "-0x1.ffc077d1e1285p-1"
+        ],
+        "jacobian_probes": 181724,
+        "newton_iterations": 40964,
+        "stage_residual_evaluations": 254690,
+        "stepping_ns": 22932536
+      },
+      {
+        "compile_ns": 137306,
+        "derivative_vectors": 541382,
+        "endpoint": [
+          "0x1.46f987eb4b23cp+5",
+          "0x1.01ae09bc2319dp-5",
+          "-0x1.fe1003ef8285p-6",
+          "-0x1.ffc077d1e1285p-1"
+        ],
+        "jacobian_probes": 181724,
+        "newton_iterations": 40964,
+        "stage_residual_evaluations": 254690,
+        "stepping_ns": 23615225
+      },
+      {
+        "compile_ns": 135770,
+        "derivative_vectors": 541382,
+        "endpoint": [
+          "0x1.46f987eb4b23cp+5",
+          "0x1.01ae09bc2319dp-5",
+          "-0x1.fe1003ef8285p-6",
+          "-0x1.ffc077d1e1285p-1"
+        ],
+        "jacobian_probes": 181724,
+        "newton_iterations": 40964,
+        "stage_residual_evaluations": 254690,
+        "stepping_ns": 22974999
+      },
+      {
+        "compile_ns": 134861,
+        "derivative_vectors": 541382,
+        "endpoint": [
+          "0x1.46f987eb4b23cp+5",
+          "0x1.01ae09bc2319dp-5",
+          "-0x1.fe1003ef8285p-6",
+          "-0x1.ffc077d1e1285p-1"
+        ],
+        "jacobian_probes": 181724,
+        "newton_iterations": 40964,
+        "stage_residual_evaluations": 254690,
+        "stepping_ns": 22815763
+      },
+      {
+        "compile_ns": 135979,
+        "derivative_vectors": 541382,
+        "endpoint": [
+          "0x1.46f987eb4b23cp+5",
+          "0x1.01ae09bc2319dp-5",
+          "-0x1.fe1003ef8285p-6",
+          "-0x1.ffc077d1e1285p-1"
+        ],
+        "jacobian_probes": 181724,
+        "newton_iterations": 40964,
+        "stage_residual_evaluations": 254690,
+        "stepping_ns": 23261763
+      },
+      {
+        "compile_ns": 137026,
+        "derivative_vectors": 541382,
+        "endpoint": [
+          "0x1.46f987eb4b23cp+5",
+          "0x1.01ae09bc2319dp-5",
+          "-0x1.fe1003ef8285p-6",
+          "-0x1.ffc077d1e1285p-1"
+        ],
+        "jacobian_probes": 181724,
+        "newton_iterations": 40964,
+        "stage_residual_evaluations": 254690,
+        "stepping_ns": 23490001
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 23615225,
+      "median_ns": 22974999,
+      "min_ns": 22815763
+    },
+    "variant": "near-floor",
+    "warmups": 2
+  },
+  {
+    "delta": 1e-05,
+    "pinned_cpu": 2,
+    "rate": 160,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 169292,
+        "derivative_vectors": 569932,
+        "endpoint": [
+          "0x1.46f987eb4efc4p+5",
+          "0x1.01ae09cb65451p-5",
+          "-0x1.fe10040e3c683p-6",
+          "-0x1.ffc077d1d9a5p-1"
+        ],
+        "jacobian_probes": 193902,
+        "newton_iterations": 43061,
+        "stage_residual_evaluations": 268965,
+        "stepping_ns": 24465669
+      },
+      {
+        "compile_ns": 134652,
+        "derivative_vectors": 569932,
+        "endpoint": [
+          "0x1.46f987eb4efc4p+5",
+          "0x1.01ae09cb65451p-5",
+          "-0x1.fe10040e3c683p-6",
+          "-0x1.ffc077d1d9a5p-1"
+        ],
+        "jacobian_probes": 193902,
+        "newton_iterations": 43061,
+        "stage_residual_evaluations": 268965,
+        "stepping_ns": 24359303
+      },
+      {
+        "compile_ns": 134582,
+        "derivative_vectors": 569932,
+        "endpoint": [
+          "0x1.46f987eb4efc4p+5",
+          "0x1.01ae09cb65451p-5",
+          "-0x1.fe10040e3c683p-6",
+          "-0x1.ffc077d1d9a5p-1"
+        ],
+        "jacobian_probes": 193902,
+        "newton_iterations": 43061,
+        "stage_residual_evaluations": 268965,
+        "stepping_ns": 24112836
+      },
+      {
+        "compile_ns": 134093,
+        "derivative_vectors": 569932,
+        "endpoint": [
+          "0x1.46f987eb4efc4p+5",
+          "0x1.01ae09cb65451p-5",
+          "-0x1.fe10040e3c683p-6",
+          "-0x1.ffc077d1d9a5p-1"
+        ],
+        "jacobian_probes": 193902,
+        "newton_iterations": 43061,
+        "stage_residual_evaluations": 268965,
+        "stepping_ns": 24738884
+      },
+      {
+        "compile_ns": 135560,
+        "derivative_vectors": 569932,
+        "endpoint": [
+          "0x1.46f987eb4efc4p+5",
+          "0x1.01ae09cb65451p-5",
+          "-0x1.fe10040e3c683p-6",
+          "-0x1.ffc077d1d9a5p-1"
+        ],
+        "jacobian_probes": 193902,
+        "newton_iterations": 43061,
+        "stage_residual_evaluations": 268965,
+        "stepping_ns": 24633216
+      },
+      {
+        "compile_ns": 132626,
+        "derivative_vectors": 569932,
+        "endpoint": [
+          "0x1.46f987eb4efc4p+5",
+          "0x1.01ae09cb65451p-5",
+          "-0x1.fe10040e3c683p-6",
+          "-0x1.ffc077d1d9a5p-1"
+        ],
+        "jacobian_probes": 193902,
+        "newton_iterations": 43061,
+        "stage_residual_evaluations": 268965,
+        "stepping_ns": 24152576
+      },
+      {
+        "compile_ns": 135909,
+        "derivative_vectors": 569932,
+        "endpoint": [
+          "0x1.46f987eb4efc4p+5",
+          "0x1.01ae09cb65451p-5",
+          "-0x1.fe10040e3c683p-6",
+          "-0x1.ffc077d1d9a5p-1"
+        ],
+        "jacobian_probes": 193902,
+        "newton_iterations": 43061,
+        "stage_residual_evaluations": 268965,
+        "stepping_ns": 24172620
+      },
+      {
+        "compile_ns": 133255,
+        "derivative_vectors": 569932,
+        "endpoint": [
+          "0x1.46f987eb4efc4p+5",
+          "0x1.01ae09cb65451p-5",
+          "-0x1.fe10040e3c683p-6",
+          "-0x1.ffc077d1d9a5p-1"
+        ],
+        "jacobian_probes": 193902,
+        "newton_iterations": 43061,
+        "stage_residual_evaluations": 268965,
+        "stepping_ns": 24344008
+      },
+      {
+        "compile_ns": 152740,
+        "derivative_vectors": 569932,
+        "endpoint": [
+          "0x1.46f987eb4efc4p+5",
+          "0x1.01ae09cb65451p-5",
+          "-0x1.fe10040e3c683p-6",
+          "-0x1.ffc077d1d9a5p-1"
+        ],
+        "jacobian_probes": 193902,
+        "newton_iterations": 43061,
+        "stage_residual_evaluations": 268965,
+        "stepping_ns": 23772156
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 24738884,
+      "median_ns": 24344008,
+      "min_ns": 23772156
+    },
+    "variant": "lower-floor-diagnostic",
+    "warmups": 2
+  },
+  {
+    "delta": 1e-05,
+    "pinned_cpu": 2,
+    "rate": 320,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 154067,
+        "derivative_vectors": 846810,
+        "endpoint": [
+          "0x1.46f987d970939p+5",
+          "0x1.01adc3479b8edp-5",
+          "-0x1.fe0f75d57af29p-6",
+          "-0x1.ffc077f5481a4p-1"
+        ],
+        "jacobian_probes": 262344,
+        "newton_iterations": 65058,
+        "stage_residual_evaluations": 391404,
+        "stepping_ns": 34663394
+      },
+      {
+        "compile_ns": 136328,
+        "derivative_vectors": 846810,
+        "endpoint": [
+          "0x1.46f987d970939p+5",
+          "0x1.01adc3479b8edp-5",
+          "-0x1.fe0f75d57af29p-6",
+          "-0x1.ffc077f5481a4p-1"
+        ],
+        "jacobian_probes": 262344,
+        "newton_iterations": 65058,
+        "stage_residual_evaluations": 391404,
+        "stepping_ns": 33857647
+      },
+      {
+        "compile_ns": 135979,
+        "derivative_vectors": 846810,
+        "endpoint": [
+          "0x1.46f987d970939p+5",
+          "0x1.01adc3479b8edp-5",
+          "-0x1.fe0f75d57af29p-6",
+          "-0x1.ffc077f5481a4p-1"
+        ],
+        "jacobian_probes": 262344,
+        "newton_iterations": 65058,
+        "stage_residual_evaluations": 391404,
+        "stepping_ns": 34340382
+      },
+      {
+        "compile_ns": 142125,
+        "derivative_vectors": 846810,
+        "endpoint": [
+          "0x1.46f987d970939p+5",
+          "0x1.01adc3479b8edp-5",
+          "-0x1.fe0f75d57af29p-6",
+          "-0x1.ffc077f5481a4p-1"
+        ],
+        "jacobian_probes": 262344,
+        "newton_iterations": 65058,
+        "stage_residual_evaluations": 391404,
+        "stepping_ns": 34288910
+      },
+      {
+        "compile_ns": 136119,
+        "derivative_vectors": 846810,
+        "endpoint": [
+          "0x1.46f987d970939p+5",
+          "0x1.01adc3479b8edp-5",
+          "-0x1.fe0f75d57af29p-6",
+          "-0x1.ffc077f5481a4p-1"
+        ],
+        "jacobian_probes": 262344,
+        "newton_iterations": 65058,
+        "stage_residual_evaluations": 391404,
+        "stepping_ns": 34647540
+      },
+      {
+        "compile_ns": 133884,
+        "derivative_vectors": 846810,
+        "endpoint": [
+          "0x1.46f987d970939p+5",
+          "0x1.01adc3479b8edp-5",
+          "-0x1.fe0f75d57af29p-6",
+          "-0x1.ffc077f5481a4p-1"
+        ],
+        "jacobian_probes": 262344,
+        "newton_iterations": 65058,
+        "stage_residual_evaluations": 391404,
+        "stepping_ns": 33323369
+      },
+      {
+        "compile_ns": 135699,
+        "derivative_vectors": 846810,
+        "endpoint": [
+          "0x1.46f987d970939p+5",
+          "0x1.01adc3479b8edp-5",
+          "-0x1.fe0f75d57af29p-6",
+          "-0x1.ffc077f5481a4p-1"
+        ],
+        "jacobian_probes": 262344,
+        "newton_iterations": 65058,
+        "stage_residual_evaluations": 391404,
+        "stepping_ns": 34567643
+      },
+      {
+        "compile_ns": 148131,
+        "derivative_vectors": 846810,
+        "endpoint": [
+          "0x1.46f987d970939p+5",
+          "0x1.01adc3479b8edp-5",
+          "-0x1.fe0f75d57af29p-6",
+          "-0x1.ffc077f5481a4p-1"
+        ],
+        "jacobian_probes": 262344,
+        "newton_iterations": 65058,
+        "stage_residual_evaluations": 391404,
+        "stepping_ns": 34920895
+      },
+      {
+        "compile_ns": 155185,
+        "derivative_vectors": 846810,
+        "endpoint": [
+          "0x1.46f987d970939p+5",
+          "0x1.01adc3479b8edp-5",
+          "-0x1.fe0f75d57af29p-6",
+          "-0x1.ffc077f5481a4p-1"
+        ],
+        "jacobian_probes": 262344,
+        "newton_iterations": 65058,
+        "stage_residual_evaluations": 391404,
+        "stepping_ns": 36840454
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 36840454,
+      "median_ns": 34567643,
+      "min_ns": 33323369
+    },
+    "variant": "production",
+    "warmups": 2
+  },
+  {
+    "delta": 1e-05,
+    "pinned_cpu": 2,
+    "rate": 320,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 191293,
+        "derivative_vectors": 879332,
+        "endpoint": [
+          "0x1.46f987f193f79p+5",
+          "0x1.01ae2307c0377p-5",
+          "-0x1.fe1036f453688p-6",
+          "-0x1.ffc077c525f24p-1"
+        ],
+        "jacobian_probes": 276282,
+        "newton_iterations": 67381,
+        "stage_residual_evaluations": 407665,
+        "stepping_ns": 36164820
+      },
+      {
+        "compile_ns": 153998,
+        "derivative_vectors": 879332,
+        "endpoint": [
+          "0x1.46f987f193f79p+5",
+          "0x1.01ae2307c0377p-5",
+          "-0x1.fe1036f453688p-6",
+          "-0x1.ffc077c525f24p-1"
+        ],
+        "jacobian_probes": 276282,
+        "newton_iterations": 67381,
+        "stage_residual_evaluations": 407665,
+        "stepping_ns": 36717466
+      },
+      {
+        "compile_ns": 140518,
+        "derivative_vectors": 879332,
+        "endpoint": [
+          "0x1.46f987f193f79p+5",
+          "0x1.01ae2307c0377p-5",
+          "-0x1.fe1036f453688p-6",
+          "-0x1.ffc077c525f24p-1"
+        ],
+        "jacobian_probes": 276282,
+        "newton_iterations": 67381,
+        "stage_residual_evaluations": 407665,
+        "stepping_ns": 36702799
+      },
+      {
+        "compile_ns": 134024,
+        "derivative_vectors": 879332,
+        "endpoint": [
+          "0x1.46f987f193f79p+5",
+          "0x1.01ae2307c0377p-5",
+          "-0x1.fe1036f453688p-6",
+          "-0x1.ffc077c525f24p-1"
+        ],
+        "jacobian_probes": 276282,
+        "newton_iterations": 67381,
+        "stage_residual_evaluations": 407665,
+        "stepping_ns": 35432196
+      },
+      {
+        "compile_ns": 134094,
+        "derivative_vectors": 879332,
+        "endpoint": [
+          "0x1.46f987f193f79p+5",
+          "0x1.01ae2307c0377p-5",
+          "-0x1.fe1036f453688p-6",
+          "-0x1.ffc077c525f24p-1"
+        ],
+        "jacobian_probes": 276282,
+        "newton_iterations": 67381,
+        "stage_residual_evaluations": 407665,
+        "stepping_ns": 36149454
+      },
+      {
+        "compile_ns": 135071,
+        "derivative_vectors": 879332,
+        "endpoint": [
+          "0x1.46f987f193f79p+5",
+          "0x1.01ae2307c0377p-5",
+          "-0x1.fe1036f453688p-6",
+          "-0x1.ffc077c525f24p-1"
+        ],
+        "jacobian_probes": 276282,
+        "newton_iterations": 67381,
+        "stage_residual_evaluations": 407665,
+        "stepping_ns": 35593526
+      },
+      {
+        "compile_ns": 139750,
+        "derivative_vectors": 879332,
+        "endpoint": [
+          "0x1.46f987f193f79p+5",
+          "0x1.01ae2307c0377p-5",
+          "-0x1.fe1036f453688p-6",
+          "-0x1.ffc077c525f24p-1"
+        ],
+        "jacobian_probes": 276282,
+        "newton_iterations": 67381,
+        "stage_residual_evaluations": 407665,
+        "stepping_ns": 36283687
+      },
+      {
+        "compile_ns": 135071,
+        "derivative_vectors": 879332,
+        "endpoint": [
+          "0x1.46f987f193f79p+5",
+          "0x1.01ae2307c0377p-5",
+          "-0x1.fe1036f453688p-6",
+          "-0x1.ffc077c525f24p-1"
+        ],
+        "jacobian_probes": 276282,
+        "newton_iterations": 67381,
+        "stage_residual_evaluations": 407665,
+        "stepping_ns": 36601531
+      },
+      {
+        "compile_ns": 144778,
+        "derivative_vectors": 879332,
+        "endpoint": [
+          "0x1.46f987f193f79p+5",
+          "0x1.01ae2307c0377p-5",
+          "-0x1.fe1036f453688p-6",
+          "-0x1.ffc077c525f24p-1"
+        ],
+        "jacobian_probes": 276282,
+        "newton_iterations": 67381,
+        "stage_residual_evaluations": 407665,
+        "stepping_ns": 37323470
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 37323470,
+      "median_ns": 36283687,
+      "min_ns": 35432196
+    },
+    "variant": "tolerance-1e-14",
+    "warmups": 2
+  },
+  {
+    "delta": 1e-05,
+    "pinned_cpu": 2,
+    "rate": 320,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 168455,
+        "derivative_vectors": 968904,
+        "endpoint": [
+          "0x1.46f987eb4babbp+5",
+          "0x1.01ae0a1c5e762p-5",
+          "-0x1.fe1004b19c0f8p-6",
+          "-0x1.ffc077d1b042dp-1"
+        ],
+        "jacobian_probes": 314670,
+        "newton_iterations": 73779,
+        "stage_residual_evaluations": 452451,
+        "stepping_ns": 40879177
+      },
+      {
+        "compile_ns": 133674,
+        "derivative_vectors": 968904,
+        "endpoint": [
+          "0x1.46f987eb4babbp+5",
+          "0x1.01ae0a1c5e762p-5",
+          "-0x1.fe1004b19c0f8p-6",
+          "-0x1.ffc077d1b042dp-1"
+        ],
+        "jacobian_probes": 314670,
+        "newton_iterations": 73779,
+        "stage_residual_evaluations": 452451,
+        "stepping_ns": 41214828
+      },
+      {
+        "compile_ns": 138214,
+        "derivative_vectors": 968904,
+        "endpoint": [
+          "0x1.46f987eb4babbp+5",
+          "0x1.01ae0a1c5e762p-5",
+          "-0x1.fe1004b19c0f8p-6",
+          "-0x1.ffc077d1b042dp-1"
+        ],
+        "jacobian_probes": 314670,
+        "newton_iterations": 73779,
+        "stage_residual_evaluations": 452451,
+        "stepping_ns": 40470471
+      },
+      {
+        "compile_ns": 136049,
+        "derivative_vectors": 968904,
+        "endpoint": [
+          "0x1.46f987eb4babbp+5",
+          "0x1.01ae0a1c5e762p-5",
+          "-0x1.fe1004b19c0f8p-6",
+          "-0x1.ffc077d1b042dp-1"
+        ],
+        "jacobian_probes": 314670,
+        "newton_iterations": 73779,
+        "stage_residual_evaluations": 452451,
+        "stepping_ns": 40408103
+      },
+      {
+        "compile_ns": 134512,
+        "derivative_vectors": 968904,
+        "endpoint": [
+          "0x1.46f987eb4babbp+5",
+          "0x1.01ae0a1c5e762p-5",
+          "-0x1.fe1004b19c0f8p-6",
+          "-0x1.ffc077d1b042dp-1"
+        ],
+        "jacobian_probes": 314670,
+        "newton_iterations": 73779,
+        "stage_residual_evaluations": 452451,
+        "stepping_ns": 40414599
+      },
+      {
+        "compile_ns": 134373,
+        "derivative_vectors": 968904,
+        "endpoint": [
+          "0x1.46f987eb4babbp+5",
+          "0x1.01ae0a1c5e762p-5",
+          "-0x1.fe1004b19c0f8p-6",
+          "-0x1.ffc077d1b042dp-1"
+        ],
+        "jacobian_probes": 314670,
+        "newton_iterations": 73779,
+        "stage_residual_evaluations": 452451,
+        "stepping_ns": 39748183
+      },
+      {
+        "compile_ns": 134862,
+        "derivative_vectors": 968904,
+        "endpoint": [
+          "0x1.46f987eb4babbp+5",
+          "0x1.01ae0a1c5e762p-5",
+          "-0x1.fe1004b19c0f8p-6",
+          "-0x1.ffc077d1b042dp-1"
+        ],
+        "jacobian_probes": 314670,
+        "newton_iterations": 73779,
+        "stage_residual_evaluations": 452451,
+        "stepping_ns": 40057366
+      },
+      {
+        "compile_ns": 136538,
+        "derivative_vectors": 968904,
+        "endpoint": [
+          "0x1.46f987eb4babbp+5",
+          "0x1.01ae0a1c5e762p-5",
+          "-0x1.fe1004b19c0f8p-6",
+          "-0x1.ffc077d1b042dp-1"
+        ],
+        "jacobian_probes": 314670,
+        "newton_iterations": 73779,
+        "stage_residual_evaluations": 452451,
+        "stepping_ns": 41064951
+      },
+      {
+        "compile_ns": 135072,
+        "derivative_vectors": 968904,
+        "endpoint": [
+          "0x1.46f987eb4babbp+5",
+          "0x1.01ae0a1c5e762p-5",
+          "-0x1.fe1004b19c0f8p-6",
+          "-0x1.ffc077d1b042dp-1"
+        ],
+        "jacobian_probes": 314670,
+        "newton_iterations": 73779,
+        "stage_residual_evaluations": 452451,
+        "stepping_ns": 39997094
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 41214828,
+      "median_ns": 40414599,
+      "min_ns": 39748183
+    },
+    "variant": "tolerance-1e-15",
+    "warmups": 2
+  },
+  {
+    "delta": 1e-05,
+    "pinned_cpu": 2,
+    "rate": 320,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 154975,
+        "derivative_vectors": 988378,
+        "endpoint": [
+          "0x1.46f987eb38c14p+5",
+          "0x1.01ae09d14e7dfp-5",
+          "-0x1.fe10041a2e606p-6",
+          "-0x1.ffc077d1d64b9p-1"
+        ],
+        "jacobian_probes": 323016,
+        "newton_iterations": 75170,
+        "stage_residual_evaluations": 462188,
+        "stepping_ns": 40763870
+      },
+      {
+        "compile_ns": 133814,
+        "derivative_vectors": 988378,
+        "endpoint": [
+          "0x1.46f987eb38c14p+5",
+          "0x1.01ae09d14e7dfp-5",
+          "-0x1.fe10041a2e606p-6",
+          "-0x1.ffc077d1d64b9p-1"
+        ],
+        "jacobian_probes": 323016,
+        "newton_iterations": 75170,
+        "stage_residual_evaluations": 462188,
+        "stepping_ns": 41202816
+      },
+      {
+        "compile_ns": 146874,
+        "derivative_vectors": 988378,
+        "endpoint": [
+          "0x1.46f987eb38c14p+5",
+          "0x1.01ae09d14e7dfp-5",
+          "-0x1.fe10041a2e606p-6",
+          "-0x1.ffc077d1d64b9p-1"
+        ],
+        "jacobian_probes": 323016,
+        "newton_iterations": 75170,
+        "stage_residual_evaluations": 462188,
+        "stepping_ns": 41302198
+      },
+      {
+        "compile_ns": 134862,
+        "derivative_vectors": 988378,
+        "endpoint": [
+          "0x1.46f987eb38c14p+5",
+          "0x1.01ae09d14e7dfp-5",
+          "-0x1.fe10041a2e606p-6",
+          "-0x1.ffc077d1d64b9p-1"
+        ],
+        "jacobian_probes": 323016,
+        "newton_iterations": 75170,
+        "stage_residual_evaluations": 462188,
+        "stepping_ns": 40848307
+      },
+      {
+        "compile_ns": 137027,
+        "derivative_vectors": 988378,
+        "endpoint": [
+          "0x1.46f987eb38c14p+5",
+          "0x1.01ae09d14e7dfp-5",
+          "-0x1.fe10041a2e606p-6",
+          "-0x1.ffc077d1d64b9p-1"
+        ],
+        "jacobian_probes": 323016,
+        "newton_iterations": 75170,
+        "stage_residual_evaluations": 462188,
+        "stepping_ns": 40723014
+      },
+      {
+        "compile_ns": 135351,
+        "derivative_vectors": 988378,
+        "endpoint": [
+          "0x1.46f987eb38c14p+5",
+          "0x1.01ae09d14e7dfp-5",
+          "-0x1.fe10041a2e606p-6",
+          "-0x1.ffc077d1d64b9p-1"
+        ],
+        "jacobian_probes": 323016,
+        "newton_iterations": 75170,
+        "stage_residual_evaluations": 462188,
+        "stepping_ns": 41268117
+      },
+      {
+        "compile_ns": 134652,
+        "derivative_vectors": 988378,
+        "endpoint": [
+          "0x1.46f987eb38c14p+5",
+          "0x1.01ae09d14e7dfp-5",
+          "-0x1.fe10041a2e606p-6",
+          "-0x1.ffc077d1d64b9p-1"
+        ],
+        "jacobian_probes": 323016,
+        "newton_iterations": 75170,
+        "stage_residual_evaluations": 462188,
+        "stepping_ns": 42030353
+      },
+      {
+        "compile_ns": 141497,
+        "derivative_vectors": 988378,
+        "endpoint": [
+          "0x1.46f987eb38c14p+5",
+          "0x1.01ae09d14e7dfp-5",
+          "-0x1.fe10041a2e606p-6",
+          "-0x1.ffc077d1d64b9p-1"
+        ],
+        "jacobian_probes": 323016,
+        "newton_iterations": 75170,
+        "stage_residual_evaluations": 462188,
+        "stepping_ns": 41609705
+      },
+      {
+        "compile_ns": 134652,
+        "derivative_vectors": 988378,
+        "endpoint": [
+          "0x1.46f987eb38c14p+5",
+          "0x1.01ae09d14e7dfp-5",
+          "-0x1.fe10041a2e606p-6",
+          "-0x1.ffc077d1d64b9p-1"
+        ],
+        "jacobian_probes": 323016,
+        "newton_iterations": 75170,
+        "stage_residual_evaluations": 462188,
+        "stepping_ns": 42215500
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 42215500,
+      "median_ns": 41268117,
+      "min_ns": 40723014
+    },
+    "variant": "near-floor",
+    "warmups": 2
+  },
+  {
+    "delta": 1e-05,
+    "pinned_cpu": 2,
+    "rate": 320,
+    "repetitions": 9,
+    "runs": [
+      {
+        "compile_ns": 153788,
+        "derivative_vectors": 1035078,
+        "endpoint": [
+          "0x1.46f987eb34499p+5",
+          "0x1.01ae09bf7e1a4p-5",
+          "-0x1.fe1003f63c6ecp-6",
+          "-0x1.ffc077d1df8c2p-1"
+        ],
+        "jacobian_probes": 343024,
+        "newton_iterations": 78512,
+        "stage_residual_evaluations": 485538,
+        "stepping_ns": 43929379
+      },
+      {
+        "compile_ns": 134372,
+        "derivative_vectors": 1035078,
+        "endpoint": [
+          "0x1.46f987eb34499p+5",
+          "0x1.01ae09bf7e1a4p-5",
+          "-0x1.fe1003f63c6ecp-6",
+          "-0x1.ffc077d1df8c2p-1"
+        ],
+        "jacobian_probes": 343024,
+        "newton_iterations": 78512,
+        "stage_residual_evaluations": 485538,
+        "stepping_ns": 43028510
+      },
+      {
+        "compile_ns": 134233,
+        "derivative_vectors": 1035078,
+        "endpoint": [
+          "0x1.46f987eb34499p+5",
+          "0x1.01ae09bf7e1a4p-5",
+          "-0x1.fe1003f63c6ecp-6",
+          "-0x1.ffc077d1df8c2p-1"
+        ],
+        "jacobian_probes": 343024,
+        "newton_iterations": 78512,
+        "stage_residual_evaluations": 485538,
+        "stepping_ns": 43678932
+      },
+      {
+        "compile_ns": 151483,
+        "derivative_vectors": 1035078,
+        "endpoint": [
+          "0x1.46f987eb34499p+5",
+          "0x1.01ae09bf7e1a4p-5",
+          "-0x1.fe1003f63c6ecp-6",
+          "-0x1.ffc077d1df8c2p-1"
+        ],
+        "jacobian_probes": 343024,
+        "newton_iterations": 78512,
+        "stage_residual_evaluations": 485538,
+        "stepping_ns": 42234008
+      },
+      {
+        "compile_ns": 134862,
+        "derivative_vectors": 1035078,
+        "endpoint": [
+          "0x1.46f987eb34499p+5",
+          "0x1.01ae09bf7e1a4p-5",
+          "-0x1.fe1003f63c6ecp-6",
+          "-0x1.ffc077d1df8c2p-1"
+        ],
+        "jacobian_probes": 343024,
+        "newton_iterations": 78512,
+        "stage_residual_evaluations": 485538,
+        "stepping_ns": 42082454
+      },
+      {
+        "compile_ns": 134862,
+        "derivative_vectors": 1035078,
+        "endpoint": [
+          "0x1.46f987eb34499p+5",
+          "0x1.01ae09bf7e1a4p-5",
+          "-0x1.fe1003f63c6ecp-6",
+          "-0x1.ffc077d1df8c2p-1"
+        ],
+        "jacobian_probes": 343024,
+        "newton_iterations": 78512,
+        "stage_residual_evaluations": 485538,
+        "stepping_ns": 43523956
+      },
+      {
+        "compile_ns": 147293,
+        "derivative_vectors": 1035078,
+        "endpoint": [
+          "0x1.46f987eb34499p+5",
+          "0x1.01ae09bf7e1a4p-5",
+          "-0x1.fe1003f63c6ecp-6",
+          "-0x1.ffc077d1df8c2p-1"
+        ],
+        "jacobian_probes": 343024,
+        "newton_iterations": 78512,
+        "stage_residual_evaluations": 485538,
+        "stepping_ns": 43434771
+      },
+      {
+        "compile_ns": 134442,
+        "derivative_vectors": 1035078,
+        "endpoint": [
+          "0x1.46f987eb34499p+5",
+          "0x1.01ae09bf7e1a4p-5",
+          "-0x1.fe1003f63c6ecp-6",
+          "-0x1.ffc077d1df8c2p-1"
+        ],
+        "jacobian_probes": 343024,
+        "newton_iterations": 78512,
+        "stage_residual_evaluations": 485538,
+        "stepping_ns": 43524167
+      },
+      {
+        "compile_ns": 134582,
+        "derivative_vectors": 1035078,
+        "endpoint": [
+          "0x1.46f987eb34499p+5",
+          "0x1.01ae09bf7e1a4p-5",
+          "-0x1.fe1003f63c6ecp-6",
+          "-0x1.ffc077d1df8c2p-1"
+        ],
+        "jacobian_probes": 343024,
+        "newton_iterations": 78512,
+        "stage_residual_evaluations": 485538,
+        "stepping_ns": 42759625
+      }
+    ],
+    "stepping_time": {
+      "max_ns": 43929379,
+      "median_ns": 43434771,
+      "min_ns": 42082454
+    },
+    "variant": "lower-floor-diagnostic",
+    "warmups": 2
+  }
+]

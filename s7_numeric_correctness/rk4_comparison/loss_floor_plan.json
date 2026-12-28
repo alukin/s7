@@ -1,0 +1,13 @@
+{
+  "baseline_sha": "f07f67f40d871e45d2094f547fe9aff17c42cc44",
+  "cases": ["pendulum-below", "pendulum-above"],
+  "rate_hz": 640,
+  "variants": [
+    {"id": "floor-16", "atol_rtol": "1e-16", "rounding_factor": "16"},
+    {"id": "floor-8", "atol_rtol": "1e-16", "rounding_factor": "8"},
+    {"id": "floor-4", "atol_rtol": "1e-16", "rounding_factor": "4"},
+    {"id": "floor-2", "atol_rtol": "1e-16", "rounding_factor": "2"},
+    {"id": "floor-1", "atol_rtol": "1e-16", "rounding_factor": "1"}
+  ],
+  "criteria": "Hold the named stage tolerances, graph and rate fixed and vary only the multiple of machine epsilon in the production residual acceptance test. Require the correct pendulum regime and retain the saved large-state stiff-equilibrium regression. Treat any failures as accuracy outcomes."
+}

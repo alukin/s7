@@ -1,0 +1,19 @@
+{
+  "baseline_sha": "f07f67f40d871e45d2094f547fe9aff17c42cc44",
+  "deltas": [-0.00001, 0.00001],
+  "rates": [80, 160, 320],
+  "duration": 100,
+  "hypothesis": "Tighter residual tolerances can reduce accumulated long-horizon error, although the dependence need not be monotone near the saddle.",
+  "variants": [
+    {"id": "production", "atol_rtol": "1e-13", "rounding_factor": "16"},
+    {"id": "tolerance-1e-14", "atol_rtol": "1e-14", "rounding_factor": "16"},
+    {"id": "tolerance-1e-15", "atol_rtol": "1e-15", "rounding_factor": "16"},
+    {"id": "near-floor", "atol_rtol": "1e-16", "rounding_factor": "16"},
+    {"id": "lower-floor-diagnostic", "atol_rtol": "1e-16", "rounding_factor": "1"}
+  ],
+  "variant_scope": "The first three treatments change only atol and rtol, which are equal. The last diagnostic additionally changes the rounding term. Keep derivative evaluation, tableau constants, Newton limit, and line search unchanged.",
+  "reference": "55-decimal independent Picard solution with the exact F64 values of the production tableau and h. Record all publications. Refine at 320 Hz to 75 digits and retain the exact-tableau control.",
+  "scoring": "Maximum absolute unwrapped angle error against the analytic ODE and separately against the discrete reference. Certify the analytic error and directional sampled odd-pi band counts with Arb. Retain every runtime stop and compare only its observed prefix.",
+  "angle_accuracy_target_rad": "1e-6",
+  "timing": {"warmups": 2, "repetitions": 9, "cpu": 2, "scope": "Headless native stepping only. Interleave variants and verify every timed final sample against its scored trace."}
+}

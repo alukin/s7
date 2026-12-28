@@ -1,0 +1,66 @@
+{
+  "backend": "s7",
+  "bits": 160,
+  "classification": "fail",
+  "component_bound_sample_indices": [
+    [
+      13979,
+      13979
+    ],
+    [
+      15842,
+      15842
+    ]
+  ],
+  "component_error_intervals": [
+    [
+      "64271695809433231512238631914819307171563534873/11417981541647679048466287755595961091061972992",
+      "16067923952358307878059657978704826792891050527/2854495385411919762116571938898990272765493248"
+    ],
+    [
+      "185941221834394357373567904994024670056245541499627/93536104789177786765035829293842113257979682750464",
+      "185941221834394357373567904994024670056245547951769/93536104789177786765035829293842113257979682750464"
+    ]
+  ],
+  "flint": "3.6.0",
+  "grid": {
+    "count": 16001,
+    "physical_time": "n/rate",
+    "rate": 160
+  },
+  "input_sha256": "b4c29311e16ce7c48cf8c38a0c4160d939b4832baaa0fd140a6330e3a8dbfa46",
+  "method": "cromer",
+  "model": {
+    "case": "pendulum",
+    "initial": [
+      0.0,
+      2.00000499999375
+    ],
+    "lifted": false,
+    "parameters": [],
+    "variant": "+1e-05"
+  },
+  "overall_error_interval": [
+    "64271695809433231512238631914819307171563534873/11417981541647679048466287755595961091061972992",
+    "16067923952358307878059657978704826792891050527/2854495385411919762116571938898990272765493248"
+  ],
+  "python_flint": "0.9.0",
+  "raw_path": "raw/pendulum-+1e-05-direct-cromer-160hz.jsonl",
+  "raw_sha256": "266187cee928e635bf77e98e771d8b1242745be2a039d850b70097339c7fffe3",
+  "reference_max_width": "683635501/44601490397061246283071436545296723011960832",
+  "reference_width_budget": "1/1000000000000000000000000000000",
+  "replay": "python3 s7_numeric_correctness/certify_selected.py s7_numeric_correctness/out",
+  "rounding": "Arb outward enclosures; exact rational absolute-error reduction",
+  "sampled_odd_pi_band_changes": {
+    "recorded_positive_negative": [
+      7,
+      0
+    ],
+    "reference_positive_negative": [
+      7,
+      0
+    ]
+  },
+  "target": "1/10",
+  "target_component": 0
+}

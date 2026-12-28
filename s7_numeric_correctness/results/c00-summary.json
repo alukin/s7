@@ -1,0 +1,150 @@
+{
+  "logistic": {
+    "compile": {
+      "compile_ns": 930552,
+      "memory_order": [
+        "x"
+      ],
+      "ports": [
+        [
+          "x",
+          0
+        ]
+      ],
+      "rate": [
+        32,
+        1
+      ],
+      "regions": [],
+      "status": "compiled",
+      "trapezoid_rhs": []
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 65,
+    "horizon": 2,
+    "id": "c00-logistic",
+    "input_sha256": "77445bc472f68efda3dac21ad29efe62b8a2f15da9a8492d0d20868a11f634b0",
+    "method": "euler",
+    "metrics": {
+      "amplitude_error": [
+        0.0032322272933837937
+      ],
+      "first_nonpositive": null,
+      "first_outside_envelope": null,
+      "first_wrong_direction": null,
+      "max_abs": [
+        0.0032350836549275286
+      ],
+      "max_sample": [
+        63
+      ],
+      "max_time": [
+        1.96875
+      ],
+      "rh": 0.03125
+    },
+    "model": {
+      "case": "logistic",
+      "initial": [
+        0.125
+      ],
+      "lifted": false,
+      "parameters": [
+        1.0
+      ],
+      "variant": "c00"
+    },
+    "publications": 65,
+    "rate": 32,
+    "raw": "raw/c00-logistic.jsonl",
+    "resolved_schema_sha256": "eb1d68628320926d58e588f00a22e76c3a609f767f6f8d31722fc0f4c81c4f31",
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 0,
+      "jacobian_probes": 0,
+      "line_search_trials": 0,
+      "newton_iterations": 0,
+      "observation_ns": 271819,
+      "status": "complete",
+      "stepping_ns": 127736
+    }
+  },
+  "negative_controls": [
+    "stale sample",
+    "short trace",
+    "wrong sign"
+  ],
+  "repeat_match": true,
+  "saved_linear": {
+    "compile": {
+      "compile_ns": 426933,
+      "memory_order": [
+        "eulerintegrator_1",
+        "eulerintegrator_2"
+      ],
+      "ports": [
+        [
+          "eulerintegrator_1",
+          0
+        ],
+        [
+          "eulerintegrator_2",
+          0
+        ]
+      ],
+      "rate": [
+        1000,
+        1
+      ],
+      "regions": [
+        {
+          "method": 2,
+          "states": [
+            "eulerintegrator_1",
+            "eulerintegrator_2"
+          ],
+          "step": "0x1.0624dd2f1a9fcp-10",
+          "upstream": []
+        }
+      ],
+      "status": "compiled",
+      "trapezoid_rhs": []
+    },
+    "evidence_status": "empirical",
+    "expected_publications": 10001,
+    "horizon": 10,
+    "id": "c00-linear-saved",
+    "input_sha256": "c6487f78e5c2660411e00288ff83848adbfe83985a6de0261443a1d018ca1b56",
+    "method": "gauss",
+    "metrics": {
+      "max_abs": [
+        1.1546319456101628e-14,
+        1.2878587085651816e-14
+      ]
+    },
+    "model": {
+      "case": "linear",
+      "initial": [
+        1.0,
+        0.0
+      ],
+      "lifted": false,
+      "parameters": [],
+      "variant": "saved-gauss-oscillator"
+    },
+    "publications": 10001,
+    "rate": 1000,
+    "raw": "raw/c00-linear-saved.jsonl",
+    "resolved_schema_sha256": "7c8b868e6852f5d233edb2a781aa07ec6a50f3bf9c9a753fa57c7a01385c9bde",
+    "status": "complete",
+    "terminal": {
+      "derivative_vectors": 130013,
+      "jacobian_probes": 40004,
+      "line_search_trials": 10001,
+      "newton_iterations": 10001,
+      "observation_ns": 24351726,
+      "status": "complete",
+      "stepping_ns": 18234154
+    }
+  }
+}

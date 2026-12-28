@@ -1,0 +1,16 @@
+{
+  "precision_bits": 160,
+  "source_tolerance": "production",
+  "cases": ["duffing-A0.25", "duffing-A4", "stuart-a8-r2"],
+  "integration_rates_hz": [40, 160, 640],
+  "observation_rates_hz": [1, 2, 5, 10, 20, 40, 80, 160, 320, 640],
+  "alignment": "Retain sample zero and every integer stride thereafter. Include the final sample. The fixed-rate Stuart radius offset check also examines each possible integer offset in one observation interval at 640 Hz.",
+  "duffing": "Compare the maximum sampled position error and certified downward-crossing phase reconstruction on each retained grid. Measure the reconstruction on exact analytic samples at the same cadence.",
+  "stuart": "Compare radius and principal-increment phase computed from retained samples with the dense phase evaluated on the same retained grid. Check for missed turns using the fine-grid winding as the reference and report counts for intervals outside the 0.9*pi margin.",
+  "pendulum": {
+    "source": "separatrix-followup/pilot-dyadic.jsonl",
+    "audit": "separatrix-followup/pilot.json",
+    "observation_rates_hz": [1, 2, 5, 10],
+    "test": "Compare certified angle error, sampled odd-pi band changes and the time of the first detected crossing in the enclosed real-arithmetic trapezoid trace."
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "backend": "s7",
+  "bits": 160,
+  "classification": "fail",
+  "component_bound_sample_indices": [
+    [
+      500,
+      500
+    ],
+    [
+      373,
+      373
+    ]
+  ],
+  "component_error_intervals": [
+    [
+      "117148858926692988809222963385284244113167293129107/365375409332725729550921208179070754913983135744",
+      "117148858926692988809222963385284244113167310206195/365375409332725729550921208179070754913983135744"
+    ],
+    [
+      "2261531530432596540051726221164209319486345195535/365375409332725729550921208179070754913983135744",
+      "1130765765216298270025863110582104659743172668731/182687704666362864775460604089535377456991567872"
+    ]
+  ],
+  "flint": "3.6.0",
+  "grid": {
+    "count": 501,
+    "physical_time": "n/rate",
+    "rate": 5
+  },
+  "input_sha256": "d2c673312ca7e15f7fdb555a97cf678816a2c6759a99ffb8cad37bf37c49b006",
+  "method": "euler",
+  "model": {
+    "case": "pendulum",
+    "initial": [
+      0.0,
+      1.9999949999937499
+    ],
+    "lifted": false,
+    "parameters": [],
+    "variant": "-1e-05"
+  },
+  "overall_error_interval": [
+    "117148858926692988809222963385284244113167293129107/365375409332725729550921208179070754913983135744",
+    "117148858926692988809222963385284244113167310206195/365375409332725729550921208179070754913983135744"
+  ],
+  "python_flint": "0.9.0",
+  "raw_path": "raw/pendulum--1e-05-direct-euler-5hz.jsonl",
+  "raw_sha256": "090deb98301577ebe590dcdd880215d68f278419f7fbcae76bf24ab230959f4b",
+  "reference_max_width": "30147259/91343852333181432387730302044767688728495783936",
+  "reference_width_budget": "1/1000000000000000000000000000000",
+  "replay": "python3 s7_numeric_correctness/certify_selected.py s7_numeric_correctness/out",
+  "rounding": "Arb outward enclosures; exact rational absolute-error reduction",
+  "sampled_odd_pi_band_changes": {
+    "recorded_positive_negative": [
+      52,
+      0
+    ],
+    "reference_positive_negative": [
+      0,
+      0
+    ]
+  },
+  "target": "1/10",
+  "target_component": 0
+}

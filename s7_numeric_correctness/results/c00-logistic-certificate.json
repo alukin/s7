@@ -1,0 +1,36 @@
+{
+  "bits": 160,
+  "classification": "fail",
+  "component_bound_sample_indices": [
+    [
+      63,
+      63
+    ]
+  ],
+  "component_error_intervals": [
+    [
+      "4728080058579038918032309373059125983554224629/1461501637330902918203684832716283019655932542976",
+      "4728080058579038918032309373059125983554224633/1461501637330902918203684832716283019655932542976"
+    ]
+  ],
+  "flint": "3.6.0",
+  "grid": {
+    "count": 65,
+    "physical_time": "n/rate",
+    "rate": 32
+  },
+  "input_sha256": "77445bc472f68efda3dac21ad29efe62b8a2f15da9a8492d0d20868a11f634b0",
+  "overall_error_interval": [
+    "4728080058579038918032309373059125983554224629/1461501637330902918203684832716283019655932542976",
+    "4728080058579038918032309373059125983554224633/1461501637330902918203684832716283019655932542976"
+  ],
+  "python_flint": "0.9.0",
+  "raw_sha256": "fb0d6493a6b5459f716ddb688df17832d51a62a27a1eb539d19e1816a4ab47b5",
+  "reference_max_width": "5/1461501637330902918203684832716283019655932542976",
+  "reference_width_budget": "1/1000000000000000000000000000000",
+  "replay": "python3 s7_numeric_correctness/run.py quick --build-dir s7l2/build-numeric-research",
+  "rounding": "Arb outward enclosures; exact rational absolute-error reduction",
+  "sampled_odd_pi_band_changes": null,
+  "target": "3/1000",
+  "target_component": 0
+}

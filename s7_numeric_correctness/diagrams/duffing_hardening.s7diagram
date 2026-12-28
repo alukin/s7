@@ -1,0 +1,612 @@
+{
+  "diagram": {
+    "grid": {
+      "mm_per_step": 5.291666666666667,
+      "step": 20
+    },
+    "nodes": [
+      {
+        "id": "cromer_state",
+        "position": [
+          4,
+          9
+        ]
+      },
+      {
+        "id": "cromer_q3",
+        "position": [
+          18,
+          9
+        ]
+      },
+      {
+        "id": "cromer_dv",
+        "position": [
+          32,
+          9
+        ]
+      },
+      {
+        "id": "cromer_scope",
+        "observer": true,
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "cromer q",
+            "cromer v"
+          ]
+        },
+        "position": [
+          63,
+          10
+        ],
+        "title": "cromer states",
+        "type": "Scope"
+      },
+      {
+        "id": "gauss_q",
+        "position": [
+          4,
+          30
+        ]
+      },
+      {
+        "id": "gauss_v",
+        "position": [
+          18,
+          30
+        ]
+      },
+      {
+        "id": "gauss_q3",
+        "position": [
+          32,
+          30
+        ]
+      },
+      {
+        "id": "gauss_dv",
+        "position": [
+          46,
+          30
+        ]
+      },
+      {
+        "id": "gauss_scope",
+        "observer": true,
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "gauss q",
+            "gauss v"
+          ]
+        },
+        "position": [
+          63,
+          31
+        ],
+        "title": "gauss states",
+        "type": "Scope"
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "note_cromer",
+        "params": {
+          "font_size": 14,
+          "height": 88,
+          "text": "CROMER \u00b7 80 Hz \u00b7 20 s\nInitial state (1.0, 0.0)",
+          "width": 760
+        },
+        "position": [
+          4,
+          1
+        ]
+      },
+      {
+        "id": "note_gauss",
+        "params": {
+          "font_size": 14,
+          "height": 88,
+          "text": "GAUSS \u00b7 80 Hz \u00b7 20 s\nInitial state (1.0, 0.0)",
+          "width": 760
+        },
+        "position": [
+          4,
+          22
+        ]
+      }
+    ],
+    "wires": [
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "cromer_state",
+            "out",
+            0
+          ]
+        },
+        "id": "w1",
+        "to": {
+          "port": [
+            "cromer_q3",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "cromer_state",
+            "out",
+            0
+          ]
+        },
+        "id": "w2",
+        "to": {
+          "port": [
+            "cromer_q3",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "cromer_state",
+            "out",
+            0
+          ]
+        },
+        "id": "w3",
+        "to": {
+          "port": [
+            "cromer_q3",
+            "in",
+            2
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "cromer_state",
+            "out",
+            0
+          ]
+        },
+        "id": "w4",
+        "to": {
+          "port": [
+            "cromer_dv",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "cromer_q3",
+            "out",
+            0
+          ]
+        },
+        "id": "w5",
+        "to": {
+          "port": [
+            "cromer_dv",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "cromer_dv",
+            "out",
+            0
+          ]
+        },
+        "id": "w6",
+        "to": {
+          "port": [
+            "cromer_state",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "cromer_state",
+            "out",
+            0
+          ]
+        },
+        "id": "w7",
+        "to": {
+          "port": [
+            "cromer_scope",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "cromer_state",
+            "out",
+            1
+          ]
+        },
+        "id": "w8",
+        "to": {
+          "port": [
+            "cromer_scope",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_q",
+            "out",
+            0
+          ]
+        },
+        "id": "w9",
+        "to": {
+          "port": [
+            "gauss_q3",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_q",
+            "out",
+            0
+          ]
+        },
+        "id": "w10",
+        "to": {
+          "port": [
+            "gauss_q3",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_q",
+            "out",
+            0
+          ]
+        },
+        "id": "w11",
+        "to": {
+          "port": [
+            "gauss_q3",
+            "in",
+            2
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_q",
+            "out",
+            0
+          ]
+        },
+        "id": "w12",
+        "to": {
+          "port": [
+            "gauss_dv",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_q3",
+            "out",
+            0
+          ]
+        },
+        "id": "w13",
+        "to": {
+          "port": [
+            "gauss_dv",
+            "in",
+            1
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_v",
+            "out",
+            0
+          ]
+        },
+        "id": "w14",
+        "to": {
+          "port": [
+            "gauss_q",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_dv",
+            "out",
+            0
+          ]
+        },
+        "id": "w15",
+        "to": {
+          "port": [
+            "gauss_v",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_q",
+            "out",
+            0
+          ]
+        },
+        "id": "w16",
+        "to": {
+          "port": [
+            "gauss_scope",
+            "in",
+            0
+          ]
+        }
+      },
+      {
+        "bends": [],
+        "from": {
+          "port": [
+            "gauss_v",
+            "out",
+            0
+          ]
+        },
+        "id": "w17",
+        "to": {
+          "port": [
+            "gauss_scope",
+            "in",
+            1
+          ]
+        }
+      }
+    ]
+  },
+  "document_kind": "s7.diagram",
+  "dt": 0.0125,
+  "id": "duffing_hardening",
+  "probes": [
+    {
+      "element": "cromer_state",
+      "name": "cromer q",
+      "port": 0
+    },
+    {
+      "element": "cromer_state",
+      "name": "cromer v",
+      "port": 1
+    },
+    {
+      "element": "gauss_q",
+      "name": "gauss q",
+      "port": 0
+    },
+    {
+      "element": "gauss_v",
+      "name": "gauss v",
+      "port": 0
+    }
+  ],
+  "schema": {
+    "connections": [
+      {
+        "from_element": "cromer_state",
+        "from_port": 0,
+        "to_element": "cromer_q3",
+        "to_port": 0
+      },
+      {
+        "from_element": "cromer_state",
+        "from_port": 0,
+        "to_element": "cromer_q3",
+        "to_port": 1
+      },
+      {
+        "from_element": "cromer_state",
+        "from_port": 0,
+        "to_element": "cromer_q3",
+        "to_port": 2
+      },
+      {
+        "from_element": "cromer_state",
+        "from_port": 0,
+        "to_element": "cromer_dv",
+        "to_port": 0
+      },
+      {
+        "from_element": "cromer_q3",
+        "from_port": 0,
+        "to_element": "cromer_dv",
+        "to_port": 1
+      },
+      {
+        "from_element": "cromer_dv",
+        "from_port": 0,
+        "to_element": "cromer_state",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_q",
+        "from_port": 0,
+        "to_element": "gauss_q3",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_q",
+        "from_port": 0,
+        "to_element": "gauss_q3",
+        "to_port": 1
+      },
+      {
+        "from_element": "gauss_q",
+        "from_port": 0,
+        "to_element": "gauss_q3",
+        "to_port": 2
+      },
+      {
+        "from_element": "gauss_q",
+        "from_port": 0,
+        "to_element": "gauss_dv",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_q3",
+        "from_port": 0,
+        "to_element": "gauss_dv",
+        "to_port": 1
+      },
+      {
+        "from_element": "gauss_v",
+        "from_port": 0,
+        "to_element": "gauss_q",
+        "to_port": 0
+      },
+      {
+        "from_element": "gauss_dv",
+        "from_port": 0,
+        "to_element": "gauss_v",
+        "to_port": 0
+      }
+    ],
+    "elements": [
+      {
+        "id": "cromer_state",
+        "params": {
+          "initial_position": 1.0,
+          "initial_velocity": 0.0
+        },
+        "type": "SymplecticIntegrator"
+      },
+      {
+        "id": "cromer_q3",
+        "params": {
+          "factors": [
+            1,
+            1,
+            1
+          ]
+        },
+        "type": "Multiply"
+      },
+      {
+        "id": "cromer_dv",
+        "params": {
+          "weights": [
+            -1,
+            -1
+          ]
+        },
+        "type": "Adder"
+      },
+      {
+        "id": "gauss_q",
+        "params": {
+          "initial_value": 1.0
+        },
+        "type": "GaussLegendreIntegrator"
+      },
+      {
+        "id": "gauss_v",
+        "params": {
+          "initial_value": 0.0
+        },
+        "type": "GaussLegendreIntegrator"
+      },
+      {
+        "id": "gauss_q3",
+        "params": {
+          "factors": [
+            1,
+            1,
+            1
+          ]
+        },
+        "type": "Multiply"
+      },
+      {
+        "id": "gauss_dv",
+        "params": {
+          "weights": [
+            -1,
+            -1
+          ]
+        },
+        "type": "Adder"
+      }
+    ],
+    "name": "duffing_hardening"
+  },
+  "sheet": {
+    "height_mm": 230.0,
+    "orientation": "landscape",
+    "width_mm": 410.0
+  },
+  "studio_run": {
+    "clear_scope_traces": true,
+    "runtime_seconds": 20
+  }
+}

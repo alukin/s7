@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "repo_sha": "f07f67f40d871e45d2094f547fe9aff17c42cc44",
+  "dirty_worktree": false,
+  "os": "Linux",
+  "os_release": "7.3.11-300.fc45.x86_64",
+  "architecture": "x86_64",
+  "python": "3.15.3",
+  "cpu_count": 8,
+  "cmake": "cmake version 4.3.0",
+  "cxx": "c++ (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3)",
+  "qt6_core": "6.12.1",
+  "fingerprint_sha256": "fa572231625a6c52d27e02ef4a7f58e49bc0910752e17bb1c66cd7e55a2e92b8"
+}

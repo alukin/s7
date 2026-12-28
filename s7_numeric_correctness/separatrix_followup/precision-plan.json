@@ -1,0 +1,9 @@
+{
+  "delta": -0.00001,
+  "duration": 100,
+  "early_duration": 2,
+  "direct_trapezoid_rates": [10, 20, 40, 80, 160, 183, 256, 384],
+  "lifted_gauss_rates": [5, 10, 20, 40, 80, 160, 320, 640, 1280],
+  "precision_bits": 256,
+  "outputs": "Maximum absolute angle error on two specified time windows. For direct trapezoid also compare F64 publications to the real-arithmetic solution of the same discrete update over their shared prefix."
+}

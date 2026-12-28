@@ -1,0 +1,66 @@
+{
+  "backend": "scalar",
+  "bits": 160,
+  "classification": "pass",
+  "component_bound_sample_indices": [
+    [
+      14379,
+      14379
+    ],
+    [
+      14238,
+      14238
+    ]
+  ],
+  "component_error_intervals": [
+    [
+      "38319156512742180990406305524153534286969/22835963083295358096932575511191922182123945984",
+      "38319156512742180990406305524153534362337/22835963083295358096932575511191922182123945984"
+    ],
+    [
+      "613104611528539185701487608703396875593643/730750818665451459101842416358141509827966271488",
+      "613104611528539185701487608703396877908187/730750818665451459101842416358141509827966271488"
+    ]
+  ],
+  "flint": "3.6.0",
+  "grid": {
+    "count": 16001,
+    "physical_time": "n/rate",
+    "rate": 160
+  },
+  "input_sha256": null,
+  "method": "gauss",
+  "model": {
+    "case": "pendulum",
+    "initial": [
+      0.0,
+      2.00000499999375
+    ],
+    "lifted": false,
+    "parameters": [],
+    "variant": "+1e-05"
+  },
+  "overall_error_interval": [
+    "38319156512742180990406305524153534286969/22835963083295358096932575511191922182123945984",
+    "38319156512742180990406305524153534362337/22835963083295358096932575511191922182123945984"
+  ],
+  "python_flint": "0.9.0",
+  "raw_path": "native/pendulum-+1e-05-direct-gauss-160hz.txt",
+  "raw_sha256": "5246ee804f5e89a540f46c793db31287a91e5af800add177478bb51ead7d8678",
+  "reference_max_width": "683635501/44601490397061246283071436545296723011960832",
+  "reference_width_budget": "1/1000000000000000000000000000000",
+  "replay": "python3 s7_numeric_correctness/certify_selected.py s7_numeric_correctness/out",
+  "rounding": "Arb outward enclosures; exact rational absolute-error reduction",
+  "sampled_odd_pi_band_changes": {
+    "recorded_positive_negative": [
+      7,
+      0
+    ],
+    "reference_positive_negative": [
+      7,
+      0
+    ]
+  },
+  "target": "1/10",
+  "target_component": 0
+}

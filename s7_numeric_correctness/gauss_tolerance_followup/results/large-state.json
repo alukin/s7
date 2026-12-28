@@ -1,0 +1,134 @@
+[
+  {
+    "publications": [
+      {
+        "gauss_newton_total": 1,
+        "gauss_residual": 0.006615843502243499,
+        "model_ns": 1000000,
+        "n": 0,
+        "step": 1,
+        "values": [
+          "0x1.e8480000d1b71p+19",
+          "-0x1.ffffee1p-1"
+        ]
+      },
+      {
+        "gauss_newton_total": 2,
+        "gauss_residual": 0.0032145984829609047,
+        "model_ns": 2000000,
+        "n": 1,
+        "step": 2,
+        "values": [
+          "0x1.e84800003f66fp+19",
+          "-0x1.35949fep-2"
+        ]
+      }
+    ],
+    "raw": "production-large-state.jsonl",
+    "terminal": {
+      "derivative_vectors": 18,
+      "jacobian_probes": 4,
+      "line_search_trials": 2,
+      "newton_iterations": 2,
+      "observation_ns": 11314,
+      "status": "complete",
+      "stepping_ns": 20184
+    },
+    "variant": "production"
+  },
+  {
+    "publications": [
+      {
+        "gauss_newton_total": 1,
+        "gauss_residual": 0.1504792761791134,
+        "model_ns": 1000000,
+        "n": 0,
+        "step": 1,
+        "values": [
+          "0x1.e8480000d1b71p+19",
+          "-0x1.ffffee1p-1"
+        ]
+      },
+      {
+        "gauss_newton_total": 2,
+        "gauss_residual": 0.07311697333203167,
+        "model_ns": 2000000,
+        "n": 1,
+        "step": 2,
+        "values": [
+          "0x1.e84800003f66fp+19",
+          "-0x1.35949fep-2"
+        ]
+      }
+    ],
+    "raw": "tolerance-1e-15-large-state.jsonl",
+    "terminal": {
+      "derivative_vectors": 18,
+      "jacobian_probes": 4,
+      "line_search_trials": 2,
+      "newton_iterations": 2,
+      "observation_ns": 10965,
+      "status": "complete",
+      "stepping_ns": 16063
+    },
+    "variant": "tolerance-1e-15"
+  },
+  {
+    "publications": [
+      {
+        "gauss_newton_total": 1,
+        "gauss_residual": 0.18755622559096258,
+        "model_ns": 1000000,
+        "n": 0,
+        "step": 1,
+        "values": [
+          "0x1.e8480000d1b71p+19",
+          "-0x1.ffffee1p-1"
+        ]
+      },
+      {
+        "gauss_newton_total": 2,
+        "gauss_residual": 0.09113243958236403,
+        "model_ns": 2000000,
+        "n": 1,
+        "step": 2,
+        "values": [
+          "0x1.e84800003f66fp+19",
+          "-0x1.35949fep-2"
+        ]
+      }
+    ],
+    "raw": "near-floor-large-state.jsonl",
+    "terminal": {
+      "derivative_vectors": 18,
+      "jacobian_probes": 4,
+      "line_search_trials": 2,
+      "newton_iterations": 2,
+      "observation_ns": 10964,
+      "status": "complete",
+      "stepping_ns": 16693
+    },
+    "variant": "near-floor"
+  },
+  {
+    "publications": [],
+    "raw": "lower-floor-diagnostic-large-state.jsonl",
+    "terminal": {
+      "after_retry": [
+        "0x1.e8480000d1b71p+19",
+        "0x0p+0"
+      ],
+      "after_retry_step": 0,
+      "attempted_step": 1,
+      "completed_step": 0,
+      "error": "Gauss-Legendre line search did not reduce the stage residual.",
+      "restored": [
+        "0x1.e8480000d1b71p+19",
+        "0x0p+0"
+      ],
+      "retry_error": "",
+      "status": "step_failed"
+    },
+    "variant": "lower-floor-diagnostic"
+  }
+]

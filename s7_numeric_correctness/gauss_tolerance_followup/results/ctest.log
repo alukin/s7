@@ -1,0 +1,65 @@
+production
+Test project /home/al/projects/s7/s7l2/build-numeric-research
+    Start  49: s7core_coupled_integration_smoke
+1/3 Test  #49: s7core_coupled_integration_smoke ...   Passed    0.02 sec
+    Start 215: s7tests_gauss_predictions_smoke
+2/3 Test #215: s7tests_gauss_predictions_smoke ....   Passed    0.09 sec
+    Start 216: s7tests_gauss_saved_profiles
+3/3 Test #216: s7tests_gauss_saved_profiles .......   Passed    0.82 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   0.94 sec
+tolerance-1e-14
+Test project /home/al/projects/s7/s7l2/build-numeric-research
+    Start  49: s7core_coupled_integration_smoke
+1/3 Test  #49: s7core_coupled_integration_smoke ...   Passed    0.03 sec
+    Start 215: s7tests_gauss_predictions_smoke
+2/3 Test #215: s7tests_gauss_predictions_smoke ....   Passed    0.10 sec
+    Start 216: s7tests_gauss_saved_profiles
+3/3 Test #216: s7tests_gauss_saved_profiles .......   Passed    0.84 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   0.96 sec
+tolerance-1e-15
+Test project /home/al/projects/s7/s7l2/build-numeric-research
+    Start  49: s7core_coupled_integration_smoke
+1/3 Test  #49: s7core_coupled_integration_smoke ...   Passed    0.02 sec
+    Start 215: s7tests_gauss_predictions_smoke
+2/3 Test #215: s7tests_gauss_predictions_smoke ....   Passed    0.10 sec
+    Start 216: s7tests_gauss_saved_profiles
+3/3 Test #216: s7tests_gauss_saved_profiles .......   Passed    0.82 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   0.95 sec
+near-floor
+Test project /home/al/projects/s7/s7l2/build-numeric-research
+    Start  49: s7core_coupled_integration_smoke
+1/3 Test  #49: s7core_coupled_integration_smoke ...   Passed    0.02 sec
+    Start 215: s7tests_gauss_predictions_smoke
+2/3 Test #215: s7tests_gauss_predictions_smoke ....   Passed    0.09 sec
+    Start 216: s7tests_gauss_saved_profiles
+3/3 Test #216: s7tests_gauss_saved_profiles .......   Passed    0.81 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   0.92 sec
+lower-floor-diagnostic
+Test project /home/al/projects/s7/s7l2/build-numeric-research
+    Start  49: s7core_coupled_integration_smoke
+1/3 Test  #49: s7core_coupled_integration_smoke ...***Failed    0.02 sec
+Gauss-Legendre line search did not reduce the stage residual.
+
+    Start 215: s7tests_gauss_predictions_smoke
+2/3 Test #215: s7tests_gauss_predictions_smoke ....   Passed    0.09 sec
+    Start 216: s7tests_gauss_saved_profiles
+3/3 Test #216: s7tests_gauss_saved_profiles .......   Passed    0.81 sec
+
+67% tests passed, 1 tests failed out of 3
+
+Total Test time (real) =   0.92 sec
+
+The following tests FAILED:
+	 49 - s7core_coupled_integration_smoke (Failed)

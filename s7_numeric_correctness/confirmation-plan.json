@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "batch": "Additional confirmation with parameter combinations absent from the pilot and main matrix",
+  "time_grid": "exact rational n/rate; both endpoints included",
+  "cases": [
+    {"id":"pendulum-libration", "model":"pendulum", "delta":-0.000003, "method":"gauss", "lifted":true, "rate":30, "horizon":100, "target":"0.1", "positive_crossings":0},
+    {"id":"pendulum-rotation", "model":"pendulum", "delta":0.000003, "method":"gauss", "lifted":true, "rate":30, "horizon":100, "target":"0.1", "requires_positive_crossing":true},
+    {"id":"duffing-amplitude", "model":"duffing", "initial":[0.75,0.0], "method":"gauss", "rate":30, "horizon":200, "target":"0.001"},
+    {"id":"logistic-growth", "model":"logistic", "initial":[0.25], "params":[3.0], "method":"gauss", "rate":12, "horizon":16, "target":"0.003"}
+  ]
+}

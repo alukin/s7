@@ -1,0 +1,15 @@
+{
+  "source": "All five same-equation, same-step accuracy losses of production S7 Gauss versus classical RK4 in results/selections.json.",
+  "cases": [
+    {"case": "duffing-A1", "rate": 640},
+    {"case": "pendulum-below", "rate": 320},
+    {"case": "pendulum-below", "rate": 640},
+    {"case": "pendulum-above", "rate": 320},
+    {"case": "pendulum-above", "rate": 640}
+  ],
+  "variants": ["production", "tolerance-1e-14", "tolerance-1e-15", "near-floor"],
+  "rounding_factor": "16",
+  "precision_bits": 192,
+  "discrete_controls": ["stored-16", "stored-24", "exact-tableau", "exact-step"],
+  "measurements": "Score every publication against the analytic solution. Compare independent binary128 stage-position Picard controls for the represented update, deeper iteration, exact tableau with represented h, and rational h with represented tableau. Report the signed pendulum energy drift and Newton iteration histogram as numerical diagnostics. Keep direct pendulum RK4 for context and judge recovery against RK4 on the same lifted equations."
+}

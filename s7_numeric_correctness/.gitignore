@@ -1,0 +1,7 @@
+/out/
+__pycache__/
+!/gauss_tolerance_followup/results/ctest.log
+!/nonlinear_accuracy_followup/results/ctest.log
+!/nonlinear_accuracy_followup/results/scoring-tests.log
+!/rk4_comparison/results/ctest.log
+!/rk4_comparison/results/reference-tests.log

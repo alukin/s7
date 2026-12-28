@@ -1,0 +1,179 @@
+--- a/s7l2/s7core/include/s7/elements.hpp
++++ b/s7l2/s7core/include/s7/elements.hpp
+@@ -12,7 +12,10 @@
+ #include "s7/convert.hpp"
+ #include "s7/signal_values.hpp"
+ 
++#include <bit>
+ #include <cmath>
++#include <numeric>
++#include <variant>
+ #include <numbers>
+ #include <stdexcept>
+ #include <string>
+@@ -759,26 +762,59 @@
+         candidate_ = base_value_ + detail::trapezoid_increment(base_input_,
+             detail::integrator_result(read_input<value_type>(0)), half_dt_);
+         detail::integrator_result(candidate_);
++        if constexpr (is_complex_signal_type(Type)) {
++            return component_converged(candidate_.real(), output_value_.real(), base_value_.real()) &&
++                   component_converged(candidate_.imag(), output_value_.imag(), base_value_.imag());
++        } else {
++            return component_converged(candidate_, output_value_, base_value_);
++        }
++    }
++
++    [[nodiscard]] bool trapezoid_cycle_is_narrow() const override
++    {
++        if constexpr (Type == SignalType::F64) {
++            if (std::bit_cast<std::uint64_t>(candidate_) != std::bit_cast<std::uint64_t>(previous_trial_)) return false;
++            const double midpoint = std::midpoint(output_value_, candidate_);
++            return component_converged(midpoint, output_value_, base_value_) &&
++                   component_converged(midpoint, candidate_, base_value_);
++        } else {
++            return false;
++        }
++    }
++
++    void try_trapezoid_cycle_midpoint() override
++    {
++        if constexpr (Type == SignalType::F64) {
++            saved_trial_ = output_value_;
++            output_value_ = std::midpoint(output_value_, candidate_);
++        }
++    }
++
++    void restore_trapezoid_cycle() override
++    {
++        if constexpr (Type == SignalType::F64) {
++            candidate_ = previous_trial_;
++            output_value_ = saved_trial_;
++        }
++    }
++
++private:
++    static bool component_converged(step_type candidate, step_type current, step_type base)
++    {
+         // Do not reduce F128 or complex components to double for convergence.
+         constexpr auto component = component_signal_type(Type);
+         constexpr int digits = component == SignalType::F16 ? 11 : component == SignalType::F32 ? 24 :
+                                component == SignalType::F64 ? 53 : 113;
+         const step_type relative = math::ldexp(step_type(1), 4 - digits); // 8 * machine epsilon
+-        const auto converged=[relative](step_type candidate, step_type current, step_type base) {
+-            const step_type scale=std::max({math::abs(candidate),math::abs(current),math::abs(base)});
+-            const step_type tolerance=std::max(std::numeric_limits<step_type>::denorm_min(),step_type(relative*scale));
+-            // Normalize first when comparing states of opposite signs, so
+-            // their difference cannot itself overflow. All states are finite.
+-            if (scale==step_type(0)) return true;
+-            if (scale>step_type(1)) return math::abs(candidate/scale-current/scale)<=relative;
+-            return math::abs(candidate-current)<=tolerance;
+-        };
+-        if constexpr (is_complex_signal_type(Type))
+-            return converged(candidate_.real(),output_value_.real(),base_value_.real()) &&
+-                   converged(candidate_.imag(),output_value_.imag(),base_value_.imag());
+-        else return converged(candidate_,output_value_,base_value_);
+-    }
+-
++        const step_type scale = std::max({math::abs(candidate), math::abs(current), math::abs(base)});
++        const step_type tolerance = std::max(std::numeric_limits<step_type>::denorm_min(), step_type(relative * scale));
++        // Normalize first when comparing states of opposite signs, so their difference cannot overflow.
++        if (scale == step_type(0)) return true;
++        if (scale > step_type(1)) return math::abs(candidate / scale - current / scale) <= relative;
++        return math::abs(candidate - current) <= tolerance;
++    }
++
++public:
+     // Scaled fixed-point defect after correction and before publication.
+     [[nodiscard]] double trapezoid_relative_residual() const
+     {
+@@ -797,7 +833,11 @@
+         }
+     }
+ 
+-    void publish_trapezoid_candidate() override { output_value_ = candidate_; }
++    void publish_trapezoid_candidate() override
++    {
++        if constexpr (Type == SignalType::F64) previous_trial_ = output_value_;
++        output_value_ = candidate_;
++    }
+ 
+     [[nodiscard]] std::optional<Rate> declared_rate() const override
+     {
+@@ -822,6 +862,8 @@
+     value_type base_input_{};
+     value_type candidate_{};
+     value_type previous_input_{};
++    [[no_unique_address]] std::conditional_t<Type == SignalType::F64, double, std::monostate> previous_trial_{};
++    [[no_unique_address]] std::conditional_t<Type == SignalType::F64, double, std::monostate> saved_trial_{};
+     bool has_previous_{false};
+ };
+ 
+--- a/s7l2/s7core/include/s7/trapezoid.hpp
++++ b/s7l2/s7core/include/s7/trapezoid.hpp
+@@ -20,6 +20,9 @@
+     virtual void prepare_trapezoid_step() = 0;
+     [[nodiscard]] virtual bool prepare_trapezoid_correction() = 0;
+     virtual void publish_trapezoid_candidate() = 0;
++    [[nodiscard]] virtual bool trapezoid_cycle_is_narrow() const { return false; }
++    virtual void try_trapezoid_cycle_midpoint() {}
++    virtual void restore_trapezoid_cycle() {}
+ };
+ 
+ } // namespace s7
+--- a/s7l2/s7core/src/runtime.cpp
++++ b/s7l2/s7core/src/runtime.cpp
+@@ -240,8 +240,24 @@
+             for (auto& stage : domain.trapezoids) {
+                 converged = stage.integration->prepare_trapezoid_correction() && converged;
+             }
+-            if (!converged && iteration + 1 == max_iterations) break;
+-            for (auto& stage : domain.trapezoids) stage.integration->publish_trapezoid_candidate();
++            if (!converged && iteration + 1 == max_iterations) {
++                if (!std::ranges::all_of(domain.trapezoids, [](const auto& stage) {
++                        return stage.integration->trapezoid_cycle_is_narrow();
++                    })) break;
++                for (auto& stage : domain.trapezoids) stage.integration->try_trapezoid_cycle_midpoint();
++                domain.trapezoid_trial.replay();
++                converged = true;
++                for (auto& stage : domain.trapezoids) {
++                    converged = stage.integration->prepare_trapezoid_correction() && converged;
++                }
++                if (!converged) {
++                    for (auto& stage : domain.trapezoids) stage.integration->restore_trapezoid_cycle();
++                    break;
++                }
++                // Stage the midpoint itself, whose residual was evaluated.
++            } else {
++                for (auto& stage : domain.trapezoids) stage.integration->publish_trapezoid_candidate();
++            }
+             if (converged) {
+                 for (const auto& stage : domain.trapezoids) {
+                     for (auto i = stage.outputs.begin; i < stage.outputs.end; ++i) {
+--- a/s7l2/s7core/tests/trapezoid_smoke.cpp
++++ b/s7l2/s7core/tests/trapezoid_smoke.cpp
+@@ -345,18 +345,13 @@
+ void rounding_cycle() {
+     constexpr double initial = 0x1.0000000000021p+0;
+     s7::NodeRuntime cyclic(s7::Compiler::compile(rounded_decay(initial)));
+-    for (int attempt = 0; attempt < 2; ++attempt) {
+-        bool rejected = false;
+-        try { cyclic.step(); }
+-        catch (const std::runtime_error& error) {
+-            const std::string message = error.what();
+-            rejected = message.contains("did not converge after 64 fixed-point iterations") &&
+-                       message.contains("Largest relative residual:") && message.contains("at 'x'");
+-        }
+-        require(rejected && cyclic.step_count() == 0 && cyclic.real_output_of("x") == initial &&
+-                    cyclic.real_output_of("f") == 0.0,
+-                "Rounded two-cycle rejection must restore the initial publication and derivative on retry");
+-    }
++    cyclic.step();
++    require(cyclic.step_count() == 1 && cyclic.real_output_of("x") == initial,
++            "Recovering a rounded two-cycle must first publish the base state");
++    cyclic.step();
++    require(cyclic.step_count() == 2 && cyclic.real_output_of("x") == 0x1.8e38e38e38e72p-1 &&
++                std::abs(cyclic.real_output_of("x") - initial * (7.0 / 9.0)) < 1e-15,
++            "Recovering a rounded two-cycle must stage the residual-checked midpoint");
+ 
+     const double neighbor = std::nextafter(initial, 0.0);
+     s7::NodeRuntime nearby(s7::Compiler::compile(rounded_decay(neighbor)));

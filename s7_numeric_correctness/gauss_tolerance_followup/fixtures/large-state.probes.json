@@ -1,0 +1,14 @@
+{
+  "probes": [
+    {
+      "name": "x",
+      "element": "x",
+      "port": 0
+    },
+    {
+      "name": "rhs",
+      "element": "rate",
+      "port": 0
+    }
+  ]
+}

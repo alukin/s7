@@ -1,0 +1,57 @@
+{
+  "backend": "scalar",
+  "bits": 160,
+  "classification": "pass",
+  "component_bound_sample_indices": [
+    [
+      15926,
+      15926
+    ],
+    [
+      15830,
+      15830
+    ]
+  ],
+  "component_error_intervals": [
+    [
+      "3397023521771285453791561403886268509520505/46768052394588893382517914646921056628989841375232",
+      "1698511760885642726895780701943134254863415/23384026197294446691258957323460528314494920687616"
+    ],
+    [
+      "22056591665297262370613938577152532851678431/187072209578355573530071658587684226515959365500928",
+      "22056591665297262370613938577152532852889209/187072209578355573530071658587684226515959365500928"
+    ]
+  ],
+  "flint": "3.6.0",
+  "grid": {
+    "count": 16001,
+    "physical_time": "n/rate",
+    "rate": 80
+  },
+  "input_sha256": null,
+  "method": "gauss",
+  "model": {
+    "case": "duffing",
+    "initial": [
+      1.0,
+      0.0
+    ],
+    "lifted": false,
+    "parameters": [],
+    "variant": "A1"
+  },
+  "overall_error_interval": [
+    "22056591665297262370613938577152532851678431/187072209578355573530071658587684226515959365500928",
+    "22056591665297262370613938577152532852889209/187072209578355573530071658587684226515959365500928"
+  ],
+  "python_flint": "0.9.0",
+  "raw_path": "native/duffing-A1-direct-gauss-80hz.txt",
+  "raw_sha256": "280f23b4928e24fff0a54d3230c6b0f7b5f1882295557b9b88c408807ef04016",
+  "reference_max_width": "21141/2923003274661805836407369665432566039311865085952",
+  "reference_width_budget": "1/1000000000000000000000000000000",
+  "replay": "python3 s7_numeric_correctness/certify_selected.py s7_numeric_correctness/out",
+  "rounding": "Arb outward enclosures; exact rational absolute-error reduction",
+  "sampled_odd_pi_band_changes": null,
+  "target": "1/1000",
+  "target_component": 0
+}
