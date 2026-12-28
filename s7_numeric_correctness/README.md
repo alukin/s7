@@ -2,6 +2,8 @@
 
 **Completed study** · [Findings and reproducibility](REPORT.md) · [S7 improvement recommendations](RECOMMENDATIONS.md)
 
+**Next study** · [Hybrid systems — five test cases and Codex assignment](HYBRID_SYSTEMS.md)
+
 Research plan and executable Codex assignment · 27 December 2026
 Repository [alukin/s7](https://github.com/alukin/s7) · Pilot revision `b76d6cf2aef5f7fd77c76fe1be03b28e0e0c13dc`
 
