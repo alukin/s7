@@ -314,6 +314,73 @@ void rollback() {
     require(std::abs(contractive.real_output_of("x") - 1.0/3.0) < 2e-14,
             "The same decay at a contractive step must publish the trapezoidal endpoint");
 }
+
+class RoundedDecay final : public s7::Element {
+public:
+    RoundedDecay() : Element("RoundedDecay") {
+        register_input(0, "in", s7::SignalType::F64, nullptr);
+        register_output(0, "out", s7::SignalType::F64, &value_);
+    }
+
+    void step() override {
+        // In real arithmetic this is -2*x. The shift quantizes the input
+        // before the multiplication and reproduces a rounding cycle without libm.
+        const double shifted = read_input<double>(0) + 128.0;
+        value_ = -2.0 * (shifted - 128.0);
+    }
+
+private:
+    double value_{};
+};
+
+s7::Schema rounded_decay(double initial) {
+    s7::Schema schema("trapezoid_rounded_decay");
+    schema.add_element("x", [=] { return std::make_unique<s7::TrapezoidIntegrator>(0.125, initial); });
+    schema.add_element("f", [] { return std::make_unique<RoundedDecay>(); });
+    schema.connect("x", 0, "f", 0);
+    schema.connect("f", 0, "x", 0);
+    return schema;
+}
+
+void rounding_cycle() {
+    constexpr double initial = 0x1.0000000000021p+0;
+    s7::NodeRuntime cyclic(s7::Compiler::compile(rounded_decay(initial)));
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        bool rejected = false;
+        try { cyclic.step(); }
+        catch (const std::runtime_error& error) {
+            const std::string message = error.what();
+            rejected = message.contains("did not converge after 64 fixed-point iterations") &&
+                       message.contains("Largest relative residual:") && message.contains("at 'x'");
+        }
+        require(rejected && cyclic.step_count() == 0 && cyclic.real_output_of("x") == initial &&
+                    cyclic.real_output_of("f") == 0.0,
+                "Rounded two-cycle rejection must restore the initial publication and derivative on retry");
+    }
+
+    const double neighbor = std::nextafter(initial, 0.0);
+    s7::NodeRuntime nearby(s7::Compiler::compile(rounded_decay(neighbor)));
+    nearby.step();
+    require(nearby.step_count() == 1 && nearby.real_output_of("x") == neighbor,
+            "The rounding-cycle neighbor must publish its initial state first");
+    nearby.step();
+    // Two rounded derivative inputs contribute at most about 3.2e-15 to
+    // the real endpoint error. Allow a few additional binary64 roundings.
+    require(nearby.step_count() == 2 && std::abs(nearby.real_output_of("x") - neighbor * (7.0 / 9.0)) < 4e-15,
+            "The rounding-cycle neighbor must publish the discrete decay endpoint within rounding error");
+
+    // This Picard map is T(x)=-x. It alternates exactly between -1 and 1.
+    // Its midpoint solves the discrete equation, but the iterates are far apart.
+    s7::NodeRuntime undamped(s7::Compiler::compile(decay(0.125, -16.0)));
+    bool rejected = false;
+    try { undamped.step(); }
+    catch (const std::runtime_error& error) {
+        rejected = std::string(error.what()).contains("did not converge after 64 fixed-point iterations");
+    }
+    require(rejected && undamped.step_count() == 0 && undamped.real_output_of("x") == 1.0 &&
+                undamped.real_output_of("f") == 0.0,
+            "A wide two-cycle must be rejected with its publications restored");
+}
 } // namespace
 
 int main() try {
@@ -327,7 +394,7 @@ int main() try {
     typed_small_signal<s7::SignalType::F64>(); typed_small_signal<s7::SignalType::F128>();
     typed_small_signal<s7::SignalType::C16>(); typed_small_signal<s7::SignalType::C32>();
     typed_small_signal<s7::SignalType::C64>(); typed_small_signal<s7::SignalType::C128>();
-    oscillator(false); oscillator(true); nonlinear(); validation(); held_source(); rollback();
+    oscillator(false); oscillator(true); nonlinear(); validation(); held_source(); rollback(); rounding_cycle();
     std::cout << "Implicit trapezoid: typed states, second-order scalar/nonlinear convergence, coupled energy, validation and rollback passed\n";
     return 0;
 } catch (const std::exception& error) {
