@@ -13,6 +13,14 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(s7runtime_simulation_cli PROPERTIES TIMEOUT 120)
 endif()
 
+if(S7_LOCAL_ONLY)
+    target_sources(s7runtime PRIVATE src/main_local.cpp)
+    set_target_properties(s7runtime PROPERTIES INSTALL_RPATH "$ORIGIN/../${CMAKE_INSTALL_LIBDIR}")
+    install(TARGETS s7runtime RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT s7runtime)
+    add_dependencies(build-tests s7runtime)
+    return()
+endif()
+
 # Plugin discovery and loading (PLUGIN_INTERFACE.md), shared by nodes, Studio and tools.
 add_library(s7plugins STATIC src/plugin_loader.cpp)
 target_include_directories(s7plugins PUBLIC

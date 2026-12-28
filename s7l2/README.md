@@ -196,6 +196,16 @@ F64 or C64 stream. The file starts with `#` metadata lines for the rate and
 signal type, followed by a CSV header and zero-based sample indices. Use
 `RecordedSource` with `format: "csv"` to replay it.
 
+For a source build dedicated to local experiments, configure and build with:
+
+```bash
+cmake -S . -B build-local -DS7_LOCAL_ONLY=ON
+cmake --build build-local --target s7runtime --parallel
+```
+
+This profile needs the S7 compiler, Boost.JSON and zlib. It builds the local
+runtime and core SDK without Qt, OpenSSL, transport or hardware backends.
+
 ### Runtime service
 
 While serving (`--serve-forever` or `--serve-seconds`), a clock-paced startup graph steps at `execution.step_rate_hz` (also set by `--step-rate <hz>`). A completed device simulation leaves the node serving and waiting for a new deployment. A deployed diagram with a model-time step `dt` uses a UTC grid, with one step every `dt` and the same start time on all nodes. SIGINT and SIGTERM stop stepping. For two local nodes discovered by Studio, see [Local headless nodes](docs/LOCAL_HEADLESS_NODES_DEMO.md).

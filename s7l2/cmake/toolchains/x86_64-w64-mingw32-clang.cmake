@@ -21,6 +21,8 @@ set(CMAKE_SYSTEM_PROCESSOR x86_64)
 set(S7_MINGW_SYSROOT "$ENV{HOME}/.cache/s7/msys2-ucrt64" CACHE PATH "MSYS2 UCRT64 sysroot for the Windows cross build")
 set(S7_LLVM_SUFFIX "-22" CACHE STRING "Suffix of the LLVM tool names (clang++-22)")
 set(S7_QT_HOST_PATH "/usr" CACHE PATH "Prefix of the host Qt 6 whose tools generate code for the target Qt")
+# Compiler probes must see the same sysroot and compiler as the actual targets.
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES S7_MINGW_SYSROOT S7_LLVM_SUFFIX S7_QT_HOST_PATH)
 if (NOT EXISTS "${S7_MINGW_SYSROOT}/include/c++")
 	message(FATAL_ERROR "No Windows sysroot at ${S7_MINGW_SYSROOT}; run tools/windows/fetch_msys2_sysroot.py "
 		"or pass -DS7_MINGW_SYSROOT=<dir>.")
