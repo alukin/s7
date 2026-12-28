@@ -234,10 +234,12 @@ from their own runs.
 For a finite run, a Scope with **Fit full run** enabled uses the configured
 duration as its time range, even when the last complete step is earlier.
 To inspect an interval, left-drag across it or open **Time range…** and enter
-the start and end in seconds. Use the wheel to zoom around the pointer and
+the start and end in seconds. Right-click the plot for **Set time range…** and
+**Fit full run**. Use the wheel to zoom around the pointer and
 middle-drag to pan. Manual navigation holds the chosen range through plot
 refreshes. Press **Home** or choose **Fit full run** to restore the overview.
-The Scope preview in the Observers dock uses the configured duration for a
+Right-click a plot in the Observers dock and choose **Open full viewer** to
+reach the viewer's controls. The Scope preview uses the configured duration for a
 finite run and a rolling 20-second window for a continuous run. It reduces
 samples in that interval while preserving endpoints and peaks. Time–Frequency
 uses the same model-time ranges for its map, input trace, and dock preview.

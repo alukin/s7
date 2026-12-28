@@ -160,15 +160,23 @@ void ObserversPanel::synchronize()
             card->freeze->setText("Freeze"); card->freeze->setToolTip("Freeze this preview only"); card->freeze->setCheckable(true); header->addWidget(card->freeze);
             auto* open = new QPushButton("Open", card->widget); open->setObjectName("observer.open."+id); open->setToolTip("Open the full viewer"); open->setFixedWidth(open->fontMetrics().horizontalAdvance("Open")+16); header->addWidget(open);
             auto* more = new QToolButton(card->widget); more->setObjectName("observer.menu."+id); more->setText("⋮");
-            more->setAccessibleName("Preview options for "+id); more->setToolTip("Channels, details and removal");
+            more->setAccessibleName("Preview options for "+id); more->setToolTip("Open the full viewer or change preview options");
             more->setFixedWidth(28); more->setStyleSheet("QToolButton::menu-indicator { image: none; width: 0; }");
             more->setPopupMode(QToolButton::InstantPopup); auto* menu = new QMenu(more); more->setMenu(menu); header->addWidget(more); layout->addLayout(header);
+            auto* openViewer = menu->addAction("Open full viewer");
+            openViewer->setObjectName("observer.openFullViewer."+id);
+            connect(openViewer, &QAction::triggered, open, &QPushButton::click);
+            menu->addSeparator();
             card->channels = menu->addAction("Plotted channels…"); card->channels->setObjectName("observer.channels."+id);
             auto* details = menu->addAction("Details / latest values"); details->setObjectName("observer.showDetails."+id); details->setCheckable(true);
             menu->addSeparator(); auto* remove = menu->addAction("Remove preview"); remove->setObjectName("observer.remove."+id);
             card->binding = new CompactLabel(card->widget); card->binding->hide(); layout->addWidget(card->binding);
             card->body = new QWidget(card->widget); auto* body = new QVBoxLayout(card->body); body->setContentsMargins(0, 0, 0, 0); body->setSpacing(3); layout->addWidget(card->body);
             card->viewport = new QWidget(card->body); card->viewport->setObjectName("observer.graph."+id); card->viewport->setFixedHeight(240);
+            card->viewport->setContextMenuPolicy(Qt::CustomContextMenu);
+            connect(card->viewport, &QWidget::customContextMenuRequested, menu, [viewport = card->viewport, menu](const QPoint& point) {
+                menu->popup(viewport->mapToGlobal(point));
+            });
             card->plotLayout = new QVBoxLayout(card->viewport); card->plotLayout->setContentsMargins(0, 0, 0, 0);
             card->placeholder = label(card->viewport); card->placeholder->setText("Waiting for samples"); card->plotLayout->addWidget(card->placeholder); body->addWidget(card->viewport);
             card->legend = new QWidget(card->body); card->legend->setObjectName("observer.legend."+id); auto* legendLayout = new QGridLayout(card->legend); legendLayout->setContentsMargins(0,0,0,0); legendLayout->setSpacing(2); card->legend->hide(); body->addWidget(card->legend);

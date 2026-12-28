@@ -1305,8 +1305,8 @@ private slots:
         editor()->showItem(node.get());
         auto* tabs = window_->findChild<SchemaTabs*>(); QVERIFY(tabs);
         menu = openMenu(); QVERIFY(menu);
-        QCOMPARE(menu->actions().last()->text(), QString("Open subsystem"));
-        menu->setActiveAction(menu->actions().last());
+        auto* subsystem = menuAction(*menu, QStringLiteral("Open subsystem")); QVERIFY(subsystem);
+        menu->setActiveAction(subsystem);
         QTest::keyClick(menu, Qt::Key_Return);
         QVERIFY(tabs->activeEditor()->scene()->elementNode("i_state"));
     }
@@ -2603,7 +2603,14 @@ private slots:
         QVERIFY(previewStatus->height() <= previewStatus->fontMetrics().lineSpacing()+4);
         capture(panel, "observers-compact-live", true);
         const auto capacity = runner->liveSources()["iq_scope"]->capacity();
-        panel->findChild<QPushButton*>("observer.open.iq_scope")->click();
+        auto* quick = preview->linePlot()->quickWidget(); QVERIFY(quick);
+        const auto point = quick->rect().center();
+        QContextMenuEvent context(QContextMenuEvent::Mouse, point, quick->mapToGlobal(point));
+        QApplication::sendEvent(quick, &context);
+        auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget()); QVERIFY(menu);
+        QCOMPARE(menu->actions().first()->objectName(), QString("observer.openFullViewer.iq_scope"));
+        menu->setActiveAction(menu->actions().first());
+        QTest::keyClick(menu, Qt::Key_Return);
         auto* full = dynamic_cast<ui::LiveOscilloscopeWindow*>(manager->find("LiveOscilloscope", "iq_scope")); QVERIFY(full && full->isVisible());
         QCOMPARE(runner->liveSources()["iq_scope"]->capacity(), capacity);
         full->findChild<QPushButton*>("live.freeze")->setChecked(true); QVERIFY(!panel->findChild<QToolButton*>("observer.freeze.iq_scope")->isChecked());
