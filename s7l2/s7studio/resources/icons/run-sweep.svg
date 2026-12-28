@@ -1,0 +1,7 @@
+<!-- SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M3 6.5v11l9-5.5z"/>
+  <path d="M15 7h2m-2 5h4m-4 5h6"/>
+</svg>

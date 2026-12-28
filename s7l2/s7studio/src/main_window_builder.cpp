@@ -13,7 +13,6 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QToolBar>
-#include <QToolButton>
 #include <Qt>
 #include <QWidget>
 #include <QTabWidget>
@@ -112,9 +111,9 @@ auto MainWindowBuilder::createActions(QMainWindow* window) -> MainWindowActions
 
     actions.openAction->setIcon(icon(QStringLiteral("folder-open")));
     actions.saveAction->setIcon(icon(QStringLiteral("device-floppy")));
-    actions.runAction->setIcon(icon(QStringLiteral("player-play"), QColor(0x2e, 0x7d, 0x32)));
-    actions.runSweepAction->setIcon(actions.runAction->icon());
-    actions.runSweepAction->setIconText(QStringLiteral("Run Sweep"));
+    const QColor runAccent(0x2e, 0x7d, 0x32);
+    actions.runAction->setIcon(icon(QStringLiteral("player-play"), runAccent));
+    actions.runSweepAction->setIcon(themedIcon(QStringLiteral(":/icons/run-sweep.svg"), runAccent));
     actions.runParametersAction->setIcon(themedIcon(QStringLiteral(":/icons/wrench.svg"), {}));
     actions.pauseAction->setIcon(icon(QStringLiteral("player-pause")));
     actions.resumeAction->setIcon(icon(QStringLiteral("player-track-next")));
@@ -127,7 +126,7 @@ auto MainWindowBuilder::createActions(QMainWindow* window) -> MainWindowActions
     actions.runParametersAction->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_R));
     actions.runParametersAction->setToolTip(QStringLiteral("Configure local simulation duration and sample rate (Ctrl+Shift+R)."));
     actions.runAction->setToolTip(QStringLiteral("Run local simulation (F5). Model time is independent of wall-clock speed."));
-    actions.runSweepAction->setToolTip(QStringLiteral("Set up a parameter sweep and view results as runs finish."));
+    actions.runSweepAction->setToolTip(QStringLiteral("Run Sweep. Set up a parameter sweep and view results as runs finish."));
     actions.pauseAction->setToolTip(QStringLiteral("Pause simulation after the current causal step, retaining captured results."));
     actions.resumeAction->setToolTip(QStringLiteral("Resume the paused simulation from its current state."));
     actions.stopAction->setToolTip(QStringLiteral("Stop simulation (Shift+F5), retaining captured results."));
@@ -197,9 +196,6 @@ auto MainWindowBuilder::buildMenuAndToolbar(QMainWindow* window, const MainWindo
     runToolBar->setToolButtonStyle(Qt::ToolButtonIconOnly);
     runToolBar->addAction(actions.runAction);
     runToolBar->addAction(actions.runSweepAction);
-    if (auto* button = qobject_cast<QToolButton*>(runToolBar->widgetForAction(actions.runSweepAction))) {
-        button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    }
     runToolBar->addAction(actions.pauseAction);
     runToolBar->addAction(actions.resumeAction);
     runToolBar->addAction(actions.stopAction);

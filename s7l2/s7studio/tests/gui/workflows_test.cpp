@@ -8034,9 +8034,14 @@ private slots:
         QCOMPARE(toolbar->actions().size(), 7);
         auto* configure = action("action.runConfiguration"); QVERIFY(configure);
         auto* sweep = action("action.runSweep"); QVERIFY(sweep);
+        auto* run = action("action.run"); QVERIFY(run);
         auto* menu = window_->findChild<QMenu*>("menu.run"); QVERIFY(menu);
         QVERIFY(menu->actions().contains(sweep));
-        QCOMPARE(toolbar->actions().indexOf(sweep), toolbar->actions().indexOf(action("action.run")) + 1);
+        QCOMPARE(sweep->text(), QStringLiteral("Run Sweep…"));
+        QCOMPARE(toolbar->actions().indexOf(sweep), toolbar->actions().indexOf(run) + 1);
+        const auto sweepIcon = sweep->icon().pixmap(toolbar->iconSize());
+        QVERIFY(!sweepIcon.isNull());
+        QVERIFY(sweepIcon.toImage() != run->icon().pixmap(toolbar->iconSize()).toImage());
         QCOMPARE(toolbar->actions().indexOf(configure), toolbar->actions().indexOf(action("action.stop")) + 1);
         // Real hover must show descriptions even when a button is disabled.
         const auto checkTooltip = [&](QAction* command) {
@@ -8056,8 +8061,7 @@ private slots:
         QVERIFY(!action("action.pause")->isEnabled());
         for (auto* command : toolbar->actions()) {
             auto* button = qobject_cast<QToolButton*>(toolbar->widgetForAction(command)); QVERIFY(button);
-            QCOMPARE(button->toolButtonStyle(), command == sweep ? Qt::ToolButtonTextBesideIcon : Qt::ToolButtonIconOnly);
-            if (command == sweep) QCOMPARE(button->text(), QStringLiteral("Run Sweep"));
+            QCOMPARE(button->toolButtonStyle(), Qt::ToolButtonIconOnly);
             QVERIFY(!command->icon().isNull());
             QVERIFY(!command->toolTip().isEmpty());
             QVERIFY(command->toolTip() != command->text());

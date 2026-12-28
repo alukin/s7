@@ -3,6 +3,7 @@
         <file alias="demo_startup.s7diagram">demo_startup.s7diagram</file>
     </qresource>
     <qresource prefix="/icons">
+        <file alias="run-sweep.svg">icons/run-sweep.svg</file>
         <file alias="wrench.svg">icons/wrench.svg</file>
     </qresource>
     <qresource prefix="/icons/tabler">
