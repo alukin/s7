@@ -192,6 +192,9 @@ template <SignalType Type>
     return text.str();
 }
 
+[[nodiscard]] float128_t float128_from_decimal(std::string_view text, std::string_view what,
+                                               std::string_view type);
+
 // The nearest value of F, as for a literal, rounded once: JSON integers
 // convert directly (exact in F128 up to 2^113), other numbers from the
 // double the JSON parser read. A value whose nearest F is infinite, or a
@@ -200,6 +203,11 @@ template <SignalType Type>
 template <typename F>
 [[nodiscard]] F float_from_json(const boost::json::value& json, const std::string_view what, const std::string_view type)
 {
+    if constexpr (std::is_same_v<F, float128_t>) {
+        if (const auto* text = json.if_string()) {
+            return float128_from_decimal(std::string_view(*text), what, type);
+        }
+    }
     if (!json.is_number()) {
         bad_value(what, "expected a number");
     }
@@ -228,11 +236,15 @@ template <typename F>
 
 } // namespace detail
 
+// Locale-independent decimal with enough digits to round-trip binary128.
+[[nodiscard]] std::string format_binary128(float128_t value);
+
 // Converts a JSON parameter value into Type's storage. Integers must be exact
 // and in range; floating-point values take the nearest representable value,
-// which must be finite and, for a nonzero value, nonzero (JSON numbers other
-// than integers have double precision, also for F128); complex values are a
-// number (imaginary part 0), [re, im] or {"re", "im"}.
+// which must be finite and, for a nonzero value, nonzero. JSON numbers other
+// than integers have double precision. F128 and C128 components also accept
+// quoted decimals rounded directly to binary128. Complex values are a scalar
+// (imaginary part 0), [re, im] or {"re", "im"}.
 template <SignalType Type>
 [[nodiscard]] signal_storage_t<Type> signal_value_from_json(const boost::json::value& json, const std::string_view what)
 {

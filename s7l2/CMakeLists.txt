@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
 cmake_minimum_required(VERSION 3.20)
-project(s7l2 VERSION 0.3.0 LANGUAGES CXX)
+project(s7l2 VERSION 0.3.1 LANGUAGES CXX)
 
 if (POLICY CMP0167)
 	cmake_policy(SET CMP0167 NEW)
@@ -347,6 +347,14 @@ add_subdirectory(s7noise)
 add_subdirectory(s7runtime)
 add_subdirectory(s7ctl)
 add_subdirectory(s7tests)
+
+if(Python3_Interpreter_FOUND)
+    s7_add_test_executable(s7_f128_registry tools/release/f128_registry.cpp)
+    target_link_libraries(s7_f128_registry PRIVATE s7core s7io s7net)
+    add_test(NAME s7_f128_registry_inventory
+        COMMAND Python3::Interpreter "${PROJECT_SOURCE_DIR}/tools/release/check_f128_registry.py"
+                --registry ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7_f128_registry>)
+endif()
 
 if (S7_BUILD_STUDIO)
 	add_subdirectory(s7studio)

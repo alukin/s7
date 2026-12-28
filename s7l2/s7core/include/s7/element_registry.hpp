@@ -10,6 +10,7 @@
 
 #include <boost/json.hpp>
 
+#include <concepts>
 #include <cstdint>
 #include <string>
 #include <unordered_map>
@@ -57,6 +58,11 @@ struct ElementCreationContext {
     [[nodiscard]] SignalType type(std::string_view variable = "T") const;
 
     [[nodiscard]] double get_real(const std::string& name) const;
+    // Parse a finite real parameter and check its declared bounds in Real.
+    // Use metadata type "value" to allow quoted decimals for binary128.
+    template <typename Real>
+        requires (std::same_as<Real, double> || std::same_as<Real, float128_t>)
+    [[nodiscard]] Real get_real_as(const std::string& name) const;
     [[nodiscard]] int64_t get_int(const std::string& name) const;
     [[nodiscard]] std::string get_string(const std::string& name) const;
     [[nodiscard]] bool has_param(const std::string& name) const;
@@ -70,9 +76,9 @@ struct ElementCreationContext {
                                                  const boost::json::object& params);
 
 // A schema element created through a registry descriptor with JSON params.
-// Elements with type variables become generic (types inferred; a pin
-// parameter such as "type" fixes one); others are concrete. The factory
-// receives checked_params(): creating the element reports bad parameters.
+// Primitive elements with type variables become generic. A pin such as
+// "type" fixes a variable. Schema-backed factories select their boundary
+// types before flattening. Factories receive checked_params().
 [[nodiscard]] ElementSpec make_element_spec(std::string id,
                                             const ElementDescriptor& descriptor,
                                             boost::json::object params);

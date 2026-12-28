@@ -131,7 +131,7 @@ int main(int argc, char** argv)
             for (const auto& id : region.upstream_state_ids) upstream.emplace_back(id);
             regions.emplace_back(json::object{{"method", static_cast<int>(region.method)},
                                               {"states", states}, {"upstream", upstream},
-                                              {"step", hex(region.step_seconds)}});
+                                              {"step", hex(static_cast<double>(region.step_seconds))}});
         }
         for (const auto& id : graph.memory_order) memory.emplace_back(id);
         for (const auto& id : graph.trapezoid_rhs) trapezoid_rhs.emplace_back(id);

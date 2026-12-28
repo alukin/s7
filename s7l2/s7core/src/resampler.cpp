@@ -8,79 +8,142 @@
 #include <cmath>
 #include <limits>
 #include <numeric>
-#include <numbers>
 
 namespace s7::resampling {
 namespace {
 using boost::multiprecision::uint256_t;
 
-long double hz(const Rate& rate)
+template <typename Real>
+Real hz(const Rate& rate)
 {
-    return static_cast<long double>(rate.numerator) / static_cast<long double>(rate.denominator);
+    return static_cast<Real>(rate.numerator) / static_cast<Real>(rate.denominator);
 }
 
 // Modified Bessel function of the first kind, order zero, by its power series.
-long double bessel_i0(const long double x)
+template <typename Real>
+Real bessel_i0(const Real x)
 {
-    long double sum = 1, term = 1;
-    const long double half = x / 2;
+    Real sum = 1, term = 1;
+    const Real half = x / 2;
+    constexpr Real tolerance = std::is_same_v<Real, float128_t> ? std::numeric_limits<Real>::epsilon() / 8 : Real{1e-21L};
     for (int k = 1; k < 1000; ++k) {
         term *= (half / k) * (half / k);
         sum += term;
-        if (term < sum * 1e-21L) break;
+        if (term < sum * tolerance) break;
     }
     return sum;
 }
-} // namespace
-
-std::vector<long double> design_anti_aliasing(const Rate& input, const Rate& output, const double attenuation_db,
-                                              const std::size_t max_taps)
+template <typename Real>
+std::vector<Real> design_kernel(const Rate& input, const Rate& output, const Real attenuation_db, const std::size_t max_taps)
 {
-    const long double fs_in = hz(input), fs_out = hz(output);
-    const long double cutoff = 0.45L * fs_out;      // midway between 0.4 and 0.5 of the output rate
-    const long double transition = 0.1L * fs_out;   // passband edge to stopband edge
-    const long double a = attenuation_db;
-    const long double omega = 2 * std::numbers::pi_v<long double> * transition / fs_in;
-    const long double beta = a > 50 ? 0.1102L * (a - 8.7L) : a >= 21 ? 0.5842L * std::pow(a - 21, 0.4L) + 0.07886L * (a - 21) : 0;
-    const long double estimate = std::ceil((a - 8) / (2.285L * omega)) + 1;
+    const Real fs_in = hz<Real>(input), fs_out = hz<Real>(output);
+    // Evaluate the published design constants in the working precision.
+    constexpr Real cutoff_fraction = Real{9} / 20, transition_fraction = Real{1} / 10;
+    const Real cutoff = cutoff_fraction * fs_out, transition = transition_fraction * fs_out;
+    const Real omega = 2 * math::pi_v<Real> * transition / fs_in;
+    const Real a = attenuation_db;
+    const Real beta = a > 50 ? (Real{1102} / 10000) * (a - Real{87} / 10)
+                    : a >= 21 ? (Real{5842} / 10000) * math::pow(a - 21, Real{2} / 5) + (Real{7886} / 100000) * (a - 21)
+                              : Real{};
+    const Real order = (a - 8) / ((Real{457} / 200) * omega);
+    const Real estimate = -math::floor(-order) + 1;
     // The actual kernel must be odd, so an even cap admits one fewer tap.
     const auto largest_odd = max_taps == 0 ? 0 : max_taps - (max_taps % 2 == 0);
-    if (!(estimate >= 1 && estimate <= static_cast<long double>(largest_odd))) {
+    if (!(estimate >= 1 && estimate <= static_cast<Real>(largest_odd))) {
         throw std::invalid_argument("Resampler anti-aliasing filter from " + input.to_string() + " to " + output.to_string() +
                                     " would need more than " + std::to_string(max_taps) + " taps.");
     }
     auto count = static_cast<std::size_t>(estimate);
     if (count % 2 == 0) ++count; // odd: an integer group delay
-    const auto middle = static_cast<long double>((count - 1) / 2);
-    const long double band = 2 * cutoff / fs_in;
-    std::vector<long double> taps(count);
-    long double sum = 0;
+    const auto middle = static_cast<Real>((count - 1) / 2);
+    const Real band = 2 * cutoff / fs_in;
+    const Real window_scale = bessel_i0(beta);
+    std::vector<Real> taps(count);
+    Real sum = 0;
+    [[maybe_unused]] Real compensation = 0;
     for (std::size_t n = 0; n < count; ++n) {
-        const long double offset = static_cast<long double>(n) - middle;
-        const long double x = band * offset;
-        const long double sinc = x == 0 ? 1 : std::sin(std::numbers::pi_v<long double> * x) / (std::numbers::pi_v<long double> * x);
-        const long double ratio = middle == 0 ? 0 : offset / middle;
-        const long double window = bessel_i0(beta * std::sqrt(std::max(0.0L, 1 - ratio * ratio))) / bessel_i0(beta);
+        const Real offset = static_cast<Real>(n) - middle;
+        const Real angle = math::pi_v<Real> * (band * offset);
+        const Real sinc = angle == 0 ? 1 : math::sin(angle) / angle;
+        const Real ratio = middle == 0 ? 0 : offset / middle;
+        const Real window = bessel_i0(beta * math::sqrt(std::max(Real{}, 1 - ratio * ratio))) / window_scale;
         taps[n] = band * sinc * window;
-        sum += taps[n];
+        if constexpr (std::is_same_v<Real, float128_t>) {
+            const Real corrected = taps[n] - compensation;
+            const Real next = sum + corrected;
+            compensation = (next - sum) - corrected;
+            sum = next;
+        } else {
+            sum += taps[n];
+        }
     }
     for (auto& tap : taps) tap /= sum; // unit gain at DC
     return taps;
 }
 
-Position input_position(const std::uint64_t step, const Rate& input, const Rate& output)
+// Round a nonnegative rational fraction directly to binary128. Each operand
+// fits in 128 bits. The shifted numerator needs at most 128 + 113 bits.
+float128_t ratio128(const uint128_t numerator, const uint128_t denominator)
 {
-    if (input.denominator==1 && output.denominator==1 && input.numerator && output.numerator &&
-        step<=std::numeric_limits<std::uint64_t>::max()/input.numerator) {
-        const auto scaled=step*input.numerator;
-        return {scaled/output.numerator, static_cast<long double>(scaled%output.numerator)/output.numerator};
+    constexpr int digits = std::numeric_limits<float128_t>::digits;
+    if (denominator <= (uint128_t{1} << digits)) {
+        return static_cast<float128_t>(numerator) / static_cast<float128_t>(denominator);
+    }
+    if (numerator == 0) return 0;
+    const uint256_t n = numerator, d = denominator;
+    int shift = static_cast<int>(boost::multiprecision::msb(d)) - static_cast<int>(boost::multiprecision::msb(n));
+    if ((n << shift) < d) ++shift;
+    shift += digits - 1;
+    const uint256_t scaled = n << shift;
+    uint256_t significand, remainder;
+    boost::multiprecision::divide_qr(scaled, d, significand, remainder);
+    remainder <<= 1;
+    if (remainder > d || (remainder == d && (significand & 1) != 0)) ++significand;
+    return math::ldexp(static_cast<float128_t>(significand.convert_to<uint128_t>()), -shift);
+}
+
+template <typename MakePosition>
+auto locate_sample(const std::uint64_t step, const Rate& input, const Rate& output, MakePosition make_position)
+{
+    if (input.denominator == 1 && output.denominator == 1 && input.numerator && output.numerator &&
+        step <= std::numeric_limits<std::uint64_t>::max() / input.numerator) {
+        const auto scaled = step * input.numerator;
+        return make_position(scaled / output.numerator, scaled % output.numerator, output.numerator);
     }
     const uint256_t numerator = uint256_t(step) * input.numerator * output.denominator;
     const uint256_t denominator = uint256_t(input.denominator) * output.numerator;
-    const uint256_t index = numerator / denominator;
+    uint256_t index, remainder;
+    boost::multiprecision::divide_qr(numerator, denominator, index, remainder);
     if (index > std::numeric_limits<std::uint64_t>::max()) throw std::overflow_error("Resampler input index overflow.");
-    const uint256_t remainder = numerator % denominator;
-    return {index.convert_to<std::uint64_t>(), remainder.convert_to<long double>() / denominator.convert_to<long double>()};
+    return make_position(index.convert_to<std::uint64_t>(), remainder, denominator);
+}
+} // namespace
+
+std::vector<long double> design_anti_aliasing(const Rate& input, const Rate& output, const double attenuation_db,
+                                             const std::size_t max_taps)
+{
+    return design_kernel(input, output, static_cast<long double>(attenuation_db), max_taps);
+}
+
+std::vector<float128_t> design_anti_aliasing128(const Rate& input, const Rate& output, const float128_t attenuation_db,
+                                               const std::size_t max_taps)
+{
+    return design_kernel(input, output, attenuation_db, max_taps);
+}
+
+Position input_position(const std::uint64_t step, const Rate& input, const Rate& output)
+{
+    return locate_sample(step, input, output, [](const std::uint64_t index, const auto& remainder, const auto& denominator) {
+        return Position{index, static_cast<long double>(remainder) / static_cast<long double>(denominator)};
+    });
+}
+
+Position128 input_position128(const std::uint64_t step, const Rate& input, const Rate& output)
+{
+    return locate_sample(step, input, output, [](const std::uint64_t index, const auto& remainder, const auto& denominator) {
+        const auto n = static_cast<uint128_t>(remainder), d = static_cast<uint128_t>(denominator);
+        return Position128{index, ratio128(n, d), ratio128(d - n, d)};
+    });
 }
 
 bool sample_before(const std::uint64_t a, const Rate& rate_a, const std::uint64_t b, const Rate& rate_b)

@@ -6,6 +6,7 @@
 
 #include "s7/element.hpp"
 #include "s7/buffered_output.hpp"
+#include "s7/signal_values.hpp"
 #include <boost/json.hpp>
 
 #include <array>
@@ -42,6 +43,24 @@ struct SignalTraits<ComplexValue> {
     static constexpr SignalType type = SignalType::C64;
     static constexpr std::string_view name = signal_type_name(SignalType::C64);
 };
+
+template <>
+struct SignalTraits<float128_t> {
+    static constexpr SignalType type = SignalType::F128;
+    static constexpr std::string_view name = signal_type_name(type);
+};
+
+template <>
+struct SignalTraits<std::complex<float128_t>> {
+    static constexpr SignalType type = SignalType::C128;
+    static constexpr std::string_view name = signal_type_name(type);
+};
+
+template <typename T>
+inline constexpr bool complex_sample = is_complex_signal_type(SignalTraits<T>::type);
+
+template <typename T>
+using SampleComponent = signal_storage_t<component_signal_type(SignalTraits<T>::type)>;
 
 inline void throw_bad_format(const std::string& message) {
     throw std::runtime_error("S7 IO format error: " + message);
@@ -92,7 +111,7 @@ protected:
     mutable std::string description_;
 };
 
-// Binary v3 is packed IEEE-754 binary64, always little-endian. Header fields
+// Binary v3 packs IEEE-754 components, always little-endian. Header fields
 // are written separately; native structs/padding never become file bytes.
 namespace detail {
 inline void write_u64(std::ostream& out, std::uint64_t value) {
@@ -107,6 +126,26 @@ inline std::uint64_t read_u64(std::istream& in) {
     std::uint64_t value=0;
     for (unsigned i=0;i<8;++i) value|=std::uint64_t(bytes[i])<<(8*i);
     return value;
+}
+template <typename F>
+void write_binary_component(std::ostream& out, F value) {
+    if constexpr (std::is_same_v<F, float128_t>) {
+        const auto bits = std::bit_cast<uint128_t>(value);
+        write_u64(out, static_cast<std::uint64_t>(bits));
+        write_u64(out, static_cast<std::uint64_t>(bits >> 64));
+    } else {
+        write_u64(out, std::bit_cast<std::uint64_t>(value));
+    }
+}
+template <typename F>
+F read_binary_component(std::istream& in) {
+    const auto low = read_u64(in);
+    if constexpr (std::is_same_v<F, float128_t>) {
+        const auto high = read_u64(in);
+        return std::bit_cast<F>((static_cast<uint128_t>(high) << 64) | low);
+    } else {
+        return std::bit_cast<F>(low);
+    }
 }
 inline Rate parse_recording_rate(const std::string& text) {
     const auto slash=text.find('/');
@@ -163,10 +202,11 @@ public:
     }
     auto write_sample(std::ostream& out, std::uint64_t sample_index, const T& value) const -> void override {
         if (sample_index!=write_index_) detail::throw_bad_format("compact binary samples must be contiguous from zero");
-        if constexpr (std::is_same_v<T,RealValue>) detail::write_u64(out,std::bit_cast<std::uint64_t>(value));
-        else {
-            detail::write_u64(out,std::bit_cast<std::uint64_t>(value.real()));
-            detail::write_u64(out,std::bit_cast<std::uint64_t>(value.imag()));
+        if constexpr (detail::complex_sample<T>) {
+            detail::write_binary_component(out, value.real());
+            detail::write_binary_component(out, value.imag());
+        } else {
+            detail::write_binary_component(out, value);
         }
         if (!out) detail::throw_bad_format("failed to write compact binary sample");
         ++write_index_;
@@ -176,9 +216,10 @@ public:
             if (in.bad()) detail::throw_bad_format("failed to read compact binary sample");
             return false;
         }
-        const double real=std::bit_cast<double>(detail::read_u64(in));
-        if constexpr (std::is_same_v<T,RealValue>) value=real;
-        else value=T(real,std::bit_cast<double>(detail::read_u64(in)));
+        using F = detail::SampleComponent<T>;
+        const auto real = detail::read_binary_component<F>(in);
+        if constexpr (detail::complex_sample<T>) value = T(real, detail::read_binary_component<F>(in));
+        else value = real;
         sample_index=read_index_++;
         return true;
     }
@@ -269,29 +310,64 @@ private:
     [[nodiscard]] char separator() const { return csv_ ? ',' : ' '; }
     [[nodiscard]] std::string_view marker() const { return csv_ ? "# s7 csv sample file" : "# s7 gnuplot sample file"; }
     [[nodiscard]] std::string_view columns() const {
-        if constexpr (std::is_same_v<T, RealValue>) return csv_ ? "sample_index,value" : "# columns=sample_index value";
+        if constexpr (!detail::complex_sample<T>) return csv_ ? "sample_index,value" : "# columns=sample_index value";
         else return csv_ ? "sample_index,real,imag" : "# columns=sample_index real imag";
     }
-    static void write_sample_value(std::ostream& out, const RealValue value) {
-        out << std::setprecision(std::numeric_limits<RealValue>::max_digits10) << value;
+    using F = detail::SampleComponent<T>;
+
+    static void write_component(std::ostream& out, F value) {
+        if constexpr (std::is_same_v<F, float128_t>) out << format_binary128(value);
+        else out << std::setprecision(std::numeric_limits<F>::max_digits10) << value;
     }
 
-    void write_sample_value(std::ostream& out, const ComplexValue& value) const {
-        out << std::setprecision(std::numeric_limits<RealValue>::max_digits10)
-            << value.real() << separator() << value.imag();
+    void write_sample_value(std::ostream& out, const T& value) const {
+        if constexpr (detail::complex_sample<T>) {
+            write_component(out, value.real());
+            out << separator();
+            write_component(out, value.imag());
+        } else {
+            write_component(out, value);
+        }
     }
 
-    static void read_sample_value(std::istringstream& parser, RealValue& value) {
-        parser >> value;
+    static F read_component(std::istream& parser) {
+        F value{};
+        if constexpr (std::is_same_v<F, float128_t>) {
+            std::string token;
+            if (parser >> token) {
+                value = signal_value_from_json<SignalType::F128>(boost::json::value(token), "Recording sample");
+            }
+        } else {
+            parser >> value;
+        }
+        return value;
     }
 
-    void read_sample_value(std::istringstream& parser, ComplexValue& value) const {
-        RealValue real{};
-        RealValue imag{};
-        parser >> real;
-        if (csv_ && parser.get() != ',') detail::throw_bad_format("missing comma between complex components");
-        parser >> imag;
-        value = ComplexValue{real, imag};
+    void read_sample_value(std::istringstream& parser, T& value) const {
+        if constexpr (detail::complex_sample<T>) {
+            F real{};
+            if constexpr (std::is_same_v<F, float128_t>) {
+                if (csv_) {
+                    std::string field;
+                    if (!std::getline(parser, field, ',') || parser.eof())
+                        detail::throw_bad_format("missing comma between complex components");
+                    std::istringstream component(field);
+                    component.imbue(std::locale::classic());
+                    real = read_component(component);
+                    if (!component) detail::throw_bad_format("missing real component");
+                    component >> std::ws;
+                    if (!component.eof()) detail::throw_bad_format("extra data after real component");
+                } else {
+                    real = read_component(parser);
+                }
+            } else {
+                real = read_component(parser);
+                if (csv_ && parser.get() != ',') detail::throw_bad_format("missing comma between complex components");
+            }
+            value = T(real, read_component(parser));
+        } else {
+            value = read_component(parser);
+        }
     }
     bool csv_;
 };
@@ -329,7 +405,7 @@ public:
         if (faulted_) throw std::runtime_error("Recording cannot resume after a failed step with file output.");
         write_attempted_ = false;
         const auto value = read_input<T>(0);
-        if constexpr (std::is_same_v<T,RealValue>) {
+        if constexpr (!detail::complex_sample<T>) {
             if (math::isnan(value)||math::isinf(value)) throw std::domain_error("Recording samples must be finite.");
         } else {
             if (math::isnan(value.real())||math::isinf(value.real())||math::isnan(value.imag())||math::isinf(value.imag()))

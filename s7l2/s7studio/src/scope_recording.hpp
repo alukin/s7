@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <s7/float_types.hpp>
+
 #include <QList>
 #include <QJsonObject>
 #include <QMap>
@@ -41,6 +43,7 @@ public:
         QJsonObject sourceMetadata;
         QVector<double> time;
         QVector<double> value;
+        QVector<s7::float128_t> wideValue;
         QVector<SpillIndexEntry> spillIndex;
         QSharedPointer<QTemporaryFile> spillFile;
         qint64 spilledSamples = 0;
@@ -50,6 +53,7 @@ public:
         double firstTime = 0.0;
         double lastTime = 0.0;
         bool hasSamples = false;
+        bool wide = false;
         // Set once spilling to disk fails; stops retrying it on every sample
         // and marks that decimation below is now discarding full-resolution
         // data rather than trimming a disk-backed copy.
@@ -60,7 +64,7 @@ public:
     };
 
     static constexpr int kMaxInMemorySamplesPerSeries = 20'000;
-    static constexpr quint32 kResultVersion = 2;
+    static constexpr quint32 kResultVersion = 3;
     static constexpr quint32 kMaxResultHeaderBytes = 16 * 1024 * 1024;
 
     explicit ScopeRecording(QString scopeName);
@@ -71,6 +75,7 @@ public:
     [[nodiscard]] auto series() const -> const QMap<QString, Series>& { return series_; }
 
     void appendSample(const QString& channel, double timeSeconds, double value);
+    void appendWideSample(const QString& channel, double timeSeconds, s7::float128_t value);
     bool setChannelUnit(const QString& channel, const QString& unit);
     // Drops the current run (live series), its loss count and storage error;
     // comparisons stay.
@@ -120,10 +125,12 @@ public:
     void setStatusChangedHandler(std::function<void()> handler) { statusChanged_ = std::move(handler); }
 
 private:
+    void appendRecordedSample(const QString& channel, double timeSeconds, double value,
+                              s7::float128_t wideValue, bool wide);
     [[nodiscard]] bool visitSamples(const Series& series,
-        const std::function<void(double, double)>& visitor, QString* error) const;
+        const std::function<void(double, double, s7::float128_t)>& visitor, QString* error) const;
     auto spillSeries(Series& series) -> bool;
-    auto appendToSpill(Series& series, double timeSeconds, double value) -> bool;
+    auto appendToSpill(Series& series, double timeSeconds, double value, s7::float128_t wideValue) -> bool;
     void decimatePlotBuffer(Series& series);
     void notifyStatus() const;
 

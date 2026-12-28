@@ -98,7 +98,7 @@ add_library(s7studio_observation STATIC
     src/observation/run_metadata.cpp src/observation/run_metadata.hpp
 )
 target_include_directories(s7studio_observation PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(s7studio_observation PUBLIC Qt6::Core PRIVATE Boost::headers)
+target_link_libraries(s7studio_observation PUBLIC Qt6::Core s7core PRIVATE Boost::headers)
 s7_enable_project_warnings(s7studio_observation)
 
 add_custom_target(s7studio_build_identity

@@ -1779,7 +1779,7 @@ private slots:
         QVERIFY(dialogAction("action.runSweep", [](QDialog* dialog) {
             const auto* summary = dialog->findChild<QLabel*>("sweep.runSummary");
             const auto* properties = dialog->findChild<QScrollArea*>();
-            if (!summary || summary->text() != "24 runs" || !properties) return false;
+            if (!summary || !summary->text().startsWith("24 runs\n") || !properties) return false;
             dialog->reject();
             return true;
         }));
@@ -1792,7 +1792,7 @@ private slots:
         QVERIFY(modalWorkflow([run] { run->trigger(); }, [](QDialog* dialog) {
             auto* summary = dialog->findChild<QLabel*>("sweep.runSummary");
             auto* buttons = dialog->findChild<QDialogButtonBox*>();
-            if (!summary || summary->text() != "8 runs" || !buttons) return false;
+            if (!summary || !summary->text().startsWith("8 runs\n") || !buttons) return false;
             buttons->button(QDialogButtonBox::Ok)->click();
             return true;
         }));
@@ -1842,10 +1842,10 @@ private slots:
         auto* sweepButton = toolbar->widgetForAction(action("action.runSweep")); QVERIFY(sweepButton);
         QVERIFY(modalWorkflow([sweepButton] { QTest::mouseClick(sweepButton, Qt::LeftButton); }, [&](QDialog* dialog) {
             const auto* summary = dialog->findChild<QLabel*>("sweep.runSummary");
-            auto* steps = dialog->findChild<QSpinBox*>("sweep.runSteps");
+            auto* duration = dialog->findChild<QDoubleSpinBox*>("sweep.duration");
             auto* buttons = dialog->findChild<QDialogButtonBox*>();
-            if (!summary || !steps || !buttons || steps->value() != 12000 || summary->text() != "9 runs") return false;
-            steps->setValue(100);
+            if (!summary || !duration || !buttons || duration->value() != 12 || !summary->text().startsWith("9 runs")) return false;
+            capture(dialog, "pid-sweep-configuration", true);
             buttons->button(QDialogButtonBox::Ok)->click();
             return true;
         }));
@@ -1854,7 +1854,7 @@ private slots:
         QTRY_VERIFY2(progress->text().contains("Sweep complete"), qPrintable(progress->text()));
         auto* traces = viewer->findChild<viewers::LinePlotView*>("sweep.traces"); QVERIFY(traces);
         QTRY_COMPARE(traces->series().size(), 9);
-        QCOMPARE(traces->series().front()->points().size(), 100);
+        QCOMPARE(traces->series().front()->points().back().x(), 12.0);
         QCOMPARE(window_->currentDocument(), before);
 
         const auto path = temporary_.filePath("live-results.s7sweep");
@@ -1863,7 +1863,119 @@ private slots:
         std::ifstream saved(std::filesystem::path(path.toStdU16String()), std::ios::binary);
         const auto results = s7::SweepResults::read(saved);
         QCOMPARE(results.header().runs, std::size_t(9));
-        QCOMPARE(results.available_steps(8), std::size_t(100));
+        QCOMPARE(results.available_steps(8), std::size_t(12000));
+        viewer->close();
+
+        QVERIFY(fileAction("action.openSweepResults", path));
+        viewer = window_->findChild<viewers::SweepWindow*>(); QVERIFY(viewer);
+        auto* tabs = viewer->findChild<QTabWidget*>("sweep.views"); QVERIFY(tabs);
+        auto* signal = viewer->findChild<QComboBox*>("sweep.signal"); QVERIFY(signal);
+        auto* metric = viewer->findChild<QComboBox*>("sweep.metric"); QVERIFY(metric);
+        auto* reference = viewer->findChild<QComboBox*>("sweep.reference"); QVERIFY(reference);
+        auto* start = viewer->findChild<QLineEdit*>("sweep.start"); QVERIFY(start);
+        auto* surface = viewer->findChild<viewers::SurfacePlotView*>("sweep.surface"); QVERIFY(surface);
+        tabs->setCurrentIndex(2);
+        QTRY_VERIFY(signal->findText("output") >= 0 && reference->findText("reference") >= 0);
+        signal->setCurrentText("output");
+        metric->setCurrentText("RMSE");
+        reference->setCurrentText("reference");
+        start->setText("6.001");
+        Q_EMIT start->editingFinished();
+        QTRY_VERIFY(surface->displayedGrid() && surface->displayedGrid()->complete());
+        double sum = 0;
+        for (std::size_t index = 6000; index < 12000; ++index) {
+            const double error = results.display_value(8, index, 1) - results.display_value(8, index, 0);
+            sum += error * error;
+        }
+        const double rmse = std::sqrt(sum / 6000);
+        QTRY_VERIFY(std::abs(surface->displayedGrid()->values.back().real() - rmse) < 1e-13);
+        capture(viewer, "pid-sweep-reopened-surface", true);
+        viewer->close();
+    }
+
+    void liveRcSweep() {
+        using namespace s7studio;
+        QVERIFY(fileAction("action.open", QString(S7_GUI_EXAMPLES_DIR) + "/sweeps/rc.s7diagram"));
+        QVERIFY(modalWorkflow([&] { action("action.runSweep")->trigger(); }, [](QDialog* dialog) {
+            auto* buttons = dialog->findChild<QDialogButtonBox*>();
+            const auto* duration = dialog->findChild<QDoubleSpinBox*>("sweep.duration");
+            if (!buttons || !duration || duration->value() != 2) return false;
+            buttons->button(QDialogButtonBox::Ok)->click();
+            return true;
+        }));
+        auto* viewer = window_->findChild<viewers::SweepWindow*>(); QVERIFY(viewer);
+        auto* progress = viewer->findChild<QLabel*>("sweep.progress"); QVERIFY(progress);
+        QTRY_VERIFY2(progress->text().contains("Sweep complete"), qPrintable(progress->text()));
+        const auto path = temporary_.filePath("rc-sweep.s7sweep");
+        auto* save = viewer->findChild<QPushButton*>("sweep.save"); QVERIFY(save && save->isEnabled());
+        QVERIFY(modalWorkflow([&] { save->click(); }, [&](QDialog* dialog) { return selectFile(dialog, path); }));
+        std::ifstream saved(std::filesystem::path(path.toStdU16String()), std::ios::binary);
+        const auto results = s7::SweepResults::read(saved);
+        QCOMPARE(results.header().runs, std::size_t(3));
+        QCOMPARE(results.available_steps(0), std::size_t(2000));
+        QCOMPARE(results.display_value(2, 0, 0), 2.0);
+        capture(viewer, "rc-sweep-traces", true);
+        viewer->close();
+        const auto cliPath = qEnvironmentVariable("S7_SWEEP_EVIDENCE_DIR");
+        const auto reopen = cliPath.isEmpty() ? path : QDir(cliPath).filePath("rc.s7sweep");
+        QVERIFY(fileAction("action.openSweepResults", reopen));
+        viewer = window_->findChild<viewers::SweepWindow*>(); QVERIFY(viewer);
+        auto* traces = viewer->findChild<viewers::LinePlotView*>("sweep.traces"); QVERIFY(traces);
+        QTRY_COMPARE(traces->series().size(), 3);
+        QCOMPARE(traces->series().back()->points().back(),
+                 QPointF(2.0, results.display_value(2, 1999, 0)));
+        viewer->close();
+    }
+
+    void liveSamplingRateSweep() {
+        using namespace s7studio;
+        QVERIFY(fileAction("action.open", QString(S7_GUI_EXAMPLES_DIR) + "/sweeps/oscillator-rate.s7diagram"));
+        QVERIFY(modalWorkflow([&] { action("action.runSweep")->trigger(); }, [&](QDialog* dialog) {
+            const auto* summary = dialog->findChild<QLabel*>("sweep.runSummary");
+            auto* rates = dialog->findChild<QLineEdit*>("sweep.rates");
+            auto* buttons = dialog->findChild<QDialogButtonBox*>();
+            if (!summary || !rates || !buttons || !summary->text().startsWith("6 runs") ||
+                !summary->text().contains("20–80 steps")) return false;
+            rates->setText("[10, 10]");
+            if (buttons->button(QDialogButtonBox::Ok)->isEnabled()) return false;
+            rates->setText("[10, 20, 40]");
+            if (!buttons->button(QDialogButtonBox::Ok)->isEnabled()) return false;
+            capture(dialog, "rate-sweep-configuration", true);
+            buttons->button(QDialogButtonBox::Ok)->click();
+            return true;
+        }));
+        auto* viewer = window_->findChild<viewers::SweepWindow*>(); QVERIFY(viewer);
+        auto* progress = viewer->findChild<QLabel*>("sweep.progress"); QVERIFY(progress);
+        QTRY_VERIFY2(progress->text().contains("Sweep complete"), qPrintable(progress->text()));
+        auto* save = viewer->findChild<QPushButton*>("sweep.save"); QVERIFY(save && save->isEnabled());
+        const auto path = temporary_.filePath("sampling-rates.s7sweep");
+        QVERIFY(modalWorkflow([&] { save->click(); }, [&](QDialog* dialog) { return selectFile(dialog, path); }));
+        std::ifstream saved(std::filesystem::path(path.toStdU16String()), std::ios::binary);
+        const auto results = s7::SweepResults::read(saved);
+        QCOMPARE(results.header().runs, std::size_t(6));
+        QVERIFY(results.header().rate_axis);
+        QCOMPARE(results.header().duration_seconds.value(), 2.0);
+        QCOMPARE(results.available_steps(0), std::size_t(20));
+        QCOMPARE(results.available_steps(2), std::size_t(40));
+        QCOMPARE(results.available_steps(4), std::size_t(80));
+        capture(viewer, "rate-sweep-traces", true);
+        viewer->close();
+        QVERIFY(fileAction("action.openSweepResults", path));
+        viewer = window_->findChild<viewers::SweepWindow*>(); QVERIFY(viewer);
+        auto* tabs = viewer->findChild<QTabWidget*>("sweep.views"); QVERIFY(tabs);
+        tabs->setCurrentIndex(1);
+        auto* axis = viewer->findChild<QComboBox*>("sweep.x"); QVERIFY(axis);
+        QTRY_COMPARE(axis->currentText(), QStringLiteral("Sampling rate (Hz)"));
+        auto* group = viewer->findChild<QComboBox*>("sweep.group"); QVERIFY(group);
+        QVERIFY(group->count() > 1);
+        group->setCurrentIndex(1);
+        auto* curve = viewer->findChild<viewers::LinePlotView*>("sweep.curve"); QVERIFY(curve);
+        QTRY_COMPARE(curve->series().size(), 2);
+        QCOMPARE(curve->series().front()->points().front().x(), 10.0);
+        capture(viewer, "rate-sweep-reopened-response", true);
+        auto* logarithmic = viewer->findChild<QCheckBox*>("sweep.logRate"); QVERIFY(logarithmic);
+        logarithmic->setChecked(true);
+        QTRY_COMPARE(curve->series().front()->points().front().x(), 1.0);
         viewer->close();
     }
 

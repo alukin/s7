@@ -93,6 +93,13 @@ The `Resampler`:
 - stays causal: orders 1 and 2 interpolate between received samples and therefore delay the output by about one input period, rather than extrapolating;
 - when it lowers the rate, first applies a linear-phase anti-aliasing low-pass filter (Kaiser-windowed sinc), whose group delay adds to that documented latency.
 
+For F128 and C128, the Resampler rounds the interpolation fraction and its
+complement independently from the exact rational sample position. It designs
+and applies the anti-aliasing filter in binary128. A quoted decimal
+`stopband_attenuation_db` retains binary128 precision in a saved diagram.
+The numeric `output_rate_hz` uses the same rational-rate conversion as other
+rate declarations.
+
 Feedback that crosses rate domains is rejected for now; signals flow one way between domains. A loop that crosses rates needs its own analysis of causal memory at the boundary and is an open research question.
 
 A round trip such as 48 → 192 → 48 kHz (oversampling) makes the per-rate domains depend on each other in a cycle although no signal flows back. Then, and only then, each rate is divided by round-trip depth ([ADR-033](S7_Architectural_Decisions.md#adr-033)): an element's depth is the largest number of rate-changing `Resampler`s on any path that reaches it, and the graph has one domain per rate and depth, stepped in order of depth. Domains of one rate may be joined directly (a shared `Constant`, a stereo sink fed before and after the round trip), so the runtime then takes samples of all domains in time order, and at equal times in domain order. A cycle of connections through a `Resampler` is still feedback and is refused.

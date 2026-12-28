@@ -31,3 +31,52 @@ avoid mixing stale packages into a new collection.
 The script collects local files and checksums for review. Record the commit and
 verification results in the [0.3.0 work plan](../../docs/RELEASE_0.3.0_WORKPLAN.md)
 before publishing.
+
+## Numerical evidence for 0.3.1
+
+On Linux, build the headless Release targets and the study trace executable using the
+[research build instructions](../../../s7_numeric_correctness/README.md).
+With the research Python dependencies available, run the focused check:
+
+```sh
+python3 -B tools/release/check_numerics.py --build-dir build-numeric-research \
+  --mode quick --output /tmp/s7-031-quick
+```
+
+The output path must be new and outside the checkout. The command writes
+`summary.json`, CTest logs, and raw traces. `--mode baseline` requires the
+clean B0 worktree and records all five historical Gauss cases. Build the
+`build-tests` target before `--mode full`, which runs the full configured
+CTest suite and the numerical and sweep checks. Use `--mode gauss` for
+the five F64 cases, the stiff endpoint and the focused regressions.
+`--mode width` captures both harmonic widths at every planned rate and
+checks that the duration sweep matches fresh standalone runs byte for byte.
+`--mode nonlinear` scores the lifted pendulums, Duffing and Stuart–Landau
+trajectories in both widths, the F128 stiff endpoint and the logistic controls.
+`--mode sweeps` compares the six saved parameter sweeps with fresh runs and
+reverse enumeration and saves recordings for Studio verification. See
+the [0.3.1 work plan](../../docs/RELEASE_0.3.1_WORKPLAN.md) for the remaining
+qualification checks.
+
+## F128 registry inventory
+
+Build and run the inventory check in a full headless or Studio build.
+The tool registers core, I/O and network elements, including bundled schema
+elements. The matrix records declared modes and small F128 and C128 array
+factory specimens. Its reviews distinguish verified behavior from gaps and
+pending tests.
+
+```sh
+cmake --build build-numeric-research --target s7_f128_registry
+ctest --test-dir build-numeric-research -R '^s7_f128_registry_inventory$'
+python3 -B tools/release/check_f128_registry.py --registry build-numeric-research/s7_f128_registry --refresh
+```
+
+Use `--refresh` after an intentional registry change. A changed declaration
+returns its modes to review. Update [F128_COVERAGE.json](../../docs/F128_COVERAGE.json)
+with the required widths, arithmetic or storage path, and test IDs for
+each reviewed mode. Fixed-width roles also need a contract reference.
+Use `--qualify --ctest-report <report.xml>` with CTest JUnit reports from the
+candidate. Qualification fails for pending reviews, known gaps or missing
+passing evidence. The normal inventory test checks registry drift while
+the work is in progress.

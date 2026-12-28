@@ -98,15 +98,244 @@ Use the [release tooling](../tools/release/README.md) and [prior qualification](
 
 ## Status ledger
 
-All work is pending. Update this ledger and the [release matrix](RELEASE_0.3.1.md) together. For each entry record revision, environment, exact commands, expected and observed results, evidence paths, open failures and next action. Tie final evidence to the candidate SHA and artifact hashes. Keep historical comparisons distinct from current results.
+Update this ledger and the [release matrix](RELEASE_0.3.1.md) together. For each entry record revision, environment, exact commands, expected and observed results, evidence paths, open failures and next action. Tie final evidence to the candidate SHA and artifact hashes. Keep historical comparisons distinct from current results.
+
+### 2026-12-28 development evidence
+
+The clean `ed6f0645584146266d0ef6140d92a8e757ab9971` baseline was built in a
+detached worktree on Fedora 45 x86-64 with GCC 16.2.1, CMake 4.3.0 and
+`-O3 -DNDEBUG`. The numerical scorer used python-flint 0.9.0 and NumPy 2.5.5.
+The [release check](../tools/release/README.md#numerical-evidence-for-031)
+recorded the toolchain, four passing smoke tests, the mixed-width validation
+failure, the trapezoid rollback on retry and the five F64 Gauss losses. The raw
+traces and summary are in `/tmp/s7-031-baseline.Th0N4H/evidence-verified/` on the
+development host. The five baseline maximum errors in work-plan budget order
+were approximately `1.83e-10`, `7.20e-6`, `7.25e-6`, `6.79e-7` and `6.75e-7`.
+
+On development changes based on `c17cd6f`, the F64 512 Hz harmonic trace had
+the same publication hash as the baseline. The F128 harmonic grid qualified
+that production graph at 512 through 262,144 Hz over four model seconds.
+At 262,144 Hz all 1,048,577 publications were scored. The certified maximum
+physical error was at most `1.177e-24`, and the error against the independent
+discrete update was at most `1.603e-31`. The last three observed orders were
+within `2e-7` of four. The development evidence is in
+`/tmp/s7-031-width-final.6lc080/summary.json`. The rest of N4 still requires
+the production rate-sweep workflow and further numerical models.
+
+The N3 implementation now includes quoted binary128 parameters, lossless
+headless CSV and binary sweep samples, F128 Gauss, F128/C128 Euler substeps,
+and wide vector arithmetic. The Windows local-runtime build passed the five
+targeted core, coupled integration, vector, observation and CLI tests under
+Wine. Its log is in `/tmp/s7-031-win.P2rvEY/ctest-final.log`.
+
+The Linux Release headless build passed 228 of 229 tests with the declared
+Python network dependency supplied from an isolated test directory. The one
+failure was an assertion expecting the previous vector type diagnostic.
+After updating the assertion, the rerun passed. The logs are in
+`/tmp/s7-031-native-final.ZiI4rO/ctest.log` and `rerun.xml` on the development
+host.
+
+The next batch adds F128 to StateSpace, KalmanFilter, Quantizer, SampleHold
+and GridScan coordinates, as well as F128 and C128 to FractionalDelay. Kalman
+solves the F128 innovation system directly. Tests cover subnormal covariance,
+multi-measurement gain, and retry after a failed local prediction. The delay
+control uses the selected signal's component type. GridScan keeps its F64
+index, dimension and active ports, which carry exact bounded integers.
+The sampling/state-space, type inference and grid smoke tests passed under
+Wine. The log is in `/tmp/s7-031-state-space-wine.T371Lw/verified-ctest.log`.
+All 229 Linux headless tests passed. A saved F128 StateSpace-to-KalmanFilter
+diagram matched the exact binary128 values of all nine recorded samples. The
+Linux test and saved-diagram logs are in
+`/tmp/s7-031-state-space-native.hGGpxW/` on the development host.
+
+The filter and frequency shifter batch adds binary128 coefficient design
+and stability checks to F128 and C128 Biquad and AnalogPrototypeFilter.
+C128 FrequencyShifter and ControlledFrequencyShifter use binary128
+rotation and a 128-bit phase accumulator. C128 control input is F128.
+Both targeted tests passed under Wine. Their log is in
+`/tmp/s7-031-filter-shifter-wine.vnUhrD/ctest.log`.
+
+A saved diagram at 1 sample/s matched a 256-bit reference over 3,073
+samples. The maximum filter error was `5.03e-35`, and the maximum
+shifter component error was `2.70e-32`. Rounding the same parameters to
+binary64 made both checks fail. Over 2,049 samples at 48 kHz, both C64
+shifters and 23 F64 filter designs matched the `ed6f064` baseline bit
+for bit. The reference and comparison scripts and their logs are in
+`/tmp/s7-031-filter-shifter-native.KMurDr/`.
+
+The Linux headless suite passed 228 of 229 tests on the first run.
+`s7transport_beast_stream_smoke` reported `SEQUENCE_GAP` during parallel
+testing and passed on an isolated rerun. The logs are in the same
+development directory.
+
+Studio resolved the saved graph's F128 and C128 wires and preserved its
+quoted parameters and connections across save and reopen. The headless
+binary sweep matched all 3,073 samples bit for bit after the Studio round
+trip. See `studio-roundtrip.log` in the same directory.
+
+F128 and C128 Resampler now round the interpolation fraction and its
+complement directly from the rational position. The Kaiser filter design
+uses binary128 coefficients and accepts quoted attenuation. Linux and Wine
+passed the targeted smoke test. An exact rational oracle matched 8,004
+positions and 2,008 overflow cases. A saved C128 graph at 3 Hz to 2 Hz
+matched the independent impulse reference across all three interpolation
+orders with a maximum absolute component error of `1.19e-33`. Rounding
+the attenuation to binary64 raised the error to `2.07e-25`. All six C64
+order and rate combinations matched the `ed6f064` baseline bit for bit.
+The comparison scripts and logs are in `/tmp/s7-031-resampler-native.MTVU8g/`
+and the Wine log is in `/tmp/s7-031-resampler-wine.BtErpF/`.
+
+The plugin loader test also verifies that an F64-only plugin runs, its
+direct connection to F128 fails validation, and an explicit Convert feeds
+the F128 graph with the expected exact result. All 229 Linux headless tests
+passed, with the transport smoke test run separately.
+
+The [F128 matrix](F128_COVERAGE.json) compares the declarations of 88 live
+registrations with the checked-in review across 183 mode rows. It includes
+the built-in schema library and the I/O and network registries, plus
+configured F128 and C128 array port specimens. The inventory test passes.
+Strict qualification reports 18 verified rows, 3 fixed-width rows, 32
+known gaps and 130 pending reviews. Examples of identified gaps include
+the F64 schema aliases, file recordings and waveform shape parameters.
+
+Studio scalar recordings now retain F128 payloads through capture, temporary
+storage, CSV export and Scope save/reopen. Scope version 3 records each
+channel's storage width and Studio continues to read version 2. The new
+test checks a mixed-width recording through disk spill with `1 + 2⁻⁸⁰`
+and `1e400`. All four targeted Studio tests passed. Their log is in
+`/tmp/s7-031-studio-f128.7illAX/studio-ctest.log`.
+
+All 230 Linux headless tests passed, including the inventory check and
+the transport test run in isolation. The production F128 Gauss harmonic
+grid passed at all ten rates through 262,144 Hz. At the highest rate the
+maximum physical error was `1.1765e-24` and the observed orders over the
+last three doublings were approximately four. See
+`/tmp/s7-031-studio-f128.7illAX/width/summary.json`. The registry gaps and
+pending evidence keep N3 and the remaining release gates open.
+
+Waveform phase and shape parameters now accept quoted decimals in F128.
+Triangle, pulse and chirp tests cover a sub-binary64 edge or turning point.
+The F128 waveform and controlled oscillator phase paths and impulse height
+evaluate the resolved rational sample rate in binary128. A saved diagram
+matched the independent chirp recurrence over 131 steps with a maximum
+absolute error of `2.96e-33`. Rounding the pulse and triangle parameters
+to binary64 changed both outputs. All 11 F64 probes matched the
+`ed6f064` baseline bit for bit over 4,097 steps.
+
+Plugins can opt into `ElementCreationContext::get_real_as<Real>()` for
+bounded binary64 or binary128 scalar parameters. The loader test covers
+both the F64-only plugin and a separate opt-in plugin. A strict C++26
+build of that opt-in plugin against the installed SDK published the exact
+value `1 − 2⁻⁸⁰` on Linux and under Wine. All 230 Linux headless tests
+passed, with the transport smoke test run separately. The registry review
+now has 28 verified rows, 3 fixed-width rows, 29 gaps and 123 pending
+reviews. See
+`/tmp/s7-031-waveform-native.6GXFRg/` for Linux evidence and
+`/tmp/s7-031-waveform-wine.TAhmqz/` for the two passing Wine tests.
+
+All 18 bundled schemas accept F128 through the instance's `type` setting.
+The registered and embedded graphs resolve their internal real ports to
+F128, including PID fixed inputs and the equalizer's dB conversion coefficient.
+Recording and replay retain F128 and C128 values in compact binary, CSV and
+Gnuplot text. The headless runtime replayed all six width and format
+combinations byte for byte. The oscillator and frequency meter use the
+resolved rational sample rate in binary128, and six F64 probes matched the
+`ed6f064` baseline bit for bit over 4,097 steps.
+
+All 230 Linux headless tests, three Studio tests and four Windows smoke
+tests under Wine passed. The [registry review](F128_COVERAGE.json) has 149 verified rows,
+5 fixed-width rows, zero known gaps and 65 pending mode reviews. It includes
+exact binary128 evidence for scalar arithmetic, arrays, and network
+boundaries. The pending mode reviews keep strict N3 qualification open.
+See `/tmp/s7-031-f128-core.1i6esO/` for the runtime fixtures and test reports.
+
+### Gauss, trapezoid and sweep verification
+
+Development changes are based on `c17cd6fd1e1a22914a6c89b5ac4882274e37be50`.
+The Linux evidence uses Fedora 45 x86-64, GCC 16.2.1, C++26 Release
+and `-O3 -DNDEBUG`. The evidence directory on the development host is
+`/tmp/s7-031-gauss.HNVmpb/`.
+
+The matched N1 F64 builds held the rounding allowance at 16 machine epsilons
+and changed both user-scale terms from `1e-12` to `1e-16`. The
+`--mode gauss` run scored every saved publication against a certified
+reference. Both builds were within one ULP of the rounded stiff endpoint.
+Rejection tests verified deterministic retry with restored published state.
+Stage acceptance diagnostics now identify the failed block, component, stage,
+residual, bound and Newton iteration.
+
+| Gauss case | Rate (Hz) | Previous certified upper bound | Candidate certified upper bound | Budget |
+| --- | ---: | ---: | ---: | ---: |
+| Duffing A1 | 640 | 1.828361e-10 | 3.594292e-11 | 3.60e-11 |
+| Pendulum below | 320 | 7.201234e-6 | 1.287047e-8 | 1.30e-8 |
+| Pendulum above | 320 | 7.251624e-6 | 3.107341e-9 | 3.12e-9 |
+| Pendulum below | 640 | 6.793003e-7 | 1.192858e-7 | 1.20e-7 |
+| Pendulum above | 640 | 6.752686e-7 | 1.172299e-7 | 1.18e-7 |
+
+See `current/summary.json` and `candidate/summary.json` for the matched
+command lines, Arb intervals and solver counts. A separate B0 comparison
+used CPU 7, two warm-up runs and seven measured repetitions for each
+build. The harmonic endpoint stayed bit-identical. The median F64
+stepping times changed from 1.28 to 1.45 ms on that harmonic run, 90.99 to
+115.25 ms on Duffing and 44.42–83.54 to 57.73–88.24 ms on the four
+pendulum runs. See `benchmark-f64.json` for each pair, peak process
+RSS and solver work. The CPU was shared with other host work.
+
+The N2 replay used
+`python3 ../s7_numeric_correctness/trapezoid_followup/compare.py --matched`
+with the saved `trapezoid-baseline` and `trapezoid-candidate` trace programs.
+All 276 pendulum and 36 sensitivity configurations retained bit-identical
+shared publication prefixes. Five configuration outcomes changed from
+failure to completion. Two 5 Hz sensitivity runs extended from 397 to
+482 publications before a later rejection. The minimal fixture matched
+the independently rounded endpoint and its nearby control retained the
+expected behavior. The recovered 10 Hz pendulum still made 11 positive
+odd-π crossings where the analytic pendulum had zero. See
+`trapezoid-replay/{minimal-fixture,pendulum,sensitivity}.json` and
+`trapezoid-ctest.xml`.
+
+The `--mode sweeps` run reproduced all 29 tuples in six saved diagrams
+against fresh standalone runs and reverse-order sweeps in `parameter-sweeps/`.
+The Studio GUI sweep tests covered the full RC and PID durations, estimates
+reduced from the saved PID traces, result reopening, a CLI recording, and the
+10/20/40 Hz duration sweep. The CLI checks also exercised rational rates,
+fixed-count runs, a rate-pinned FIR rejection, an explicit resampling
+boundary, and v2 F128/C128 payloads below binary64 resolution.
+
+Strict registry qualification now accounts for 88 registrations and
+219 mode rows. Of those, 214 have verified arithmetic or representation
+evidence, and five preserve a fixed-width role. No gap or pending mode
+remains. The Linux JUnit evidence includes `final-linux.xml`,
+`precision-sweeps-v2.xml` and `linux-reruns.xml`. The example layout check
+passed on rerun after adding the saved layout and index entry. The
+transport smoke passed in its isolated run recorded in `linux-beast.xml`.
+
+The `--mode width` run checked F64 and F128 over ten rates at a
+four-unit model horizon. Each duration sweep matched the corresponding
+standalone publication prefix byte for byte. Endpoint scoring included
+the initial sample and the sample at exactly four model seconds. F128
+reached `1.176435e-24` maximum Euclidean error at 262,144 Hz, with
+fourth order on the last three doublings. F64 reached its smallest upper
+bound of `2.829139e-15` at 2,048 Hz on this grid. See
+`harmonic-rates/summary.json` for commands, hashes, discrete and physical
+scores, wall time and peak process memory.
+
+The nonlinear run scored both widths for the four lifted pendulum
+cases, both Duffing cases and both Stuart–Landau cases. The signed
+pendulum crossing counts matched the analytic references. The F128
+angle error upper bounds were `6.621e-11` and `4.583e-11` at 320 Hz and
+`4.138e-12` and `2.864e-12` at 640 Hz, in below/above order. F128
+met the stiff one-ULP budget. The logistic controls reproduced the
+Euler overshoot at sample three and the trapezoid rejection of the
+no-real-root endpoint. See `nonlinear-v2/summary.json`.
 
 | Package | Status | Required evidence |
 | --- | --- | --- |
 | B0 | OPEN | Baselines, frozen manifest and runner |
-| S1 | OPEN | Tuple comparisons and Studio round trips |
-| S2 | OPEN | Rate grids, variable-length round trips, standalone parity and time alignment |
-| N1 | OPEN | Five certified bounds, stiff case and rejection tests |
-| N2 | OPEN | Endpoint, negative controls and replay diff |
-| N3a–c | OPEN | Registry coverage, precision tests and plugin boundaries |
-| N4 | OPEN | Full-width traces, independent scores and convergence |
+| S1 | OPEN | Development tuple comparisons and Studio round trips passed. Candidate qualification pending. |
+| S2 | OPEN | Development rate grids, variable-length round trips, standalone parity and time alignment passed. Candidate qualification pending. |
+| N1 | OPEN | Five certified bounds, stiff case and rejection tests passed in the matched development builds. Candidate qualification pending. |
+| N2 | OPEN | Matched development endpoint, controls and replay passed. Candidate qualification pending. |
+| N3a–c | OPEN | Strict development qualification passed all 219 mode rows. Candidate qualification pending. |
+| N4 | OPEN | Development harmonic and nonlinear checks passed. Clean candidate reproduction pending. |
 | R1 | OPEN | Candidate test logs, package checks and release decision |

@@ -138,6 +138,104 @@ def run_tests(command, directory):
     assert not list(directory.glob('.s7sweep-*'))
 
 
+def test_binary128_sweep(command, directory):
+    # 1 + 2^-80 as an exact decimal. Binary64 would collapse both run settings.
+    precise = '1.00000000000000000000000082718061255302767487140869206996285356581211090087890625'
+    path = directory / 'wide.s7diagram'
+    sweep = directory / 'wide.s7sweep'
+    elements = []
+    connections = []
+
+    def add(element_id, kind, **params):
+        elements.append({'id': element_id, 'type': kind, 'params': {'type': 'F128', **params}})
+
+    def connect(target, *sources):
+        for port, source in enumerate(sources):
+            connections.append({'from_element': source, 'from_port': 0, 'to_element': target, 'to_port': port})
+
+    add('input', 'Constant', value=1)
+    add('unit', 'Constant', value=1)
+    add('sum', 'Adder', weights=[1, -1])
+    connect('sum', 'input', 'unit')
+    add('weighted', 'Adder', weights=[precise, -1])
+    connect('weighted', 'unit', 'unit')
+    add('product', 'Multiply', factors=[precise, 2])
+    connect('product', 'unit', 'unit')
+    add('state', 'EulerIntegrator', initial_value=precise)
+    connect('state', 'sum')
+    add('gauss', 'GaussLegendreIntegrator', initial_value=precise)
+    connect('gauss', 'sum')
+    add('pair', 'Constant', type='C128', value=[precise, '-' + precise])
+    probes = [{'name': source, 'element': source, 'port': 0}
+              for source in ('sum', 'weighted', 'product', 'state', 'gauss', 'pair')]
+    path.write_text(json.dumps({'document_kind': 's7.diagram', 'dt': 0.5, 'probes': probes, 'schema': {
+        'name': 'wide', 'elements': elements, 'connections': connections,
+    }}), encoding='utf-8')
+
+    simulation = [*command, 'simulate', '--schema', str(path), '--steps', '2',
+                  '--sweep', 'input:value=' + json.dumps([1, precise])]
+    result = subprocess.run([*simulation, '--sweep-file', str(sweep)], cwd=directory, capture_output=True, timeout=20)
+    assert result.returncode == 0, result.stderr
+    with sweep.open('rb') as recording:
+        assert recording.read(8) == b'S7SWP01\n'
+
+        def metadata():
+            size, = struct.unpack('<I', recording.read(4))
+            return json.loads(recording.read(size))
+
+        header = metadata()
+        assert (header['steps'], header['runs']) == (2, 2)
+        assert [probe['type'] for probe in header['probes']] == ['F128'] * 5 + ['C128']
+        one = 16383 << 112
+        low_bit = 1 << 32
+        delta = (16383 - 80) << 112
+        two_with_delta = (16384 << 112) | low_bit
+        wide_one = one | low_bit
+        negative_wide_one = wide_one | (1 << 127)
+        for setting, difference in ((1, 0), (precise, delta)):
+            assert metadata()['settings'] == [setting]
+            for index in range(2):
+                state = wide_one | ((low_bit // 2) if index and difference else 0)
+                values = tuple(int.from_bytes(recording.read(16), 'little') for _ in range(7))
+                assert values == (difference, delta, two_with_delta, state, state, wide_one, negative_wide_one), values
+        assert recording.read() == b''
+
+    varying = directory / 'wide-rate.s7sweep'
+    rate_sim = [*command, 'simulate', '--schema', str(path), '--duration', '1',
+                '--rates', '[2,4]', '--sweep', 'input:value=' + json.dumps([1, precise])]
+    result = subprocess.run([*rate_sim, '--sweep-file', str(varying)], cwd=directory,
+                            capture_output=True, timeout=20)
+    assert result.returncode == 0, result.stderr
+    stream = io.BytesIO(varying.read_bytes())
+
+    def rate_metadata():
+        size, = struct.unpack('<I', stream.read(4))
+        return json.loads(stream.read(size))
+
+    assert stream.read(8) == b'S7SWP02\n'
+    rate_header = rate_metadata()
+    assert [probe['type'] for probe in rate_header['probes']] == ['F128'] * 5 + ['C128']
+    for rate in (2, 4):
+        for setting, difference in ((1, 0), (precise, delta)):
+            assert rate_metadata()['settings'] == [rate, setting]
+            for index in range(rate):
+                fields = tuple(int.from_bytes(stream.read(16), 'little') for _ in range(7))
+                state = wide_one + ((low_bit // rate) * index if difference else 0)
+                assert fields == (difference, delta, two_with_delta, state, state, wide_one, negative_wide_one), fields
+            assert rate_metadata() == {'actual_steps': rate, 'complete': True}
+    assert not stream.read()
+
+    result = subprocess.run(simulation, cwd=directory, capture_output=True, text=True, timeout=20)
+    assert result.returncode == 0, result.stderr
+    first, _, third, fourth = csv.DictReader(io.StringIO(result.stdout))
+    assert first['sum'] == '0'
+    assert third['sum'] == '8.27180612553027674871408692069962854e-25'
+    assert third['pair.real'] == third['state'] == '1.00000000000000000000000082718061255'
+    assert third['pair.imag'] == '-' + third['pair.real']
+    assert fourth['state'] == '1.00000000000000000000000124077091883'
+    assert fourth['gauss'] == fourth['state']
+
+
 def test_estimates(directory):
     source = directory / 'sweep.csv'
     source.write_text('run,step,time_s,param:k:factor,output,target\n'
@@ -169,8 +267,94 @@ def test_estimates(directory):
     assert truncated.returncode != 0 and 'different step counts' in truncated.stderr, truncated
 
 
+def test_sampling_rate_sweep(command, directory):
+    path = Path(__file__).resolve().parents[2] / 'examples/sweeps/oscillator-rate.s7diagram'
+    base = [*command, 'simulate', '--schema', str(path)]
+
+    def invoke(*args, error=None, selected=base):
+        result = subprocess.run([*selected, *args], cwd=directory, text=True, capture_output=True, timeout=20)
+        if error is not None:
+            assert result.returncode != 0 and error in result.stderr and not result.stdout, result
+            return []
+        assert result.returncode == 0, result.stderr
+        return list(csv.DictReader(io.StringIO(result.stdout)))
+
+    rows = invoke('--diagram-sweep', '--duration', '2')
+    assert len(rows) == 280
+    for index, (rate, amplitude) in enumerate((r, a) for r in (10, 20, 40) for a in (1, 2)):
+        run = [row for row in rows if int(row['run']) == index + 1]
+        assert len(run) == 2*rate and float(run[-1]['time_s']) == 2
+        assert all((int(row['rate_num']), int(row['rate_den']), int(row['expected_steps'])) ==
+                   (rate, 1, len(run)) for row in run)
+        alone = invoke('--steps', str(2*rate), '--dt', str(1/rate), '--set', f'sine:amplitude={amplitude}')
+        assert len(alone) == len(run)
+        for row, fresh in zip(run, alone):
+            assert row['sine'] == fresh['sine'] and row['time_s'] == fresh['time_s']
+            expected = amplitude * math.sin(2 * math.pi * (int(row['step']) - 1) / rate)
+            assert abs(float(row['sine']) - expected) < 4e-14
+
+    reverse = invoke('--duration', '2', '--rates', '[40,20,10]', '--sweep', 'sine:amplitude=[2,1]')
+    assert {(row['rate_num'], row['param:sine:amplitude'], row['step']): row['sine'] for row in reverse} == {
+        (row['rate_num'], row['param:sine:amplitude'], row['step']): row['sine'] for row in rows}
+    fixed = invoke('--diagram-sweep', '--steps', '20')
+    assert [float(row['time_s']) for row in fixed[19::20]] == [2, 2, 1, 1, .5, .5]
+    short = invoke('--duration', '.125', '--rates', '{"start":20,"stop":20,"step":1}')
+    assert len(short) == 2 and short[-1]['time_s'] == '0.1'
+    fractional = invoke('--duration', '.1', '--rates', '[44100,"30000/1001"]')
+    assert len(fractional) == 4412 and fractional[-1]['rate_den'] == '1001'
+    assert math.isclose(float(fractional[-1]['time_s']), 2002/30000, abs_tol=1e-16)
+    invoke('--duration', '.02', '--rates', '[20,100]', error='zero complete steps')
+    invoke('--steps', '3', '--duration', '1', error='exactly one')
+    invoke('--steps', '3', '--rates', '[10,"20/2"]', error='Duplicate sampling rate')
+    invoke('--steps', '3', '--rates', '{"start":10,"stop":20,"factor":1}', error='factor greater than one')
+    invoke('--steps', '3', '--rates', '[10]', '--dt', '.1', error='conflicts')
+
+    compact = directory / 'rate.s7sweep'
+    invoke('--duration', '2', '--sweep-file', str(compact), '--diagram-sweep')
+    stream = io.BytesIO(compact.read_bytes())
+    assert stream.read(8) == b'S7SWP02\n'
+
+    def metadata():
+        size, = struct.unpack('<I', stream.read(4))
+        return json.loads(stream.read(size))
+
+    header = metadata()
+    assert header['duration_seconds'] == 2 and header['rate_axis'] and header['runs'] == 6 and header['steps'] == 80
+    for rate in (10, 20, 40):
+        for amplitude in (1, 2):
+            record = metadata()
+            assert record == {'rate_num': rate, 'rate_den': 1, 'expected_steps': 2*rate, 'settings': [rate, amplitude]}
+            values = struct.unpack(f'<{2*rate}d', stream.read(16*rate))
+            assert values[0] == 0 and abs(values[1] - amplitude*math.sin(2*math.pi/rate)) < 1e-15
+            assert metadata() == {'actual_steps': 2*rate, 'complete': True}
+    assert not stream.read()
+
+    graph = json.loads(path.read_text())
+    graph['schema']['elements'].append({'id': 'filter', 'type': 'FirFilter',
+                                         'params': {'taps': [1], 'design_rate_hz': 20}})
+    graph['schema']['connections'] = [{'from_element': 'sine', 'from_port': 0,
+                                       'to_element': 'filter', 'to_port': 0}]
+    selected_path = directory / 'rate-authority.s7diagram'
+    selected = [*command, 'simulate', '--schema', str(selected_path)]
+    selected_path.write_text(json.dumps(graph))
+    invoke('--rates', '[20,40]', '--steps', '20', error='were designed for 20 Hz', selected=selected)
+
+    graph['schema']['elements'][-1].update(type='Resampler', params={'output_rate_hz': 10})
+    graph['probes'].append({'name': 'filtered', 'element': 'filter', 'port': 0})
+    selected_path.write_text(json.dumps(graph))
+    resampled = invoke('--rates', '[20,40]', '--duration', '4', selected=selected)
+    for rate in (20, 40):
+        group = [row for row in resampled if int(row['rate_num']) == rate]
+        single = invoke('--dt', str(1/rate), '--steps', str(4*rate), selected=selected)
+        assert len(group) == len(single) == 4*rate
+        assert [(row['time_s'], row['filtered']) for row in group] == [
+            (row['time_s'], row['filtered']) for row in single]
+
+
 if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='s7-simulation-cli-') as temp:
         directory = Path(temp)
         run_tests(sys.argv[1:], directory)
+        test_binary128_sweep(sys.argv[1:], directory)
+        test_sampling_rate_sweep(sys.argv[1:], directory)
         test_estimates(directory)

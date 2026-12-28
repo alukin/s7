@@ -23,9 +23,17 @@ struct Temp {
 template <typename T> T sample(s7::io::RecordedSource<T>& source) {
     source.step();return source.output_ports()[0].template as<T>();
 }
-template <typename T> void playback(const std::filesystem::path& path, bool binary, T a, T b) {
+template <typename T>
+bool same_sample(T actual, T expected) {
+    if constexpr (std::is_same_v<T, s7::float128_t>)
+        return std::bit_cast<s7::uint128_t>(actual) == std::bit_cast<s7::uint128_t>(expected);
+    else if constexpr (std::is_same_v<T, std::complex<s7::float128_t>>)
+        return same_sample(actual.real(), expected.real()) && same_sample(actual.imag(), expected.imag());
+    else return actual == expected;
+}
+template <typename T> void playback(const std::filesystem::path& path, s7::io::RecordingFormat kind, T a, T b) {
     using namespace s7::io;
-    const auto kind=binary ? RecordingFormat::CompactBinary : RecordingFormat::Gnuplot;
+    const bool binary = kind == RecordingFormat::CompactBinary;
     const std::string description="Output \"voltage\"\nΔV [V]";
     {
         RecordingSink<T> sink(path,8,kind,description);
@@ -34,38 +42,47 @@ template <typename T> void playback(const std::filesystem::path& path, bool bina
         sink.bind_inputs(first);sink.step();
         sink.bind_inputs(second);sink.step();sink.flush();
     }
-    if(binary) require(std::filesystem::file_size(path)==40+description.size()+2*sizeof(double)*(std::is_same_v<T,double> ? 1 : 2),"Packed binary file size without per-sample indices");
+    if(binary) require(std::filesystem::file_size(path)==40+description.size()+2*sizeof(T),"Packed binary file size without per-sample indices");
     for(auto behavior : {ReplayEnd::Error,ReplayEnd::Hold,ReplayEnd::Repeat}) {
         RecordedSource<T> source(path,0,kind,behavior);
         require(source.description()==description,"UTF-8 description round trip");
         require(source.has_state(),"Replay has state");
         require(source.declared_rate()==s7::Rate::from_hz(8),"Replay pins its model rate");
-        require(sample(source)==a&&sample(source)==b,"Replay first and last sample");
+        require(same_sample(sample(source), a) && same_sample(sample(source), b), "Replay first and last sample");
         source.on_step_repeats();
-        require(sample(source)==b,"Retry lost the last sample");
+        require(same_sample(sample(source), b), "Retry lost the last sample");
         if(behavior==ReplayEnd::Error) rejects([&] {source.step();});
         else for(int n=0;n<10;++n) {
             const auto expected = behavior==ReplayEnd::Hold || n%2 ? b : a;
-            require(sample(source)==expected,"Hold/repeat boundary behavior");
+            require(same_sample(sample(source), expected), "Hold/repeat boundary behavior");
             source.on_step_repeats();
-            require(sample(source)==expected,"Retry changed the held or repeated sample");
+            require(same_sample(sample(source), expected), "Retry changed the held or repeated sample");
         }
     }
     // Registration is idempotent and the actual factory works through the compiler.
     auto& registry=s7::ElementRegistry::instance();
     s7::register_io_elements(registry);s7::register_io_elements(registry);
     s7::Schema schema("recording");
-    const auto type=s7::io::detail::SignalTraits<T>::type;
+    constexpr auto type=s7::io::detail::SignalTraits<T>::type;
+    const auto output_path = path.string() + ".copy";
+    const auto encoding = make_recording_format<T>(kind)->name();
     schema.add_element(s7::make_element_spec("replay",*registry.find("RecordedSource"),
         {{"file_path",path.string()},{"type",std::string(s7::signal_type_name(type))},
-         {"sample_rate_hz",8},{"format",binary ? "compact-binary" : "gnuplot-text"},{"end_behavior","repeat"}}));
+         {"sample_rate_hz",8},{"format",encoding},{"end_behavior","repeat"}}));
+    schema.add_element(s7::make_element_spec("sink", *registry.find("RecordingSink"),
+        {{"file_path",output_path},{"sample_rate_hz",8},{"format",encoding}}));
+    schema.connect("replay", 0, "sink", 0);
     require(s7::Validator::validate(schema).ok(),"Replay registry schema validates");
-    s7::NodeRuntime runtime(s7::Compiler::compile(schema));
-    for(int n=0;n<6;++n) {
-        runtime.step();
-        if constexpr(std::is_same_v<T,s7::RealValue>) require(runtime.output_of<s7::SignalType::F64>("replay")== (n%2 ? b : a),"Real replay runtime samples");
-        else require(runtime.output_of<s7::SignalType::C64>("replay")== (n%2 ? b : a),"Complex replay runtime samples");
+    {
+        s7::NodeRuntime runtime(s7::Compiler::compile(schema));
+        for (int n = 0; n < 6; ++n) {
+            runtime.step();
+            require(same_sample(runtime.output_of<type>("replay"), n%2 ? b : a), "Replay runtime samples");
+        }
     }
+    RecordedSource<T> copy(output_path, 8, kind);
+    for (int n = 0; n < 6; ++n)
+        require(same_sample(sample(copy), n%2 ? b : a), "Inferred sink records every runtime sample");
     if(binary) {
         std::ofstream file(path,std::ios::binary|std::ios::app);file.put('x');file.close();
         rejects([&] {RecordedSource<T> source(path,8,kind);});
@@ -206,6 +223,34 @@ void binary_header(const std::filesystem::path& path) {
     rejects([&] {RealRecordingSink sink(path,8,RecordingFormat::CompactBinary,std::string(1025,'x'));});
 }
 
+void binary128_header(const std::filesystem::path& path) {
+    using namespace s7;
+    using namespace s7::io;
+    using Complex = std::complex<float128_t>;
+    // 1 + 2^-80 and -0, expressed as independent little-endian binary128 bytes.
+    const std::vector<unsigned char> golden{
+        'S','7','B','1',3,0,4,1,
+        40,0,0,0,0,0,0,0, 8,0,0,0,0,0,0,0,
+        1,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,
+        0,0,0,0,1,0,0,0, 0,0,0,0,0,0,0xff,0x3f,
+        0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0x80
+    };
+    const Complex expected{1 + math::ldexp(float128_t{1}, -80), -float128_t{}};
+    {
+        RecordingSink<Complex> sink(path, 8);
+        const InputBinding binding[] = {&expected};
+        sink.bind_inputs(binding);
+        sink.step();
+        sink.flush();
+    }
+    std::ifstream file(path, std::ios::binary);
+    const std::vector<unsigned char> actual{std::istreambuf_iterator<char>(file), {}};
+    require(actual == golden, "Binary128 recording matches independent wire bytes");
+    RecordedSource<Complex> source(path);
+    require(same_sample(sample(source), expected), "Binary128 payload decodes the fixture values");
+    rejects([&] { RecordedSource<float128_t> mismatched(path); });
+}
+
 void invalid(const std::filesystem::path& path) {
     using namespace s7::io;
     rejects([&] {RealRecordedSource missing(path);});
@@ -224,15 +269,24 @@ void invalid(const std::filesystem::path& path) {
 int main() {
     try {
         Temp temp;
-        for(bool binary : {false,true}) {
-            playback<double>(temp.dir/(binary ? "real.bin" : "real.dat"),binary,1.25,-3.5);
-            playback<s7::ComplexValue>(temp.dir/(binary ? "complex.bin" : "complex.dat"),binary,{1,2},{-3,4});
+        using s7::float128_t;
+        using s7::io::RecordingFormat;
+        const auto precise = 1 + s7::math::ldexp(float128_t{1}, -80);
+        const auto huge = s7::math::ldexp(float128_t{1}, 4096);
+        const auto tiny = std::numeric_limits<float128_t>::denorm_min();
+        for (const auto kind : {RecordingFormat::CompactBinary, RecordingFormat::Gnuplot, RecordingFormat::Csv}) {
+            const auto suffix = std::to_string(static_cast<int>(kind));
+            playback<double>(temp.dir/("real" + suffix), kind, 1.25, -3.5);
+            playback<s7::ComplexValue>(temp.dir/("complex" + suffix), kind, {1,2}, {-3,4});
+            playback<float128_t>(temp.dir/("f128" + suffix), kind, precise, huge);
+            playback<std::complex<float128_t>>(temp.dir/("c128" + suffix), kind, {precise, -float128_t{}}, {-huge, tiny});
         }
         registered_sink(temp.dir/"registered.s7bin");
         text_line_endings<s7::RealValue>(temp.dir/"newlines-real.dat");
         text_line_endings<s7::ComplexValue>(temp.dir/"newlines-complex.dat");
         retry_recording(temp.dir/"retry.s7bin");
         binary_header(temp.dir/"header.s7bin");
+        binary128_header(temp.dir/"wide-header.s7bin");
         invalid(temp.dir/"invalid.dat");
         std::cout<<"Recording replay: real/complex formats, EOF modes, registry and malformed data passed\n";
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}

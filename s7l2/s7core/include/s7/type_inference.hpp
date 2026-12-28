@@ -112,7 +112,8 @@ struct PortTypeRule {
     enum class Kind : std::uint8_t {
         Fixed,       // `fixed`
         Variable,    // the variable itself
-        ComponentOf, // component type of the (complex) variable: C64 -> F64
+        ComponentOf, // component type of a signal: C64 -> F64, F64 -> F64
+        FloatingComponentAtLeastF64, // C32 -> F64, C64 -> F64, C128 -> F128
         ComplexOf,   // complex type with the variable as component: F64 -> C64
     };
 
@@ -122,7 +123,7 @@ struct PortTypeRule {
 
     [[nodiscard]] static PortTypeRule of_fixed(const SignalType type) { return {Kind::Fixed, type, 0}; }
     [[nodiscard]] static PortTypeRule of_variable(const std::size_t index) { return {Kind::Variable, SignalType::F64, index}; }
-    // "T", "component(T)", "complex(T)" with T one of the variable names; throws otherwise.
+    // A variable name, optionally wrapped by component, component_at_least_f64, or complex.
     [[nodiscard]] static PortTypeRule parse(std::string_view rule, std::span<const std::string> variable_names);
 };
 

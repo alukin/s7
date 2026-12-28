@@ -164,6 +164,8 @@ auto DiagramDocument::fromJson(const boost::json::value& json) -> DiagramDocumen
         if (const auto* sweep = doc.runConfiguration.if_contains("sweep")) {
             for (const auto& entry : sweep->as_array()) static_cast<void>(s7::SweepAxis::from_json(entry));
         }
+        if (const auto* rates = doc.runConfiguration.if_contains("sweep_rates"))
+            static_cast<void>(s7::sweep_rates(*rates));
     }
 
     // Store the runtime schema (or reconstruct from diagram if needed)

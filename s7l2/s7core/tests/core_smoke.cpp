@@ -20,6 +20,7 @@
 
 #include "s7/core.hpp"
 #include "s7/buffered_output.hpp"
+#include "s7/signal_values.hpp"
 
 namespace {
 
@@ -248,10 +249,46 @@ void test_variadic_input_bounds()
     }
 }
 
+void binary128_parameters()
+{
+    using s7::SignalType;
+    using Wide = s7::float128_t;
+    const auto parse = [](const char* text) {
+        return s7::signal_value_from_json<SignalType::F128>(boost::json::value(text), "test parameter");
+    };
+    const auto delta = s7::math::ldexp(Wide{1}, -80);
+    assert(parse("1.00000000000000000000000082718061255302767487140869206996285356581211090087890625") - Wide{1} == delta);
+    assert(parse("1.00000000000000000000000000000000009629649721936179265279889712924636592690508241076940976199693977832794189453125") == Wide{1});
+    assert(parse("1.00000000000000000000000000000000009629649721936179265279889712924636592690508241076940976199693977832794189453126")
+           == Wide{1} + std::numeric_limits<Wide>::epsilon());
+    assert(parse("6.47517511943802511092443895822764655e-4966") == std::numeric_limits<Wide>::denorm_min());
+    assert(parse("1.18973149535723176508575932662800702e4932") == std::numeric_limits<Wide>::max());
+    assert(s7::math::copysign(Wide{1}, parse("-0e999999999999")) == Wide{-1});
+    assert(s7::format_binary128(-Wide{}) == "-0");
+    assert(s7::format_binary128(std::numeric_limits<Wide>::infinity()) == "inf");
+    assert(s7::format_binary128(std::numeric_limits<Wide>::quiet_NaN()) == "nan");
+    for (const auto value : {Wide{1} + delta, Wide{-1} - delta, Wide{10}, Wide{1} / Wide{10},
+                             std::numeric_limits<Wide>::min(), std::numeric_limits<Wide>::max(),
+                             std::numeric_limits<Wide>::denorm_min(),
+                             std::numeric_limits<Wide>::min() - std::numeric_limits<Wide>::denorm_min()}) {
+        assert(parse(s7::format_binary128(value).c_str()) == value);
+    }
+    for (auto text : {"1e4933", "3e-4966", "1e-999999999999", "0e+", "1e+-2", "1.2.3", "NaN", " inf"}) {
+        bool rejected = false;
+        try {
+            static_cast<void>(parse(text));
+        } catch (const std::invalid_argument& error) {
+            rejected = std::string_view(error.what()).starts_with("test parameter");
+        }
+        assert(rejected);
+    }
+}
+
 } // namespace
 
 int main() try
 {
+    binary128_parameters();
     {
         struct Output final : s7::Element, s7::BufferedOutput {
             explicit Output(int& calls) : Element("Output", true), calls_(calls) {}

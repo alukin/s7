@@ -251,11 +251,20 @@ defaults to 20 seconds. Unavailable data appears gray in both maps.
 In **Element Properties**, use **Sweep…** next to an editable parameter to
 enter a list or a numeric range with a start, stop, and step. A **Sweep**
 badge marks the element on the diagram. **Run → Run Sweep…** lists the
-marked parameters, previews the run count, and lets you set the steps per
-run. **Show on diagram** selects an element and focuses the property.
+marked parameters and initializes **Duration (s)** and **Sampling rate (Hz)**
+from Run Configuration. Enable **Sweep sampling rates** to combine the
+parameter combinations with a rate list or a linear or geometric range.
+Use Hz for the endpoints and linear spacing, and a dimensionless factor
+for geometric spacing. A list can contain exact fractions such as
+`"30000/1001"`. The preview shows the resolved rates, run count, sample
+counts and an upper bound on sample storage. **Show on diagram** selects the
+element and focuses the property.
 The active run appears in **Time traces** as samples are produced.
-Response plots add each run once its steps complete. **Stop Sweep** stops
-calculation and leaves the received samples available to inspect.
+Each combination starts with fresh model state at a constant sampling rate.
+Sweeps at a shared duration can have different sample counts. Time axes,
+cursors and measurement windows use each run's model seconds. Response plots
+include completed runs. **Stop Sweep** keeps received samples available for
+inspection.
 
 To measure a real signal, search for **measurement instrument** in the
 **Element Library** and add **Signal Statistics** from **Observers**. You can
@@ -272,13 +281,15 @@ parameter, and **3D response** for two parameters. Pick a signal and model-time
 interval. Response estimators include final value, mean, RMS, peak magnitude,
 standard deviation and RMSE against another recorded signal. **Slice…**
 selects fixed values for other parameters when several runs occupy a plot
-coordinate. Use **Add curve…** in **2D response** to select instrument
+coordinate. Select **Sampling rate (Hz)** as an axis to compare rates. On a
+2D rate axis, **Log sampling rate** switches to a logarithmic scale. Use **Add curve…**
+in **2D response** to select instrument
 readings. **Group by** draws a curve for each setting of another parameter.
 Click a 2D response point to see the original run settings and measurement
 window. Empty cells remain visible as gaps in the
 surface or heatmap.
-Studio loads up to 128 MiB of sample data per result. See the [six sweep
-examples](../examples/sweeps/README.md) for diagrams and runtime commands.
+Studio loads up to 128 MiB of sample data per result. The [sweep
+examples](../examples/sweeps/README.md) include diagrams and runtime commands.
 
 ### Run rate, element rates and resampling
 

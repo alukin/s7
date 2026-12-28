@@ -26,6 +26,7 @@ add_library(s7core SHARED
     src/element_registry.cpp
     src/element_catalog.cpp
     src/metadata_json.cpp
+    src/signal_values.cpp
     src/builtin_element_registry.cpp
     src/builtin_array_registry.cpp
     src/type_inference.cpp

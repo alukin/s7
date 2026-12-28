@@ -16,55 +16,21 @@ namespace s7 {
 
 namespace {
 
-struct ExposedInputState {
-    explicit ExposedInputState(const SignalType t)
-        : type(t)
-    {
-    }
-
-    SignalType type{SignalType::F64};
-    RealValue scalar{};
-    ComplexValue complex{};
-};
-
 class SchemaInputProxy final : public Element
 {
 public:
-    SchemaInputProxy(const SignalType type, std::shared_ptr<ExposedInputState> state)
+    SchemaInputProxy(SignalType type, std::shared_ptr<void> state)
         : Element("SchemaInputProxy")
-        , type_(type)
         , state_(std::move(state))
     {
-        if (!state_) {
-            throw std::invalid_argument("SchemaInputProxy requires a non-null state handle.");
-        }
-        register_output(0,
-                        port_names::out,
-                        type_,
-                        type_ == SignalType::C64
-                            ? static_cast<void*>(&state_->complex)
-                            : static_cast<void*>(&state_->scalar));
+        register_output(0, port_names::out, type, state_.get());
     }
 
     void step() override {}
 
 private:
-    SignalType type_;
-    std::shared_ptr<ExposedInputState> state_;
+    std::shared_ptr<void> state_;
 };
-
-// Exposed ports of a nested schema are backed by F64 or C64 storage
-// (ExposedInputState, ExposedOutputValue), so no other type may cross the
-// boundary of a schema used as an element. A top-level schema's exposed ports
-// are only boundary metadata and accept any type.
-void require_exposable_type(const char* direction, const std::string& name, const SignalType type)
-{
-    if (type != SignalType::F64 && type != SignalType::C64) {
-        throw std::invalid_argument(std::string("Schema exposed ") + direction + " '" + name + "' has type " +
-                                    std::string(signal_type_name(type)) +
-                                    "; nested schemas expose only F64 and C64 ports.");
-    }
-}
 
 auto random_uuid_string() -> std::string
 {
@@ -83,6 +49,17 @@ Schema::~Schema() = default;
 Schema::Schema(Schema&&) = default;
 Schema& Schema::operator=(Schema&&) noexcept = default;
 
+std::optional<Schema::ExposedValue> Schema::standalone_value(SignalType type)
+{
+    switch (type) {
+        case SignalType::F64: return RealValue{};
+        case SignalType::C64: return ComplexValue{};
+        case SignalType::F128: return float128_t{};
+        case SignalType::C128: return std::complex<float128_t>{};
+        default: return std::nullopt;
+    }
+}
+
 void Schema::set_causal_order(std::vector<std::string> order)
 {
     causal_order_ = std::move(order);
@@ -95,8 +72,7 @@ void Schema::bind_inputs(std::span<const InputBinding> bindings)
     std::vector<InputBinding> sources(bindings.begin(), bindings.end());
     if (sources.size() == exposed_inputs_.size()) {
         for (std::size_t i = 0; i < sources.size(); ++i) {
-            const auto& fixed = exposed_inputs_[i].fixed_value;
-            if (!sources[i] && fixed) sources[i] = &*fixed;
+            if (!sources[i]) sources[i] = exposed_inputs_[i].fixed_storage();
         }
     }
     Element::bind_inputs(sources);
@@ -108,14 +84,9 @@ void Schema::step() {
     ensure_compiled_runtime();
 
     for (std::size_t index = 0; index < exposed_inputs_.size(); ++index) {
-        const auto& input = exposed_inputs_[index];
         // Borrow the state; a shared_ptr copy would add two atomic updates per input.
-        auto* const state = static_cast<ExposedInputState*>(exposed_input_states_[index].get());
-        if (input.type == SignalType::C64) {
-            state->complex = read_input<ComplexValue>(index);
-        } else {
-            state->scalar = read_input<RealValue>(index);
-        }
+        auto& state = *static_cast<ExposedValue*>(exposed_input_states_[index].get());
+        std::visit([&](auto& value) { value = read_input<std::remove_cvref_t<decltype(value)>>(index); }, state);
     }
 
     compiled_runtime_->step();
@@ -123,11 +94,8 @@ void Schema::step() {
     for (std::size_t index = 0; index < exposed_output_sources_.size(); ++index) {
         auto& value = exposed_output_values_[index];
         const auto source = exposed_output_sources_[index];
-        if (value.type == SignalType::C64) {
-            value.complex = bound_value<SignalType::C64>(source);
-        } else {
-            value.scalar = bound_value<SignalType::F64>(source);
-        }
+        std::visit([source](auto& scalar) { scalar = *static_cast<const std::remove_reference_t<decltype(scalar)>*>(source); },
+                   value);
     }
 }
 
@@ -174,9 +142,13 @@ void Schema::expose_input(ExposedPort port)
     if (port.array && (port.array->rank() == 0 || port.array->type() != port.type)) {
         throw std::invalid_argument("Invalid array descriptor on exposed input '" + port.name + "'.");
     }
-    if (port.fixed_value && (port.type != SignalType::F64 || port.array || !std::isfinite(*port.fixed_value) ||
-        (port.positive_fixed_value && *port.fixed_value <= 0))) {
-        throw std::invalid_argument("Invalid fixed value on exposed input '" + port.name + "'.");
+    if (port.fixed_value) {
+        const bool valid = std::visit([&](auto value) {
+            const auto type = std::is_same_v<decltype(value), double> ? SignalType::F64 : SignalType::F128;
+            return type == port.type && !math::isnan(value) && !math::isinf(value) &&
+                   (!port.positive_fixed_value || value > 0);
+        }, *port.fixed_value);
+        if (port.array || !valid) throw std::invalid_argument("Invalid fixed value on exposed input '" + port.name + "'.");
     }
 
     const std::size_t portIndex = exposed_inputs_.size();
@@ -215,10 +187,9 @@ void Schema::expose_output(ExposedPort port)
 
     exposed_outputs_.push_back(std::move(port));
     void* value = nullptr;
-    if (!array) {
-        exposed_output_values_.push_back(ExposedOutputValue{type, RealValue{}, ComplexValue{}});
-        auto& storage = exposed_output_values_.back();
-        value = type == SignalType::C64 ? static_cast<void*>(&storage.complex) : static_cast<void*>(&storage.scalar);
+    if (auto storage = standalone_value(type); !array && storage) {
+        exposed_output_values_.push_back(*storage);
+        value = std::visit([](auto& scalar) -> void* { return &scalar; }, exposed_output_values_.back());
     }
     register_output(exposed_outputs_.size() - 1, exposed_outputs_.back().name, type, value);
     invalidate_compiled_runtime();
@@ -280,8 +251,14 @@ void Schema::ensure_compiled_runtime()
     require_standalone_scalar_ports();
     // Runs before a nested schema's first step: from bind_inputs() when a
     // parent graph is compiled, or from step() when used standalone.
-    for (const auto& input : exposed_inputs_) require_exposable_type("input", input.name, input.type);
-    for (const auto& output : exposed_outputs_) require_exposable_type("output", output.name, output.type);
+    const auto check_type = [this](const ExposedPort& port) {
+        if (!standalone_value(port.type)) {
+            throw std::invalid_argument("Schema '" + name_ + "' requires a parent graph to bind port '" +
+                                        port.name + "' of type " + std::string(signal_type_name(port.type)) + ".");
+        }
+    };
+    for (const auto& input : exposed_inputs_) check_type(input);
+    for (const auto& output : exposed_outputs_) check_type(output);
     // Every exposed-input change invalidates the runtime, so checking here
     // covers inputs exposed after binding and a schema never bound.
     if (bound_input_count_ != exposed_inputs_.size()) {
@@ -306,10 +283,11 @@ void Schema::ensure_compiled_runtime()
     inputStates.reserve(exposed_inputs_.size());
     for (std::size_t index = 0; index < exposed_inputs_.size(); ++index) {
         const auto& input = exposed_inputs_[index];
-        auto state = std::make_shared<ExposedInputState>(input.type);
+        auto state = std::make_shared<ExposedValue>(*standalone_value(input.type));
+        auto binding = std::visit([&](auto& scalar) { return std::shared_ptr<void>(state, &scalar); }, *state);
         const std::string proxyId = "__schema_input_" + std::to_string(index);
-        executable.add_element(proxyId, [type = input.type, state] {
-            return std::make_unique<SchemaInputProxy>(type, state);
+        executable.add_element(proxyId, [type = input.type, binding = std::move(binding)] {
+            return std::make_unique<SchemaInputProxy>(type, binding);
         });
         executable.connect(proxyId, 0, input.element, input.port);
         inputStates.push_back(std::move(state));

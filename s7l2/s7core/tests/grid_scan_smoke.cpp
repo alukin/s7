@@ -4,6 +4,7 @@
 #include <limits>
 #include <s7/core.hpp>
 #include <s7/grid_scan.hpp>
+#include <s7/signal_values.hpp>
 #include <stdexcept>
 namespace {
 void require(bool ok, const char *what) {
@@ -18,6 +19,30 @@ template <class F> void rejects(F f) {
         failed = true;
     }
     require(failed, "Invalid scan accepted");
+}
+
+void check_wide_grid(const s7::ElementDescriptor& descriptor)
+{
+    using Wide = s7::float128_t;
+    constexpr auto format = s7::SignalType::F128;
+    const auto delta = s7::math::ldexp(Wide{1}, -80);
+    s7::Schema schema("scan_f128");
+    schema.set_rate(s7::Rate::from_hz(2000));
+    schema.add_element(s7::make_element_spec("scan", descriptor,
+        {{"type", "F128"}, {"columns", 3}, {"rows", 2}, {"x_min", 1},
+         {"x_max", boost::json::string(s7::format_binary128(1 + 2*delta))},
+         {"y_min", boost::json::string(s7::format_binary128(-1 - delta))}, {"y_max", -1}}));
+    s7::NodeRuntime runtime(s7::Compiler::compile(schema));
+    for (int step = 0; step <= 6; ++step) {
+        runtime.step();
+        const int cell = std::min(step, 5);
+        require(runtime.output_of<format>("scan", 0) == 1 + (cell % 3)*delta, "F128 grid X narrowed");
+        require(runtime.output_of<format>("scan", 1) == (cell < 3 ? -1 - delta : -1), "F128 grid Y narrowed");
+        require(runtime.output_of<s7::SignalType::F64>("scan", 2) == cell &&
+                runtime.output_of<s7::SignalType::F64>("scan", 3) == 3 &&
+                runtime.output_of<s7::SignalType::F64>("scan", 4) == 2 &&
+                runtime.output_of<s7::SignalType::F64>("scan", 5) == (step < 6), "F128 grid metadata changed");
+    }
 }
 } // namespace
 int main() {
@@ -49,6 +74,7 @@ int main() {
         s7::NodeRuntime runtime(s7::Compiler::compile(schema));
         runtime.step();
         require(runtime.real_output_of("scan", 5) == 1, "Compiled source");
+        check_wide_grid(*desc);
         std::cout << "Grid scan checks passed\n";
     } catch (const std::exception &e) {
         std::cerr << e.what() << '\n';

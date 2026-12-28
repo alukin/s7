@@ -29,6 +29,21 @@ template <s7::SignalType T> void pulses() {
 }
 
 void boundaries() {
+    {
+        using V = s7::float128_t;
+        const auto delta = s7::math::ldexp(V{1}, -80);
+        for (const auto duty : {V{0.25} - delta, V{0.25} + delta}) {
+            s7::PwmT<s7::SignalType::F128> pwm(0.008, 1000.0);
+            const s7::InputBinding binding[]{&duty};
+            pwm.bind_inputs(binding);
+            int high = 0;
+            for (int n = 0; n < 8; ++n) {
+                pwm.step();
+                high += pwm.output_ports()[0].as<V>() == 1;
+            }
+            require(high == (duty > V{0.25} ? 3 : 2), "F128 PWM distinguishes duties on either side of a sample boundary");
+        }
+    }
     double duty = 0.5;
     s7::PWM pwm(0.004, 1000.0); // 4 samples
     const s7::InputBinding binding[] = {&duty};

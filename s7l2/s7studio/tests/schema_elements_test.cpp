@@ -6,9 +6,11 @@
 #include "diagram/diagram_scene.hpp"
 #include "schema_tabs.hpp"
 #include "element_picker_panel.hpp"
+#include "parameter_editor.hpp"
 #include "scene_serializer.hpp"
 #include <s7/core.hpp>
 #include <QApplication>
+#include <QComboBox>
 #include <QTemporaryDir>
 #include <QSettings>
 #include <QTabWidget>
@@ -68,6 +70,45 @@ const boost::json::object& element(const boost::json::value& schema,const char* 
         if(value.as_object().at("id").as_string()==id) return value.as_object();
     throw std::runtime_error("Missing saved element");
 }
+
+void binary128_diagram(const QTemporaryDir& temp) {
+    using namespace s7;
+    const auto delta = math::ldexp(float128_t{1}, -80);
+    const auto& meta = ElementRegistry::instance().find("PhaseDifference")->metadata();
+    s7studio::ui::ParameterEditor editor(meta, {});
+    editor.focusParameter("type");
+    auto* precision = editor.findChild<QComboBox*>("parameter.type");
+    require(precision && precision->findText("F128") >= 0, "Bundled schema exposes a precision selector");
+    precision->setCurrentText("F128");
+    boost::json::object params;
+    QString error;
+    require(editor.readParameters(params, error) && params.at("type") == "F128",
+            "Properties serialize the selected schema precision");
+    const auto input = temp.filePath("wide.json");
+    const boost::json::object graph{
+        {"name", "wide phase"}, {"dt", .001},
+        {"elements", boost::json::array{
+            {{"id", "a"}, {"type", "Constant"}, {"params", {{"type", "F128"}, {"value", format_binary128(1 + delta)}}}},
+            {{"id", "b"}, {"type", "Constant"}, {"params", {{"type", "F128"}, {"value", 1}}}},
+            {{"id", "phase"}, {"type", "PhaseDifference"}, {"params", params}, {"schema", *meta.schema_definition}}
+        }},
+        {"connections", boost::json::array{
+            {{"from_element", "a"}, {"from_port", 0}, {"to_element", "phase"}, {"to_port", 0}},
+            {{"from_element", "b"}, {"from_port", 0}, {"to_element", "phase"}, {"to_port", 1}}
+        }}
+    };
+    { std::ofstream file(input.toStdString()); file << boost::json::serialize(graph); }
+    Window window;
+    window.openPath(input);
+    const auto saved = window.currentDocument();
+    const auto output = temp.filePath("wide.s7diagram");
+    { std::ofstream file(output.toStdString()); file << boost::json::serialize(saved); }
+    window.openPath(output);
+    auto schema = SchemaLibraryLoader::build_schema(window.currentDocument().at("schema"));
+    NodeRuntime runtime(Compiler::compile(schema));
+    runtime.step();
+    require(runtime.output_of<SignalType::F128>("phase") == delta, "Studio saves and reloads the exact F128 schema output");
+}
 }
 int main(int argc,char** argv) {
     QApplication app(argc,argv);
@@ -77,6 +118,7 @@ int main(int argc,char** argv) {
         QSettings::setPath(QSettings::IniFormat,QSettings::UserScope,temp.path());
         QApplication::setOrganizationName("s7-test");QApplication::setApplicationName("schema-tabs");
         auto& registry=s7::ElementRegistry::instance();s7::register_builtin_elements(registry);
+        binary128_diagram(temp);
         const auto original=*registry.find("PIController")->metadata().schema_definition;
         s7::SchemaLibraryDefinition user_library{"user_library", {{"UserPhaseDifference","User phase difference",
             "User-supplied schema resource","custom_category","1.0.0",

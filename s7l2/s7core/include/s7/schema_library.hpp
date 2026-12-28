@@ -35,7 +35,7 @@ struct SchemaLibraryDefinition {
 
 // Shared exposed-port representation for embedded, headless and Studio schemas.
 [[nodiscard]] std::vector<Schema::ExposedPort> parse_exposed_ports(
-    const boost::json::object& schema, std::string_view field);
+    const boost::json::object& schema, std::string_view field, SignalType precision = SignalType::F64);
 
 // Populate the ports and unwired input settings declared by a schema definition.
 void describe_schema_ports(ElementMetadata& metadata, const boost::json::object& schema);
@@ -73,6 +73,10 @@ public:
     // The one builder of a schema from its JSON (ADR-030): nodes, Studio and
     // tools all use it. "connections" may be omitted.
     [[nodiscard]] static auto build_schema(const boost::json::value& schema_json,
+                                           const ElementRegistry& registry = ElementRegistry::instance()) -> Schema;
+    // Run the schema and its embedded schemas on an exact model-time rate.
+    // Element rate declarations remain available for validation.
+    [[nodiscard]] static auto build_schema(const boost::json::value& schema_json, Rate model_rate,
                                            const ElementRegistry& registry = ElementRegistry::instance()) -> Schema;
     // Adds one element as build_schema does: a nested schema when
     // `nested_schema` is an object, otherwise the registered type with `params`.

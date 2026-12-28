@@ -218,6 +218,185 @@ void test_wide_and_complex_types()
     expect(squared.re == 0 && squared.im == 127, "CI8 product saturates");
 }
 
+template <SignalType Type>
+void test_binary128_arithmetic_and_state()
+{
+    using namespace s7;
+    using V = signal_storage_t<Type>;
+    const auto delta = math::ldexp(float128_t{1}, -80);
+    const auto fixed = format_binary128(1 + delta);
+    json::value encoded(fixed);
+    V wide{1 + delta}, low_bit{delta};
+    if constexpr (Type == SignalType::C128) {
+        encoded = json::array{fixed, format_binary128(delta)};
+        wide = {1 + delta, delta};
+        low_bit = {delta, delta};
+    }
+
+    for (const auto& overflow : {json::object{}, json::object{{"overflow", "saturate"}},
+                                 json::object{{"overflow", "wrap"}}}) {
+        Schema schema("binary128 arithmetic and state");
+        schema.set_rate(Rate::from_hz(2));
+        const auto precision = signal_type_name(Type);
+        add(schema, "one", "Constant", {{"type", precision}, {"value", 1}});
+        add(schema, "two", "Constant", {{"type", precision}, {"value", 2}});
+        add(schema, "sample", "Constant", {{"type", precision}, {"value", encoded}});
+        const auto use = [&](const char* id, const char* element, json::object params,
+                             std::initializer_list<const char*> sources) {
+            add(schema, id, element, std::move(params));
+            std::size_t port = 0;
+            for (const auto source : sources) schema.connect(source, 0, id, port++);
+        };
+        auto weights = overflow;
+        weights["weights"] = json::array{encoded, -1};
+        use("sum", "Adder", std::move(weights), {"one", "one"});
+        auto factors = overflow;
+        factors["factors"] = json::array{encoded, 1};
+        use("product", "Multiply", std::move(factors), {"one", "two"});
+        auto gain = overflow;
+        gain["factor"] = encoded;
+        use("gain", "Gain", std::move(gain), {"two"});
+        if constexpr (Type == SignalType::F128) use("quotient", "Divider", {}, {"product", "two"});
+        auto accumulator = overflow;
+        accumulator["initial_value"] = encoded;
+        use("accumulator", "Accumulator", std::move(accumulator), {"sum"});
+        auto fir = overflow;
+        fir["taps"] = json::array{encoded, -1};
+        use("fir", "FirFilter", std::move(fir), {"one"});
+        use("iir", "IirFilter", {{"b0", encoded}, {"b1", -1}, {"a1", -0.5}}, {"one"});
+        use("delay", "Delay", {{"initial_value", encoded}, {"samples", 2}}, {"two"});
+        use("previous", "PreviousValue", {{"initial_value", encoded}}, {"two"});
+        use("implicit", "BackwardEulerIntegrator", {{"initial_value", encoded}}, {"sum"});
+        use("sampled", "TrapezoidIntegrator", {{"initial_value", encoded}, {"mode", "sampled"}}, {"sum"});
+        use("symplectic", "SymplecticIntegrator", {{"initial_position", encoded}}, {"sum"});
+        NodeRuntime runtime(Compiler::compile(schema));
+        V iir{};
+        for (int step = 0; step < 6; ++step) {
+            runtime.step();
+            iir = step == 0 ? wide : low_bit + iir * float128_t{0.5};
+            const auto check = [&](const char* id, V expected, std::size_t port = 0) {
+                expect(runtime.output_of<Type>(id, port) == expected, std::string("binary128 ")+id);
+            };
+            check("sample", wide);
+            check("sum", low_bit);
+            check("gain", wide * float128_t{2});
+            check("product", wide * float128_t{2});
+            if constexpr (Type == SignalType::F128) check("quotient", wide);
+            check("accumulator", wide + low_bit * float128_t(step + 1));
+            check("fir", step == 0 ? wide : low_bit);
+            check("iir", iir);
+            check("delay", step < 2 ? wide : V{2});
+            check("previous", step == 0 ? wide : V{2});
+            check("implicit", wide + low_bit * (float128_t(step) / 2));
+            check("sampled", wide + low_bit * (float128_t(step) / 2));
+            check("symplectic", wide + low_bit * (float128_t(step * (step + 1)) / 8));
+            check("symplectic", low_bit * (float128_t(step) / 2), 1);
+        }
+    }
+}
+
+void test_binary128_decisions()
+{
+    using namespace s7;
+    Schema schema("binary128 comparisons");
+    schema.set_rate(Rate::from_hz(1));
+    const auto delta = math::ldexp(float128_t{1}, -80);
+    const auto wide = 1 + delta;
+    const auto upper = format_binary128(wide);
+    add(schema, "below", "Constant", {{"type", "F128"}, {"value", 1}});
+    add(schema, "above", "Constant", {{"value", upper}});
+    const std::array<std::pair<const char*, int>, 6> comparisons{{
+        {"lt", 1}, {"le", 1}, {"gt", 0}, {"ge", 0}, {"eq", 0}, {"ne", 1}
+    }};
+    for (const auto& [operation, expected] : comparisons) {
+        add(schema, operation, "Comparator", {{"operation", operation}});
+        schema.connect("below", 0, operation, 0);
+        schema.connect("above", 0, operation, 1);
+    }
+    for (const auto mode : {"min", "max"}) {
+        add(schema, mode, "MinMax", {{"operation", mode}});
+        schema.connect("below", 0, mode, 0);
+        schema.connect("above", 0, mode, 1);
+    }
+    add(schema, "two", "Constant", {{"type", "F128"}, {"value", 2}});
+    add(schema, "clip", "Saturation", {{"upper_limit", upper}});
+    schema.connect("two", 0, "clip", 0);
+    add(schema, "tiny", "Constant", {{"type", "F128"}, {"value", "-1e-4000"}});
+    add(schema, "sign", "Sign");
+    schema.connect("tiny", 0, "sign", 0);
+    NodeRuntime tests(Compiler::compile(schema));
+    tests.step();
+    expect(tests.output_of<SignalType::F128>("clip") == wide && tests.output_of<SignalType::F128>("sign") == -1,
+           "F128 saturation limits and sign preserve values outside binary64 precision or range");
+    for (const auto& [operation, expected] : comparisons)
+        expect(tests.output_of<SignalType::F128>(operation) == expected, std::string("F128 comparator ") + operation);
+    expect(tests.output_of<SignalType::F128>("min") == 1 && tests.output_of<SignalType::F128>("max") == wide,
+           "F128 min and max preserve adjacent values below binary64 precision");
+}
+
+void test_binary128_functions()
+{
+    using namespace s7;
+    // Independent 100-decimal-digit references for x=1/8+2^-80 and
+    // p=5/4-2^-80. The perturbation distinguishes binary128 from binary64.
+    constexpr struct { const char* element; const char* function; const char* expected; } cases[]{
+        {"Trig", "sin", "0.1246747333852276899574435294387826200293544"},
+        {"Trig", "cos", "0.992197667229329053149096804659728538065277"},
+        {"Trig", "tan", "0.1256551365751309677926790588709177224795231"},
+        {"Trig", "asin", "0.1253278311680653968745678200767762035278095"},
+        {"Trig", "acos", "1.445468495626831222356753871562975238570775"},
+        {"Trig", "atan", "0.1243549945467614350313556636186280008619578"},
+        {"Trig", "sinh", "0.1253257752411154569820583759427515568759197"},
+        {"Trig", "cosh", "1.007822677825710859846949789187473837022707"},
+        {"Trig", "tanh", "0.124353001771596208054648090195258023932703"},
+        {"MathFunction", "sqrt", "0.3535533905932737622004233508624653242185909"},
+        {"MathFunction", "exp", "1.133148453066826316829008165130225393898627"},
+        {"MathFunction", "log", "-2.079441541679835928251689746929629280005101"},
+        {"MathFunction", "pow", "0.0743254446876700666698444908109431400907128"},
+        {"MathFunction", "abs", "0.1250000000000000000000008271806125530276749"},
+        {"MathFunction", "reciprocal", "7.999999999999999999999947060440796606228808"},
+    };
+    const auto delta = math::ldexp(float128_t{1}, -80);
+    const auto x = float128_t{0.125} + delta;
+    const auto p = format_binary128(float128_t{1.25} - delta);
+    Schema schema("binary128 math functions");
+    schema.set_rate(Rate::from_hz(1));
+    add(schema, "x", "Constant", {{"type", "F128"}, {"value", format_binary128(x)}});
+    add(schema, "p", "Constant", {{"value", p}});
+    add(schema, "re", "Constant", {{"value", format_binary128(1 + x)}});
+    for (const auto& [element, function, expected] : cases) {
+        json::object params{{"function", function}};
+        if (std::string_view(function) == "pow") params["exponent"] = p;
+        add(schema, function, element, std::move(params));
+        schema.connect("x", 0, function, 0);
+    }
+    add(schema, "default_trig", "Trig");
+    add(schema, "default_math", "MathFunction");
+    add(schema, "power", "Power");
+    add(schema, "pair", "ReImToComplex");
+    add(schema, "polar", "ComplexToMagnitudePhase");
+    for (const auto* id : {"default_trig", "default_math", "power"}) schema.connect("x", 0, id, 0);
+    schema.connect("p", 0, "power", 1);
+    schema.connect("re", 0, "pair", 0);
+    schema.connect("x", 0, "pair", 1);
+    schema.connect("pair", 0, "polar", 0);
+    NodeRuntime runtime(Compiler::compile(schema));
+    runtime.step();
+    const auto check = [&](const char* id, const char* expected, std::size_t port = 0) {
+        const auto exact = signal_value_from_json<SignalType::F128>(expected, "independent reference");
+        expect(math::abs(runtime.output_of<SignalType::F128>(id, port) - exact) < 0x1p-107,
+               std::string("F128 reference for ") + id);
+    };
+    for (const auto& [element, function, expected] : cases) check(function, expected);
+    check("default_trig", cases[0].expected);
+    check("default_math", cases[9].expected);
+    check("power", cases[12].expected);
+    expect(runtime.output_of<SignalType::C128>("pair") == std::complex<float128_t>{1 + x, x},
+           "F128 to C128 preserves both components");
+    check("polar", "1.131923142267177078321726934341182139203639");
+    check("polar", "0.1106572211738956465591405178144426351676177", 1);
+}
+
 void test_integrators()
 {
     // Rectangle rule on a constant and trapezoid rule on the resulting ramp:
@@ -322,6 +501,19 @@ void test_convert()
            "F128 -> I128 exact");
     expect(convert<SignalType::I128, SignalType::F128>(static_cast<s7::int128_t>(1) << 100) == s7::math::ldexp(s7::float128_t(1), 100),
            "I128 -> F128 exact");
+    using Wide = s7::float128_t;
+    const Wide delta = s7::math::ldexp(Wide{1}, -80);
+    expect(convert<SignalType::F128, SignalType::I8>(Wide{2.5} - delta) == 2 &&
+           convert<SignalType::F128, SignalType::I8>(Wide{2.5} + delta) == 3,
+           "F128 value-mode half-even distinguishes both sides of a tie");
+    expect(convert<SignalType::F128, SignalType::I8>(Wide{3} - delta, M::Value, R::TowardZero) == 2,
+           "F128 toward-zero conversion must preserve the low bit below an integer");
+    expect(convert<SignalType::F128, SignalType::I8>(Wide{2.5}/128 + delta, M::Normalized) == 3,
+           "F128 normalized half-even preserves sub-binary64 precision");
+    const Wide outside = s7::math::ldexp(Wide{1}, 4000);
+    expect(convert<SignalType::F128, SignalType::F64>(outside) == std::numeric_limits<double>::max() &&
+           throws([&] { (void)convert<SignalType::F128, SignalType::F64>(outside, M::Value, R::HalfEven, O::Fault); }),
+           "F128 to F64 overflow respects saturation and fault policies");
 
     // float narrowing overflow
     expect(convert<SignalType::F64, SignalType::F32>(1e300) == std::numeric_limits<float>::max(), "F64 -> F32 saturates");
@@ -623,6 +815,10 @@ try {
     test_feedback_loop();
     test_conflicts_and_errors();
     test_wide_and_complex_types();
+    test_binary128_arithmetic_and_state<SignalType::F128>();
+    test_binary128_arithmetic_and_state<SignalType::C128>();
+    test_binary128_decisions();
+    test_binary128_functions();
     test_integrators();
     test_convert();
     test_accumulator_type();

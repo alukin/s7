@@ -83,14 +83,17 @@ def read_runs(args):
             raise ValueError(f'duplicate or missing CSV columns ({", ".join(sorted(required.difference(names)))})')
         parameters = [name for name in names if name.startswith('param:')]
         for name, _ in filters:
-            if f'param:{name}' not in parameters:
+            if f'param:{name}' not in parameters and not (name == 'sampling_rate_hz' and name in names):
                 raise ValueError(f'unknown parameter {name!r}')
         runs = {}
+        horizons = {}
         for row in rows:
             if None in row or any(value is None for value in row.values()):
                 raise ValueError(f'incomplete CSV row at line {rows.line_num}')
             run_id = int(row['run'])
             settings = {name.removeprefix('param:'): row[name] for name in parameters}
+            if 'sampling_rate_hz' in row:
+                settings = {'sampling_rate_hz': row['sampling_rate_hz'], **settings}
             run = runs.get(run_id)
             if run is None:
                 if any(json.loads(settings[name]) != value for name, value in filters):
@@ -99,8 +102,12 @@ def read_runs(args):
                     raise ValueError(f'invalid run number at line {rows.line_num}')
                 run = Run(settings)
                 runs[run_id] = run
+                if 'expected_steps' in row:
+                    horizons[run_id] = int(row['expected_steps'])
             step = int(row['step'])
             time = finite(row['time_s'])
+            if run_id in horizons and horizons[run_id] != int(row['expected_steps']):
+                raise ValueError(f'inconsistent expected step count in run {run_id}')
             if settings != run.parameters or step != run.last_step + 1 or time <= run.last_time:
                 raise ValueError(f'inconsistent settings or sample order in run {run_id} at line {rows.line_num}')
             run.last_step, run.last_time = step, time
@@ -114,7 +121,10 @@ def read_runs(args):
                 run.errors.append(finite(value - target))
     if not runs:
         raise ValueError('no runs match the selected parameters')
-    if len({run.last_step for run in runs.values()}) != 1:
+    if horizons:
+        if any(run.last_step != horizons[run_id] for run_id, run in runs.items()):
+            raise ValueError('a sweep run did not reach its expected step count.')
+    elif len({run.last_step for run in runs.values()}) != 1:
         raise ValueError('sweep runs have different step counts. Check whether the simulation completed.')
     for run_id, run in runs.items():
         if not run.values:

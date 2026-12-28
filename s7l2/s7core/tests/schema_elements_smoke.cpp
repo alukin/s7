@@ -105,6 +105,115 @@ void pid_fixed_inputs()
     })");
     require(std::abs(output(wrapped) - .1) < 1e-12, "An enclosing schema can supply the gain with an exposed input");
 }
+
+void binary128_schema_elements()
+{
+    using namespace s7;
+    constexpr double audio_rate = 48000;
+    const auto& registry = ElementRegistry::instance();
+    const auto delta = math::ldexp(float128_t{1}, -80);
+    const auto precise = 1 + delta;
+    for (const auto& descriptor : registry.all_descriptors()) {
+        const auto& metadata = descriptor.metadata();
+        if (metadata.library != "s7_standard_schema_elements") continue;
+        const auto& body = metadata.schema_definition->as_object();
+        boost::json::array inputs;
+        for (const auto& port : metadata.input_ports) {
+            inputs.emplace_back(port.name.ends_with("_db") || port.name == "phase_b" ? 0.0
+                                : port.name == "pole" ? 0.5 : 0.25);
+        }
+        auto json = model(metadata.type_name.c_str(), inputs);
+        json.as_object()["dt"] = metadata.type_name == "AudioEqualizer" ? 1.0/audio_rate : .001;
+        auto& elements = json.at("elements").as_array();
+        for (const bool explicit_type : {false, true}) {
+            if (explicit_type) elements.front().as_object()["params"] = {{"type", "F64"}};
+            auto schema = SchemaLibraryLoader::build_schema(json);
+            NodeRuntime runtime(Compiler::compile(schema));
+            runtime.step();
+            require(runtime.output_type_of("component") == SignalType::F64, "Default and explicit F64 schema precision");
+        }
+        elements.front().as_object()["params"] = {{"type", "F128"}};
+        for (std::size_t n = 1; n < elements.size(); ++n)
+            elements[n].at("params").as_object()["type"] = "F128";
+        if (metadata.type_name == "SurfaceIdentity" || metadata.type_name == "AudioEqualizer")
+            elements[1].at("params").as_object()["value"] = format_binary128(precise);
+        if (metadata.type_name == "PhaseDifference") {
+            elements[1].at("params").as_object()["value"] = format_binary128(precise);
+            elements[2].at("params").as_object()["value"] = 1;
+        }
+        for (bool embedded : {false, true}) {
+            if (embedded) {
+                if (metadata.type_name == "AudioEqualizer") configure_schema_discretization(json, 1.0/audio_rate);
+                else elements.front().as_object()["schema"] = body;
+            }
+            auto schema = SchemaLibraryLoader::build_schema(parse_json(boost::json::serialize(json)));
+            const auto validation = Validator::validate(schema);
+            if (!validation.ok())
+                throw std::runtime_error(metadata.type_name + ": " + validation.errors.front());
+            auto graph = Compiler::compile(schema);
+            for (const auto& [id, element] : graph.elements) {
+                for (const auto ports : {element->input_ports(), element->output_ports()}) {
+                    for (const auto& port : ports) {
+                        if (signal_type_info(port.type).is_floating() && port.type != SignalType::F128)
+                            throw std::runtime_error(metadata.type_name + ": " + id + " narrows " + std::string(port.name));
+                    }
+                }
+            }
+            NodeRuntime runtime(std::move(graph));
+            for (int step = 0; step < 8; ++step) {
+                runtime.step();
+                for (std::size_t n = 0; n < metadata.output_ports.size(); ++n)
+                    require(math::isfinite(runtime.output_of<SignalType::F128>("component", n)), "Finite F128 schema output");
+                if (metadata.type_name == "PhaseDifference")
+                    require(runtime.output_of<SignalType::F128>("component") == delta, "F128 phase difference preserves the low bit");
+                if (metadata.type_name == "SurfaceIdentity")
+                    require(runtime.output_of<SignalType::F128>("component") == precise, "Transparent F128 schema preserves the low bit");
+                if (metadata.type_name == "AudioEqualizer") {
+                    const auto error = math::abs(runtime.output_of<SignalType::F128>("component") - precise);
+                    require(error <= 8 * std::numeric_limits<float128_t>::epsilon(), "Flat F128 equalizer preserves a sub-F64 input change");
+                }
+            }
+        }
+    }
+
+    auto equalizer = model("AudioEqualizer", {0, 1, 0, 0, 0, 0});
+    equalizer.at("elements").at(0).as_object()["params"] = {{"type", "F128"}};
+    configure_schema_discretization(equalizer, 1.0/audio_rate);
+    NodeRuntime eq(Compiler::compile(SchemaLibraryLoader::build_schema(equalizer)));
+    eq.step();
+    const auto db_scale = signal_value_from_json<SignalType::F128>(
+        "0.11512925464970228420089957273421821038", "ln(10)/20");
+    require(eq.output_of<SignalType::F128>("component/low_db_scale") == db_scale,
+            "Wide equalizer uses the binary128 dB conversion coefficient");
+
+    auto json = model("PIDController", {.25, 0});
+    auto& elements = json.at("elements").as_array();
+    elements.front().as_object()["params"] = {{"type", "F128"}, {"kp", format_binary128(precise)}};
+    for (std::size_t n = 1; n < elements.size(); ++n) elements[n].at("params").as_object()["type"] = "F128";
+    configure_schema_discretization(json, .001);
+    auto& configured = json.at("elements").as_array();
+    auto& params = configured.front().at("params").as_object();
+    auto compile_pid = [&] { return Compiler::compile(SchemaLibraryLoader::build_schema(json)); };
+    NodeRuntime pid(compile_pid());
+    pid.step();
+    require(pid.output_of<SignalType::F128>("component") == precise / 4, "Unwired PID gain preserves quoted F128");
+    params["tau"] = "-1e-4000";
+    require(!Validator::validate(SchemaLibraryLoader::build_schema(json)).ok(), "Negative wide fixed setting must fail");
+    params.erase("tau");
+    configured[1].at("params").as_object()["type"] = "F64";
+    require(!Validator::validate(SchemaLibraryLoader::build_schema(json)).ok(), "F64 cannot wire directly to a F128 schema");
+
+    const auto& identity = *registry.find("SurfaceIdentity");
+    const auto checked = checked_params("identity", identity.metadata(), {{"type", "F128"}});
+    auto standalone = identity.create({identity.metadata(), checked});
+    standalone->adopt_rate(Rate::from_hz(1000));
+    const auto negative = -precise;
+    const InputBinding bindings[] = {&precise, &negative};
+    standalone->bind_inputs(bindings);
+    standalone->step();
+    require(standalone->output_ports()[0].as<float128_t>() == precise &&
+            standalone->output_ports()[1].as<float128_t>() == negative, "Standalone schema publishes exact F128 storage");
+}
 void references() {
     for(double dt : {.001,.0001}) {
         for(const char* name : {"FirstOrderLag","RMSDetector","PIController","PIDController"}) {
@@ -389,6 +498,7 @@ int main() {
         oversized_gzip_library();
         pid_fixed_inputs();
         references();controller_transients();independence_and_limits();lead_lag();audio_equalizer();precise_numbers();
+        binary128_schema_elements();
         std::cout<<"Schema resource: PI/PID, lead/lag, plant lag, RMS, phase difference, independent instances, nested rates and the audio equalizer passed\n";
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
 }

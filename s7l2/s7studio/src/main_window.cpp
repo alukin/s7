@@ -1448,7 +1448,8 @@ void MainWindow::showElementPropertiesFor(const QString& elementId, const QStrin
     connect(detailsButton, &QToolButton::toggled, details, &QWidget::setVisible);
     connect(detailsButton, &QToolButton::toggled, &dialog, [detailsButton](bool checked) { detailsButton->setArrowType(checked ? Qt::DownArrow : Qt::RightArrow); });
     settingsLayout->addWidget(detailsButton); settingsLayout->addWidget(details);
-    if (metadata && metadata->schema_definition && !metadata->parameters.empty()) {
+    if (metadata && metadata->schema_definition &&
+        std::ranges::any_of(metadata->input_ports, &s7::PortSpec::optional)) {
         const diagram::NetModel model(*scene);
         QStringList wired;
         for (auto& parameter : metadata->parameters) {
@@ -2774,20 +2775,41 @@ void MainWindow::configureSweep()
     }
     QDialog dialog(this);
     dialog.setObjectName(QStringLiteral("sweep.runDialog"));
-    dialog.setWindowTitle(QStringLiteral("Run Parameter Sweep"));
-    dialog.resize(680, 320);
+    dialog.setWindowTitle(QStringLiteral("Run Sweep"));
+    dialog.resize(680, 420);
     auto* layout = new QVBoxLayout(&dialog);
     auto* form = new QFormLayout;
-    auto* steps = new QSpinBox(&dialog);
-    steps->setObjectName(QStringLiteral("sweep.runSteps"));
-    steps->setRange(1, std::numeric_limits<int>::max());
-    long ticks = 1000;
-    if (document_.runtimeSeconds() > 0) {
-        try { ticks = ui::ModelRunController::computeTicks(document_.runtimeSeconds(), snapshot.dt); }
-        catch (const std::exception&) { /* The user can enter a finite step count below. */ }
-    }
-    steps->setValue(static_cast<int>(std::clamp(ticks, 1L, static_cast<long>(steps->maximum()))));
-    form->addRow(QStringLiteral("&Steps per run"), steps);
+    auto* duration = new QDoubleSpinBox(&dialog);
+    duration->setObjectName(QStringLiteral("sweep.duration"));
+    duration->setDecimals(9);
+    duration->setRange(1e-9, 604800);
+    duration->setSingleStep(0.1);
+    duration->setValue(document_.runtimeSeconds() > 0 ? document_.runtimeSeconds() : 60.0);
+    form->addRow(QStringLiteral("&Duration (s)"), duration);
+    const auto defaultRate = s7::Rate::from_seconds(snapshot.dt);
+    const auto rateInput = [](s7::Rate rate) {
+        auto value = QString::number(rate.numerator);
+        if (rate.denominator != 1) value += '/' + QString::number(rate.denominator);
+        return value;
+    };
+    const auto saved = document_.sweepRates();
+    const bool single = saved.is_null() || (saved.is_array() && saved.as_array().size() == 1);
+    auto* rate = new QLineEdit(rateInput(defaultRate), &dialog);
+    rate->setObjectName(QStringLiteral("sweep.rate"));
+    if (single && saved.is_array()) rate->setText(rateInput(s7::sweep_rates(saved).front()));
+    rate->setToolTip(QStringLiteral("Enter a decimal or an exact fraction in Hz, such as 30000/1001."));
+    auto* rateSweep = new QCheckBox(QStringLiteral("Sweep sampling rates"), &dialog);
+    rateSweep->setObjectName(QStringLiteral("sweep.enableRates"));
+    rateSweep->setChecked(!single);
+    auto* rates = new QLineEdit(single ? QStringLiteral("[10, 20, 40]")
+                                      : QString::fromStdString(boost::json::serialize(saved)), &dialog);
+    rates->setObjectName(QStringLiteral("sweep.rates"));
+    rates->setToolTip(QStringLiteral("Enter a JSON list or a range with start, stop and step in Hz, or a geometric factor."));
+    form->addRow(QStringLiteral("Sampling &rate (Hz)"), rate);
+    form->addRow(rateSweep);
+    form->addRow(QStringLiteral("&Rate list or range (Hz)"), rates);
+    const auto setRateFields = [rate, rates](bool sweep) { rate->setEnabled(!sweep); rates->setEnabled(sweep); };
+    setRateFields(rateSweep->isChecked());
     layout->addLayout(form);
     auto* scroller = new QScrollArea(&dialog);
     scroller->setWidgetResizable(true);
@@ -2802,14 +2824,16 @@ void MainWindow::configureSweep()
     run->setText(QStringLiteral("Run Sweep"));
     layout->addWidget(buttons);
     std::optional<s7::SweepAxis> focus;
+    boost::json::value rateSelection;
     const auto serialized = snapshot.toJson().as_object();
     const std::function<void()> refresh = [&] {
         auto* rows = new QWidget;
         auto* rowsLayout = new QVBoxLayout(rows);
         std::size_t total = 1;
-        bool ready = !document_.sweepParameters().empty() && !snapshot.probes.empty();
+        bool ready = (rateSweep->isChecked() || !document_.sweepParameters().empty()) && !snapshot.probes.empty();
         QStringList notes;
-        if (document_.sweepParameters().empty()) notes << QStringLiteral("In Element Properties, use Sweep… next to a parameter.");
+        if (!rateSweep->isChecked() && document_.sweepParameters().empty())
+            notes << QStringLiteral("Enable a rate sweep or use Sweep… next to a parameter in Element Properties.");
         if (snapshot.probes.empty()) notes << QStringLiteral("Connect a scalar observer or add a named probe to record a signal.");
         for (const auto& entry : document_.sweepParameters()) {
             const auto axis = s7::SweepAxis::from_json(entry);
@@ -2861,12 +2885,49 @@ void MainWindow::configureSweep()
         }
         rowsLayout->addStretch();
         scroller->setWidget(rows);
-        if (ready) notes << QStringLiteral("%1 runs").arg(total);
+        try {
+            rateSelection = rateSweep->isChecked() ? s7::parse_json(rates->text().toStdString())
+                : boost::json::value(boost::json::array{rate->text().trimmed().toStdString()});
+            const auto grid = s7::sweep_rates(rateSelection);
+            if (total > 65'536 / grid.size()) throw std::invalid_argument("There are too many combinations.");
+            std::uint64_t minSteps = std::numeric_limits<std::uint64_t>::max(), maxSteps = 0;
+            long double totalSteps = 0;
+            QStringList resolved;
+            for (const auto sampleRate : grid) {
+                const auto count = sampleRate.complete_steps(duration->value());
+                if (!count) throw std::invalid_argument("The duration gives zero steps at " + sampleRate.to_string() +
+                    ". Minimum duration is " + boost::json::serialize(1.0/sampleRate.to_hz()) + " s.");
+                static_cast<void>(sampleRate.step_time_ns(count));
+                minSteps = std::min(minSteps, count);
+                maxSteps = std::max(maxSteps, count);
+                totalSteps += count;
+                if (resolved.size() < 5) resolved << QString::fromStdString(sampleRate.to_string());
+            }
+            if (ready) {
+                notes << QStringLiteral("%1 runs").arg(total * grid.size());
+                if (resolved.size() < static_cast<qsizetype>(grid.size())) resolved << QStringLiteral("…");
+                notes << resolved.join(QStringLiteral(", "));
+                const auto steps = minSteps == maxSteps ? QString::number(minSteps)
+                    : QStringLiteral("%1–%2").arg(minSteps).arg(maxSteps);
+                notes << QStringLiteral("%1 s requested · %2 steps per run · at most %3 MiB in sample data")
+                    .arg(duration->value()).arg(steps)
+                    .arg(static_cast<double>(totalSteps * total * snapshot.probes.size() * 32 / (1024 * 1024)), 0, 'g', 4);
+                if (minSteps < 100) notes << QStringLiteral("Some runs have fewer than 100 samples.");
+                if (grid.size() > 1) notes << QStringLiteral("Sample-count delays and discrete coefficients can change their physical response with rate.");
+            }
+        } catch (const std::exception& error) {
+            notes << QString::fromUtf8(error.what());
+            ready = false;
+        }
         summary->setText(notes.join('\n'));
         run->setEnabled(ready);
     };
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(rateSweep, &QCheckBox::toggled, &dialog, [&, setRateFields](bool enabled) { setRateFields(enabled); refresh(); });
+    connect(rate, &QLineEdit::textChanged, &dialog, refresh);
+    connect(rates, &QLineEdit::textChanged, &dialog, refresh);
+    connect(duration, qOverload<double>(&QDoubleSpinBox::valueChanged), &dialog, refresh);
     refresh();
     if (dialog.exec() != QDialog::Accepted) {
         if (focus) {
@@ -2886,6 +2947,16 @@ void MainWindow::configureSweep()
         }
         return;
     }
+    const auto grid = s7::sweep_rates(rateSelection);
+    const auto savedRates = !rateSweep->isChecked() && grid.front() == defaultRate
+        ? boost::json::value() : rateSelection;
+    if (savedRates != saved) {
+        diagramEditor_->scene()->undoStack()->push(new DiagramMetadataCommand(
+            [this, saved, savedRates](bool revert) {
+                document_.setSweepRates(revert ? saved : savedRates);
+                setWindowModified(documentModified());
+            }, QStringLiteral("Edit sweep sampling rates")));
+    }
     auto axes = document_.sweepParameters();
     for (auto& entry : axes) {
         const auto axis = s7::SweepAxis::from_json(entry);
@@ -2894,8 +2965,9 @@ void MainWindow::configureSweep()
             .arg(target->title, sweepParameterName(axis.parameter)).toStdString();
     }
     snapshot.runConfiguration["sweep"] = std::move(axes);
+    snapshot.runConfiguration["sweep_rates"] = std::move(rateSelection);
     const auto bytes = QByteArray::fromStdString(boost::json::serialize(snapshot.toJson()));
-    (new viewers::SweepWindow({bytes, steps->value(), runWorkingDirectory()}, this))->show();
+    (new viewers::SweepWindow({bytes, duration->value(), runWorkingDirectory()}, this))->show();
 }
 
 void MainWindow::startLocalRun(std::optional<EmbeddedRunPart> part)

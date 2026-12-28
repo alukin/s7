@@ -22,15 +22,22 @@ Source: `s7core/include/s7/element.hpp`.
 
 **Integrators.** `Accumulator` is a running sum without a time step (all arithmetic types). For integration over model time use `EulerIntegrator` (forward Euler / rectangle rule, y[n+1] = y[n] + dt·x[n]; causal memory, so it can close a feedback loop such as an ODE system without a `Delay`) or `TrapezoidIntegrator` (default `mode="implicit"`: coupled trapezoidal ODE solve, second order for the documented autonomous/held-input formulation, causal memory with no artificial feedback Delay). Its `mode="sampled"` performs quadrature of supplied input samples with direct feedthrough and still needs causal memory elsewhere in a loop. Both integrators take `dt` and `initial_value` and support F16–F128 and C16–C128. See [the trapezoidal numerical contract](TRAPEZOID_INTEGRATION.md) for iteration limits, stateless derivative requirements, held inputs and failure behavior. For a second-order system x'' = a(x), `SymplecticIntegrator` (semi-implicit Euler / Euler-Cromer: v[n+1] = v[n] + dt·a[n], x[n+1] = x[n] + dt·v[n+1]) bounds a conservative oscillator's energy instead of letting it drift the way applying `EulerIntegrator` independently to position and velocity does (`examples/2int_osc.s7diagram`, `docs/OPEN_PROBLEMS.md`). It takes one `acceleration` input and two outputs (`position`, `velocity`), plus `dt`/`initial_position`/`initial_velocity`, and supports the same floating types as the other integrators. The energy bound holds when acceleration depends only on position (and time); an acceleration that also depends on velocity (e.g. damping) loses the symplectic property, though the scheme is still a valid first-order method. Not an exact conservation law either way — see `OPEN_PROBLEMS.md` for the open comparison against other integrators on nonlinear systems.
 
-`EulerIntegrator` also accepts optional `substeps` (default 1; 2–32 require
-F64) for simultaneous forward-Euler substeps of a compiled coupled region.
-`GaussLegendreIntegrator` is F64-only and solves two temporary fourth-order
-implicit stages for all states in its region. Both keep the same outer `dt`,
+`EulerIntegrator` accepts `substeps` from 1 to 32. Values above one use a
+compiled region of F64, F128 or C128 states for simultaneous forward-Euler
+substeps. `GaussLegendreIntegrator` solves two temporary fourth-order implicit
+stages for F64 or F128 states. Both keep the same outer `dt`,
 first-state publication, and causal-memory contract; a per-element `step()`
 cannot solve their coupled stages. The compiler validates the eligible pure
 derivative cone and rejects cross-method feedback. See the
 [coupled integration contract](COUPLED_INTEGRATION.md) for held inputs,
 solver bounds, diagnostics, examples and performance evidence.
+
+`FractionalDelay` keeps a sample history and interpolates between adjacent
+samples. The signal and history use F64, F128 or C128. The `delay` input is
+real, uses the signal's component width and is measured in local samples.
+`max_samples` is an integer bound. With zero delay the current input reaches
+the output in the same step, so the element has direct feedthrough.
+
 Registry-created Euler, trapezoid and Gauss elements adopt their resolved
 execution-domain rate; a stored diagram `dt` is legacy metadata. C++ callers
 may construct an integrator with an explicit `dt` or `std::nullopt` to follow
@@ -40,7 +47,21 @@ the rate.
 
 **Math and limits.** `MathFunction` selects `sqrt`, `exp`, natural `log`, `pow`, `abs`, or `reciprocal` through its `function` parameter; `pow` uses the `exponent` parameter (default 2). `Power` computes `base` raised to a connected `exponent` input. These operate on real floating-point signals; sqrt of a negative value, log of a non-positive value, and reciprocal by zero are execution errors rather than NaN/infinite outputs. `Saturation` clamps real numeric signals to inclusive `lower_limit`/`upper_limit` values (defaults 0 and 1). `MinMax` takes 2–64 real numeric inputs and selects `min` or `max` with its `operation` parameter and `input_count`; a NaN input is ignored while another input is valid, propagating only if every input is NaN. `Sign` returns −1, 0, or 1; for unsigned inputs it returns 0 or 1. `Comparator` takes `lhs`/`rhs` real numeric inputs and an `operation` parameter (`lt`, `le`, `gt`, `ge`, `eq`, `ne`), outputting 1 or 0 in the ports' type; there is no boolean `SignalType`, so it follows `Sign`'s convention. Floating-point comparison follows IEEE 754 (NaN compares false except under `ne`).
 
-**Writing a generic element.** Write the element as a template over `SignalType` (see `GainT` in `s7/elements.hpp`; `SignalOps<Type>` gives `add`/`multiply`/`one`/`zero` with the `Overflow` rule). In its JSON resource, declare a type variable and port rules (`type_variables` contains an entry for `T` with `allowed` types and `pin_parameter: "type"`; port `type_rule` is `T`, `component(T)` or `complex(T)`), and in the factory dispatch on the resolved type: `visit_signal_type(ctx.type(), [&]<SignalType T>() { ... })`. Convert parameters with `signal_value_from_json<T>()`: integers must be exact and in range; a floating-point value takes the nearest value of its type, and is rejected if that value is infinite (`1e40` for F32, `65520` for F16) or, for a nonzero value, zero (`1e-9` for F16). JSON integers convert exactly (F128 holds them up to 2^113); other JSON numbers have `double` precision, also for F128. Loaders create elements with `make_element_spec(id, descriptor, params)`, which turns the metadata into a `GenericElement` for the resolver.
+**Writing a generic element.** Write the element as a template over `SignalType`, as in `GainT` in `s7/elements.hpp`. `SignalOps<Type>` provides `add`, `multiply`, `one` and `zero` with the element's `Overflow` rule. In its JSON resource, declare the variable `T` with `allowed` types and the pin parameter `type`. Use `T`, `component(T)` or `complex(T)` as the port's `type_rule`. Dispatch on the resolved type in the factory using `visit_signal_type(ctx.type(), [&]<SignalType T>() { ... })`.
+
+Convert parameters with `signal_value_from_json<T>()`. Integer parameters must be exact and in range. Floating-point parameters round to the nearest representable value and reject overflow and underflow to zero. F128 and C128 components accept quoted decimals for full precision, for example `"1.000000000000000000000000827180612553"`. Ordinary JSON integers convert directly and ordinary fractional literals have `double` precision. Loaders create elements with `make_element_spec(id, descriptor, params)`, which turns the metadata into a `GenericElement` for the resolver.
+
+The bundled schema elements expose a `type` setting. It defaults to F64.
+Set `"params": {"type": "F128"}` on an instance to select binary128 for its
+real ports and constrain the wired internal elements to the same width.
+Unwired F128 inputs such as PID gains accept quoted decimals.
+
+A library schema enables this setting with `"real_precision": true` on the
+schema object. Its scalar F64 port declarations follow the selected precision.
+Array ports and other declared types retain their own types. The optional
+`f128_parameters` object supplies precision-specific internal parameter
+values by element ID. For example, the AudioEqualizer uses it for the
+binary128 coefficient of `ln(10)/20`.
 
 This section is the contract; built-in elements and the registry already follow it.
 
@@ -243,6 +264,9 @@ new generic nested-object runtime validator.
 Generic entries declare `type_variables`: each has `name`, `allowed` signal-type
 names, `pin_parameter`, and `defaults_to` (empty when inferred independently).
 Port `type_rule` can be empty, a variable name, `component(T)` or `complex(T)`.
+Use `component(T)` to select the real component width of a complex signal or
+the signal's own type for a real signal. For example, both F128 and C128
+fractional delays use an F128 delay control.
 The complete built-in resource contains examples of generic, variadic and
 accumulator-type entries.
 

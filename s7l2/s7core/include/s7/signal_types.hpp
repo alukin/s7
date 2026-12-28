@@ -229,6 +229,12 @@ constexpr decltype(auto) visit_signal_type(const SignalType type, F&& f)
     }
 }
 
+// Real precision for associated parameters and ports whose minimum is F64.
+[[nodiscard]] constexpr SignalType floating_component_at_least_f64(const SignalType type)
+{
+    return component_signal_type(type) == SignalType::F128 ? SignalType::F128 : SignalType::F64;
+}
+
 // The complex type whose components have this real type, if there is one.
 [[nodiscard]] constexpr std::optional<SignalType> complex_signal_type_of(const SignalType component)
 {

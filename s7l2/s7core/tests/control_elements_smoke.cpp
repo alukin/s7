@@ -17,6 +17,67 @@ template <typename F> void rejects(F f) {
 template <typename E> auto sample(E& element) {
     element.step();return element.output_ports()[0].template as<typename E::V>();
 }
+void binary128_frequency_rate() {
+    using namespace s7;
+    FrequencyMeterT<SignalType::F128> meter(std::nullopt);
+    meter.adopt_rate(Rate::reduced(10, 3));
+    float128_t value{};
+    const InputBinding input[] = {&value};
+    meter.bind_inputs(input);
+    for (int n = 0; n < 6; ++n) {
+        value = n % 2 ? 0 : -1;
+        const auto actual = sample(meter);
+        require(actual == (n < 3 ? float128_t{0} : float128_t{5} / 3),
+                "F128 frequency meter uses the exact rational rate");
+    }
+}
+void binary128_controls() {
+    using namespace s7;
+    using V = float128_t;
+    constexpr auto type = SignalType::F128;
+    const auto delta = math::ldexp(V{1}, -80);
+    const V off = 1 - delta, on = 1 + delta;
+    V control = math::ldexp(V{1}, -2000);
+    const InputBinding switch_inputs[]{&off, &on, &control};
+    SwitchT<type> selector;
+    selector.bind_inputs(switch_inputs);
+    require(sample(selector) == on, "F128 switch recognizes a control value outside binary64 range");
+
+    V value = 1;
+    const InputBinding signal[]{&value};
+    HysteresisRelayT<type> inactive(-1 + delta, 1 + delta, off, on, false);
+    HysteresisRelayT<type> active(-1 + delta, 1 + delta, off, on, true);
+    inactive.bind_inputs(signal);
+    active.bind_inputs(signal);
+    require(sample(inactive) == off && sample(active) == on, "F128 relay respects its initial state below the threshold");
+    value = 1 + delta;
+    require(sample(inactive) == on, "F128 relay switches at the exact upper threshold");
+    value = -1 + 2*delta;
+    require(sample(inactive) == on, "F128 relay holds above the lower threshold");
+    value = -1 + delta;
+    require(sample(inactive) == off, "F128 relay switches at the exact lower threshold");
+
+    PhaseWrapT<type> wrap(4, -2);
+    wrap.bind_inputs(signal);
+    value = 2 - delta;
+    require(sample(wrap) == value, "F128 phase stays inside the upper boundary");
+    value = 2;
+    require(sample(wrap) == -2, "F128 phase wraps at the upper boundary");
+
+    const V enabled = 1, derivative = delta;
+    for (const auto mode : {IntegratorReset::Level, IntegratorReset::Rising}) {
+        V reset = 0, reset_value = 1 - delta;
+        ControlledIntegratorT<type> integrator(0.5, 1 + delta, -2, 2, mode);
+        const InputBinding inputs[]{&derivative, &enabled, &reset, &reset_value};
+        integrator.bind_inputs(inputs);
+        require(sample(integrator) == 1 + 3*delta/2, "F128 controlled update preserves the wide increment");
+        reset = 1;
+        require(sample(integrator) == 1 - delta, "F128 reset preserves its native precision");
+        reset_value = 1 - 2*delta;
+        const auto expected = mode == IntegratorReset::Level ? reset_value : 1 - delta/2;
+        require(sample(integrator) == expected, "F128 held reset respects the selected mode");
+    }
+}
 template <s7::SignalType T> void primitives() {
     using V=s7::signal_storage_t<T>;
     V a=V(-2),b=V(3),control=V(0);
@@ -146,6 +207,8 @@ int main() {
         s7::register_builtin_elements(s7::ElementRegistry::instance());
         primitives<s7::SignalType::F16>();primitives<s7::SignalType::F32>();
         primitives<s7::SignalType::F64>();primitives<s7::SignalType::F128>();
+        binary128_frequency_rate();
+        binary128_controls();
         causal_publication<s7::SignalType::F16>();causal_publication<s7::SignalType::F32>();
         causal_publication<s7::SignalType::F64>();causal_publication<s7::SignalType::F128>();
         reset_publication<s7::SignalType::F16>();reset_publication<s7::SignalType::F32>();

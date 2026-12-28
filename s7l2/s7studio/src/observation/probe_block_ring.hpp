@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <s7/float_types.hpp>
+
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -21,13 +23,15 @@ struct ProbeBlock {
     std::vector<std::int64_t> steps;
     std::vector<double> times;
     std::vector<double> values; // values[frame * width + probe]
+    std::vector<s7::float128_t> wideValues; // Only the distinct wide probes being recorded.
     std::size_t frames = 0;
 
-    void reserve(std::size_t capacity, std::size_t width)
+    void reserve(std::size_t capacity, std::size_t width, std::size_t wideWidth)
     {
         steps.resize(capacity);
         times.resize(capacity);
         values.resize(capacity * width);
+        wideValues.resize(capacity * wideWidth);
         frames = 0;
     }
 };
@@ -40,11 +44,11 @@ struct ProbeBlock {
 // one final close notification. Only lossless waits need the consumer mutex.
 class ProbeBlockRing {
 public:
-    ProbeBlockRing(std::size_t slotCount, std::size_t frames, std::size_t width)
+    ProbeBlockRing(std::size_t slotCount, std::size_t frames, std::size_t width, std::size_t wideWidth = 0)
         : slots_(slotCount), capacity_(frames), width_(width)
     {
-        for (auto& slot : slots_) slot.reserve(frames, width);
-        current_.reserve(frames, width);
+        for (auto& slot : slots_) slot.reserve(frames, width, wideWidth);
+        current_.reserve(frames, width, wideWidth);
     }
 
     [[nodiscard]] std::size_t capacity() const { return capacity_; }

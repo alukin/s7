@@ -4,6 +4,7 @@
 #pragma once
 
 #include "model_time_window.hpp"
+#include <s7/float_types.hpp>
 #include <QHash>
 #include <QStringList>
 #include <QIODevice>
@@ -27,8 +28,15 @@ struct Sample {
     std::int64_t step = 0;
     double timeSeconds = 0;
     double value = 0;
+    s7::float128_t wideValue{}; // Authoritative for channels with storedWide.
 };
-struct Channel { ChannelId id; QString name; QString sourceType; };
+struct Channel {
+    ChannelId id;
+    QString name;
+    QString sourceType;
+    bool storedWide{};
+    [[nodiscard]] QString storedType() const { return storedWide ? QStringLiteral("f128") : QStringLiteral("f64"); }
+};
 struct StorageOptions {
     qsizetype memoryLimit = 20'000;
     QString temporaryDirectory;
@@ -74,7 +82,7 @@ public:
     // Host publishes exactly once before capture; callers only receive copies.
     void setProvenance(QJsonObject provenance);
     [[nodiscard]] QJsonObject provenance() const;
-    ChannelId channel(const QString& name, const QString& sourceType = QStringLiteral("f64"));
+    ChannelId channel(const QString& name, const QString& sourceType = QStringLiteral("f64"), bool storedWide = false);
     [[nodiscard]] QVector<Channel> channels() const;
     bool append(const Sample& sample);
     // Appends a batch under one lock (a block of frames from the runner's

@@ -49,6 +49,8 @@ defaults and dial ranges.
   be inferred). Coefficients are real, in the signal's component type, so a
   complex signal is filtered as its real and imaginary parts, exactly. F16 is
   refused: its coefficients are too coarse for useful designs.
+- **Saved parameters:** F128 and C128 accept quoted decimals for frequency,
+  Q, gain and ripple. S7 reads unquoted fractional values at binary64 precision.
 - **State:** zero initial state. The current input feeds through, so a
   feedback loop through a filter still needs causal memory, as with
   `IirFilter`.
@@ -98,8 +100,8 @@ inference resolved, they compute their coefficients for that rate.
      - each section is scaled to the same gain at a passband reference: DC,
        Nyquist (high-pass) or the band centre.
 
-The design runs in `long double`. F128 signals therefore get coefficients of
-`long double` accuracy, not full binary128 accuracy.
+F32, F64, C32 and C64 use `long double` for design intermediates. F128 and
+C128 use binary128 for the design, stored coefficients and stability check.
 
 ## Verification
 
@@ -142,6 +144,11 @@ design code:
    - order 0 or 13, low ≥ high, zero ripple, zero Q, an unknown kind;
    - F16, refused by the filter rather than by a type conflict;
    - the F32 rounding case above.
+9. **Binary128:** 12 order-12 prototypes match complex analog responses
+   evaluated at 256-bit precision. Runtime tests check F128 Biquad and
+   C128 prototype step responses for a cutoff difference of 2⁻⁸⁰ Hz.
+   The tests also exercise stability where a `long double` round trip would
+   lose precision.
 
 Deliberately broken versions were all caught: no prewarping, no Bessel
 normalization, no even-order Chebyshev gain, a sign error in the low shelf,

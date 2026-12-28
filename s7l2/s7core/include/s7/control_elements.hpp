@@ -6,6 +6,7 @@
 
 #include "s7/element.hpp"
 #include "s7/float_types.hpp"
+#include "s7/sources.hpp"
 #include <limits>
 #include <type_traits>
 #include <cstdint>
@@ -169,9 +170,7 @@ public:
     using P = std::conditional_t<Type==SignalType::F128,V,double>;
     // Without a rate the meter follows its domain's rate (adopt_rate).
     explicit FrequencyMeterT(std::optional<double> sample_rate_hz=1000.0)
-        : Element("FrequencyMeter",true), follows_rate_(!sample_rate_hz),
-          rate_(sample_rate_hz ? *sample_rate_hz : std::numeric_limits<double>::quiet_NaN()) {
-        if (sample_rate_hz) (void)Rate::from_hz(rate_);
+        : Element("FrequencyMeter",true), rate_(sample_rate_hz) {
         register_input(0,port_names::in,Type,nullptr);
         register_output(0,"frequency_hz",Type,&frequency_);
         register_output(1,"valid",Type,&valid_);
@@ -190,7 +189,8 @@ public:
             const P fraction=-(a/scale)/(b/scale-a/scale);
             if (crossed_) {
                 const P period=P(elapsed_)+fraction-last_fraction_;
-                frequency_=V(P(rate_)/period);
+                rate_.require_configured("FrequencyMeter");
+                frequency_=V(rate_.template hz_as<P>() / period);
                 detail::control_finite<Type>(frequency_);
                 valid_=V(1);
             }
@@ -198,16 +198,10 @@ public:
         }
         previous_=input; have_previous_=true;
     }
-    [[nodiscard]] std::optional<Rate> declared_rate() const override {
-        if (follows_rate_) return std::nullopt;
-        return Rate::from_hz(rate_);
-    }
-    void adopt_rate(const Rate& rate) override {
-        if (follows_rate_) rate_=rate.to_hz();
-    }
+    [[nodiscard]] std::optional<Rate> declared_rate() const override { return rate_.declared(); }
+    void adopt_rate(const Rate& rate) override { rate_.adopt(rate); }
 private:
-    bool follows_rate_;
-    double rate_;
+    SourceRate rate_;
     V previous_{},frequency_{},valid_{};
     P last_fraction_{};
     std::uint64_t elapsed_{};

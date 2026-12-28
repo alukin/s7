@@ -59,6 +59,15 @@ public:
     [[nodiscard]] bool follows() const { return follows_; }
     // The pinned rate, or the adopted one; valid once configured.
     [[nodiscard]] double hz() const { return hz_; }
+    template <typename P>
+    [[nodiscard]] P hz_as() const
+    {
+        if constexpr (std::is_same_v<P, float128_t>) {
+            return P(rate_->numerator) / P(rate_->denominator);
+        } else {
+            return P(hz());
+        }
+    }
     [[nodiscard]] const Rate& rate() const { return *rate_; }
     // True when this source follows and so must reconfigure for `rate`.
     bool adopt(const Rate& rate)
@@ -87,13 +96,13 @@ public:
     using V = signal_storage_t<Type>;
     using P = detail::source_phase_t<Type>;
     TriangleGeneratorT(V amplitude = V(1), V offset = V(0), V frequency_hz = V(1),
-                       std::optional<double> sample_rate_hz = 1000.0, double phase = 0, double rise_fraction = 0.5)
+                       std::optional<double> sample_rate_hz = 1000.0, P phase = P(0), P rise_fraction = P(0.5))
         : Element("TriangleGenerator", true), amplitude_(amplitude), offset_(offset), frequency_(frequency_hz),
           rate_(sample_rate_hz), phase_(detail::source_phase(P(phase))), rise_(rise_fraction)
     {
         detail::require_source_finite(amplitude); detail::require_source_finite(offset);
         detail::require_source_finite(frequency_hz);
-        if (!std::isfinite(rise_fraction) || rise_fraction < 0 || rise_fraction > 1)
+        if (!math::isfinite(rise_fraction) || rise_fraction < 0 || rise_fraction > 1)
             throw std::invalid_argument("TriangleGenerator rise_fraction must be in [0,1].");
         if (!rate_.follows()) configure();
         register_output(0, port_names::out, Type, &output_);
@@ -106,7 +115,7 @@ public:
     [[nodiscard]] std::optional<Rate> declared_rate() const override { return rate_.declared(); }
     void adopt_rate(const Rate& rate) override { if (rate_.adopt(rate)) configure(); }
 private:
-    void configure() { increment_ = detail::source_phase(P(frequency_) / P(rate_.hz())); }
+    void configure() { increment_ = detail::source_phase(P(frequency_) / rate_.hz_as<P>()); }
     V amplitude_, offset_, frequency_, output_{};
     SourceRate rate_;
     P phase_, rise_, increment_{};
@@ -119,13 +128,13 @@ public:
     using V = signal_storage_t<Type>;
     using P = detail::source_phase_t<Type>;
     PulseGeneratorT(V low = V(0), V high = V(1), V frequency_hz = V(1),
-                    std::optional<double> sample_rate_hz = 1000.0, double duty = 0.5, double phase = 0)
+                    std::optional<double> sample_rate_hz = 1000.0, P duty = P(0.5), P phase = P(0))
         : Element("PulseGenerator", true), low_(low), high_(high), frequency_(frequency_hz), rate_(sample_rate_hz),
           phase_(detail::source_phase(P(phase))), duty_(duty)
     {
         detail::require_source_finite(low); detail::require_source_finite(high);
         detail::require_source_finite(frequency_hz);
-        if (!std::isfinite(duty) || duty < 0 || duty > 1)
+        if (!math::isfinite(duty) || duty < 0 || duty > 1)
             throw std::invalid_argument("PulseGenerator duty must be in [0,1].");
         if (!rate_.follows()) configure();
         register_output(0, port_names::out, Type, &output_);
@@ -138,7 +147,7 @@ public:
     [[nodiscard]] std::optional<Rate> declared_rate() const override { return rate_.declared(); }
     void adopt_rate(const Rate& rate) override { if (rate_.adopt(rate)) configure(); }
 private:
-    void configure() { increment_ = detail::source_phase(P(frequency_) / P(rate_.hz())); }
+    void configure() { increment_ = detail::source_phase(P(frequency_) / rate_.hz_as<P>()); }
     V low_, high_, frequency_, output_{};
     SourceRate rate_;
     P phase_, duty_, increment_{};
@@ -169,7 +178,7 @@ public:
 private:
     void configure() {
         remaining_ = detail::duration_samples(rate_.rate(), start_time_, "start_time");
-        height_ = V(P(area_) * P(rate_.hz()));
+        height_ = V(P(area_) * rate_.hz_as<P>());
         detail::require_source_finite(height_);
     }
     V area_;
@@ -232,7 +241,7 @@ public:
         const P frequency = base_hz_ + sensitivity_ * P(read_input<V>(0));
         if (frequency - frequency != P(0)) throw std::domain_error("ControlledOscillator requires a finite frequency.");
         output_ = offset_ + amplitude_ * V(math::sin(P(2)*math::pi_v<P>*phase_));
-        phase_ = detail::source_phase(phase_ + detail::source_phase(frequency/P(rate_.hz())));
+        phase_ = detail::source_phase(phase_ + detail::source_phase(frequency / rate_.hz_as<P>()));
     }
     [[nodiscard]] std::optional<Rate> declared_rate() const override { return rate_.declared(); }
     void adopt_rate(const Rate& rate) override { rate_.adopt(rate); }
@@ -256,16 +265,16 @@ public:
     ChirpGeneratorT(V start_hz = V(1), V end_hz = V(100), double sweep_time = 1.0,
                     std::optional<double> sample_rate_hz = 1000.0, V amplitude = V(1), V offset = V(0),
                     V phase = V(0), ChirpSweep sweep = ChirpSweep::Linear, bool repeat = false,
-                    SweepWaveform waveform = SweepWaveform::Sine, double duty = 0.5, double rise_fraction = 0.5)
+                    SweepWaveform waveform = SweepWaveform::Sine, P duty = P(0.5), P rise_fraction = P(0.5))
         : Element("ChirpGenerator", true), start_(start_hz), end_(end_hz), sweep_time_(sweep_time),
           rate_(sample_rate_hz), amplitude_(amplitude), offset_(offset), sweep_(sweep), repeat_(repeat),
           waveform_(waveform), duty_(duty), rise_(rise_fraction)
     {
         detail::require_source_finite(start_hz); detail::require_source_finite(end_hz);
         detail::require_source_finite(amplitude); detail::require_source_finite(offset);
-        if (!std::isfinite(duty) || duty < 0 || duty > 1)
+        if (!math::isfinite(duty) || duty < 0 || duty > 1)
             throw std::invalid_argument("ChirpGenerator duty must be in [0,1].");
-        if (!std::isfinite(rise_fraction) || rise_fraction < 0 || rise_fraction > 1)
+        if (!math::isfinite(rise_fraction) || rise_fraction < 0 || rise_fraction > 1)
             throw std::invalid_argument("ChirpGenerator rise_fraction must be in [0,1].");
         phase_ = detail::source_phase(P(phase)/(P(2)*math::pi_v<P>));
         if (sweep_ == ChirpSweep::Logarithmic) {
@@ -282,7 +291,7 @@ public:
         const P frequency = sample_ == count_ ? end_ : sweep_ == ChirpSweep::Linear ?
             (P(1)-fraction)*start_ + fraction*end_ : math::exp(math::log(start_) + fraction*log_ratio_);
         output_ = offset_ + amplitude_ * V(waveform_sample());
-        phase_ = detail::source_phase(phase_ + detail::source_phase(frequency/P(rate_.hz())));
+        phase_ = detail::source_phase(phase_ + detail::source_phase(frequency / rate_.hz_as<P>()));
         if (sample_ < count_) ++sample_;
         if (repeat_ && sample_ == count_) sample_ = 0;
     }

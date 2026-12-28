@@ -13,7 +13,9 @@
 #include "s7/signal_values.hpp"
 
 #include <cmath>
+#include <bit>
 #include <numbers>
+#include <numeric>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -579,9 +581,9 @@ public:
         detail::integrator_initial(initial_value);
         if (substeps_ < 1 || substeps_ > 32)
             throw std::invalid_argument("EulerIntegrator substeps must be between 1 and 32.");
-        if constexpr (Type != SignalType::F64) {
+        if constexpr (Type != SignalType::F64 && Type != SignalType::F128 && Type != SignalType::C128) {
             if (substeps_ != 1)
-                throw std::invalid_argument("Coupled Euler substeps require F64 integrator states.");
+                throw std::invalid_argument("Coupled Euler substeps require F64, F128 or C128 integrator states.");
         }
         register_input(0, port_names::in, Type, nullptr);
         register_output(0, port_names::out, Type, &output_value_);
@@ -613,7 +615,7 @@ public:
     {
         return substeps_ == 1 ? CoupledMethod::None : CoupledMethod::EulerSubsteps;
     }
-    [[nodiscard]] double coupled_step_seconds() const override { return static_cast<double>(dt_); }
+    [[nodiscard]] float128_t coupled_step_seconds() const override { return static_cast<float128_t>(dt_); }
     [[nodiscard]] int coupled_substeps() const override { return substeps_; }
 
 private:
@@ -665,19 +667,22 @@ private:
 };
 
 // Fourth-order, two-stage implicit Gauss-Legendre state. NodeRuntime solves
-// all coupled F64 states in the compiled region simultaneously.
-class GaussLegendreIntegrator final : public Element, public CoupledIntegration {
+// all states of the same real precision in the compiled region simultaneously.
+template <SignalType Type>
+class GaussLegendreIntegratorT final : public Element, public CoupledIntegration {
+    static_assert(Type == SignalType::F64 || Type == SignalType::F128);
 public:
-    explicit GaussLegendreIntegrator(std::optional<double> dt = 1.0, double initial_value = 0.0)
+    using value_type = signal_storage_t<Type>;
+    explicit GaussLegendreIntegratorT(std::optional<value_type> dt = value_type{1}, value_type initial_value = {})
         : Element("GaussLegendreIntegrator", true, Feedthrough::None), follows_rate_(!dt)
-        , dt_(dt ? *dt : std::numeric_limits<double>::quiet_NaN()), output_value_(initial_value)
+        , dt_(dt ? *dt : std::numeric_limits<value_type>::quiet_NaN()), output_value_(initial_value)
     {
-        if (dt && (!std::isfinite(dt_) || dt_ <= 0))
+        if (dt && (!detail::integrator_finite(dt_) || dt_ <= 0))
             throw std::invalid_argument("GaussLegendreIntegrator dt must be finite and positive.");
-        if (!std::isfinite(output_value_))
+        if (!detail::integrator_finite(output_value_))
             throw std::invalid_argument("GaussLegendreIntegrator initial_value must be finite.");
-        register_input(0, port_names::in, SignalType::F64, nullptr);
-        register_output(0, port_names::out, SignalType::F64, &output_value_);
+        register_input(0, port_names::in, Type, nullptr);
+        register_output(0, port_names::out, Type, &output_value_);
     }
 
     void step() override
@@ -685,22 +690,22 @@ public:
         throw std::logic_error("GaussLegendreIntegrator requires NodeRuntime's coupled numerical region.");
     }
     [[nodiscard]] CoupledMethod coupled_method() const override { return CoupledMethod::GaussLegendre2; }
-    [[nodiscard]] double coupled_step_seconds() const override { return dt_; }
+    [[nodiscard]] float128_t coupled_step_seconds() const override { return static_cast<float128_t>(dt_); }
     [[nodiscard]] int coupled_substeps() const override { return 1; }
     [[nodiscard]] std::optional<Rate> declared_rate() const override
     {
         if (follows_rate_) return std::nullopt;
-        return Rate::from_seconds(dt_);
+        return Rate::from_seconds(static_cast<double>(dt_));
     }
     void adopt_rate(const Rate& rate) override
     {
-        if (follows_rate_) dt_ = detail::rate_period<double>(rate);
+        if (follows_rate_) dt_ = detail::rate_period<value_type>(rate);
     }
 
 private:
     bool follows_rate_;
-    double dt_;
-    double output_value_;
+    value_type dt_;
+    value_type output_value_;
 };
 
 /// Implicit trapezoidal integration: y[n+1] = y[n] + dt/2 *
@@ -711,6 +716,8 @@ private:
 /// Floating-point and complex floating-point types.
 template <SignalType Type>
 class TrapezoidIntegratorT final : public Element, public TrapezoidIntegration {
+    friend class NodeRuntime;
+
 public:
     using value_type = signal_storage_t<Type>;
     using step_type = component_storage_t<Type>;
@@ -759,24 +766,10 @@ public:
         candidate_ = base_value_ + detail::trapezoid_increment(base_input_,
             detail::integrator_result(read_input<value_type>(0)), half_dt_);
         detail::integrator_result(candidate_);
-        // Do not reduce F128 or complex components to double for convergence.
-        constexpr auto component = component_signal_type(Type);
-        constexpr int digits = component == SignalType::F16 ? 11 : component == SignalType::F32 ? 24 :
-                               component == SignalType::F64 ? 53 : 113;
-        const step_type relative = math::ldexp(step_type(1), 4 - digits); // 8 * machine epsilon
-        const auto converged=[relative](step_type candidate, step_type current, step_type base) {
-            const step_type scale=std::max({math::abs(candidate),math::abs(current),math::abs(base)});
-            const step_type tolerance=std::max(std::numeric_limits<step_type>::denorm_min(),step_type(relative*scale));
-            // Normalize first when comparing states of opposite signs, so
-            // their difference cannot itself overflow. All states are finite.
-            if (scale==step_type(0)) return true;
-            if (scale>step_type(1)) return math::abs(candidate/scale-current/scale)<=relative;
-            return math::abs(candidate-current)<=tolerance;
-        };
         if constexpr (is_complex_signal_type(Type))
-            return converged(candidate_.real(),output_value_.real(),base_value_.real()) &&
-                   converged(candidate_.imag(),output_value_.imag(),base_value_.imag());
-        else return converged(candidate_,output_value_,base_value_);
+            return component_converged(candidate_.real(), output_value_.real(), base_value_.real()) &&
+                   component_converged(candidate_.imag(), output_value_.imag(), base_value_.imag());
+        else return component_converged(candidate_, output_value_, base_value_);
     }
 
     // Scaled fixed-point defect after correction and before publication.
@@ -814,6 +807,52 @@ public:
     }
 
 private:
+    static bool component_converged(step_type candidate, step_type current, step_type base)
+    {
+        // Normalize first when the difference could overflow. Use the native
+        // precision and keep the absolute floor for subnormal states.
+        const auto relative = step_type(8) * std::numeric_limits<step_type>::epsilon();
+        const auto scale = std::max({math::abs(candidate), math::abs(current), math::abs(base)});
+        if (scale > step_type(1)) return math::abs(candidate/scale - current/scale) <= relative;
+        const auto tolerance = std::max(std::numeric_limits<step_type>::denorm_min(), step_type(relative*scale));
+        return math::abs(candidate-current) <= tolerance;
+    }
+
+    void remember_trapezoid_trial() requires (Type == SignalType::F64) { previous_trial_ = output_value_; }
+
+    [[nodiscard]] bool narrow_trapezoid_cycle() const requires (Type == SignalType::F64)
+    {
+        if (std::bit_cast<std::uint64_t>(candidate_) != std::bit_cast<std::uint64_t>(previous_trial_)) return false;
+        const auto midpoint = std::midpoint(output_value_, candidate_);
+        return component_converged(midpoint, output_value_, base_value_) &&
+               component_converged(midpoint, candidate_, base_value_);
+    }
+
+    void set_trapezoid_cycle_midpoint() requires (Type == SignalType::F64)
+    {
+        saved_trial_ = output_value_;
+        output_value_ = std::midpoint(output_value_, candidate_);
+    }
+
+    [[nodiscard]] bool trapezoid_midpoint_satisfies_equation() const requires (Type == SignalType::F64)
+    {
+        const auto derivative = read_input<double>(0);
+        if (!math::isfinite(derivative)) return false;
+        // Check the discrete state equation with the newly evaluated derivative.
+        // Binary128 keeps the residual from rounding away with the state or update.
+        const auto base = static_cast<float128_t>(base_value_);
+        const auto midpoint = static_cast<float128_t>(output_value_);
+        const auto update = static_cast<float128_t>(half_dt_) * (static_cast<float128_t>(base_input_) + derivative);
+        const auto scale = std::max({math::abs(base), math::abs(midpoint), math::abs(base + update)});
+        const auto bound = std::max(float128_t(std::numeric_limits<double>::denorm_min()),
+                                    scale * (8 * std::numeric_limits<double>::epsilon()));
+        return math::abs((midpoint - base) - update) <= bound;
+    }
+
+    void restore_trapezoid_trial() requires (Type == SignalType::F64) { output_value_ = saved_trial_; }
+
+    struct NoPreviousTrial {};
+    struct NoSavedTrial {};
     bool follows_rate_;
     step_type half_dt_;
     value_type output_value_;
@@ -822,6 +861,8 @@ private:
     value_type base_input_{};
     value_type candidate_{};
     value_type previous_input_{};
+    [[no_unique_address]] std::conditional_t<Type == SignalType::F64, double, NoPreviousTrial> previous_trial_{};
+    [[no_unique_address]] std::conditional_t<Type == SignalType::F64, double, NoSavedTrial> saved_trial_{};
     bool has_previous_{false};
 };
 
@@ -1064,7 +1105,7 @@ private:
 
 /// Sine source: amplitude * sin(phase), phase advancing by
 /// 2 pi frequency / sample_rate per step, computed in the element's type.
-/// The sample rate is kept as a double, like the other sources; F16 computes
+/// F128 evaluates the resolved rational rate in binary128; F16 computes
 /// the increment in float because common rates (44100 Hz) are not F16 values.
 /// Floating-point types.
 template <SignalType Type>
@@ -1080,16 +1121,11 @@ public:
         , offset_(offset)
         , frequency_hz_(frequency_hz)
         , phase_(phase)
-        , follows_rate_(!sample_rate_hz)
-        , sample_rate_hz_(sample_rate_hz ? *sample_rate_hz : 0.0)
+        , rate_(sample_rate_hz)
     {
         if (offset - offset != value_type(0)) throw std::invalid_argument("AnalogOscillator offset must be finite.");
-        if (sample_rate_hz) {
-            if (!(*sample_rate_hz > 0.0) || !std::isfinite(*sample_rate_hz)) {
-                throw std::invalid_argument("AnalogOscillator requires a positive, finite sample rate.");
-            }
-            configure();
-        } else {
+        if (sample_rate_hz) configure();
+        else {
             phase_increment_ = std::numeric_limits<value_type>::quiet_NaN();
         }
         register_output(0, port_names::out, Type, &output_value_);
@@ -1107,14 +1143,11 @@ public:
 
     [[nodiscard]] std::optional<Rate> declared_rate() const override
     {
-        if (follows_rate_) return std::nullopt;
-        return Rate::from_hz(sample_rate_hz_);
+        return rate_.declared();
     }
     void adopt_rate(const Rate& rate) override
     {
-        if (!follows_rate_) return;
-        sample_rate_hz_ = rate.to_hz();
-        configure();
+        if (rate_.adopt(rate)) configure();
     }
 
 private:
@@ -1122,14 +1155,13 @@ private:
     {
         using Increment = std::conditional_t<(sizeof(value_type) < sizeof(float)), float, value_type>;
         phase_increment_ = static_cast<value_type>(Increment(2) * math::pi_v<Increment> * static_cast<Increment>(frequency_hz_)
-                                                   / static_cast<Increment>(sample_rate_hz_));
+                                                   / rate_.template hz_as<Increment>());
     }
     value_type amplitude_;
     value_type offset_;
     value_type frequency_hz_;
     value_type phase_;
-    bool follows_rate_;
-    double sample_rate_hz_;
+    SourceRate rate_;
     value_type phase_increment_{};
     value_type output_value_{};
 };
@@ -1267,6 +1299,7 @@ using Sign = SignT<SignalType::F64>;
 using Comparator = ComparatorT<SignalType::F64>;
 using EulerIntegrator = EulerIntegratorT<SignalType::F64>;
 using BackwardEulerIntegrator = BackwardEulerIntegratorT<SignalType::F64>;
+using GaussLegendreIntegrator = GaussLegendreIntegratorT<SignalType::F64>;
 using TrapezoidIntegrator = TrapezoidIntegratorT<SignalType::F64>;
 using SymplecticIntegrator = SymplecticIntegratorT<SignalType::F64>;
 using FirFilter = FirFilterT<SignalType::F64>;

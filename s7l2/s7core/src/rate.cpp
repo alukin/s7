@@ -5,6 +5,7 @@
 
 #include <boost/multiprecision/cpp_int.hpp>
 
+#include <charconv>
 #include <cmath>
 #include <format>
 #include <numeric>
@@ -12,6 +13,83 @@
 #include <stdexcept>
 
 namespace s7 {
+namespace {
+using boost::multiprecision::cpp_int;
+using boost::multiprecision::cpp_rational;
+
+cpp_rational positive_decimal(std::string_view text)
+{
+    if (text.starts_with('+')) text.remove_prefix(1);
+    if (text.empty() || text.size() > 128) throw std::invalid_argument("Expected a finite decimal.");
+    cpp_int numerator = 0, denominator = 1;
+    int fraction_digits = 0;
+    bool fraction = false;
+    bool has_digits = false;
+    const auto exponent_at = text.find_first_of("eE");
+    for (const char digit : text.substr(0, exponent_at)) {
+        if (digit == '.' && !fraction) {
+            fraction = true;
+            continue;
+        }
+        if (digit < '0' || digit > '9') throw std::invalid_argument("Expected a finite nonnegative decimal.");
+        has_digits = true;
+        numerator = numerator * 10 + digit - '0';
+        if (fraction) ++fraction_digits;
+    }
+    if (!has_digits) throw std::invalid_argument("Expected a finite decimal.");
+    int exponent = 0;
+    if (exponent_at != std::string_view::npos) {
+        auto suffix = text.substr(exponent_at + 1);
+        if (suffix.starts_with('+')) suffix.remove_prefix(1);
+        const auto [end, error] = std::from_chars(suffix.data(), suffix.data() + suffix.size(), exponent);
+        if (error != std::errc{} || end != suffix.data() + suffix.size() || exponent < -1024 || exponent > 1024)
+            throw std::invalid_argument("Decimal exponent is invalid or out of range.");
+    }
+    const auto power = exponent - fraction_digits;
+    for (int i = 0; i < std::abs(power); ++i) {
+        if (power > 0) numerator *= 10;
+        else denominator *= 10;
+    }
+    return cpp_rational(numerator, denominator);
+}
+}
+
+Rate Rate::parse_hz(std::string_view hz)
+{
+    const auto divide = hz.find('/');
+    const auto value = divide == std::string_view::npos ? positive_decimal(hz) : [&] {
+        const auto parse_integer = [](std::string_view text) {
+            std::uint64_t result{};
+            const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), result);
+            if (error != std::errc{} || end != text.data() + text.size() || result == 0)
+                throw std::invalid_argument("A rational rate needs two positive integers.");
+            return result;
+        };
+        return cpp_rational(parse_integer(hz.substr(0, divide)), parse_integer(hz.substr(divide + 1)));
+    }();
+    const auto numerator = boost::multiprecision::numerator(value);
+    const auto denominator = boost::multiprecision::denominator(value);
+    constexpr auto limit = std::numeric_limits<std::uint64_t>::max();
+    if (numerator <= 0 || numerator > limit || denominator > limit)
+        throw std::invalid_argument("Rate must be positive with a representable numerator and denominator.");
+    return {numerator.convert_to<std::uint64_t>(), denominator.convert_to<std::uint64_t>()};
+}
+
+std::uint64_t Rate::complete_steps(double seconds) const
+{
+    if (!std::isfinite(seconds) || seconds < 0)
+        throw std::invalid_argument("Run duration must be finite and nonnegative.");
+    if (seconds == 0) return 0;
+    char buffer[64];
+    const auto encoded = std::to_chars(buffer, buffer + sizeof buffer, seconds);
+    if (encoded.ec != std::errc{}) throw std::invalid_argument("Cannot represent run duration.");
+    const auto duration = positive_decimal({buffer, static_cast<std::size_t>(encoded.ptr - buffer)});
+    const cpp_int steps = boost::multiprecision::numerator(duration) * numerator /
+                          (boost::multiprecision::denominator(duration) * denominator);
+    if (steps > std::numeric_limits<std::uint64_t>::max())
+        throw std::overflow_error("Run duration exceeds the supported step count.");
+    return steps.convert_to<std::uint64_t>();
+}
 
 std::int64_t Rate::step_time_ns(const std::uint64_t step) const
 {

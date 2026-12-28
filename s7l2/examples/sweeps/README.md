@@ -2,8 +2,8 @@
 
 Each sweep diagram includes its probes and saved parameter ranges or lists. The blue
 card shows the target properties, values, and run count. Open the diagram
-and click **Run Sweep** in the toolbar, then review the step count and
-parameter values to start calculations. **Time traces** shows samples from
+and click **Run Sweep** in the toolbar, then review the duration, sampling
+rate and parameter values. **Time traces** shows samples from
 the current run as they arrive. **2D response** and **3D response** use
 completed runs for their estimates. Save a completed result with **Save Results…**
 and reopen it using **File → Open Sweep Results…**.
@@ -92,7 +92,28 @@ Set the interval to **6.001–12 s**. The current is in A and the load in N m.
   --sweep 'load:final_value=[0.05,0.1,0.15]' --sweep-file "$output/dc-motor.s7sweep"
 ```
 
-The copies in this directory can be regenerated with
+## 7. One oscillator at three sampling rates
+
+Open [the sampling-rate sweep](oscillator-rate.s7diagram). It runs a 1 Hz sine
+at 10, 20 and 40 Hz with two amplitudes. With **Duration (s)** set to 2,
+the three rates produce 20, 40 and 80 samples per amplitude. The time traces
+use each run's elapsed model time. In **2D response**, use **Sampling rate
+(Hz)** as X and group by amplitude. The logarithmic rate view shows
+`log₁₀` of the rate in Hz.
+
+```bash
+"$runtime" simulate --schema examples/sweeps/oscillator-rate.s7diagram \
+  --diagram-sweep --duration 2 --sweep-file "$output/oscillator-rate.s7sweep"
+"$runtime" simulate --schema examples/sweeps/oscillator-rate.s7diagram \
+  --diagram-sweep --steps 20
+```
+
+The fixed-count command produces 20 samples per run. Its run durations
+are 2, 1 and 0.5 seconds at the three rates. For command-line rate grids
+use `--rates '[10,20,40]'`, `--rates '{"start":10,"stop":40,"factor":2}'`
+or an exact fraction such as `"30000/1001"` in the list.
+
+The six parameter sweep examples can be regenerated with
 `python3 tools/generate_sweep_examples.py`. For exchange with MATLAB or
 other tools, omit `--sweep-file` and redirect stdout to CSV.
 `tools/analyze_sweep.py` summarizes that CSV and can compare against a

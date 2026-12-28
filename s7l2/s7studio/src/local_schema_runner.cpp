@@ -136,7 +136,7 @@ void LocalSchemaRunner::run(const boost::json::value& schemaJson, double dt, lon
     const bool liveOnly = !probes.empty() && std::ranges::none_of(probes, [](const auto& p) { return p.record; });
     recording_ = liveOnly ? nullptr : std::make_shared<observation::ObservationSource>(id, std::move(storage));
     liveSources_.clear(); liveRoutes_.clear(); readIndices_.clear(); distinctValues_.clear();
-    probeChannels_.clear(); recordedProbes_.clear(); compiledProbes_.reset(); ring_.reset();
+    probeChannels_.clear(); recordedProbes_.clear(); wideReads_.clear(); compiledProbes_.reset(); ring_.reset();
     throttled_ = {}; droppedFrames_ = 0;
     completedTicks_.store(0);
     pauseRequested_.store(false);
@@ -262,8 +262,18 @@ void LocalSchemaRunner::prepareRuntime(const RunConfiguration& configuration)
             throw std::invalid_argument("Probe '" + probe.name + "' has unsupported complex type " +
                 std::string(s7::signal_type_name(signal)) + "; scalar viewers require a real-valued output.");
         const auto type = QString::fromStdString(std::string(s7::signal_type_name(signal)));
-        probeChannels_.push_back(probe.record ? recording_->channel(QString::fromStdString(probe.name), type) : 0);
-        if (probe.record) recordedProbes_.push_back(index);
+        const bool wide = signal == s7::SignalType::F128;
+        probeChannels_.push_back(probe.record ? recording_->channel(QString::fromStdString(probe.name), type, wide) : 0);
+        if (probe.record) {
+            std::optional<std::size_t> wideSlot;
+            if (wide) {
+                const auto read = readIndices_[index];
+                const auto existing = std::ranges::find(wideReads_, read);
+                wideSlot = static_cast<std::size_t>(existing - wideReads_.begin());
+                if (existing == wideReads_.end()) wideReads_.push_back(read);
+            }
+            recordedProbes_.push_back({index, wideSlot});
+        }
         if (!probe.liveGroup.empty()) {
             if (++liveCount > observation::LiveAcquisition::maxChannels)
                 throw std::invalid_argument("A run can use up to 8 live channels across all workspaces.");
@@ -272,7 +282,7 @@ void LocalSchemaRunner::prepareRuntime(const RunConfiguration& configuration)
             liveChannels[group->second].push_back({QString::fromStdString(probe.name), QString::fromStdString(probe.unit), type});
             liveRoutes_[group->second].probes.push_back(index);
         }
-        if (signal != s7::SignalType::F64) {
+        if (probe.record && !wide && signal != s7::SignalType::F64) {
             const auto message = QStringLiteral("[runtime] probe %1: %2 is explicitly converted to stored binary64; wider scalar values may round.")
                 .arg(QString::fromStdString(probe.name)).arg(QString::fromStdString(std::string(s7::signal_type_name(signal))));
             postRunEvent(configuration.id, [this, message] { emit logMessage(message); });
@@ -465,6 +475,9 @@ void LocalSchemaRunner::captureFrame(bool deferPublication)
     const auto width = probes_.size();
     auto* values = block.values.data() + frame * width;
     for (std::size_t probe = 0; probe < width; ++probe) values[probe] = distinctValues_[readIndices_[probe]];
+    for (std::size_t slot = 0; slot < wideReads_.size(); ++slot) {
+        compiledProbes_->read(wideReads_[slot], &block.wideValues[frame * wideReads_.size() + slot]);
+    }
     block.frames = frame + 1;
     // The simulated run checks elapsed time with the progress clock above.
     // Device-paced capture has its own clock check every 64 frames.
@@ -503,9 +516,10 @@ void LocalSchemaRunner::startObservation(const std::uint64_t id)
     // D3: 1,024-frame blocks; up to 64 of them, fewer when many probes would
     // make the ring larger than about 16 MiB.
     constexpr std::size_t frames = 1024, maxSlots = 64, budget = std::size_t(16) << 20;
-    const auto blockBytes = frames * (sizeof(std::int64_t) + sizeof(double) * (1 + probes_.size()));
+    const auto blockBytes = frames * (sizeof(std::int64_t) + sizeof(double) * (1 + probes_.size())
+                                      + sizeof(s7::float128_t) * wideReads_.size());
     const auto slotCount = std::clamp<std::size_t>(budget / blockBytes, 4, maxSlots);
-    ring_ = std::make_unique<observation::ProbeBlockRing>(slotCount, frames, probes_.size());
+    ring_ = std::make_unique<observation::ProbeBlockRing>(slotCount, frames, probes_.size(), wideReads_.size());
     recordBatch_.reserve(frames * recordedProbes_.size());
     for (auto& route : liveRoutes_) route.values.reserve(frames * route.probes.size());
     distributor_ = std::thread([this, id] { distributeBlocks(id); });
@@ -552,8 +566,9 @@ void LocalSchemaRunner::distribute(const observation::ProbeBlock& block, const s
             const auto step = block.steps[frame];
             const auto time = block.times[frame];
             const auto* values = block.values.data() + frame * width;
-            for (const auto probe : recordedProbes_) {
-                recordBatch_.push_back({probeChannels_[probe], step, time, values[probe]});
+            for (const auto& [probe, wideSlot] : recordedProbes_) {
+                const auto exact = wideSlot ? block.wideValues[frame * wideReads_.size() + *wideSlot] : s7::float128_t{};
+                recordBatch_.push_back({probeChannels_[probe], step, time, values[probe], exact});
             }
         }
         if (!recording_->append(std::span<const observation::Sample>(recordBatch_)))
@@ -653,7 +668,7 @@ void LocalSchemaRunner::reset()
     recording_.reset();
     for (auto& route : liveRoutes_) if (route.source) route.source->finish();
     liveSources_.clear(); liveRoutes_.clear(); readIndices_.clear(); distinctValues_.clear();
-    probeChannels_.clear(); recordedProbes_.clear(); compiledProbes_.reset(); ring_.reset();
+    probeChannels_.clear(); recordedProbes_.clear(); wideReads_.clear(); compiledProbes_.reset(); ring_.reset();
     probes_.clear();
     recordingNotifyPending_.store(false);
     completedTicks_.store(0);

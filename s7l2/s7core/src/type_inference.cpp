@@ -57,6 +57,9 @@ PortTypeRule PortTypeRule::parse(const std::string_view rule, const std::span<co
     if (const auto name = argument("component(")) {
         return {Kind::ComponentOf, SignalType::F64, variable_index(*name)};
     }
+    if (const auto name = argument("component_at_least_f64(")) {
+        return {Kind::FloatingComponentAtLeastF64, SignalType::F64, variable_index(*name)};
+    }
     if (const auto name = argument("complex(")) {
         return {Kind::ComplexOf, SignalType::F64, variable_index(*name)};
     }
@@ -76,9 +79,14 @@ SignalTypeSet apply_rule(const PortTypeRule& rule, const SignalTypeSet variable)
         case PortTypeRule::Kind::ComponentOf: {
             SignalTypeSet image;
             for (const auto type : variable.types()) {
-                if (is_complex_signal_type(type)) {
-                    image.insert(component_signal_type(type));
-                }
+                image.insert(component_signal_type(type));
+            }
+            return image;
+        }
+        case PortTypeRule::Kind::FloatingComponentAtLeastF64: {
+            SignalTypeSet image;
+            for (const auto type : variable.types()) {
+                image.insert(floating_component_at_least_f64(type));
             }
             return image;
         }

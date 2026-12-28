@@ -21,6 +21,7 @@
 #include <string>
 #include <thread>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace s7 {
@@ -114,7 +115,7 @@ public:
     [[nodiscard]] ComplexValue complex_output_of(const std::string& element_id, std::size_t port = 0) const;
     [[nodiscard]] ComplexValue complex_output_of_instance_uuid(const std::string& element_instance_uuid, std::size_t port = 0) const;
     [[nodiscard]] std::size_t step_count() const;
-    // Aggregated counters for opt-in F64 coupled regions; existing trapezoid
+    // Aggregated counters for opt-in coupled regions; existing trapezoid
     // and ordinary elements are deliberately not assigned fabricated counts.
     [[nodiscard]] NumericalDiagnostics numerical_diagnostics() const;
 
@@ -189,11 +190,20 @@ private:
     };
     struct CoupledStage {
         struct StageInput {
-            double* value{};
+            void* value{};
             std::size_t source_stage{};
             std::size_t source_state{};
-            double first{};
-            double second{};
+        };
+        template <typename Value>
+        struct Work {
+            using value_type = Value;
+            using Real = std::conditional_t<std::is_same_v<Value, double>, double, float128_t>;
+            Work() : step_seconds{} {}
+            Real step_seconds;
+            std::vector<Value> base, f0, current, endpoint, stage1, stage2, f1, f2;
+            std::vector<std::array<Value, 2>> upstream;
+            std::vector<Real> probe_magnitude, k, residual, displaced, candidate, candidate_residual;
+            std::vector<Real> jacobian, rhs, delta, row_scale;
         };
         ExecutableGraph::CoupledRegion region;
         TrialRegion trial;
@@ -201,8 +211,7 @@ private:
         std::vector<StageInput> stage_inputs;
         NumericalDiagnostics diagnostics;
         // Reused numerical buffers; no per-step stage or Jacobian allocation.
-        std::vector<double> base, f0, current, endpoint, stage1, stage2, f1, f2, probe_magnitude;
-        std::vector<double> k, residual, displaced, candidate, candidate_residual, jacobian, rhs, delta, row_scale;
+        std::variant<Work<double>, Work<float128_t>, Work<std::complex<float128_t>>> work;
         void prepare_storage();
     };
     // Everything one rate domain needs to step (doc/S7_Sample_Rate_Model.md
@@ -243,9 +252,15 @@ private:
     void step_domain(DomainState& domain);
     void stage_trapezoids(DomainState& domain);
     void stage_coupled(DomainState& domain);
-    void evaluate_derivative(CoupledStage& stage, const std::vector<double>& state, std::vector<double>& result);
-    void stage_residual(CoupledStage& stage, const std::vector<double>& k, std::vector<double>& result);
-    void solve_gauss_legendre(CoupledStage& stage);
+    template <typename Value>
+    void stage_coupled_region(DomainState& domain, CoupledStage& stage, CoupledStage::Work<Value>& work);
+    template <typename Value>
+    void evaluate_derivative(CoupledStage& stage, const std::vector<Value>& state, std::vector<Value>& result);
+    template <typename Real>
+    void stage_residual(CoupledStage& stage, CoupledStage::Work<Real>& work,
+                        const std::vector<Real>& k, std::vector<Real>& result);
+    template <typename Real>
+    void solve_gauss_legendre(CoupledStage& stage, CoupledStage::Work<Real>& work);
     // Restores every published output of the domain to its pre-step value.
     static void roll_back_step(DomainState& domain) noexcept;
 

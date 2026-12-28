@@ -1,0 +1,32 @@
+{
+  "document_kind": "s7.diagram",
+  "id": "oscillator-rate-sweep",
+  "description": "Compare a 1 Hz sine at 10, 20 and 40 samples per second with amplitudes 1 and 2 over two seconds.",
+  "dt": 0.05,
+  "sheet": {"orientation": "landscape", "width_mm": 297.0, "height_mm": 210.0},
+  "studio_run": {
+    "runtime_seconds": 2,
+    "clear_scope_traces": true,
+    "sweep_rates": [10, 20, 40],
+    "sweep": [
+      {"element": "sine", "parameter": "amplitude", "selection": [1, 2]}
+    ]
+  },
+  "schema": {
+    "name": "oscillator_rate_sweep",
+    "elements": [
+      {"id": "sine", "type": "AnalogOscillator", "params": {"frequency_hz": 1, "amplitude": 1}}
+    ],
+    "connections": []
+  },
+  "diagram": {
+    "grid": {"step": 20, "mm_per_step": 5.291666666666667},
+    "nodes": [
+      {"id": "sine", "position": [12, 10], "title": "1 Hz sine"}
+    ],
+    "wires": []
+  },
+  "probes": [
+    {"name": "sine", "element": "sine", "port": 0}
+  ]
+}

@@ -42,7 +42,9 @@ ProjectionStep ScopeProjectionCursor::advance(QString* error)
             ++counts_[sample.channel];
             const auto& channel = channels_[sample.channel];
             const auto separator = channel.name.indexOf(QLatin1Char('/'));
-            result_->appendSample(separator < 0 ? channel.name : channel.name.mid(separator + 1), sample.timeSeconds, sample.value);
+            const auto name = separator < 0 ? channel.name : channel.name.mid(separator + 1);
+            if (channel.storedWide) result_->appendWideSample(name, sample.timeSeconds, sample.wideValue);
+            else result_->appendSample(name, sample.timeSeconds, sample.value);
         }
         cursor_ = page.next;
         if (cursor_ < snapshot_.samples)
@@ -64,7 +66,7 @@ ProjectionStep ScopeProjectionCursor::advance(QString* error)
             mapping.append(QJsonObject{{"name", channel.name},
                                        {"id", QString::number(channel.id)},
                                        {"source_type", channel.sourceType},
-                                       {"stored_type", "f64"},
+                                       {"stored_type", channel.storedType()},
                                        {"first_step", QString::number(first)},
                                        {"last_step", QString::number(last)},
                                        {"consecutive_steps", count == static_cast<std::uint64_t>(last - first + 1)}});

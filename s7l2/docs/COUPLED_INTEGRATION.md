@@ -1,8 +1,9 @@
 # Coupled numerical integration in S7
 
-The production runtime supports two opt-in F64 methods for connected ideal
-integrator states: simultaneous forward-Euler substeps and two-stage,
-fourth-order implicit Gauss–Legendre. The ordinary `EulerIntegrator` with
+The production runtime supports simultaneous forward-Euler substeps and
+two-stage, fourth-order implicit Gauss–Legendre for connected ideal
+integrator states. Both support F64 and F128 states.
+Euler substeps also support C128 states. The ordinary `EulerIntegrator` with
 `substeps=1`, implicit/sampled `TrapezoidIntegrator`, and
 `SymplecticIntegrator` keep their existing behavior. This implementation
 follows the [reviewed design](COUPLED_INTEGRATION_0.2.0_DESIGN.md) and the
@@ -14,24 +15,27 @@ mathematical references from research branch
 
 An ordinary Euler element keeps its current JSON shape. To request coupled
 substeps, set `"substeps": 2`, `4`, `8`, `16`, or `32` in every participating
-F64 `EulerIntegrator`'s parameters; any integer from 1 through 32 is valid.
-All states in one coupled region must have the same outer `dt` and substep
-count. `substeps=1` is the default and requires no new configuration. In JSON
+`EulerIntegrator`'s parameters. Any integer from 1 through 32 is valid.
+All states in one coupled region must share the type, outer `dt` and substep
+count. `substeps=1` is the default. In JSON
 schemas and Studio diagrams, the resolved execution-domain rate determines
 the outer step. A stored `dt` is a legacy display field and is ignored by
 the registry-created integrator, including the Gauss element.
 
-For Gauss–Legendre, replace each participating F64 `EulerIntegrator` with
-`GaussLegendreIntegrator` and retain its `initial_value`. For example:
+For Gauss–Legendre, replace each participating `EulerIntegrator` with
+`GaussLegendreIntegrator` and retain its `initial_value`. This is an F128 state
+with a quoted initial value that preserves a bit below F64 precision.
 
 ```json
 {"id":"x","type":"GaussLegendreIntegrator",
- "params":{"initial_value":1.0}}
+ "params":{"type":"F128","initial_value":"1.000000000000000000000000827180612553"}}
 ```
 
 In C++, construct `GaussLegendreIntegrator(dt, initial)` or
 `EulerIntegrator(dt, initial, substeps)` in an ordinary `Schema` to declare
-an explicit rate, or pass `std::nullopt` for a rate-following element. `Compiler`
+an explicit rate, or pass `std::nullopt` for a rate-following element. Use
+`GaussLegendreIntegratorT<SignalType::F128>` or `EulerIntegratorT` with
+`SignalType::F128` or `SignalType::C128` to select a wider type. `Compiler`
 then identifies the region and `NodeRuntime::step()` executes it. The public
 `NodeRuntime::numerical_diagnostics()` reports accepted numerical-domain samples
 (counted once per domain even when several regions are solved),
@@ -90,9 +94,9 @@ external I/O is performed.
 
 ## Eligible regions and failures
 
-The compiler groups selected F64 causal-memory states within one rate domain
-by derivative dependencies through built-in F64 `Gain`, `Adder`, and
-`Multiply`. It retains the normal compiled causal order. Gauss–Legendre
+The compiler groups selected causal-memory states of one type within one
+rate domain by derivative dependencies through built-in `Gain`, `Adder`,
+and `Multiply` of that type. It retains the normal compiled causal order. Gauss–Legendre
 solves strongly connected blocks in dependency order; a downstream block
 reads the upstream block's trial values at each stage. Euler substeps keep
 weakly connected states together so every internal substep is simultaneous.
@@ -109,16 +113,19 @@ ports are wires (ADR-024), so a cone may cross them. Implicit trapezoids are
 solved per rate domain, so a trapezoid in another domain reaches through a
 Resampler as a held input. Ordinary causal-cycle validation remains in force.
 
-Gauss–Legendre currently supports at most 16 F64 state components in one
+Gauss–Legendre supports at most 16 state components of one real type in one
 strongly connected block. One-way cascades can have more total states. It
 uses damped Newton with a finite-difference Jacobian,
 scaled partial pivoting, a 10-trial backtracking line search, at most 12
 Newton iterations, and a state-scaled residual tolerance with
-`atol=rtol=1e−13` plus a state-rounding floor. Work arrays are allocated with
+`atol=rtol=1e−16` for F64 and `atol=rtol=8ε` for F128, plus a state-rounding
+floor based on the selected precision. Work arrays are allocated with
 the block and reused
 across steps. Nonfinite values, a singular/ill-conditioned Jacobian, a
-nonreducing line search, or nonconvergence raise a runtime error naming the
-failure. The runtime restores published state and trial pure outputs, stages
+nonreducing line search, stagnation, or exhaustion raise a runtime error
+identifying the block, stage, component and Newton iteration. The diagnostic
+includes the residual and its bound when they could be evaluated.
+The runtime restores published state and trial pure outputs, stages
 no rejected endpoint, and preserves the pending accepted state for retry.
 The general whole-step rollback guarantee remains limited to published
 outputs: unrelated stateful direct-feedthrough private state cannot be

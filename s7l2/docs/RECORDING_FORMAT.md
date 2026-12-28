@@ -21,7 +21,8 @@ It is user-supplied text, not interpreted configuration.
 
 The model time of sample n is `n * rate_denominator / rate_numerator` seconds.
 There is no wall-clock timestamp or implicit resampling. Supported signal types
-are F64 (IEEE-754 binary64) and C64 (two binary64 components).
+are F64 and C64 with IEEE-754 binary64 components, and F128 and C128 with
+IEEE-754 binary128 components.
 
 ## Compact binary, version 3
 
@@ -34,7 +35,7 @@ regardless of host architecture. There is no native-struct padding. The first
 | 0 | 4 | Magic | ASCII `S7B1` (`53 37 42 31` hex) |
 | 4 | 1 | Format version | `3` |
 | 5 | 1 | Flags | `0`; nonzero values are rejected |
-| 6 | 2 | Signal type ID | F64: `0x000F`; C64: `0x0103` |
+| 6 | 2 | Signal type ID | F64 `0x000F`, C64 `0x0103`, F128 `0x0010`, C128 `0x0104` |
 | 8 | 8 | Total header bytes | `40 + description_bytes` |
 | 16 | 8 | Rate numerator | Positive uint64 |
 | 24 | 8 | Rate denominator | Positive uint64 |
@@ -42,9 +43,9 @@ regardless of host architecture. There is no native-struct padding. The first
 | 40 | Description bytes | Description | UTF-8, no terminator or padding |
 | Total header bytes | Remaining bytes | Samples | Packed layout below |
 
-F64 samples occupy **8 bytes each**, containing one little-endian binary64
-value. C64 samples occupy **16 bytes each**, containing the real component
-first, then the imaginary component. There are no per-sample indices,
+F64, C64, F128 and C128 samples occupy **8, 16, 16 and 32 bytes**,
+respectively. Complex samples store the real component first, followed by
+the imaginary component. There are no per-sample indices,
 separators, block headers, compression or checksums. The sample index is its
 zero-based position in the payload.
 
@@ -103,7 +104,13 @@ The description is a **JSON string**, including its quotation marks. Quotes,
 backslashes and control characters use JSON escaping, so a description cannot
 inject extra header lines. Other UTF-8 characters are preserved. Both LF and
 CRLF line endings are accepted. Writers use the classic locale, decimal `.` and
-17 significant digits to preserve binary64 values on round trip.
+up to 17 significant digits for binary64 and 36 for binary128 to preserve
+finite samples on round trip. The signal line names the recorded width.
+
+CSV uses the first line `# s7 csv sample file`, the format line
+`# format=csv`, and a column header of `sample_index,value` or
+`sample_index,real,imag`. It uses the same rate, description and signal
+headers, with commas between the data columns.
 
 Data rows contain an unsigned sample index followed by the real value, or real
 and imaginary components. Replay requires contiguous indices starting at zero.
@@ -118,10 +125,10 @@ files without the complete header must be regenerated.
 | Parameter | Default | Meaning |
 |---|---|---|
 | `file_path` | Required | File on the executing node |
-| `format` | `compact-binary` | `compact-binary` or `gnuplot-text` |
+| `format` | `compact-binary` | `compact-binary`, `gnuplot-text` or `csv` |
 | `sample_rate_hz` | 1000 | Model sample rate, stored as S7's resolved rate fraction |
 | `description` | Empty | Short UTF-8 description, at most 1024 bytes |
-| `type` | Inferred, otherwise F64 | F64 or C64 |
+| `type` | Inferred, otherwise F64 | F64, C64, F128 or C128 |
 
 `RecordedSource` uses the same `file_path`, `format` and `type` parameters.
 Its `sample_rate_hz` defaults to **0**, which uses the file's rate. A positive
@@ -191,7 +198,7 @@ cmake --build build --target s7io_smoke s7io_replay_smoke s7runtime_control_smok
 ctest --test-dir build -R '^(s7io_smoke|s7io_replay_smoke|s7runtime_control_smoke)$' --output-on-failure
 ```
 
-Tests cover both signal types and formats, rate/description round trips,
+Tests cover all four signal types and three formats, rate/description round trips,
 independent binary header/payload bytes, every truncation point of the fixture,
 corrupted header fields, malformed text, EOF modes, sink factory/type inference,
 validation preserving existing files, and runtime recording/replay.

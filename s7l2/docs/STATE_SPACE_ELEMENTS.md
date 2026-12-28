@@ -1,8 +1,10 @@
 # StateSpace and KalmanFilter
 
-Linear state-space elements in `s7core` (added 2026-11-30), F64, with their
-matrices as parameters written as arrays of rows. Both follow published
-definitions.
+These linear state-space elements support F64 and F128. Matrices are arrays
+of rows. Set `"type": "F128"` to select binary128 for the ports, matrices and
+all arithmetic. Matrix entries, state vectors and covariances accept quoted
+decimal values in this mode. Use a quoted value such as
+`"1.000000000000000000000000827180612553"` to preserve precision beyond F64.
 
 ## StateSpace
 
@@ -56,7 +58,9 @@ x⁻ = A x̂, P⁻ = A P Aᵀ + Q.
 - **Not included:** a known control input. Add it to the model by augmenting
   the state, or subtract its effect from the measurement.
 - **Checks:** Q, R and the initial covariance must be symmetric with a
-  non-negative diagonal. A singular S is an execution error.
+  non-negative diagonal. A singular S faults. F128 solves `K S = P⁻ Hᵀ`
+  directly with partial pivoting and a tolerance of `64ε` times the matrix
+  scale. This keeps the gain representable for cases with tiny covariances.
 
 ## Tests
 
@@ -71,3 +75,6 @@ independent implementations:
 - **Feedthrough and failures:** a feedback loop through a D = 0 StateSpace
   is valid and runs; a loop through one with D ≠ 0 is refused; a non-square A
   is refused; a singular innovation covariance faults.
+- **F128:** exact dyadic cases check sub-F64 matrix coefficients, staged and
+  direct state-space publication, Kalman output and covariance updates, a
+  subnormal innovation covariance, and retry after a failed local transition.

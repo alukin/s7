@@ -11,6 +11,11 @@ namespace s7::detail {
 namespace {
 constexpr int max_vector_length = 1 << 20;
 
+constexpr bool vector_arithmetic_type(SignalType type)
+{
+    return signal_type_info(type).is_floating() && type != SignalType::F16 && type != SignalType::C16;
+}
+
 ArrayDescriptor descriptor(const ElementCreationContext& ctx)
 {
     return ArrayDescriptor(parse_signal_type(ctx.get_string("type")), std::array{ctx.get_int("components")});
@@ -55,12 +60,11 @@ void register_builtin_array_elements(ElementRegistry& registry, const ElementMet
         const auto shape = descriptor(ctx);
         const auto slots = static_cast<std::size_t>(ctx.get_int("execution_slots"));
         return visit_signal_type(shape.type(), [&]<SignalType Type>() -> std::unique_ptr<Element> {
-            if constexpr (Type == SignalType::F32 || Type == SignalType::F64 ||
-                          Type == SignalType::C32 || Type == SignalType::C64) {
+            if constexpr (vector_arithmetic_type(Type)) {
                 const auto value = signal_value_from_json<Type>(ctx.params.at("factor"), "VectorGain factor");
                 return std::make_unique<VectorGainT<Type>>(shape, value, slots, budget(shape, slots));
             } else {
-                throw std::invalid_argument("VectorGain supports F32, F64, C32 and C64.");
+                throw std::invalid_argument("VectorGain supports F32, F64, F128, C32, C64 and C128.");
             }
         });
     }, metadata.at("VectorGain"), true));
@@ -89,11 +93,10 @@ void register_builtin_array_elements(ElementRegistry& registry, const ElementMet
             const auto shape = descriptor(ctx);
             const auto slots = static_cast<std::size_t>(ctx.get_int("execution_slots"));
             return visit_signal_type(shape.type(), [&]<SignalType Type>() -> std::unique_ptr<Element> {
-                if constexpr (Type == SignalType::F32 || Type == SignalType::F64 ||
-                              Type == SignalType::C32 || Type == SignalType::C64) {
+                if constexpr (vector_arithmetic_type(Type)) {
                     return std::make_unique<VectorBinaryT<Type, Op>>(shape, slots, budget(shape, slots));
                 } else {
-                    throw std::invalid_argument(std::string(name) + " supports F32, F64, C32 and C64.");
+                    throw std::invalid_argument(std::string(name) + " supports F32, F64, F128, C32, C64 and C128.");
                 }
             });
         }, metadata.at(name), true));

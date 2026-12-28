@@ -10,6 +10,7 @@
 
 #include <s7/core.hpp>
 #include <s7/frequency_shifter.hpp>
+#include <s7/signal_values.hpp>
 
 #include <cmath>
 #include <complex>
@@ -225,6 +226,52 @@ void controlled()
         require(faulted, "an out-of-range control shift did not fault the step");
     }
 }
+
+void binary128_phase()
+{
+    using s7::SignalType;
+    using F = s7::float128_t;
+    // 1/8 + 2^-80 Hz and 2^-79 radians, respectively. Every eighth sample
+    // is a whole base-frequency cycle, exposing the shift's tiny increment.
+    constexpr auto shift = "0.125000000000000000000000827180612553027674871408692";
+    constexpr auto negative = "-0.125000000000000000000000827180612553027674871408692";
+    constexpr auto phase = "1.6543612251060553497428173841399257071316242218e-24";
+    constexpr int change = 1536;
+    constexpr F delta = 0x1p-80, initial = 2 * delta;
+    boost::json::value graph = boost::json::object{{"name", "binary128 shifts"},
+        {"elements", boost::json::array{
+            element("one", "Constant", {{"type", "C128"}, {"value", boost::json::array{1, 0}}}),
+            element("fixed", "FrequencyShifter", {{"shift_hz", shift}, {"phase", phase}}),
+            element("tuning", "StepGenerator", {{"type", "F128"}, {"initial_value", shift}, {"final_value", negative},
+                                                  {"start_time", change}}),
+            element("controlled", "ControlledFrequencyShifter", {{"phase", phase}})}},
+        {"connections", boost::json::array{wire("one", "fixed"), wire("one", "controlled"), wire("tuning", "controlled", 1)}}};
+    auto runtime = compile(graph, 1);
+    F worst{};
+    for (int n = 0; n <= 4096; ++n) {
+        runtime.step();
+        const auto fixed = runtime.output_of<SignalType::C128>("fixed");
+        const auto controlled = runtime.output_of<SignalType::C128>("controlled");
+        if (n < change) require(fixed == controlled, "C128 fixed and controlled shifts differ at the same frequency");
+        if (n % 8 != 0) continue;
+        // For these samples the phase modulo a whole cycle is below 2^-65.
+        // The linear sine approximation has error below 2^-195.
+        const auto expected = [&](int steps) { return initial + 2 * s7::math::pi_v<F> * steps * delta; };
+        const F error = std::max(s7::math::abs(fixed.imag() - expected(n)),
+                                 s7::math::abs(controlled.imag() - expected(n <= change ? n : 2 * change - n)));
+        const F bound = n == 0 ? 0x1p-125 : 0x1p-99;
+        require(error < bound, "C128 phase lost precision at sample " + std::to_string(n) + ": " + s7::format_binary128(error));
+        worst = std::max(error, worst);
+    }
+    std::cout << "C128 phase: maximum imaginary error " << s7::format_binary128(worst) << "\n";
+
+    const auto narrow_amount = boost::json::array{element("amount", "Constant", {{"type", "F64"}, {"value", 0}})};
+    const auto tuning_wire = boost::json::array{wire("amount", "shift", 1)};
+    require(validation_errors(tone_graph("C32", 0, "ControlledFrequencyShifter", {}, narrow_amount, tuning_wire), 1).empty(),
+            "C32 shifter no longer accepts an F64 control");
+    require(!validation_errors(tone_graph("C128", 0, "ControlledFrequencyShifter", {}, narrow_amount, tuning_wire), 1).empty(),
+            "C128 shifter accepted an F64 control without explicit conversion");
+}
 } // namespace
 
 int main()
@@ -238,6 +285,7 @@ int main()
         rate_following();
         refusals();
         controlled();
+        binary128_phase();
         std::cout << "frequency shifter checks passed\n";
         return 0;
     } catch (const std::exception& error) {

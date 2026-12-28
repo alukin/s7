@@ -174,7 +174,8 @@ void check_registered_vector_arithmetic()
     rejects([&] { static_cast<void>(Compiler::compile(SchemaLibraryLoader::build_schema(bad, registry))); }, "initial_values");
     auto integer = definition;
     integer.as_object()["elements"].as_array()[1].as_object()["params"].as_object()["type"] = "I32";
-    rejects([&] { static_cast<void>(Compiler::compile(SchemaLibraryLoader::build_schema(integer, registry))); }, "supports F32, F64, C32 and C64");
+    rejects([&] { static_cast<void>(Compiler::compile(SchemaLibraryLoader::build_schema(integer, registry))); },
+            "VectorAdd supports F32, F64, F128, C32, C64 and C128");
 }
 } // namespace
 

@@ -71,6 +71,7 @@ struct Request {
     std::vector<std::optional<std::string>> slice;
     int group = -1;
     std::vector<ReadingChoice> readings{};
+    bool logRate = false;
 };
 
 struct Frame {
@@ -108,6 +109,10 @@ QString runLabel(const s7::SweepResults& data, std::size_t index)
     QStringList values;
     const auto& settings = data.runs()[index].settings;
     for (std::size_t i = 0; i < settings.size(); ++i) {
+        if (i == 0 && data.header().rate_axis) {
+            values << QString::fromStdString(data.runs()[index].rate.to_string());
+            continue;
+        }
         const auto value = settings[i].is_double()
             ? QLocale::c().toString(settings[i].as_double(), 'g', QLocale::FloatingPointShortest)
             : QString::fromStdString(boost::json::serialize(settings[i]));
@@ -123,6 +128,13 @@ std::optional<double> numeric(const boost::json::value& value)
     const auto number = value.to_number<double>();
     if (!std::isfinite(number)) return std::nullopt;
     return number;
+}
+
+std::optional<double> responseX(const Request& request, const s7::SweepRun& run)
+{
+    const auto value = numeric(run.settings[request.x]);
+    if (value && request.logRate) return std::log10(*value);
+    return value;
 }
 
 std::optional<double> estimate(Metric metric, const std::vector<double>& values)
@@ -210,7 +222,7 @@ Frame buildResponseCurves(const Request& request, const analysis::DisplayWorker<
         if (canceled()) return {};
         const auto& run = data.runs()[i];
         if (!includesRun(request, run)) continue;
-        const auto x = numeric(run.settings[request.x]);
+        const auto x = responseX(request, run);
         if (!x) continue;
         const auto group = request.group < 0 ? std::string{} : boost::json::serialize(run.settings[request.group]);
         auto& repeats = groups[group][*x];
@@ -255,7 +267,7 @@ Frame buildResponseCurves(const Request& request, const analysis::DisplayWorker<
                             const auto& result = run.measurements[reading->instrument];
                             value = reading->rms ? result.rms : result.peak;
                         }
-                    } else if (data.available_steps(index) == header.steps) {
+                    } else if (run.complete) {
                         value = estimate(request.metric, readSignalWindow(request, index, canceled).samples);
                     }
                     if (!value) {
@@ -301,8 +313,7 @@ Frame makeFrame(const Request& request, const analysis::DisplayWorker<Frame>::Ca
         if (!includesRun(request, run)) continue;
         ++matches;
         if (request.view == Traces && frame.traces.size() >= traceLimit) continue;
-        const auto available = data.available_steps(index);
-        if (request.view != Traces && available < data.header().steps) {
+        if (request.view != Traces && !run.complete) {
             --matches;
             continue;
         }
@@ -317,7 +328,7 @@ Frame makeFrame(const Request& request, const analysis::DisplayWorker<Frame>::Ca
             continue;
         }
         const auto value = estimate(request.metric, values);
-        const auto x = numeric(run.settings[request.x]);
+        const auto x = responseX(request, run);
         const auto y = request.view == Surface ? numeric(run.settings[request.y]) : std::optional{0.0};
         if (!value || !x || !y) { ++unavailable; continue; }
         if (!cells.emplace(std::pair{*x, *y}, Cell{*value, index}).second)
@@ -390,6 +401,7 @@ struct SweepWindow::State {
     std::vector<ReadingChoice> selectedReadings;
     std::vector<Frame::ResponseSeries> displayedResponses;
     QComboBox* group;
+    QCheckBox* logRate;
     QPushButton* addCurve;
     QLabel* curveReadout;
     QComboBox *signal, *reference, *metric, *xAxis, *yAxis;
@@ -515,6 +527,11 @@ SweepWindow::SweepWindow(QWidget* parent)
     groupLabel->setBuddy(s.group);
     curveTools->addWidget(groupLabel);
     curveTools->addWidget(s.group);
+    s.logRate = new QCheckBox(QStringLiteral("Log sampling rate"), curvePage);
+    s.logRate->setObjectName(QStringLiteral("sweep.logRate"));
+    s.logRate->hide();
+    curveTools->addWidget(s.logRate);
+    connect(s.logRate, &QCheckBox::toggled, this, [&s] { s.fitCurve = true; s.refresh(); });
     curveTools->addStretch();
     curveLayout->addLayout(curveTools);
     curveLayout->addWidget(s.curve, 1);
@@ -634,7 +651,11 @@ void SweepWindow::State::initialize()
     double first = std::numeric_limits<double>::infinity(), last = 0.0;
     for (const auto& run : data->runs()) {
         first = std::min(first, timeAt(run.rate, 0));
-        last = std::max(last, timeAt(run.rate, header.steps - 1));
+        last = std::max(last, timeAt(run.rate, run.expected_steps - 1));
+    }
+    if (header.duration_seconds) {
+        first = 0.0;
+        last = *header.duration_seconds;
     }
     start->setText(analysis::exactNumber(first));
     end->setText(analysis::exactNumber(last));
@@ -782,7 +803,7 @@ void SweepWindow::State::inspectCurve(double x, double y)
         const auto& instrument = data->header().instruments[selected->reading->instrument];
         from = analysis::exactNumber(instrument.window.start);
         to = instrument.window.stop ? analysis::exactNumber(*instrument.window.stop)
-            : analysis::exactNumber(timeAt(data->runs()[point->run].rate, data->header().steps - 1));
+            : analysis::exactNumber(timeAt(data->runs()[point->run].rate, data->runs()[point->run].expected_steps - 1));
     }
     curveReadout->setText(QStringLiteral("Run %1 · %2 · %3 = %4 · %5–%6 s").arg(point->run + 1)
         .arg(runLabel(*data, point->run), selected->label, analysis::exactNumber(point->point.y()), from, to));
@@ -817,11 +838,13 @@ void SweepWindow::State::refresh()
         return;
     }
     const auto axis = [](const QComboBox* box) { return box->currentIndex() < 0 ? -1 : box->currentData().toInt(); };
+    const bool rateCurve = view == Curve && data->header().rate_axis && axis(xAxis) == 0;
+    logRate->setVisible(rateCurve);
     const Request request{data, channels.at(signal->currentIndex()), channels.at(reference->currentIndex()),
                           view, estimator, from, to, axis(xAxis), axis(yAxis),
                           process && view == Traces, slice,
                           group->currentData().isValid() ? group->currentData().toInt() : -1,
-                          selectedReadings};
+                          selectedReadings, rateCurve && logRate->isChecked()};
     status->setText(QStringLiteral("Preparing sweep view…"));
     preparing = true;
     worker.submit([request](const auto& canceled) { return makeFrame(request, canceled); });
@@ -849,7 +872,9 @@ void SweepWindow::State::apply(const Frame& frame)
             curveReadout->clear();
             displayedResponses = frame.responses;
             curve->setLegendVisible(frame.curve.isEmpty() && !frame.responses.empty());
-            curve->setAxisTitles(xAxis->currentText(), frame.responseAxis.isEmpty() ? estimate : frame.responseAxis);
+            const auto title = logRate->isVisible() && logRate->isChecked()
+                ? QStringLiteral("log₁₀(sampling rate in Hz)") : xAxis->currentText();
+            curve->setAxisTitles(title, frame.responseAxis.isEmpty() ? estimate : frame.responseAxis);
             for (std::size_t index = 0; frame.curve.isEmpty() && index < frame.responses.size(); ++index) {
                 const auto& item = frame.responses[index];
                 const auto color = colors[index % colors.size()];
@@ -946,7 +971,8 @@ void SweepWindow::State::launch(const LiveRun& run)
         updateProgress();
     });
     QStringList arguments{QStringLiteral("simulate"), QStringLiteral("--schema"), snapshot.fileName(),
-                          QStringLiteral("--steps"), QString::number(run.steps), QStringLiteral("--sweep-file"), QStringLiteral("-")};
+                          QStringLiteral("--duration"), analysis::exactNumber(run.durationSeconds),
+                          QStringLiteral("--sweep-file"), QStringLiteral("-")};
     arguments << QStringLiteral("--diagram-sweep");
     process->start(program, arguments);
     timer->start();
@@ -985,10 +1011,12 @@ void SweepWindow::State::updateProgress()
     stopButton->setEnabled(!finished && !stopping);
     std::size_t completed = 0;
     std::size_t current = 0;
+    std::size_t expected = 0;
     if (data) {
         for (std::size_t i = 0; i < data->runs().size(); ++i) {
             current = data->available_steps(i);
-            if (current == data->header().steps) ++completed;
+            expected = data->runs()[i].expected_steps;
+            if (data->runs()[i].complete) ++completed;
         }
     }
     const bool complete = finished && succeeded && finalRead && !loading && data && completed == data->header().runs;
@@ -1001,8 +1029,17 @@ void SweepWindow::State::updateProgress()
     } else if (stopping) {
         progress->setText(QStringLiteral("Stopping sweep…"));
     } else if (data) {
-        progress->setText(QStringLiteral("%1 of %2 runs complete · %3 of %4 steps in the latest run")
-            .arg(completed).arg(data->header().runs).arg(current).arg(data->header().steps));
+        if (data->runs().empty()) {
+            progress->setText(QStringLiteral("Preparing %1 runs…").arg(data->header().runs));
+        } else {
+            const auto& run = data->runs().back();
+            const double elapsed = current ? timeAt(run.rate, current - 1) : 0.0;
+            const double target = expected ? timeAt(run.rate, expected - 1) : 0.0;
+            progress->setText(QStringLiteral("%1 of %2 runs complete · %3 of %4 s at %5")
+                .arg(completed).arg(data->header().runs)
+                .arg(QString::number(elapsed, 'g', 8), QString::number(target, 'g', 8),
+                     QString::fromStdString(run.rate.to_string())));
+        }
     }
 }
 

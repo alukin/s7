@@ -6,6 +6,7 @@
 #include <s7/json_parse.hpp>
 #include <s7/observe.hpp>
 #include <s7/schema_library.hpp>
+#include <s7/signal_values.hpp>
 #include <s7/sweep_results.hpp>
 #include <s7/sweep_plan.hpp>
 #include <boost/uuid/random_generator.hpp>
@@ -14,6 +15,7 @@
 #include <algorithm>
 #include <charconv>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -51,6 +53,8 @@ struct Options {
     std::size_t steps{};
     bool diagramSweep = false;
     std::optional<double> dt;
+    std::optional<double> duration;
+    std::vector<s7::Rate> rates;
     std::vector<std::string> libraries;
     std::vector<Probe> probes;
     std::vector<Parameter> parameters;
@@ -85,14 +89,25 @@ Options parse_options(std::span<char* const> arguments)
             options.diagramSweep = true;
             continue;
         }
-        if (option != "--schema" && option != "--steps" && option != "--dt" && option != "--library" &&
+        if (option != "--schema" && option != "--steps" && option != "--duration" && option != "--dt" &&
+            option != "--rates" && option != "--library" &&
             option != "--probe" && option != "--set" && option != "--sweep" && option != "--sweep-file")
             throw std::invalid_argument("Unknown argument '" + std::string(option) + "'.");
         if (++i == arguments.size()) throw std::invalid_argument("Missing value after " + std::string(option) + ".");
         const std::string_view value = arguments[i];
         if (option == "--schema") options.schema = value;
         else if (option == "--sweep-file") options.sweepFile = value;
-        else if (option == "--steps") options.steps = number<std::size_t>(value, option);
+        else if (option == "--steps") {
+            options.steps = number<std::size_t>(value, option);
+            if (options.steps == 0) throw std::invalid_argument("--steps must be positive.");
+        } else if (option == "--duration") {
+            options.duration = number<double>(value, option);
+            if (!std::isfinite(*options.duration) || *options.duration <= 0)
+                throw std::invalid_argument("--duration must be finite and positive.");
+        } else if (option == "--rates") {
+            if (!options.rates.empty()) throw std::invalid_argument("Pass --rates once.");
+            options.rates = s7::sweep_rates(s7::parse_json(value));
+        }
         else if (option == "--dt") options.dt = number<double>(value, option);
         else if (option == "--library") options.libraries.emplace_back(value);
         else if (option == "--probe") {
@@ -117,10 +132,11 @@ Options parse_options(std::span<char* const> arguments)
             options.parameters.push_back({std::string(address), std::string(element), std::string(parameter), std::move(values)});
         }
     }
-    if (options.schema.empty() || options.steps == 0)
-        throw std::invalid_argument("Pass --schema and a positive --steps. See s7runtime simulate --help.");
+    if (options.schema.empty() || (options.steps > 0) == options.duration.has_value())
+        throw std::invalid_argument("Pass --schema and exactly one of --steps or --duration.");
     if (options.diagramSweep && !options.parameters.empty())
         throw std::invalid_argument("Pass either --diagram-sweep or command-line overrides.");
+    if (options.dt && !options.rates.empty()) throw std::invalid_argument("--dt conflicts with --rates.");
     if (options.dt) static_cast<void>(s7::Rate::from_seconds(*options.dt));
     return options;
 }
@@ -142,9 +158,16 @@ void load_diagram_sweep(Options& options, const json::object& document)
 {
     if (!options.diagramSweep) return;
     const auto* config = document.if_contains("studio_run");
-    const auto* axes = config && config->is_object() ? config->as_object().if_contains("sweep") : nullptr;
-    if (!axes || !axes->is_array() || axes->as_array().empty())
-        throw std::invalid_argument("Mark at least one diagram parameter to sweep.");
+    if (config && !config->is_object()) throw std::invalid_argument("Invalid diagram Run Configuration.");
+    const auto* axes = config ? config->as_object().if_contains("sweep") : nullptr;
+    if (const auto* rates = config ? config->as_object().if_contains("sweep_rates") : nullptr) {
+        if (!options.rates.empty() || options.dt)
+            throw std::invalid_argument("The saved sampling-rate axis conflicts with --rates or --dt.");
+        options.rates = s7::sweep_rates(*rates);
+    }
+    if ((!axes || axes->as_array().empty()) && options.rates.empty())
+        throw std::invalid_argument("Mark at least one diagram parameter or sampling rate to sweep.");
+    if (!axes) return;
     std::unordered_set<std::string> addresses;
     for (const auto& entry : axes->as_array()) {
         auto axis = s7::SweepAxis::from_json(entry);
@@ -291,24 +314,27 @@ void write_scalar(T value)
     std::cout.write(buffer, result.ptr - buffer);
 }
 
+void write_scalar(s7::float128_t value)
+{
+    std::cout << s7::format_binary128(value);
+}
+
 void write_probe(const s7::CompiledProbes& probes, std::size_t index)
 {
     s7::visit_signal_type(probes.point(index).type, [&]<s7::SignalType Type> {
         constexpr auto info = s7::signal_type_info(Type);
-        if constexpr (Type != s7::SignalType::F128 && Type != s7::SignalType::C128) {
-            s7::signal_storage_t<Type> value{};
-            probes.read(index, &value);
-            if constexpr (info.kind == s7::SignalKind::ComplexFloat) {
-                write_scalar(value.real());
-                std::cout.put(',');
-                write_scalar(value.imag());
-            } else if constexpr (info.is_complex()) {
-                write_scalar(value.re);
-                std::cout.put(',');
-                write_scalar(value.im);
-            } else {
-                write_scalar(value);
-            }
+        s7::signal_storage_t<Type> value{};
+        probes.read(index, &value);
+        if constexpr (info.kind == s7::SignalKind::ComplexFloat) {
+            write_scalar(value.real());
+            std::cout.put(',');
+            write_scalar(value.imag());
+        } else if constexpr (info.is_complex()) {
+            write_scalar(value.re);
+            std::cout.put(',');
+            write_scalar(value.im);
+        } else {
+            write_scalar(value);
         }
     });
 }
@@ -316,6 +342,9 @@ void write_probe(const s7::CompiledProbes& probes, std::size_t index)
 void write_header(const Options& options, const std::vector<s7::SignalType>& types)
 {
     std::vector<std::string> columns{"run", "step", "time_s"};
+    if (!options.rates.empty())
+        columns.insert(columns.end(), {"sampling_rate_hz", "rate_num", "rate_den"});
+    if (options.duration || !options.rates.empty()) columns.push_back("expected_steps");
     for (const auto& parameter : options.parameters) columns.push_back("param:" + parameter.address);
     for (std::size_t i = 0; i < types.size(); ++i) {
         const auto& name = options.probes[i].name;
@@ -366,18 +395,25 @@ void simulate(const Options& options, const json::object& source, const s7::Elem
 {
     std::vector<s7::ProbePoint> points;
     for (const auto& probe : options.probes) points.push_back(probe.point);
-    std::size_t runs = 1;
+    constexpr std::size_t max_runs = 65'536;
+    std::size_t combinations = 1;
     for (const auto& parameter : options.parameters) {
-        if (runs > std::numeric_limits<std::size_t>::max() / parameter.values.size())
+        if (combinations > max_runs / parameter.values.size())
             throw std::invalid_argument("Sweep contains too many combinations.");
-        runs *= parameter.values.size();
+        combinations *= parameter.values.size();
     }
-    std::vector<s7::SignalType> column_types;
-    for (std::size_t run = 0; run < runs; ++run) {
+    const bool rate_axis = !options.rates.empty();
+    const auto rate_count = rate_axis ? options.rates.size() : 1;
+    if (combinations > max_runs / rate_count)
+        throw std::invalid_argument("Sweep contains too many combinations.");
+    const auto runs = rate_count * combinations;
+    const bool variable_format = options.duration.has_value() || rate_axis;
+    const auto visit_run = [&](std::size_t run, const auto& execute) {
         json::array settings(options.parameters.size());
+        const auto selected = rate_axis ? std::optional(options.rates[run / combinations]) : std::nullopt;
         try {
             auto schema = source;
-            auto combination = run;
+            auto combination = run % combinations;
             for (std::size_t i = options.parameters.size(); i-- > 0;) {
                 const auto& parameter = options.parameters[i];
                 const auto& value = parameter.values[combination % parameter.values.size()];
@@ -385,32 +421,61 @@ void simulate(const Options& options, const json::object& source, const s7::Elem
                 settings[i] = value;
                 set_parameter(schema, parameter, value);
             }
-            const std::string settings_csv = [&] {
-                std::string row;
-                if (!sweep)
-                    for (const auto& setting : settings) row += ',' + csv_field(json::serialize(setting));
-                return row;
-            }();
-            const auto graph = s7::SchemaLibraryLoader::build_schema(schema, registry);
+            const auto graph = selected ? s7::SchemaLibraryLoader::build_schema(schema, *selected, registry)
+                                        : s7::SchemaLibraryLoader::build_schema(schema, registry);
             s7::NodeRuntime runtime(s7::Compiler::compile(graph));
             const auto rate = graph.declared_rate().or_else([&] { return runtime.graph_rate(); });
-            if (!rate) throw std::invalid_argument("Model time is ambiguous. Set the schema's dt or pass --dt.");
-            static_cast<void>(rate->step_time_ns(options.steps));
+            if (!rate) throw std::invalid_argument("Model time is ambiguous. Set dt or choose a sampling rate.");
+            const auto count = options.duration ? rate->complete_steps(*options.duration) : options.steps;
+            if (count == 0)
+                throw std::invalid_argument("The requested duration yields zero complete steps at " +
+                    rate->to_string() + ". The minimum duration is " + json::serialize(1.0/rate->to_hz()) + " s.");
+            if (count > std::numeric_limits<std::size_t>::max())
+                throw std::overflow_error("Sweep duration exceeds the supported step count.");
+            static_cast<void>(rate->step_time_ns(count));
             runtime.set_model_time_rate(rate);
             const auto probes = s7::ObservationService(runtime).compile(points);
+            execute(runtime, *rate, static_cast<std::size_t>(count), graph.name(), probes, settings);
+        } catch (const std::exception& error) {
+            std::string message = "run " + std::to_string(run + 1) + ": " + error.what();
+            if (selected) message += " rate=" + selected->to_string();
+            for (std::size_t i = 0; i < settings.size(); ++i)
+                message += " " + options.parameters[i].address + "=" + json::serialize(settings[i]);
+            throw std::runtime_error(std::move(message));
+        }
+    };
+
+    std::size_t maximum_steps = options.steps;
+    std::vector<s7::SignalType> expected_types;
+    if (variable_format) {
+        // Validate every rate/parameter tuple before starting an experiment.
+        // Rebuild for execution so large sweeps need only one graph in memory.
+        for (std::size_t run = 0; run < runs; ++run) visit_run(run,
+            [&](const auto&, s7::Rate, std::size_t count, const auto&, const auto& probes, const auto&) {
+                maximum_steps = std::max(maximum_steps, count);
+                std::vector<s7::SignalType> types;
+                for (std::size_t i = 0; i < probes.size(); ++i) types.push_back(probes.point(i).type);
+                if (run == 0) expected_types = std::move(types);
+                else if (types != expected_types) throw std::invalid_argument("Probe types changed between sweep runs.");
+            });
+    }
+    std::vector<s7::SignalType> column_types;
+    for (std::size_t run = 0; run < runs; ++run) {
+        visit_run(run, [&](auto& runtime, s7::Rate rate, std::size_t steps, const auto& name,
+                           const auto& probes, json::array settings) {
             std::vector<s7::SignalType> types;
-            for (std::size_t i = 0; i < probes.size(); ++i) {
-                const auto type = probes.point(i).type;
-                if (!sweep && (type == s7::SignalType::F128 || type == s7::SignalType::C128))
-                    throw std::invalid_argument("CSV export does not support " + std::string(s7::signal_type_name(type)) +
-                                                " probe '" + options.probes[i].name + "'.");
-                types.push_back(type);
-            }
+            for (std::size_t i = 0; i < probes.size(); ++i)
+                types.push_back(probes.point(i).type);
             if (run == 0) {
                 if (sweep) {
-                    s7::SweepHeader header{.model = graph.name(), .steps = options.steps, .runs = runs};
+                    s7::SweepHeader header{.model = name, .steps = maximum_steps, .runs = runs,
+                        .duration_seconds = options.duration, .rate_axis = rate_axis};
+                    if (rate_axis) {
+                        header.parameters.push_back("sampling_rate_hz");
+                        header.parameter_labels.push_back("Sampling rate (Hz)");
+                    }
                     for (const auto& parameter : options.parameters) header.parameters.push_back(parameter.address);
-                    if (std::ranges::any_of(options.parameters, [](const auto& parameter) { return !parameter.label.empty(); }))
+                    if (rate_axis || std::ranges::any_of(options.parameters, [](const auto& parameter) { return !parameter.label.empty(); }))
                         for (const auto& parameter : options.parameters) header.parameter_labels.push_back(parameter.label);
                     for (std::size_t i = 0; i < types.size(); ++i)
                         header.probes.push_back({options.probes[i].name, points[i], types[i]});
@@ -423,10 +488,22 @@ void simulate(const Options& options, const json::object& source, const s7::Elem
             } else if (types != column_types) {
                 throw std::invalid_argument("Probe types changed between sweep runs.");
             }
-            if (sweep) s7::write_sweep_run(*sweep, *rate, settings);
+            std::string settings_csv;
+            if (sweep) {
+                if (rate_axis) settings.emplace(settings.begin(), rate.to_hz());
+                if (variable_format) s7::write_sweep_run(*sweep, rate, settings, steps);
+                else s7::write_sweep_run(*sweep, rate, settings);
+            } else {
+                if (rate_axis) {
+                    settings_csv = ',' + json::serialize(json::value(rate.to_hz())) + ',' +
+                        std::to_string(rate.numerator) + ',' + std::to_string(rate.denominator);
+                }
+                if (variable_format) settings_csv += ',' + std::to_string(steps);
+                for (const auto& setting : settings) settings_csv += ',' + csv_field(json::serialize(setting));
+            }
             std::vector<s7::SignalStatistics> statistics(sweep ? options.instruments.size() : 0);
             auto nextFlush = std::chrono::steady_clock::now();
-            for (std::size_t step = 0; step < options.steps; ++step) {
+            for (std::size_t step = 0; step < steps; ++step) {
                 try {
                     runtime.step();
                 } catch (const std::exception& error) {
@@ -475,13 +552,9 @@ void simulate(const Options& options, const json::object& source, const s7::Elem
                 }
                 s7::write_sweep_measurements(*sweep, readings);
             }
+            if (sweep && variable_format) s7::write_sweep_completion(*sweep, steps);
             if (live) sweep->flush();
-        } catch (const std::exception& error) {
-            std::string message = "run " + std::to_string(run + 1) + ": " + error.what();
-            for (std::size_t i = 0; i < settings.size(); ++i)
-                message += " " + options.parameters[i].address + "=" + json::serialize(settings[i]);
-            throw std::runtime_error(std::move(message));
-        }
+        });
     }
 }
 } // namespace
@@ -489,13 +562,15 @@ void simulate(const Options& options, const json::object& source, const s7::Elem
 int run_simulation_cli(std::span<char* const> arguments)
 {
     if (arguments.size() == 1 && std::string_view(arguments.front()) == "--help") {
-        std::cout << "Usage: s7runtime simulate --schema FILE --steps N [--dt SECONDS]\n"
+        std::cout << "Usage: s7runtime simulate --schema FILE (--steps N | --duration SECONDS) [--dt SECONDS | --rates JSON]\n"
                      "       [--probe ELEMENT:PORT]... [--library FILE]... [--sweep-file FILE]\n"
                      "       [--diagram-sweep] or\n"
                      "       [--set ELEMENT:PARAM=JSON]... [--sweep ELEMENT:PARAM=JSON_ARRAY]...\n"
                      "Write CSV to stdout or a compact .s7sweep file with --sweep-file. Uses saved probes unless --probe is supplied.\n"
                      "Pass --sweep-file - to stream compact results to stdout as the simulation runs.\n"
-                     "Sweeps run all combinations with fresh state. The last sweep varies fastest.\n";
+                     "Sweeps run all combinations with fresh state. Sampling rate is the outer axis.\n"
+                     "--rates takes a JSON list or a range with start, stop and step or factor.\n"
+                     "Quote exact rational rates, e.g. --rates '[10,20,\"30000/1001\"]'.\n";
         return 0;
     }
     try {
@@ -510,6 +585,14 @@ int run_simulation_cli(std::span<char* const> arguments)
         auto& registry = s7::ElementRegistry::instance();
         s7::register_builtin_elements(registry);
         for (const auto& path : options.libraries) s7::SchemaLibraryLoader::register_library_file(path, registry);
+        if (!options.rates.empty()) {
+            if (const auto* dt = schema.if_contains("dt"); dt && dt->is_number()) {
+                const auto design_dt = dt->to_number<double>();
+                json::value annotated(std::move(schema));
+                s7::record_design_rates(annotated, design_dt, registry);
+                schema = std::move(annotated.as_object());
+            }
+        }
         if (options.sweepFile.empty()) {
             std::cout.exceptions(std::ios::failbit | std::ios::badbit);
             simulate(options, schema, registry, nullptr);

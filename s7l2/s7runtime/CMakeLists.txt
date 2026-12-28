@@ -11,6 +11,10 @@ if(Python3_Interpreter_FOUND)
         COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/tests/simulation_cli.py"
                 ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:s7runtime>)
     set_tests_properties(s7runtime_simulation_cli PROPERTIES TIMEOUT 120)
+    if(WIN32 AND CMAKE_CROSSCOMPILING)
+        # The script starts the runtime for each independent experiment.
+        set_tests_properties(s7runtime_simulation_cli PROPERTIES TIMEOUT 300)
+    endif()
 endif()
 
 if(S7_LOCAL_ONLY)
@@ -137,6 +141,8 @@ set_tests_properties(s7spectral_sdk_smoke PROPERTIES
 # Transactional plugin registration.
 add_library(s7_test_plugin MODULE EXCLUDE_FROM_ALL tests/test_plugin.cpp)
 target_link_libraries(s7_test_plugin PRIVATE s7core)
+add_library(s7_test_plugin_f128 MODULE EXCLUDE_FROM_ALL tests/test_plugin_f128.cpp)
+target_link_libraries(s7_test_plugin_f128 PRIVATE s7core)
 if(WIN32)
     add_library(s7_test_dependency SHARED EXCLUDE_FROM_ALL tests/test_plugin_dependency.cpp)
     add_library(s7_test_nested_plugin MODULE EXCLUDE_FROM_ALL tests/test_plugin.cpp)
@@ -153,9 +159,10 @@ s7_add_test_executable(s7runtime_plugin_loader_smoke tests/plugin_loader_smoke.c
 target_link_libraries(s7runtime_plugin_loader_smoke PRIVATE s7plugins)
 target_compile_definitions(s7runtime_plugin_loader_smoke PRIVATE
     S7_TEST_PLUGIN="$<TARGET_FILE:s7_test_plugin>"
+    S7_TEST_PLUGIN_F128="$<TARGET_FILE:s7_test_plugin_f128>"
     S7_FAILING_PLUGIN="$<TARGET_FILE:s7_test_plugin_failing>"
     S7_WRONG_ABI_PLUGIN="$<TARGET_FILE:s7_test_plugin_wrong_abi>")
-add_dependencies(s7runtime_plugin_loader_smoke s7_test_plugin s7_test_plugin_failing s7_test_plugin_wrong_abi)
+add_dependencies(s7runtime_plugin_loader_smoke s7_test_plugin s7_test_plugin_f128 s7_test_plugin_failing s7_test_plugin_wrong_abi)
 if(WIN32)
     add_dependencies(s7runtime_plugin_loader_smoke s7_test_nested_plugin)
     target_compile_definitions(s7runtime_plugin_loader_smoke PRIVATE

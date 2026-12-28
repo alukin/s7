@@ -48,6 +48,37 @@ void local(const char* encoding) {
     }
     RuntimeNetContext::set_endpoint(nullptr);
 }
+template <SignalType Type>
+void binary128_frame(const char* encoding) {
+    auto endpoint = std::make_shared<transport::InMemoryRuntimeNetEndpoint>();
+    RuntimeNetContext::set_endpoint(endpoint);
+    const auto delta = math::ldexp(float128_t{1}, -80);
+    const auto decimal = format_binary128(1 + delta);
+    json::value sample(decimal);
+    signal_storage_t<Type> expected{1 + delta};
+    if constexpr (Type == SignalType::C128) {
+        sample = json::array{decimal, format_binary128(-delta)};
+        expected = {1 + delta, -delta};
+    }
+    const auto type = signal_type_name(Type);
+    auto frame = params(encoding);
+    frame["type"] = type;
+    Schema producer("wide frame producer"), consumer("wide frame consumer");
+    add(producer, "left", "Constant", {{"value", sample}, {"type", type}});
+    add(producer, "right", "Constant", {{"value", 2}, {"type", type}});
+    add(producer, "tx", "NetFrameSink", frame);
+    add(consumer, "rx", "NetFrameSource", frame);
+    producer.connect("left", 0, "tx", 0);
+    producer.connect("right", 0, "tx", 1);
+    NodeRuntime tx(Compiler::compile(producer)), rx(Compiler::compile(consumer));
+    for (int n = 0; n < 3; ++n) {
+        tx.step();
+        rx.step();
+        check(rx.output_of<Type>("rx", 0) == expected && rx.output_of<Type>("rx", 1) == signal_storage_t<Type>{2},
+              "Frame codec changed a binary128 channel");
+    }
+    RuntimeNetContext::set_endpoint(nullptr);
+}
 void interrupted_publish_batch() {
     auto endpoint = std::make_shared<transport::InMemoryRuntimeNetEndpoint>();
     transport::FrameStreamConfig cfg;
@@ -318,6 +349,8 @@ int main()try {
     for(const auto& [name,encoding]: {std::pair{"raw",frames::Encoding::Raw},{"lz4",frames::Encoding::Lz4},{"zstd",frames::Encoding::Zstd}}) {
         if(!frames::encoding_available(encoding))continue;
         local(name); socket(name,false); socket(name,true);
+        binary128_frame<SignalType::F128>(name);
+        binary128_frame<SignalType::C128>(name);
     }
     interrupted_publish_batch(); buffered_return(); failure(); publish_deadlines(); expired_receive_keeps_queued_sample(); endpoint_limits_and_close();
     for(auto update : {json::object{{"channels",json::array{"x","x"}}}, json::object{{"channels",json::array{}}},

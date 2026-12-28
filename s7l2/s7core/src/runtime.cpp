@@ -13,6 +13,7 @@
 #include <unordered_map>
 
 #include "s7/buffered_output.hpp"
+#include "s7/signal_values.hpp"
 
 namespace s7 {
 namespace {
@@ -56,13 +57,30 @@ void NodeRuntime::TrialRegion::replay(std::size_t* evaluated) {
 
 void NodeRuntime::CoupledStage::prepare_storage() {
     const auto n = region.states.size(), d = 2*n;
-    base.resize(n); f0.resize(n); current.resize(n); endpoint.resize(n);
-    stage1.resize(n); stage2.resize(n); f1.resize(n); f2.resize(n); probe_magnitude.resize(n);
-    k.resize(d); residual.resize(d); displaced.resize(d); candidate.resize(d);
-    candidate_residual.resize(d); jacobian.resize(d*d); rhs.resize(d);
-    delta.resize(d); row_scale.resize(d);
-    diagnostics.scratch_payload_bytes = sizeof(double)*(9*n + 8*d + d*d) +
-        trial.outputs.size()*sizeof(TrialRegion::Output) + stage_inputs.size()*sizeof(StageInput);
+    if (region.state_type == SignalType::F128) work.emplace<Work<float128_t>>();
+    if (region.state_type == SignalType::C128) work.emplace<Work<std::complex<float128_t>>>();
+    std::visit([&](auto& buffers) {
+        using WorkType = std::remove_reference_t<decltype(buffers)>;
+        using Value = typename WorkType::value_type;
+        using Real = typename WorkType::Real;
+        buffers.step_seconds = static_cast<Real>(region.step_seconds);
+        buffers.base.resize(n); buffers.f0.resize(n); buffers.current.resize(n); buffers.f1.resize(n);
+        if (region.method == CoupledMethod::EulerSubsteps) {
+            buffers.endpoint.resize(n);
+        } else {
+            buffers.stage1.resize(n); buffers.stage2.resize(n); buffers.f2.resize(n);
+            buffers.upstream.resize(stage_inputs.size());
+            buffers.probe_magnitude.resize(n); buffers.k.resize(d); buffers.residual.resize(d);
+            buffers.displaced.resize(d); buffers.candidate.resize(d); buffers.candidate_residual.resize(d);
+            buffers.jacobian.resize(d*d); buffers.rhs.resize(d); buffers.delta.resize(d); buffers.row_scale.resize(d);
+        }
+        diagnostics.scratch_payload_bytes = trial.outputs.size()*sizeof(TrialRegion::Output) +
+            stage_inputs.size()*sizeof(StageInput) + sizeof(Value)*(4*n + buffers.endpoint.size() +
+            buffers.stage1.size() + buffers.stage2.size() + buffers.f2.size() + 2*buffers.upstream.size()) +
+            sizeof(Real)*(buffers.probe_magnitude.size() + buffers.k.size() + buffers.residual.size() +
+            buffers.displaced.size() + buffers.candidate.size() + buffers.candidate_residual.size() +
+            buffers.jacobian.size() + buffers.rhs.size() + buffers.delta.size() + buffers.row_scale.size());
+    }, work);
 }
 
 void NodeRuntime::flush_outputs()
@@ -199,7 +217,7 @@ void NodeRuntime::build_domain(DomainState& domain)
             });
             if (it == domain.memory_outputs.end()) throw std::logic_error("Compiled numerical state has no memory output in its rate domain.");
             stage.memory_output_indices.push_back(static_cast<std::size_t>(it-domain.memory_outputs.begin()));
-            stage.trial.add_output(value, sizeof(double));
+            stage.trial.add_output(value, signal_type_info(stage.region.state_type).storage_bytes);
             const auto memory_index = std::ranges::find_if(domain.memory_output_ranges, [index=stage.memory_output_indices.back()]
                 (const MemoryOutputRange& range) { return range.begin <= index && index < range.end; });
             domain.implicit_memory[static_cast<std::size_t>(memory_index-domain.memory_output_ranges.begin())] = true;
@@ -219,9 +237,11 @@ void NodeRuntime::build_domain(DomainState& domain)
         for (const auto& id : stage.region.upstream_state_ids) {
             const auto [source, state] = stage_of.at(id);
             if (source >= index) throw std::logic_error("Coupled stage dependency is not topologically ordered.");
+            if (domain.coupled_stages[source].region.state_type != stage.region.state_type)
+                throw std::logic_error("Coupled stage dependency has a different state type.");
             auto* value = domain.coupled_stages[source].region.states[state];
             stage.stage_inputs.push_back({.value=value, .source_stage=source, .source_state=state});
-            stage.trial.add_output(value, sizeof(double));
+            stage.trial.add_output(value, signal_type_info(stage.region.state_type).storage_bytes);
         }
         stage.prepare_storage();
     }
@@ -234,14 +254,36 @@ void NodeRuntime::stage_trapezoids(DomainState& domain) {
         for (auto& stage : domain.trapezoids) stage.integration->prepare_trapezoid_step();
         for (auto& stage : domain.trapezoids) stage.integration->publish_trapezoid_candidate();
         constexpr int max_iterations = 64;
+        const auto f64_stage = [](const TrapezoidStage& stage) {
+            return dynamic_cast<TrapezoidIntegrator*>(stage.integration);
+        };
         for (int iteration = 0; iteration < max_iterations; ++iteration) {
             domain.trapezoid_trial.replay();
             bool converged = true;
             for (auto& stage : domain.trapezoids) {
                 converged = stage.integration->prepare_trapezoid_correction() && converged;
             }
-            if (!converged && iteration + 1 == max_iterations) break;
-            for (auto& stage : domain.trapezoids) stage.integration->publish_trapezoid_candidate();
+            if (!converged && iteration + 1 == max_iterations) {
+                if (!std::ranges::all_of(domain.trapezoids, [&](const auto& stage) {
+                        const auto* state = f64_stage(stage);
+                        return state && state->narrow_trapezoid_cycle();
+                    })) break;
+                for (const auto& stage : domain.trapezoids) f64_stage(stage)->set_trapezoid_cycle_midpoint();
+                domain.trapezoid_trial.replay();
+                converged = std::ranges::all_of(domain.trapezoids, [&](const auto& stage) {
+                    return f64_stage(stage)->trapezoid_midpoint_satisfies_equation();
+                });
+                if (!converged) {
+                    for (const auto& stage : domain.trapezoids) f64_stage(stage)->restore_trapezoid_trial();
+                    break;
+                }
+            } else {
+                if (!converged && iteration + 2 == max_iterations) {
+                    for (const auto& stage : domain.trapezoids)
+                        if (auto* state = f64_stage(stage)) state->remember_trapezoid_trial();
+                }
+                for (auto& stage : domain.trapezoids) stage.integration->publish_trapezoid_candidate();
+            }
             if (converged) {
                 for (const auto& stage : domain.trapezoids) {
                     for (auto i = stage.outputs.begin; i < stage.outputs.end; ++i) {
@@ -286,193 +328,283 @@ void NodeRuntime::stage_trapezoids(DomainState& domain) {
 }
 
 namespace {
-void require_finite(const std::vector<double>& values, const char* context) {
-    for (const double value : values)
-        if (!std::isfinite(value)) throw std::runtime_error(std::string("Nonfinite ") + context + " in coupled integration.");
+struct NonfiniteCoupledValue : std::runtime_error {
+    NonfiniteCoupledValue(const char* context, std::size_t index)
+        : std::runtime_error(std::string("Nonfinite ") + context + " in coupled integration at index " +
+                             std::to_string(index)), component(index) {}
+    std::size_t component;
+};
+
+template <typename Value>
+void require_finite(const std::vector<Value>& values, const char* context) {
+    for (std::size_t i = 0; i < values.size(); ++i)
+        if (!detail::integrator_finite(values[i]))
+            throw NonfiniteCoupledValue(context, i);
+}
+
+template <typename Real>
+std::string residual_text(Real value) {
+    if constexpr (std::is_same_v<Real, float128_t>) return format_binary128(value);
+    else return std::format("{:.17g}", value);
+}
+
+template <typename Real>
+struct GaussResidual {
+    Real value{};
+    Real bound{};
+    Real ratio{};
+    std::size_t component{};
+};
+
+template <typename Real>
+std::runtime_error gauss_failure(std::string_view reason, const std::vector<std::string>& states,
+                                 std::size_t component, int iterations,
+                                 const GaussResidual<Real>* residual = nullptr) {
+    return std::runtime_error(std::format(
+        "Gauss-Legendre {} in region '{}' at component '{}' (stage {}), "
+        "residual={}, bound={}, Newton iterations={}.",
+        reason, states.front(), states[component % states.size()], component / states.size() + 1,
+        residual ? residual_text(residual->value) : "unavailable",
+        residual ? residual_text(residual->bound) : "unavailable", iterations));
 }
 }
 
-void NodeRuntime::evaluate_derivative(CoupledStage& stage, const std::vector<double>& state,
-                                      std::vector<double>& result) {
+template <typename Value>
+void NodeRuntime::evaluate_derivative(CoupledStage& stage, const std::vector<Value>& state,
+                                      std::vector<Value>& result) {
     require_finite(state, "trial state");
-    for (std::size_t i = 0; i < state.size(); ++i) *stage.region.states[i] = state[i];
+    for (std::size_t i = 0; i < state.size(); ++i) *static_cast<Value*>(stage.region.states[i]) = state[i];
     stage.trial.replay(&stage.diagnostics.pure_element_evaluations);
-    for (std::size_t i = 0; i < result.size(); ++i) result[i] = *stage.region.derivatives[i];
+    for (std::size_t i = 0; i < result.size(); ++i)
+        result[i] = *static_cast<const Value*>(stage.region.derivatives[i]);
     require_finite(result, "trial derivative");
     ++stage.diagnostics.trial_derivative_vectors;
 }
 
-void NodeRuntime::stage_residual(CoupledStage& stage, const std::vector<double>& k,
-                                 std::vector<double>& result) {
-    constexpr double a11 = .25, a12 = .25-0.28867513459481288225;
-    constexpr double a21 = .25+0.28867513459481288225, a22 = .25;
+template <typename Real>
+void NodeRuntime::stage_residual(CoupledStage& stage, CoupledStage::Work<Real>& work,
+                                 const std::vector<Real>& k, std::vector<Real>& result) {
+    static const Real abscissa = [] {
+        if constexpr (std::is_same_v<Real, double>) return 0.28867513459481288225;
+        else return math::sqrt(Real{3}) / Real{6};
+    }();
+    const Real a11 = Real{0.25}, a12 = a11 - abscissa;
+    const Real a21 = a11 + abscissa, a22 = a11;
     const auto n = stage.region.states.size();
-    const auto h = stage.region.step_seconds;
+    const auto h = work.step_seconds;
     for (std::size_t i = 0; i < n; ++i) {
-        stage.stage1[i] = stage.base[i] + h*(a11*k[i]+a12*k[n+i]);
-        stage.stage2[i] = stage.base[i] + h*(a21*k[i]+a22*k[n+i]);
+        work.stage1[i] = work.base[i] + h*(a11*k[i]+a12*k[n+i]);
+        work.stage2[i] = work.base[i] + h*(a21*k[i]+a22*k[n+i]);
     }
-    for (const auto& input : stage.stage_inputs) *input.value = input.first;
-    evaluate_derivative(stage, stage.stage1, stage.f1);
-    for (const auto& input : stage.stage_inputs) *input.value = input.second;
-    evaluate_derivative(stage, stage.stage2, stage.f2);
+    for (std::size_t i = 0; i < stage.stage_inputs.size(); ++i)
+        *static_cast<Real*>(stage.stage_inputs[i].value) = work.upstream[i][0];
+    evaluate_derivative(stage, work.stage1, work.f1);
+    for (std::size_t i = 0; i < stage.stage_inputs.size(); ++i)
+        *static_cast<Real*>(stage.stage_inputs[i].value) = work.upstream[i][1];
+    evaluate_derivative(stage, work.stage2, work.f2);
     for (std::size_t i = 0; i < n; ++i) {
-        result[i] = k[i]-stage.f1[i];
-        result[n+i] = k[n+i]-stage.f2[i];
+        result[i] = k[i]-work.f1[i];
+        result[n+i] = k[n+i]-work.f2[i];
     }
     require_finite(result, "stage residual");
     ++stage.diagnostics.stage_residual_evaluations;
 }
 
-void NodeRuntime::solve_gauss_legendre(CoupledStage& stage) {
+template <typename Real>
+void NodeRuntime::solve_gauss_legendre(CoupledStage& stage, CoupledStage::Work<Real>& work) {
     const auto n = stage.region.states.size(), d = 2*n;
-    for (std::size_t i = 0; i < n; ++i) stage.k[i] = stage.k[n+i] = stage.f0[i];
-    stage_residual(stage, stage.k, stage.residual);
-    constexpr double atol = 1e-13, rtol = 1e-13;
-    const auto normalized_residual = [&](const std::vector<double>& residual) {
-        double maximum = 0;
+    const auto& states = stage.region.state_ids;
+    GaussResidual<Real> current;
+    bool measured = false;
+    int iteration = 0;
+    const auto with_diagnostics = [&](auto&& operation) {
+        try {
+            operation();
+        } catch (const NonfiniteCoupledValue& error) {
+            throw gauss_failure<Real>(error.what(), states, measured ? current.component : error.component % n,
+                                      iteration, measured ? &current : nullptr);
+        }
+    };
+    with_diagnostics([&] {
+        require_finite(work.base, "published state");
+        require_finite(work.f0, "base derivative");
+    });
+    ++stage.diagnostics.base_derivative_vectors;
+    const auto evaluate_stages = [&](const std::vector<Real>& k, std::vector<Real>& residual) {
+        with_diagnostics([&] { stage_residual(stage, work, k, residual); });
+    };
+    for (std::size_t i = 0; i < n; ++i) work.k[i] = work.k[n+i] = work.f0[i];
+    evaluate_stages(work.k, work.residual);
+    // The F64 budget comes from the nonlinear release fixtures. Both widths
+    // retain the same allowance for rounding each stage to its state type.
+    constexpr Real epsilon = std::numeric_limits<Real>::epsilon();
+    constexpr Real atol = std::is_same_v<Real, double> ? Real{1e-16} : Real{8} * epsilon;
+    constexpr Real rtol = atol;
+    const auto fd_scale = math::sqrt(epsilon);
+    const auto normalized_residual = [&](const std::vector<Real>& residual) {
+        GaussResidual<Real> maximum;
         for (std::size_t i = 0; i < d; ++i) {
             const auto state = i < n ? i : i-n;
-            const double magnitude = std::max({std::abs(stage.base[state]),
-                                               std::abs(stage.stage1[state]),
-                                               std::abs(stage.stage2[state])});
+            const Real magnitude = std::max({math::abs(work.base[state]),
+                                               math::abs(work.stage1[state]),
+                                               math::abs(work.stage2[state])});
             // The residual has derivative units. Convert the state tolerance
             // to derivative units and retain a floor for state rounding.
-            const double tolerance = (atol + rtol*magnitude +
-                16*std::numeric_limits<double>::epsilon()*magnitude)/stage.region.step_seconds;
-            maximum = std::max(maximum, std::abs(residual[i])/tolerance);
+            const Real tolerance = (atol + rtol*magnitude +
+                16*epsilon*magnitude)/work.step_seconds;
+            const auto value = math::abs(residual[i]);
+            const auto ratio = value / tolerance;
+            const GaussResidual<Real> component{value, tolerance, ratio, i};
+            if (!math::isfinite(ratio) || !math::isfinite(tolerance) || tolerance <= 0)
+                throw gauss_failure("nonfinite or invalid residual scaling", states, i, iteration, &component);
+            if (i == 0 || ratio > maximum.ratio) maximum = component;
         }
         return maximum;
     };
     constexpr int max_iterations = 12;
-    for (int iteration = 0;; ++iteration) {
-        const double normalized = normalized_residual(stage.residual);
-        if (!std::isfinite(normalized)) throw std::runtime_error("Nonfinite Gauss-Legendre normalized residual.");
-        stage.diagnostics.max_last_normalized_residual = normalized;
+    for (;; ++iteration) {
+        current = normalized_residual(work.residual);
+        measured = true;
+        const Real normalized = current.ratio;
+        stage.diagnostics.max_last_normalized_residual = static_cast<double>(
+            std::min(normalized, static_cast<Real>(std::numeric_limits<double>::max())));
         if (normalized <= 1) {
             for (std::size_t i = 0; i < n; ++i)
-                stage.current[i] = stage.base[i] + stage.region.step_seconds*(stage.k[i]+stage.k[n+i])/2;
-            require_finite(stage.current, "Gauss-Legendre endpoint");
+                work.current[i] = work.base[i] + work.step_seconds*(work.k[i]+work.k[n+i])/2;
+            with_diagnostics([&] { require_finite(work.current, "Gauss-Legendre endpoint"); });
             return;
         }
         if (iteration == max_iterations)
-            throw std::runtime_error("Gauss-Legendre stage solve did not converge after 12 Newton iterations; residual=" +
-                                     std::to_string(normalized) + ".");
+            throw gauss_failure("exhausted the iteration limit", states, current.component, iteration, &current);
         // Probe step sizes come from the current iterate's stages: each probe
         // below overwrites stage1/stage2 with its displaced stages.
         for (std::size_t state = 0; state < n; ++state)
-            stage.probe_magnitude[state] = std::max({std::abs(stage.base[state]),
-                std::abs(stage.stage1[state]), std::abs(stage.stage2[state])});
+            work.probe_magnitude[state] = std::max({math::abs(work.base[state]),
+                math::abs(work.stage1[state]), math::abs(work.stage2[state])});
         for (std::size_t col = 0; col < d; ++col) {
-            stage.candidate = stage.k;
+            work.candidate = work.k;
             const auto state = col < n ? col : col-n;
-            const double stage_magnitude = stage.probe_magnitude[state];
-            const double epsilon = std::sqrt(std::numeric_limits<double>::epsilon())*
-                std::max({1., std::abs(stage.k[col]), stage_magnitude/stage.region.step_seconds});
-            stage.candidate[col] += epsilon;
-            stage_residual(stage, stage.candidate, stage.displaced);
+            const Real stage_magnitude = work.probe_magnitude[state];
+            const Real displacement = fd_scale*
+                std::max({Real{1}, math::abs(work.k[col]), stage_magnitude/work.step_seconds});
+            work.candidate[col] += displacement;
+            evaluate_stages(work.candidate, work.displaced);
             ++stage.diagnostics.jacobian_probes;
             for (std::size_t row = 0; row < d; ++row)
-                stage.jacobian[row*d+col] = (stage.displaced[row]-stage.residual[row])/epsilon;
+                work.jacobian[row*d+col] = (work.displaced[row]-work.residual[row])/displacement;
         }
-        require_finite(stage.jacobian, "Gauss-Legendre Jacobian");
+        with_diagnostics([&] { require_finite(work.jacobian, "Gauss-Legendre Jacobian"); });
         for (std::size_t row = 0; row < d; ++row) {
-            stage.rhs[row] = -stage.residual[row];
-            double scale = 0;
+            work.rhs[row] = -work.residual[row];
+            Real scale = 0;
             for (std::size_t col = 0; col < d; ++col)
-                scale = std::max(scale, std::abs(stage.jacobian[row*d+col]));
-            stage.row_scale[row] = scale;
-            if (!(scale > 0)) throw std::runtime_error("Singular Gauss-Legendre stage Jacobian.");
+                scale = std::max(scale, math::abs(work.jacobian[row*d+col]));
+            work.row_scale[row] = scale;
+            if (!(scale > 0))
+                throw gauss_failure("singular stage Jacobian", states, current.component, iteration, &current);
         }
         // Scaled partial pivoting: the threshold is relative to the row,
         // rather than a fixed absolute number tied to one state scale.
         for (std::size_t col = 0; col < d; ++col) {
             std::size_t pivot = col;
             for (std::size_t row = col+1; row < d; ++row)
-                if (std::abs(stage.jacobian[row*d+col])/stage.row_scale[row] >
-                    std::abs(stage.jacobian[pivot*d+col])/stage.row_scale[pivot]) pivot = row;
-            if (std::abs(stage.jacobian[pivot*d+col]) <=
-                64*std::numeric_limits<double>::epsilon()*stage.row_scale[pivot])
-                throw std::runtime_error("Ill-conditioned Gauss-Legendre stage Jacobian.");
+                if (math::abs(work.jacobian[row*d+col])/work.row_scale[row] >
+                    math::abs(work.jacobian[pivot*d+col])/work.row_scale[pivot]) pivot = row;
+            if (math::abs(work.jacobian[pivot*d+col]) <=
+                64*epsilon*work.row_scale[pivot])
+                throw gauss_failure("ill-conditioned stage Jacobian", states, current.component, iteration, &current);
             if (pivot != col) {
                 for (std::size_t j = 0; j < d; ++j)
-                    std::swap(stage.jacobian[col*d+j], stage.jacobian[pivot*d+j]);
-                std::swap(stage.rhs[col], stage.rhs[pivot]);
-                std::swap(stage.row_scale[col], stage.row_scale[pivot]);
+                    std::swap(work.jacobian[col*d+j], work.jacobian[pivot*d+j]);
+                std::swap(work.rhs[col], work.rhs[pivot]);
+                std::swap(work.row_scale[col], work.row_scale[pivot]);
             }
             for (std::size_t row = col+1; row < d; ++row) {
-                const double factor = stage.jacobian[row*d+col]/stage.jacobian[col*d+col];
+                const Real factor = work.jacobian[row*d+col]/work.jacobian[col*d+col];
                 for (std::size_t j = col; j < d; ++j)
-                    stage.jacobian[row*d+j] -= factor*stage.jacobian[col*d+j];
-                stage.rhs[row] -= factor*stage.rhs[col];
+                    work.jacobian[row*d+j] -= factor*work.jacobian[col*d+j];
+                work.rhs[row] -= factor*work.rhs[col];
             }
         }
         for (std::size_t reverse = d; reverse > 0; --reverse) {
             const auto row = reverse-1;
-            double value = stage.rhs[row];
-            for (std::size_t col = row+1; col < d; ++col) value -= stage.jacobian[row*d+col]*stage.delta[col];
-            stage.delta[row] = value/stage.jacobian[row*d+row];
+            Real value = work.rhs[row];
+            for (std::size_t col = row+1; col < d; ++col) value -= work.jacobian[row*d+col]*work.delta[col];
+            work.delta[row] = value/work.jacobian[row*d+row];
         }
-        require_finite(stage.delta, "Gauss-Legendre Newton correction");
+        with_diagnostics([&] { require_finite(work.delta, "Gauss-Legendre Newton correction"); });
         bool reduced = false;
+        bool moved = false;
         for (int search = 0; search < 10; ++search) {
-            const double factor = std::ldexp(1., -search);
-            for (std::size_t i = 0; i < d; ++i) stage.candidate[i] = stage.k[i]+factor*stage.delta[i];
-            stage_residual(stage, stage.candidate, stage.candidate_residual);
+            const Real factor = math::ldexp(Real{1}, -search);
+            for (std::size_t i = 0; i < d; ++i) work.candidate[i] = work.k[i]+factor*work.delta[i];
+            if (work.candidate == work.k) break;
+            moved = true;
+            evaluate_stages(work.candidate, work.candidate_residual);
             ++stage.diagnostics.line_search_trials;
-            if (normalized_residual(stage.candidate_residual) < normalized) {
-                stage.k.swap(stage.candidate);
-                stage.residual.swap(stage.candidate_residual);
+            if (normalized_residual(work.candidate_residual).ratio < normalized) {
+                work.k.swap(work.candidate);
+                work.residual.swap(work.candidate_residual);
                 reduced = true;
                 break;
             }
         }
         ++stage.diagnostics.solver_iterations;
-        if (!reduced) throw std::runtime_error("Gauss-Legendre line search did not reduce the stage residual.");
+        if (!reduced)
+            throw gauss_failure(moved ? "line search failed to reduce the stage residual" : "stagnated",
+                                states, current.component, iteration + 1, &current);
+    }
+}
+
+template <typename Value>
+void NodeRuntime::stage_coupled_region(DomainState& domain, CoupledStage& stage,
+                                       CoupledStage::Work<Value>& work) {
+    for (std::size_t i = 0; i < stage.stage_inputs.size(); ++i) {
+        const auto& input = stage.stage_inputs[i];
+        const auto& source = std::get<CoupledStage::Work<Value>>(domain.coupled_stages[input.source_stage].work);
+        work.upstream[i] = {source.stage1[input.source_state], source.stage2[input.source_state]};
+    }
+    stage.trial.capture();
+    try {
+        const auto n = stage.region.states.size();
+        for (std::size_t i = 0; i < n; ++i) {
+            work.base[i] = *static_cast<const Value*>(stage.region.states[i]);
+            work.f0[i] = *static_cast<const Value*>(stage.region.derivatives[i]);
+        }
+        if (stage.region.method == CoupledMethod::EulerSubsteps) {
+            require_finite(work.base, "published state");
+            require_finite(work.f0, "base derivative");
+            ++stage.diagnostics.base_derivative_vectors;
+            work.current = work.base;
+            const auto delta = work.step_seconds/stage.region.substeps;
+            for (int j = 0; j < stage.region.substeps; ++j) {
+                if (j > 0) evaluate_derivative(stage, work.current, work.f1);
+                const auto& f = j == 0 ? work.f0 : work.f1;
+                for (std::size_t i = 0; i < n; ++i) work.endpoint[i] = work.current[i]+delta*f[i];
+                require_finite(work.endpoint, "Euler substep endpoint");
+                work.current.swap(work.endpoint);
+            }
+        } else if constexpr (std::is_same_v<Value, typename CoupledStage::Work<Value>::Real>) {
+            solve_gauss_legendre(stage, work);
+        } else {
+            throw std::logic_error("Gauss-Legendre requires a real state type.");
+        }
+        stage.trial.restore();
+        const auto next = next_slot(domain.staged_index);
+        for (std::size_t i = 0; i < n; ++i) {
+            auto& output = domain.memory_outputs[stage.memory_output_indices[i]];
+            std::memcpy(output.staged[next].data(), &work.current[i], sizeof(Value));
+        }
+    } catch (...) {
+        stage.trial.restore();
+        ++stage.diagnostics.failed_steps;
+        throw;
     }
 }
 
 void NodeRuntime::stage_coupled(DomainState& domain) {
-    const auto next = next_slot(domain.staged_index);
     for (auto& stage : domain.coupled_stages) {
-        for (auto& input : stage.stage_inputs) {
-            const auto& source = domain.coupled_stages[input.source_stage];
-            input.first = source.stage1[input.source_state];
-            input.second = source.stage2[input.source_state];
-        }
-        stage.trial.capture();
-        try {
-            const auto n = stage.region.states.size();
-            for (std::size_t i = 0; i < n; ++i) {
-                stage.base[i] = *stage.region.states[i];
-                stage.f0[i] = *stage.region.derivatives[i];
-            }
-            require_finite(stage.base, "published state");
-            require_finite(stage.f0, "base derivative");
-            ++stage.diagnostics.base_derivative_vectors;
-            if (stage.region.method == CoupledMethod::EulerSubsteps) {
-                stage.current = stage.base;
-                const double delta = stage.region.step_seconds/stage.region.substeps;
-                for (int j = 0; j < stage.region.substeps; ++j) {
-                    if (j > 0) evaluate_derivative(stage, stage.current, stage.f1);
-                    const auto& f = j == 0 ? stage.f0 : stage.f1;
-                    for (std::size_t i = 0; i < n; ++i) stage.endpoint[i] = stage.current[i]+delta*f[i];
-                    require_finite(stage.endpoint, "Euler substep endpoint");
-                    stage.current.swap(stage.endpoint);
-                }
-            } else {
-                solve_gauss_legendre(stage);
-            }
-            stage.trial.restore();
-            for (std::size_t i = 0; i < n; ++i) {
-                auto& output = domain.memory_outputs[stage.memory_output_indices[i]];
-                std::memcpy(output.staged[next].data(), &stage.current[i], sizeof(double));
-            }
-        } catch (...) {
-            stage.trial.restore();
-            ++stage.diagnostics.failed_steps;
-            throw;
-        }
+        std::visit([&](auto& work) { stage_coupled_region(domain, stage, work); }, stage.work);
     }
 }
 

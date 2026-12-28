@@ -305,9 +305,16 @@ limits are separate: a trimmed phase plot is not the complete source history.
 The distributor appends to the authoritative recording before notifying the
 recorded viewers. A slow storage write can back up the sample-block ring.
 All selected probes are validated before stepping; complex-valued outputs are
-rejected with an actionable error. Other real scalars are explicitly converted
-to stored binary64 with source-type metadata and a warning for possible rounding;
-F64 values retain their bits. Source records preserve run/channel/64-bit step/time.
+rejected with an actionable error. F128 scalar recordings retain binary128
+values in memory, in spilled history and in CSV exports. Views and interactive
+analysis use binary64 display values. Other real scalars use binary64 storage
+with source-type metadata. Source records preserve run/channel/64-bit step/time.
+
+Scope results containing an F128 series use `.s7scope` version 3. The
+channel's `stored_type` selects a little-endian binary64 or binary128 sample
+following each binary64 timestamp. Scope still reads version 2 recordings
+and writes version 2 for runs with only binary64 storage. Reopened F128
+results retain their precision in CSV exports.
 Synchronous storage backpressure reduces wall-clock throughput, not model rate.
 Run completion flushes storage before publishing success; write/flush/runtime
 failures preserve an incomplete prefix. Temporary capture is not crash-durable.
@@ -369,7 +376,9 @@ a separate wrapping row so lengthy error messages do not crowd control buttons.
 `Surface3D` and `ComplexSurface3D` observe explicit X/Y coordinates, cell index,
 columns, rows, active, and real height or Re/Im function values. `GridScan`
 emits the six coordinate/identity signals, X fastest, one cell per logical
-step. Dimensions are bounded to 513 per axis. Geometry uses only triangles
+step. Its `type` selects F64 or F128 for X and Y. Cell index, dimensions and
+the active flag retain their F64 ports and carry exact bounded integers.
+Dimensions are bounded to 513 per axis. Geometry uses only triangles
 whose vertices have finite captured values; missing cells remain holes.
 
 The full windows share `SurfacePlotView` with bounded recent-cell dock previews.

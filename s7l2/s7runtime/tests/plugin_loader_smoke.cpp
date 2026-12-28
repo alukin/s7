@@ -25,6 +25,66 @@ void expect(const bool condition, const std::string& what)
     }
 }
 
+void check_binary128_boundary(const s7::ElementDescriptor& plugin, s7::ElementRegistry& registry)
+{
+    const auto make_graph = [&](bool explicit_conversion) {
+        s7::Schema schema{"plugin-width"};
+        schema.set_rate(s7::Rate{1, 1});
+        schema.add_element(s7::make_element_spec("plugin", plugin, {}));
+        schema.add_element(s7::make_element_spec("wide", *registry.find("Gain"),
+            {{"type", "F128"}, {"factor", "1.00000000000000000000000082718061255303"}}));
+        if (explicit_conversion) {
+            schema.add_element(s7::make_element_spec("widen", *registry.find("Convert"),
+                {{"from", "F64"}, {"to", "F128"}, {"mode", "value"}}));
+            schema.connect("plugin", 0, "widen", 0);
+            schema.connect("widen", 0, "wide", 0);
+        } else {
+            schema.connect("plugin", 0, "wide", 0);
+        }
+        return schema;
+    };
+
+    const auto refused = s7::Validator::validate(make_graph(false));
+    expect(std::ranges::any_of(refused.errors, [](const std::string& error) {
+        return error.contains("Type conflict") && error.contains("plugin") && error.contains("F64") && error.contains("F128");
+    }), "an F64 plugin port cannot be connected directly to F128");
+
+    auto runtime = s7::NodeRuntime(s7::Compiler::compile(make_graph(true)));
+    runtime.step();
+    constexpr s7::float128_t expected = s7::float128_t{42} + s7::float128_t{42} * 0x1p-80;
+    expect(runtime.output_of<s7::SignalType::F128>("wide") == expected,
+           "explicit widening from an F64 plugin preserves downstream F128 arithmetic");
+}
+
+void check_opt_in_plugin(s7::PluginLoader& loader, s7::ElementRegistry& registry)
+{
+    expect(loader.load_plugin(S7_TEST_PLUGIN_F128, registry), "the opt-in F128 plugin loads");
+    const auto* plugin = registry.find("TestPluginRealParameter");
+    expect(plugin != nullptr, "the opt-in plugin registers its element");
+    const auto make_graph = [&](boost::json::object params) {
+        s7::Schema schema{"opt-in-plugin"};
+        schema.set_rate(s7::Rate{1, 1});
+        schema.add_element(s7::make_element_spec("level", *plugin, std::move(params)));
+        return schema;
+    };
+
+    auto default_run = s7::NodeRuntime(s7::Compiler::compile(make_graph({})));
+    default_run.step();
+    expect(default_run.output_of<s7::SignalType::F64>("level") == 0.5, "the opt-in plugin still defaults to F64");
+
+    auto wide_run = s7::NodeRuntime(s7::Compiler::compile(make_graph(
+        {{"type", "F128"}, {"level", "0.999999999999999999999999172819387446972325"}})));
+    wide_run.step();
+    const auto expected = s7::float128_t{1} - 0x1p-80;
+    expect(wide_run.output_of<s7::SignalType::F128>("level") == expected, "the plugin SDK parses the exact F128 parameter");
+
+    const auto invalid = s7::Validator::validate(make_graph(
+        {{"type", "F128"}, {"level", "1.000000000000000000000000827180612553027675"}}));
+    expect(std::ranges::any_of(invalid.errors, [](const auto& error) {
+        return error.contains("parameter 'level'") && error.contains("outside its allowed range");
+    }), "the plugin SDK rejects a level just above the F128 bound");
+}
+
 } // namespace
 
 int main()
@@ -112,9 +172,13 @@ try {
         runtime.step();
         expect(runtime.real_output_of("c") == 42.0, "the plugin element runs");
     }
+    check_binary128_boundary(*descriptor, registry);
     loader.unload_all();
     expect(registry.find("TestPluginConstant") == nullptr, "unloading removes the plugin's element types");
     expect(registry.element_count() == builtin_count, "only the plugin's types were removed");
+    check_opt_in_plugin(loader, registry);
+    loader.unload_all();
+    expect(registry.element_count() == builtin_count, "the opt-in plugin unloads cleanly");
     return 0;
 } catch (const std::exception& ex) {
     std::cerr << "s7runtime plugin loader smoke: " << ex.what() << '\n';

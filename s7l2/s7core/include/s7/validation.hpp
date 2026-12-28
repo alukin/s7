@@ -47,7 +47,8 @@ public:
     {
         const auto* descriptor = array_ ? &*array_ : nullptr;
         if (!fixed_) register_input(0, port_names::in, port.type, nullptr, descriptor);
-        register_output(0, port_names::out, port.type, fixed_ ? &*fixed_ : nullptr, descriptor);
+        auto* value = fixed_ ? std::visit([](auto& scalar) -> void* { return &scalar; }, *fixed_) : nullptr;
+        register_output(0, port_names::out, port.type, value, descriptor);
     }
 
     [[nodiscard]] std::optional<Rate> declared_rate() const override { return rate_; }
@@ -69,7 +70,7 @@ private:
     std::size_t index_;
     std::optional<Rate> rate_;
     const std::optional<ArrayDescriptor> array_;
-    std::optional<double> fixed_;
+    decltype(Schema::ExposedPort::fixed_value) fixed_;
 };
 
 // The schema compiled and checked in place of a schema with nested schemas:
@@ -98,7 +99,8 @@ struct CheckedSchema {
     struct CoupledRegion {
         CoupledMethod method{CoupledMethod::None};
         Rate rate;
-        double step_seconds{};
+        float128_t step_seconds{};
+        SignalType state_type{SignalType::F64};
         int substeps{1};
         std::vector<std::string> states;
         std::vector<Connection> derivative_connections;

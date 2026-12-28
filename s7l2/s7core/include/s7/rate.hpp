@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace s7 {
 
@@ -29,6 +30,10 @@ struct Rate {
     // From samples per second (e.g. an oscillator's "sample_rate_hz"), via the
     // same rational-period conversion as from_seconds.
     [[nodiscard]] static Rate from_hz(double hz);
+    // From a decimal or numerator/denominator string, without a floating-point conversion.
+    [[nodiscard]] static Rate parse_hz(std::string_view hz);
+    // Count complete steps within the shortest decimal representation of a duration.
+    [[nodiscard]] std::uint64_t complete_steps(double seconds) const;
 
     [[nodiscard]] double to_hz() const { return static_cast<double>(numerator) / static_cast<double>(denominator); }
     // Time of sample `step` (step / rate seconds), rounded once to whole ns:

@@ -48,6 +48,10 @@ signal_storage_t<T> param_value(const ElementCreationContext& ctx, const std::st
     return signal_value_from_json<T>(ctx.params.at(name), parameter_label(ctx, name));
 }
 
+// Use binary64 for real design parameters unless the signal has binary128 components.
+template <SignalType T>
+using RealParameter = signal_storage_t<floating_component_at_least_f64(T)>;
+
 // The rate a rate-designed element's coefficients were written for, if recorded.
 std::optional<double> design_rate_param(const ElementCreationContext& ctx)
 {
@@ -138,14 +142,28 @@ std::unique_ptr<Element> make_accumulating(const ElementCreationContext& ctx, Ma
                                 std::string(signal_type_name(ctx.type())) + ".");
 }
 
+template <typename Make>
+std::unique_ptr<Element> make_f64_or_f128(const ElementCreationContext& ctx, Make make)
+{
+    switch (ctx.type()) {
+        case SignalType::F64: return make.template operator()<SignalType::F64>();
+        case SignalType::F128: return make.template operator()<SignalType::F128>();
+        default: return unsupported_type(ctx);
+    }
+}
+
 // A designed filter (docs/FILTER_DESIGN_ELEMENTS.md) for real and complex
 // F32/F64/F128 signals; F16 coefficients are too coarse for useful designs.
-std::unique_ptr<Element> make_section_filter(const ElementCreationContext& ctx, const char* type_name,
-                                             std::function<std::vector<filter_design::Section>(const Rate&)> design)
+template <typename MakeSpec>
+std::unique_ptr<Element> make_section_filter(const ElementCreationContext& ctx, const char* type_name, MakeSpec make_spec)
 {
     return visit_signal_type(ctx.type(), [&]<SignalType T>() -> std::unique_ptr<Element> {
         if constexpr (signal_type_info(T).is_floating() && T != SignalType::F16 && T != SignalType::C16) {
-            return std::make_unique<SectionFilterT<T>>(type_name, std::move(design));
+            const auto spec = make_spec.template operator()<T>();
+            filter_design::validate(spec);
+            return std::make_unique<SectionFilterT<T>>(type_name, [spec](const Rate& rate) {
+                return filter_design::design(spec, rate);
+            });
         } else {
             return unsupported_type(ctx);
         }
@@ -165,8 +183,12 @@ void register_builtin_elements(ElementRegistry& registry)
 
     registry.register_element(ElementDescriptor("GridScan",
         [](const ElementCreationContext& ctx) {
-            return std::make_unique<GridScan>(ctx.get_real("x_min"), ctx.get_real("x_max"),
-                ctx.get_real("y_min"), ctx.get_real("y_max"), ctx.get_int("columns"), ctx.get_int("rows"));
+            return make_f64_or_f128(ctx, [&]<SignalType Type>() {
+                return std::make_unique<GridScanT<Type>>(
+                    param_value<Type>(ctx, "x_min", -2), param_value<Type>(ctx, "x_max", 2),
+                    param_value<Type>(ctx, "y_min", -2), param_value<Type>(ctx, "y_max", 2),
+                    ctx.get_int("columns"), ctx.get_int("rows"));
+            });
         }, metadata.at("GridScan")));
 
     registry.register_element(ElementDescriptor(
@@ -306,7 +328,14 @@ void register_builtin_elements(ElementRegistry& registry)
     registry.register_element(ElementDescriptor(
         "FractionalDelay",
         [](const ElementCreationContext& ctx) {
-            return std::make_unique<FractionalDelay>(ctx.get_int("max_samples"), ctx.get_real("initial_value"));
+            return visit_signal_type(ctx.type(), [&]<SignalType Type>() -> std::unique_ptr<Element> {
+                if constexpr (Type == SignalType::F64 || Type == SignalType::F128 || Type == SignalType::C128) {
+                    return std::make_unique<FractionalDelayT<Type>>(
+                        ctx.get_int("max_samples"), param_value<Type>(ctx, "initial_value", {}));
+                } else {
+                    return unsupported_type(ctx);
+                }
+            });
         },
         metadata.at("FractionalDelay")));
 
@@ -361,6 +390,10 @@ void register_builtin_elements(ElementRegistry& registry)
     registry.register_element(ElementDescriptor(
         "GaussLegendreIntegrator",
         [](const ElementCreationContext& ctx) -> std::unique_ptr<Element> {
+            if (ctx.type() == SignalType::F128) {
+                return std::make_unique<GaussLegendreIntegratorT<SignalType::F128>>(
+                    std::nullopt, param_value<SignalType::F128>(ctx, "initial_value", {}));
+            }
             return std::make_unique<GaussLegendreIntegrator>(
                 std::nullopt, // follows its domain's rate
                 param_value<SignalType::F64>(ctx, "initial_value", 0.0));
@@ -426,7 +459,7 @@ void register_builtin_elements(ElementRegistry& registry)
                         param_value<T>(ctx, "amplitude", V(1)), param_value<T>(ctx, "offset", V(0)),
                         param_value<T>(ctx, "phase", V(0)), ctx.get_string("sweep") == "linear" ? ChirpSweep::Linear : ChirpSweep::Logarithmic,
                         ctx.get_string("end_behavior") == "repeat", waveform,
-                        ctx.get_real("duty"), ctx.get_real("rise_fraction"));
+                        ctx.get_real_as<RealParameter<T>>("duty"), ctx.get_real_as<RealParameter<T>>("rise_fraction"));
                 } else return unsupported_type(ctx);
             });
         },
@@ -461,12 +494,12 @@ void register_builtin_elements(ElementRegistry& registry)
                             return std::make_unique<TriangleGeneratorT<T>>(
                                 param_value<T>(ctx, "amplitude", V(1)), param_value<T>(ctx, "offset", V(0)),
                                 param_value<T>(ctx, "frequency_hz", V(1)), rate,
-                                ctx.get_real("phase"), ctx.get_real("rise_fraction"));
+                                ctx.get_real_as<RealParameter<T>>("phase"), ctx.get_real_as<RealParameter<T>>("rise_fraction"));
                         if (name == "PulseGenerator")
                             return std::make_unique<PulseGeneratorT<T>>(
                                 param_value<T>(ctx, "low", V(0)), param_value<T>(ctx, "high", V(1)),
                                 param_value<T>(ctx, "frequency_hz", V(1)), rate,
-                                ctx.get_real("duty"), ctx.get_real("phase"));
+                                ctx.get_real_as<RealParameter<T>>("duty"), ctx.get_real_as<RealParameter<T>>("phase"));
                         if (name == "ImpulseGenerator")
                             return std::make_unique<ImpulseGeneratorT<T>>(
                                 param_value<T>(ctx, "area", V(1)), rate,
@@ -556,7 +589,7 @@ void register_builtin_elements(ElementRegistry& registry)
                     const auto output_rate = output && !output->is_null() ? std::optional{ctx.get_real("output_rate_hz")}
                                                                           : std::nullopt;
                     return std::make_unique<ResamplerT<T>>(static_cast<int>(ctx.get_int("order")),
-                                                           ctx.get_real("stopband_attenuation_db"), output_rate);
+                                                           ctx.get_real_as<RealParameter<T>>("stopband_attenuation_db"), output_rate);
                 } else {
                     return unsupported_type(ctx);
                 }
@@ -595,23 +628,22 @@ void register_builtin_elements(ElementRegistry& registry)
     registry.register_element(ElementDescriptor(
         "Biquad",
         [](const ElementCreationContext& ctx) {
-            const filter_design::BiquadSpec spec{filter_design::biquad_kind(ctx.get_string("kind")), ctx.get_real("frequency_hz"),
-                                                 ctx.get_real("q"), ctx.get_real("gain_db")};
-            filter_design::validate(spec);
-            return make_section_filter(ctx, "Biquad", [spec](const Rate& rate) { return filter_design::design(spec, rate); });
+            return make_section_filter(ctx, "Biquad", [&]<SignalType T> {
+                return filter_design::BiquadSpecT{filter_design::biquad_kind(ctx.get_string("kind")),
+                    ctx.get_real_as<RealParameter<T>>("frequency_hz"), ctx.get_real_as<RealParameter<T>>("q"), ctx.get_real_as<RealParameter<T>>("gain_db")};
+            });
         },
         metadata.at("Biquad")));
 
     registry.register_element(ElementDescriptor(
         "AnalogPrototypeFilter",
         [](const ElementCreationContext& ctx) {
-            const filter_design::PrototypeSpec spec{filter_design::response(ctx.get_string("response")),
-                                                    filter_design::band(ctx.get_string("band")),
-                                                    static_cast<int>(ctx.get_int("order")), ctx.get_real("cutoff_hz"),
-                                                    ctx.get_real("low_hz"), ctx.get_real("high_hz"), ctx.get_real("ripple_db")};
-            filter_design::validate(spec);
-            return make_section_filter(ctx, "AnalogPrototypeFilter",
-                                       [spec](const Rate& rate) { return filter_design::design(spec, rate); });
+            return make_section_filter(ctx, "AnalogPrototypeFilter", [&]<SignalType T> {
+                return filter_design::PrototypeSpecT{filter_design::response(ctx.get_string("response")),
+                    filter_design::band(ctx.get_string("band")), static_cast<int>(ctx.get_int("order")),
+                    ctx.get_real_as<RealParameter<T>>("cutoff_hz"), ctx.get_real_as<RealParameter<T>>("low_hz"),
+                    ctx.get_real_as<RealParameter<T>>("high_hz"), ctx.get_real_as<RealParameter<T>>("ripple_db")};
+            });
         },
         metadata.at("AnalogPrototypeFilter")));
 
@@ -620,14 +652,22 @@ void register_builtin_elements(ElementRegistry& registry)
         "Quantizer",
         [](const ElementCreationContext& ctx) {
             return visit_signal_type(ctx.type(), [&]<SignalType T>() -> std::unique_ptr<Element> {
-                if constexpr (T == SignalType::F32 || T == SignalType::F64) {
-                    const auto step = ctx.has_param("step") ? std::optional{ctx.get_real("step")} : std::nullopt;
+                if constexpr (T == SignalType::F32 || T == SignalType::F64 || T == SignalType::F128) {
+                    const auto scalar = [&ctx](const char* name) {
+                        if constexpr (T == SignalType::F128) return param_value<T>(ctx, name, {});
+                        else return ctx.get_real(name);
+                    };
+                    const auto step = ctx.has_param("step") ? std::optional{scalar("step")} : std::nullopt;
                     const auto bits = ctx.has_param("bits") ? std::optional{static_cast<int>(ctx.get_int("bits"))} : std::nullopt;
                     const auto characteristic = ctx.get_string("characteristic");
                     if (characteristic != "mid_tread" && characteristic != "mid_rise") {
                         throw std::invalid_argument("Quantizer characteristic must be mid_tread or mid_rise.");
                     }
-                    return std::make_unique<QuantizerT<T>>(step, bits, ctx.get_real("full_scale"),
+                    const auto full_scale = scalar("full_scale");
+                    if (!math::isfinite(full_scale) || full_scale < 0) {
+                        throw std::invalid_argument("Quantizer full_scale must be finite and non-negative.");
+                    }
+                    return std::make_unique<QuantizerT<T>>(step, bits, full_scale,
                         characteristic == "mid_tread" ? QuantizerCharacteristic::MidTread : QuantizerCharacteristic::MidRise);
                 } else {
                     return unsupported_type(ctx);
@@ -640,7 +680,7 @@ void register_builtin_elements(ElementRegistry& registry)
         "SampleHold",
         [](const ElementCreationContext& ctx) {
             return visit_signal_type(ctx.type(), [&]<SignalType T>() -> std::unique_ptr<Element> {
-                if constexpr (T == SignalType::F32 || T == SignalType::F64) {
+                if constexpr (T == SignalType::F32 || T == SignalType::F64 || T == SignalType::F128) {
                     using V = signal_storage_t<T>;
                     const auto mode = ctx.get_string("mode");
                     if (mode != "rising_edge" && mode != "track") throw std::invalid_argument("SampleHold mode must be rising_edge or track.");
@@ -658,36 +698,38 @@ void register_builtin_elements(ElementRegistry& registry)
     registry.register_element(ElementDescriptor(
         "StateSpace",
         [](const ElementCreationContext& ctx) -> std::unique_ptr<Element> {
-            if (ctx.type() != SignalType::F64) return unsupported_type(ctx);
-            const auto label = [&](const char* name) { return parameter_label(ctx, name); };
-            std::optional<Matrix> d;
-            if (ctx.has_param("D")) d = matrix_from_json(ctx.params.at("D"), label("D"));
-            return std::make_unique<StateSpace>(
-                matrix_from_json(ctx.params.at("A"), label("A")), matrix_from_json(ctx.params.at("B"), label("B")),
-                matrix_from_json(ctx.params.at("C"), label("C")), std::move(d),
-                ctx.has_param("initial_state") ? vector_from_json(ctx.params.at("initial_state"), label("initial_state"))
-                                               : std::vector<double>{},
-                names_from_json(ctx.params.at("input_names"), label("input_names")),
-                names_from_json(ctx.params.at("output_names"), label("output_names")), design_rate_param(ctx));
+            return make_f64_or_f128(ctx, [&]<SignalType Type>() {
+                const auto label = [&](const char* name) { return parameter_label(ctx, name); };
+                const auto matrix = [&](const char* name) { return matrix_from_json<Type>(ctx.params.at(name), label(name)); };
+                auto d = ctx.has_param("D") ? std::optional{matrix("D")} : std::nullopt;
+                auto initial = ctx.has_param("initial_state")
+                    ? vector_from_json<Type>(ctx.params.at("initial_state"), label("initial_state"))
+                    : std::vector<signal_storage_t<Type>>{};
+                return std::make_unique<StateSpaceT<Type>>(
+                    matrix("A"), matrix("B"), matrix("C"), std::move(d), std::move(initial),
+                    names_from_json(ctx.params.at("input_names"), label("input_names")),
+                    names_from_json(ctx.params.at("output_names"), label("output_names")), design_rate_param(ctx));
+            });
         },
         metadata.at("StateSpace")));
 
     registry.register_element(ElementDescriptor(
         "KalmanFilter",
         [](const ElementCreationContext& ctx) -> std::unique_ptr<Element> {
-            if (ctx.type() != SignalType::F64) return unsupported_type(ctx);
-            const auto label = [&](const char* name) { return parameter_label(ctx, name); };
-            auto a = matrix_from_json(ctx.params.at("A"), label("A"));
-            const auto states = a.rows;
-            return std::make_unique<KalmanFilter>(
-                std::move(a), matrix_from_json(ctx.params.at("H"), label("H")), matrix_from_json(ctx.params.at("Q"), label("Q")),
-                matrix_from_json(ctx.params.at("R"), label("R")),
-                ctx.has_param("initial_state") ? vector_from_json(ctx.params.at("initial_state"), label("initial_state"))
-                                               : std::vector<double>{},
-                ctx.has_param("initial_covariance") ? matrix_from_json(ctx.params.at("initial_covariance"), label("initial_covariance"))
-                                                    : Matrix::identity(states),
-                names_from_json(ctx.params.at("measurement_names"), label("measurement_names")),
-                names_from_json(ctx.params.at("output_names"), label("output_names")), design_rate_param(ctx));
+            return make_f64_or_f128(ctx, [&]<SignalType Type>() {
+                const auto label = [&](const char* name) { return parameter_label(ctx, name); };
+                const auto matrix = [&](const char* name) { return matrix_from_json<Type>(ctx.params.at(name), label(name)); };
+                auto a = matrix("A");
+                auto covariance = ctx.has_param("initial_covariance")
+                    ? matrix("initial_covariance") : decltype(a)::identity(a.rows);
+                auto initial = ctx.has_param("initial_state")
+                    ? vector_from_json<Type>(ctx.params.at("initial_state"), label("initial_state"))
+                    : std::vector<signal_storage_t<Type>>{};
+                return std::make_unique<KalmanFilterT<Type>>(
+                    std::move(a), matrix("H"), matrix("Q"), matrix("R"), std::move(initial), std::move(covariance),
+                    names_from_json(ctx.params.at("measurement_names"), label("measurement_names")),
+                    names_from_json(ctx.params.at("output_names"), label("output_names")), design_rate_param(ctx));
+            });
         },
         metadata.at("KalmanFilter")));
 
@@ -697,7 +739,8 @@ void register_builtin_elements(ElementRegistry& registry)
         [](const ElementCreationContext& ctx) {
             return visit_signal_type(ctx.type(), [&]<SignalType T>() -> std::unique_ptr<Element> {
                 if constexpr (T == SignalType::C32 || T == SignalType::C64 || T == SignalType::C128) {
-                    return std::make_unique<FrequencyShifterT<T>>(ctx.get_real("shift_hz"), ctx.get_real("phase"));
+                    return std::make_unique<FrequencyShifterT<T>>(ctx.get_real_as<RealParameter<T>>("shift_hz"),
+                                                                  ctx.get_real_as<RealParameter<T>>("phase"));
                 } else {
                     return unsupported_type(ctx);
                 }
@@ -710,7 +753,7 @@ void register_builtin_elements(ElementRegistry& registry)
         [](const ElementCreationContext& ctx) {
             return visit_signal_type(ctx.type(), [&]<SignalType T>() -> std::unique_ptr<Element> {
                 if constexpr (T == SignalType::C32 || T == SignalType::C64 || T == SignalType::C128) {
-                    return std::make_unique<ControlledFrequencyShifterT<T>>(ctx.get_real("phase"));
+                    return std::make_unique<ControlledFrequencyShifterT<T>>(ctx.get_real_as<RealParameter<T>>("phase"));
                 } else {
                     return unsupported_type(ctx);
                 }

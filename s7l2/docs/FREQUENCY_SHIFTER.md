@@ -52,7 +52,9 @@ standard digital down-converter: shift, low-pass, decimate.
 | Rate | Rate-following: `adopt_rate` computes the oscillator increment for each run's rate, so the same diagram shifts by the same Hz at any rate. A shift that is not below half the rate is a validation error naming the element |
 | State | Oscillator phase; zero-latency direct feedthrough |
 
-Both parameters are ordinary Properties-dialog parameters.
+Both parameters are ordinary Properties-dialog parameters. C128 accepts quoted
+decimals for `shift_hz` and `phase` to retain binary128 precision when saving a
+diagram.
 
 ### `ControlledFrequencyShifter`: the shift as a signal
 
@@ -63,26 +65,23 @@ this is a second element rather than an optional port. It follows the
 
 | | |
 | --- | --- |
-| Ports | `in` (complex signal), `shift_hz` (F64, Hz) → `out` |
+| Ports | `in` (complex signal), `shift_hz` (Hz) → `out`. The shift input is F64 for C32/C64 and F128 for C128. |
 | `phase` | Initial phase in radians |
 | Behavior | The shift is read every step. The phase stays continuous when the shift changes: the exact accumulator advances by each step's increment, and the rotator is recomputed only when the shift changes. A shift at or above half the rate faults the step (`std::domain_error`) instead of aliasing silently. |
 
 ## 3. Oscillator
 
-- **Phase accumulator:** a 64-bit integer, as in direct digital synthesis.
-  The increment is round(shift/rate · 2⁶⁴), modulo 2⁶⁴, computed in
-  `adopt_rate` from the exact rational rate.
-  - The frequency error is below rate/2⁶⁵: about 2e-14 Hz at 672 kS/s.
+- **Phase accumulator:** a 64-bit integer for C32 and C64, and a 128-bit
+  integer for C128. With a word of *B* bits, the increment is
+  round(shift/rate · 2ᴮ), modulo 2ᴮ. The calculation uses the rational rate
+  and the oscillator's design precision.
+  - The initial phase and increment are quantized to 2⁻ᴮ cycles. Increment
+    accuracy also depends on rounding in the calculation of shift/rate.
   - The phase never drifts, because integer addition is exact; after 10⁹
   samples the phase is the same as after one long multiplication.
 - **Per sample:** a complex rotator r ← r·w (one complex multiply), in
-  `double`, or `long double` for C128. Every 1024 samples it is reset from
-  the exact accumulator with `sincos`, so the error between resets stays
-  near 1e-13 and cannot accumulate.
-  - Cost: about one complex multiply per sample, plus one `sincos` per 1024
-    samples.
-  - Calling `sincos` every sample would cost 20–40 ns, about 10 % of a core
-    at 2.4 MS/s.
+  `double` for C32/C64 or binary128 for C128. Every 1024 samples the rotator
+  is recomputed with sine and cosine from the integer accumulator.
 - **Output:** x·r computed in the oscillator's precision and rounded to the
   signal type.
 - **Zero shift:** a shift of 0 with phase 0 passes samples through unchanged,
@@ -121,6 +120,10 @@ All references are computed independently in the test:
    - The recovered message matches the selected station's tone (projection
      gain and frequency), and the other station's tone is attenuated by at
      least 60 dB, the Resampler's anti-aliasing stopband.
+8. **Binary128 phase:** a C128 graph applies an initial phase of 2⁻⁷⁹ rad,
+   shifts by 1/8 + 2⁻⁸⁰ Hz at 1 sample/s, and reverses the controlled shift
+   after 1,536 samples. The test checks the phase through multiple resyncs
+   against the small-angle sine approximation at whole periods.
 
 ### Results (2026-11-29)
 

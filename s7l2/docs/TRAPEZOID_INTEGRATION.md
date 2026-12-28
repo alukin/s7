@@ -67,6 +67,12 @@ with real and imaginary components checked separately and a minimum
 threshold of one native subnormal quantum. The former `1+abs(candidate)`
 absolute floor was removed on 2026-11-16 because it accepted inaccurate
 small-signal solutions. Convergence uses native precision, including F128.
+
+After ordinary iteration reaches its limit, an all-F64 stage may recover a
+bitwise two-cycle. Every component's midpoint must lie within the existing
+tolerance of both endpoints. The runtime evaluates the derivatives at the
+midpoint and verifies the original discrete equations before staging it.
+
 Non-finite candidates and nonconvergence produce explicit runtime errors. At
 the iteration limit, the error reports the state ID and largest relative
 fixed-point residual. This is the difference between the last trial state and

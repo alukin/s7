@@ -4,6 +4,7 @@
 #include <optional>
 #include "observation/observation_source.hpp"
 #include "observation/step_aligner.hpp"
+#include <s7/signal_values.hpp>
 #include <QDir>
 #include <QTemporaryFile>
 #include <QFileDevice>
@@ -26,12 +27,12 @@ ObservationSource::ObservationSource(std::uint64_t runId, StorageOptions options
       temporaryDirectory_(options.temporaryDirectory.isEmpty() ? QDir::tempPath() : options.temporaryDirectory),
       createStorage_(std::move(options.createStorage)), flushStorage_(std::move(options.flushStorage)) {}
 
-ChannelId ObservationSource::channel(const QString& name, const QString& sourceType)
+ChannelId ObservationSource::channel(const QString& name, const QString& sourceType, bool storedWide)
 {
     std::lock_guard lock(mutex_);
     if (auto it = ids_.constFind(name); it != ids_.cend()) return *it;
     const auto id = static_cast<ChannelId>(channels_.size());
-    channels_.push_back({id, name, sourceType});
+    channels_.push_back({id, name, sourceType, storedWide});
     tails_.emplace_back();
     scopeOverviews_.emplace_back();
     ids_.insert(name, id);
@@ -277,11 +278,18 @@ std::optional<ScopeOverview> ObservationSource::scopeOverview(const QVector<Chan
     return result;
 }
 namespace {
+void writeValue(QTextStream& stream, const Sample& sample, const Channel& channel)
+{
+    if (channel.storedWide) stream << QString::fromStdString(s7::format_binary128(sample.wideValue));
+    else stream << sample.value;
+}
+
 void writeMetadata(QTextStream& stream, std::uint64_t runId, const SourceStatus& status, const QVector<Channel>& channels, const QJsonObject& provenance)
 {
     QJsonArray types;
     for (const auto& channel : channels)
-        types.append(QJsonObject{{"id", QString::number(channel.id)}, {"name", channel.name}, {"source_type", channel.sourceType}, {"stored_type", "f64"}});
+        types.append(QJsonObject{{"id", QString::number(channel.id)}, {"name", channel.name}, {"source_type", channel.sourceType},
+                                 {"stored_type", channel.storedType()}});
     const auto metadata = QJsonDocument(QJsonObject{{"run_id", QString::number(runId)},
         {"samples", QString::number(status.samples)}, {"capture_dropped", QString::number(status.captureDropped)},
         {"incomplete", status.incomplete()}, {"finished", status.finished}, {"stopped", status.stopped},
@@ -303,7 +311,9 @@ bool ObservationSource::writeCsv(QIODevice& output, const QVector<ChannelId>& se
         for (const auto& sample : page.samples) {
             if (!selection.isEmpty() && !selection.contains(sample.channel)) continue;
             auto name = metadata[sample.channel].name; name.replace('"', "\"\"");
-            stream << runId_ << ",\"" << name << "\"," << sample.step << ',' << sample.timeSeconds << ',' << sample.value << '\n';
+            stream << runId_ << ",\"" << name << "\"," << sample.step << ',' << sample.timeSeconds << ',';
+            writeValue(stream, sample, metadata[sample.channel]);
+            stream << '\n';
         }
         cursor = page.next;
     }
@@ -328,7 +338,7 @@ bool alignedCsv(const ObservationSource& source, QIODevice& output, const QVecto
         auto name = channels[channel].name; name.replace('"', "\"\""); stream << ",\"" << name << "\"";
     }
     stream << '\n';
-    StepAligner<N> aligner;
+    StepAligner<N, Sample> aligner;
     std::uint64_t cursor = 0;
     while (cursor < snapshot.samples) {
         const auto page = source.read(cursor, static_cast<qsizetype>(std::min<std::uint64_t>(4096, snapshot.samples - cursor)));
@@ -336,9 +346,12 @@ bool alignedCsv(const ObservationSource& source, QIODevice& output, const QVecto
         for (const auto& sample : page.samples) {
             const auto index = inputs.indexOf(sample.channel);
             if (index < 0) continue;
-            if (const auto point = aligner.add(sample.step, static_cast<std::size_t>(index), sample.value)) {
+            if (const auto point = aligner.add(sample.step, static_cast<std::size_t>(index), sample)) {
                 stream << source.runId() << ',' << sample.step << ',' << sample.timeSeconds;
-                for (auto value : *point) stream << ',' << value;
+                for (const auto& coordinate : *point) {
+                    stream << ',';
+                    writeValue(stream, coordinate, channels[coordinate.channel]);
+                }
                 stream << '\n';
             }
         }

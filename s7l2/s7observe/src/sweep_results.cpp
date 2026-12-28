@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <bit>
+#include <cmath>
 #include <istream>
 #include <ostream>
 #include <unordered_set>
@@ -13,6 +14,7 @@ namespace s7 {
 namespace {
 namespace json = boost::json;
 constexpr std::string_view magic = "S7SWP01\n";
+constexpr std::string_view variable_magic = "S7SWP02\n";
 constexpr std::size_t max_metadata = 1 << 20;
 constexpr std::size_t max_total_metadata = 16 << 20;
 constexpr std::size_t max_loaded_samples = 128 << 20;
@@ -73,6 +75,10 @@ void validate_header(const SweepHeader& header)
     };
     if (!header.parameter_labels.empty() && header.parameter_labels.size() != header.parameters.size())
         throw std::invalid_argument("Incorrect sweep parameter label count.");
+    if (header.duration_seconds && (!std::isfinite(*header.duration_seconds) || *header.duration_seconds <= 0))
+        throw std::invalid_argument("Sweep duration must be finite and positive.");
+    if (header.rate_axis && (header.parameters.empty() || header.parameters.front() != "sampling_rate_hz"))
+        throw std::invalid_argument("Missing sampling-rate axis.");
     std::unordered_set<std::string> names;
     for (const auto& name : header.parameters) unique_name(names, name);
     names.clear();
@@ -107,9 +113,12 @@ void write_sweep_header(std::ostream& output, const SweepHeader& header)
         probes.push_back(json::object{{"name", probe.name}, {"element", probe.point.element_id},
                                      {"port", probe.point.port}, {"type", signal_type_name(probe.type)}});
     }
-    write(output, magic.data(), magic.size());
+    const auto prefix = header.variable_length_format() ? variable_magic : magic;
+    write(output, prefix.data(), prefix.size());
     json::object metadata{{"model", header.model}, {"steps", header.steps}, {"runs", header.runs},
                           {"parameters", std::move(parameters)}, {"probes", std::move(probes)}};
+    if (header.duration_seconds) metadata["duration_seconds"] = *header.duration_seconds;
+    if (header.rate_axis) metadata["rate_axis"] = true;
     if (!header.parameter_labels.empty()) {
         json::array labels;
         for (const auto& label : header.parameter_labels) labels.emplace_back(label);
@@ -128,6 +137,17 @@ void write_sweep_header(std::ostream& output, const SweepHeader& header)
 void write_sweep_run(std::ostream& output, Rate rate, const json::array& settings)
 {
     write_metadata(output, {{"rate_num", rate.numerator}, {"rate_den", rate.denominator}, {"settings", settings}});
+}
+
+void write_sweep_run(std::ostream& output, Rate rate, const json::array& settings, std::size_t expected_steps)
+{
+    write_metadata(output, {{"rate_num", rate.numerator}, {"rate_den", rate.denominator}, {"settings", settings},
+                            {"expected_steps", expected_steps}});
+}
+
+void write_sweep_completion(std::ostream& output, std::size_t actual_steps)
+{
+    write_metadata(output, {{"actual_steps", actual_steps}, {"complete", true}});
 }
 
 void write_sweep_measurements(std::ostream& output, const std::vector<StatisticsReading>& readings)
@@ -165,7 +185,8 @@ std::optional<SweepResults> SweepResults::read_impl(std::istream& stream, std::o
     Input input{stream, available};
     std::array<char, magic.size()> prefix{};
     if (!input.read(prefix.data(), prefix.size())) return std::nullopt;
-    if (std::string_view(prefix.data(), prefix.size()) != magic)
+    const std::string_view version(prefix.data(), prefix.size());
+    if (version != magic && version != variable_magic)
         throw std::invalid_argument("Unsupported sweep results format.");
     auto metadata_budget = max_total_metadata;
     const auto decoded = read_metadata(input, metadata_budget);
@@ -176,6 +197,13 @@ std::optional<SweepResults> SweepResults::read_impl(std::istream& stream, std::o
     header.model = std::string(metadata.at("model").as_string());
     header.steps = metadata.at("steps").to_number<std::size_t>();
     header.runs = metadata.at("runs").to_number<std::size_t>();
+    if (version == variable_magic) {
+        if (const auto* duration = metadata.if_contains("duration_seconds"))
+            header.duration_seconds = duration->to_number<double>();
+        if (const auto* rate_axis = metadata.if_contains("rate_axis"))
+            header.rate_axis = rate_axis->as_bool();
+        if (!header.variable_length_format()) throw std::invalid_argument("Missing sweep horizon or rate axis.");
+    }
     for (const auto& name : metadata.at("parameters").as_array()) header.parameters.emplace_back(name.as_string());
     if (const auto* labels = metadata.if_contains("parameter_labels"))
         for (const auto& label : labels->as_array()) header.parameter_labels.emplace_back(label.as_string());
@@ -198,23 +226,32 @@ std::optional<SweepResults> SweepResults::read_impl(std::istream& stream, std::o
         }
     }
     validate_header(header);
-    if (header.steps > max_loaded_samples / result.stride_ / header.runs)
+    if (version == magic && header.steps > max_loaded_samples / result.stride_ / header.runs)
         throw std::invalid_argument("Sweep samples exceed the 128 MiB display limit.");
-    const auto bytes = header.steps * result.stride_;
+    auto remaining_samples = max_loaded_samples;
     result.runs_.reserve(header.runs);
     for (std::size_t i = 0; i < header.runs; ++i) {
         if (canceled && canceled()) return SweepResults{};
         auto run = read_metadata(input, metadata_budget);
         if (!run) return result;
         const auto rate = Rate::reduced(run->at("rate_num").to_number<std::uint64_t>(), run->at("rate_den").to_number<std::uint64_t>());
-        static_cast<void>(rate.step_time_ns(header.steps));
+        const auto expected = version == variable_magic ? run->at("expected_steps").to_number<std::size_t>() : header.steps;
+        if (!expected || expected > header.steps ||
+            (header.duration_seconds && expected != rate.complete_steps(*header.duration_seconds)) ||
+            (!header.duration_seconds && expected != header.steps))
+            throw std::invalid_argument("Invalid sweep run step count.");
+        static_cast<void>(rate.step_time_ns(expected));
+        if (expected > remaining_samples / result.stride_)
+            throw std::invalid_argument("Sweep samples exceed the 128 MiB display limit.");
+        const auto bytes = expected * result.stride_;
+        remaining_samples -= bytes;
         auto settings = std::move(run->at("settings").as_array());
         if (settings.size() != header.parameters.size()) throw std::invalid_argument("Incorrect sweep parameter count.");
         const auto length = input.remaining
             ? std::min<std::uint64_t>(bytes, *input.remaining / result.stride_ * result.stride_) : bytes;
         std::vector<std::byte> samples(length);
         input.read(reinterpret_cast<char*>(samples.data()), samples.size());
-        result.runs_.push_back({rate, std::move(settings), std::move(samples)});
+        result.runs_.push_back({rate, std::move(settings), std::move(samples), {}, expected});
         if (length < bytes) return result;
         if (!header.instruments.empty()) {
             auto readings = read_metadata(input, metadata_budget);
@@ -226,6 +263,13 @@ std::optional<SweepResults> SweepResults::read_impl(std::istream& stream, std::o
             for (const auto& value : values)
                 measurements.push_back(StatisticsReading::from_json(value.as_object()));
         }
+        if (version == variable_magic) {
+            const auto completion = read_metadata(input, metadata_budget);
+            if (!completion) return result;
+            if (!completion->at("complete").as_bool() || completion->at("actual_steps").to_number<std::size_t>() != expected)
+                throw std::invalid_argument("Incorrect sweep completion record.");
+        }
+        result.runs_.back().complete = true;
     }
     if (input.remaining ? *input.remaining != 0 : (stream.peek() != std::char_traits<char>::eof() || stream.bad()))
         throw std::invalid_argument("Unexpected data after the last sweep run.");

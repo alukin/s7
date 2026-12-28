@@ -188,10 +188,76 @@ void check_fixture()
                 trace.forwarded_bytes == 2 * trace.generated_bytes && trace.materialized_bytes == 0,
             "the fixture copied a payload while forwarding or reading");
 }
+
+template<SignalType Type>
+void check_binary128_vector()
+{
+    using Value = signal_storage_t<Type>;
+    auto& registry = ElementRegistry::instance();
+    register_builtin_elements(registry);
+    Schema schema("wide_vector_arithmetic");
+    schema.set_rate(Rate::from_hz(1));
+    const auto add = [&](const char* id, const char* kind, boost::json::object params) {
+        params["type"] = signal_type_name(Type);
+        if (std::string_view(kind) != "VectorConstant") params["components"] = 2;
+        schema.add_element(make_element_spec(id, *registry.find(kind), std::move(params)));
+    };
+    constexpr auto precise = "1.00000000000000000000000082718061255302767487140869206996285356581211090087890625";
+    constexpr auto small = "0.00000000000000000000000082718061255302767487140869206996285356581211090087890625";
+    const auto delta = math::ldexp(float128_t{1}, -80);
+    Value expected_product{}, expected_gain{};
+    if constexpr (Type == SignalType::C128) {
+        add("a", "VectorConstant", {{"values", boost::json::array{boost::json::array{precise, small}, 2}}});
+        expected_product = Value{-1 - delta, -delta};
+        expected_gain = Value{2*delta, 2*delta};
+    } else {
+        add("a", "VectorConstant", {{"values", boost::json::array{precise, 2}}});
+        expected_product = -1 - delta;
+        expected_gain = 2*delta;
+    }
+    add("b", "VectorConstant", {{"values", boost::json::array{-1, -1}}});
+    add("sum", "VectorAdd", {});
+    add("product", "VectorMultiply", {});
+    add("gain", "VectorGain", {{"factor", 2}});
+    add("product_value", "UnpackVector", {});
+    add("gain_value", "UnpackVector", {});
+    add("packed", "PackVector", {});
+    add("forwarded", "VectorPassThrough", {});
+    add("delayed", "VectorDelay", {{"initial_values", boost::json::array{precise, -1}}});
+    add("delayed_value", "UnpackVector", {});
+    schema.connect("a", 0, "sum", 0);
+    schema.connect("b", 0, "sum", 1);
+    schema.connect("a", 0, "product", 0);
+    schema.connect("b", 0, "product", 1);
+    schema.connect("sum", 0, "gain", 0);
+    schema.connect("product", 0, "product_value", 0);
+    schema.connect("gain", 0, "gain_value", 0);
+    schema.connect("product_value", 0, "packed", 0);
+    schema.connect("product_value", 1, "packed", 1);
+    schema.connect("packed", 0, "forwarded", 0);
+    schema.connect("forwarded", 0, "delayed", 0);
+    schema.connect("delayed", 0, "delayed_value", 0);
+
+    NodeRuntime runtime(Compiler::compile(schema));
+    runtime.step();
+    require(runtime.output_of<Type>("product_value") == expected_product, "Wide vector product lost precision");
+    require(runtime.output_of<Type>("gain_value") == expected_gain, "Wide vector sum or gain lost precision");
+    require(runtime.output_of<Type>("product_value", 1) == Value{-2} && runtime.output_of<Type>("gain_value", 1) == Value{2},
+            "Wide vector arithmetic lost the second component");
+    require(runtime.output_of<Type>("delayed_value") == Value{1 + delta} &&
+            runtime.output_of<Type>("delayed_value", 1) == Value{-1},
+            "Wide vector delay preserves its quoted initializer");
+    runtime.step();
+    require(runtime.output_of<Type>("delayed_value") == expected_product &&
+            runtime.output_of<Type>("delayed_value", 1) == Value{-2},
+            "Packing, forwarding and delaying a wide array preserves its payload");
+}
 } // namespace
 
 int main() try {
     check_fixture();
+    check_binary128_vector<SignalType::F128>();
+    check_binary128_vector<SignalType::C128>();
     return 0;
 } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

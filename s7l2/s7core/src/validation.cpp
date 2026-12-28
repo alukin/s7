@@ -32,13 +32,32 @@ Parents parents_of(const Schema& schema) {
     return parents;
 }
 
-// The same causal derivative-cone analysis serves existing implicit
-// trapezoid and the new F64 regions. Only operations whose output varies
+template <SignalType Type>
+bool replayable_coupled_arithmetic(const Element* element)
+{
+    return dynamic_cast<const GainT<Type>*>(element) || dynamic_cast<const AdderT<Type>*>(element) ||
+           dynamic_cast<const MultiplyT<Type>*>(element);
+}
+
+bool replayable_coupled_element(const Element* element, SignalType type)
+{
+    // Flattened schema ports are wires (ADR-024) and are never executed by trials.
+    if (dynamic_cast<const detail::SchemaPort*>(element)) return true;
+    switch (type) {
+        case SignalType::F64: return replayable_coupled_arithmetic<SignalType::F64>(element);
+        case SignalType::F128: return replayable_coupled_arithmetic<SignalType::F128>(element);
+        case SignalType::C128: return replayable_coupled_arithmetic<SignalType::C128>(element);
+        default: return false;
+    }
+}
+
+// The same causal derivative-cone analysis serves implicit trapezoid and
+// typed coupled regions. Only operations whose output varies
 // with a trial state are replayed; independent sources stay held.
 std::vector<std::string> trial_rhs(const InstanceMap& instances, const Parents& parents,
                                    const std::unordered_set<std::string>& roots,
                                    const std::unordered_set<std::string>& varying_states,
-                                   const std::unordered_set<std::string>& array_elements, bool restricted,
+                                   const std::unordered_set<std::string>& array_elements, std::optional<SignalType> restricted,
                                    std::vector<std::string>& errors) {
     std::vector<std::string> rhs;
     std::unordered_map<std::string, bool> varying;
@@ -91,12 +110,10 @@ std::vector<std::string> trial_rhs(const InstanceMap& instances, const Parents& 
                         "' (" + std::string(element->type_name()) + "). Reevaluating it at trial states could change its "
                         "history within one step. For sampled feedback, use EulerIntegrator with substeps=1, or add "
                         "a Delay where a one-sample latency belongs in the model.");
-                } else if (restricted && !dynamic_cast<const Gain*>(element) && !dynamic_cast<const Adder*>(element) &&
-                           !dynamic_cast<const Multiply*>(element) && !dynamic_cast<const detail::SchemaPort*>(element)) {
-                    // A flattened nested schema's port is a wire (ADR-024): the
-                    // compiler resolves through it and never executes it.
+                } else if (restricted && !replayable_coupled_element(element, *restricted)) {
                     errors.emplace_back("Coupled integration derivative contains unsupported trial element '" + id +
-                                        "'; only built-in F64 arithmetic may be replayed.");
+                                        "'; only built-in " + std::string(signal_type_name(*restricted)) +
+                                        " arithmetic may be replayed.");
                 } else {
                     rhs.push_back(id);
                 }
@@ -665,16 +682,22 @@ static CheckedSchema check_schema_impl(const Schema& nested_schema, bool resolve
             const auto* integration = dynamic_cast<const TrapezoidIntegration*>(instance);
             if (integration && integration->implicit_trapezoid_enabled()) implicit.insert(id);
         }
-        // Group selected F64 states by method, outer rate and substep count.
+        // Group selected states by method, type, outer rate and substep count.
         // Split disconnected states later: placing them in one dense GL
         // solve is equivalent mathematically but scales unnecessarily.
         for (const auto& spec : schema.elements()) {
             const auto* integration = dynamic_cast<const CoupledIntegration*>(instances.at(spec.id));
             if (!integration || integration->coupled_method() == CoupledMethod::None) continue;
             const auto* element = instances.at(spec.id);
-            if (!element->has_causal_memory() || element->input_count() != 1 || element->output_count() != 1 ||
-                element->input_ports()[0].type != SignalType::F64 || element->output_ports()[0].type != SignalType::F64) {
-                checked.errors.emplace_back("Coupled integration requires one F64 state and derivative at '" + spec.id + "'.");
+            if (!element->has_causal_memory() || element->input_count() != 1 || element->output_count() != 1) {
+                checked.errors.emplace_back("Coupled integration requires one causal-memory state and derivative at '" + spec.id + "'.");
+                continue;
+            }
+            const auto state_type = element->output_ports()[0].type;
+            const bool supported_type = state_type == SignalType::F64 || state_type == SignalType::F128 ||
+                (state_type == SignalType::C128 && integration->coupled_method() == CoupledMethod::EulerSubsteps);
+            if (!supported_type || element->input_ports()[0].type != state_type) {
+                checked.errors.emplace_back("Coupled integration requires a supported state and derivative of the same type at '" + spec.id + "'.");
                 continue;
             }
             const auto rate = checked.rates.find(spec.id);
@@ -688,6 +711,7 @@ static CheckedSchema check_schema_impl(const Schema& nested_schema, bool resolve
             const auto domain = domain_of == checked.domain_of.end() ? 0 : domain_of->second;
             auto it = std::ranges::find_if(checked.coupled_regions, [&](const auto& region) {
                 return region.method == integration->coupled_method() && region.rate == rate->second &&
+                       region.state_type == state_type &&
                        region.substeps == integration->coupled_substeps() &&
                        (region.states.empty() || checked.domain_of.find(region.states.front()) == checked.domain_of.end() ||
                         checked.domain_of.at(region.states.front()) == domain);
@@ -697,6 +721,7 @@ static CheckedSchema check_schema_impl(const Schema& nested_schema, bool resolve
                 region.method = integration->coupled_method();
                 region.rate = rate->second;
                 region.step_seconds = integration->coupled_step_seconds();
+                region.state_type = state_type;
                 region.substeps = integration->coupled_substeps();
                 checked.coupled_regions.push_back(std::move(region));
                 it = std::prev(checked.coupled_regions.end());
@@ -722,7 +747,7 @@ static CheckedSchema check_schema_impl(const Schema& nested_schema, bool resolve
                     domain->second.insert(id);
                 }
                 for (const auto& [_, domain_implicit] : implicit_by_domain) {
-                    for (auto& id : trial_rhs(instances, parents, domain_implicit, domain_implicit, array_elements, false, checked.errors)) {
+                    for (auto& id : trial_rhs(instances, parents, domain_implicit, domain_implicit, array_elements, std::nullopt, checked.errors)) {
                         if (std::ranges::find(checked.trapezoid_rhs, id) == checked.trapezoid_rhs.end())
                             checked.trapezoid_rhs.push_back(std::move(id));
                     }
@@ -776,6 +801,7 @@ static CheckedSchema check_schema_impl(const Schema& nested_schema, bool resolve
                         region.method = group.method;
                         region.rate = group.rate;
                         region.step_seconds = group.step_seconds;
+                        region.state_type = group.state_type;
                         region.substeps = group.substeps;
                         region.upstream_states = upstream;
                         for (const auto& id : group.states) {
@@ -863,11 +889,12 @@ static CheckedSchema check_schema_impl(const Schema& nested_schema, bool resolve
                 for (auto& region : checked.coupled_regions) {
                     if (region.method == CoupledMethod::GaussLegendre2 && region.states.size() > 16)
                         checked.errors.emplace_back("Gauss-Legendre integration at '" + region.states.front() +
-                            "' currently supports at most 16 F64 states per strongly coupled region.");
+                            "' currently supports at most 16 " + std::string(signal_type_name(region.state_type)) +
+                            " states per strongly coupled region.");
                     std::unordered_set<std::string> varying(region.states.begin(), region.states.end());
                     varying.insert(region.upstream_states.begin(), region.upstream_states.end());
                     const std::unordered_set<std::string> roots(region.states.begin(), region.states.end());
-                    region.rhs = trial_rhs(instances, parents, roots, varying, array_elements, true, checked.errors);
+                    region.rhs = trial_rhs(instances, parents, roots, varying, array_elements, region.state_type, checked.errors);
                 }
             }
         }

@@ -38,7 +38,7 @@ struct PortSpec {
     SignalType type = SignalType::F64;      // Used when type_rule is empty
     bool optional{false};                          // Can be omitted?
     // Empty: the port has the fixed `type`. Otherwise a rule over the element's
-    // type variables: "T", "component(T)" or "complex(T)".
+    // type variables: "T", "component(T)", "component_at_least_f64(T)" or "complex(T)".
     std::string type_rule{};
     std::optional<ArrayDescriptor> array{}; // Omitted for native scalar ports
 };

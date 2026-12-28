@@ -77,11 +77,12 @@ def reference(case, rate):
 
 def stage_controls(plan, binary, directory, case, model, rate, count):
     paths = {}
+    values = (*model.initial, *model.parameters) if case["family"] == "stuart" else model.initial
     for mode in plan["discrete_controls"]:
         path = directory/f"{mode}.bin"
         with path.open("wb") as file:
             subprocess.run([binary, case["family"], mode, str(rate), str(count),
-                            *(float(value).hex() for value in model.initial)],
+                            *(float(value).hex() for value in values)],
                            stdout=file, check=True, timeout=180)
         paths[mode] = path
     size = len(model.initial)

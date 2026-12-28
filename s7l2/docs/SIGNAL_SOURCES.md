@@ -28,7 +28,8 @@ Step zero is the first call to `step()`.
 | `ControlledOscillator` (Voltage-Controlled Oscillator in Studio) | `amplitude=1`, `offset=0`, `phase=0` radians, `base_hz=0`, `sensitivity_hz_per_volt=1`. Connect the control signal to input port 0 (`frequency_hz`). |
 
 For a fixed sine, use `AnalogOscillator` with `frequency_hz`, `amplitude`,
-`offset`, and `phase` in radians. Constant provides DC, and the `s7noise`
+`offset`, and `phase` in radians. At F128 it uses the resolved rational rate
+in binary128. Constant provides DC, and the `s7noise`
 plugin provides White Noise. The Studio element picker also finds the pulse
 source when searching for “square wave”.
 
@@ -43,6 +44,13 @@ C++ with an explicit sample rate is a fixed pin at that rate. Passing
 
 The corresponding template names append `T<SignalType>`, for example
 `TriangleGeneratorT<SignalType::F128>`.
+
+F128 Triangle, Pulse and Sweep Generator elements accept quoted decimals
+for their phase and waveform shape parameters. This preserves values on
+either side of a pulse edge or ramp turning point. The F128 phase
+increment, controlled oscillator frequency and impulse height use the
+resolved rational run rate evaluated in binary128. Event and sweep
+durations use the scheduler's ordinary seconds-to-samples conversion.
 
 ## Triangle and sawtooth
 

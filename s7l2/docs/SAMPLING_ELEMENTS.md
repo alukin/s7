@@ -6,7 +6,9 @@ S7-specific convention.
 
 ## Quantizer
 
-A uniform quantizer, F32 or F64, stateless, direct feedthrough.
+A uniform quantizer with F32, F64 or F128 signal ports. It is stateless and
+has direct feedthrough. With `"type": "F128"`, quote decimal values for
+`step` and `full_scale` to preserve precision beyond F64.
 
 | Characteristic | Index | Output | Note |
 | --- | --- | --- | --- |
@@ -36,8 +38,10 @@ A uniform quantizer, F32 or F64, stateless, direct feedthrough.
 ## SampleHold
 
 Sample-and-hold, the zero-order hold of a converter
-(https://en.wikipedia.org/wiki/Zero-order_hold), F32 or F64. Inputs `in` and
-`trigger`; the trigger is high when it is above `threshold` (default 0.5).
+(https://en.wikipedia.org/wiki/Zero-order_hold), with F32, F64 or F128
+ports. The `trigger` input is high when it is above `threshold` (default
+0.5). In F128 mode, `threshold` and `initial_value` accept quoted decimals
+at binary128 precision.
 
 | Mode | Behavior |
 | --- | --- |

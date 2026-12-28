@@ -5,11 +5,13 @@
 #include <array>
 #include <cmath>
 #include <complex>
+#include <cstring>
 #include <cstdint>
 #include <exception>
 #include <functional>
 #include <iostream>
 #include <memory>
+#include <sstream>
 #include <stdexcept>
 #include <thread>
 #include <vector>
@@ -18,6 +20,7 @@
 #include "s7/array_port.hpp"
 #include "s7/elements.hpp"
 #include "s7/resampler.hpp"
+#include "s7/sweep_results.hpp"
 
 namespace {
 constexpr std::array<std::int64_t, 1> extent{2};
@@ -176,6 +179,79 @@ void check_array_snapshot()
     const auto still_available = observation.try_retain_array_output(probes[0]);
     assert(still_available && still_available->domain_step == 27); // 2*13 + 1 at run step 13
 }
+void check_wide_sweep_roundtrip()
+{
+    using namespace s7;
+    const auto rate = Rate::from_hz(1);
+    const auto delta = math::ldexp(float128_t{1}, -80);
+    const auto wide = float128_t{1} + delta;
+    const std::complex<float128_t> pair{wide, -delta};
+    const auto setting = "1.000000000000000000000000827180612553";
+    Schema schema("wide_sweep_roundtrip");
+    schema.set_rate(rate);
+    schema.add_element("wide", [=] { return std::make_unique<ConstantT<SignalType::F128>>(wide); });
+    schema.add_element("pair", [=] { return std::make_unique<ConstantT<SignalType::C128>>(pair); });
+    NodeRuntime runtime(Compiler::compile(schema));
+    runtime.set_model_time_rate(rate);
+    const auto probes = ObservationService(runtime).compile({ProbePoint{"wide", 0}, ProbePoint{"pair", 0}});
+    const SweepHeader header{.model = schema.name(), .steps = 1, .runs = 1,
+                             .parameters = {"wide:value"},
+                             .probes = {{"wide", {"wide", 0}, SignalType::F128}, {"pair", {"pair", 0}, SignalType::C128}}};
+    std::stringstream stream(std::ios::in | std::ios::out | std::ios::binary);
+    write_sweep_header(stream, header);
+    write_sweep_run(stream, rate, {setting});
+    runtime.step();
+    write_sweep_sample(stream, probes);
+    stream.seekg(0);
+    const auto saved = SweepResults::read(stream);
+    assert(saved.available_steps(0) == 1);
+    const auto& row = saved.runs().front();
+    assert(row.rate == rate && row.settings == boost::json::array{setting});
+    assert(row.samples.size() == sizeof(wide) + sizeof(pair));
+    float128_t restored_wide{};
+    std::complex<float128_t> restored_pair{};
+    std::memcpy(&restored_wide, row.samples.data(), sizeof(wide));
+    std::memcpy(&restored_pair, row.samples.data() + sizeof(wide), sizeof(pair));
+    assert(restored_wide == wide && restored_pair == pair);
+}
+
+void check_variable_sweep_roundtrip()
+{
+    using namespace s7;
+    Schema schema("variable_sweep");
+    schema.set_rate(Rate::from_hz(10));
+    schema.add_element("value", [] { return std::make_unique<Constant>(1.25); });
+    NodeRuntime runtime(Compiler::compile(schema));
+    runtime.step();
+    const auto probes = ObservationService(runtime).compile({ProbePoint{"value", 0}});
+    const SweepHeader header{.model = schema.name(), .steps = 4, .runs = 2,
+        .parameters = {"sampling_rate_hz"}, .probes = {{"value", {"value", 0}, SignalType::F64}},
+        .duration_seconds = 0.2, .rate_axis = true};
+    std::stringstream stream(std::ios::in | std::ios::out | std::ios::binary);
+    write_sweep_header(stream, header);
+    for (const auto hz : {10, 20}) {
+        const auto steps = static_cast<std::size_t>(hz / 5);
+        write_sweep_run(stream, Rate::from_hz(hz), {hz}, steps);
+        for (std::size_t step = 0; step < steps; ++step) write_sweep_sample(stream, probes);
+        if (hz == 20) {
+            const auto prefix_size = static_cast<std::uint64_t>(stream.tellp());
+            const auto prefix = SweepResults::read_prefix(stream, prefix_size);
+            assert(prefix && prefix->runs().front().complete && !prefix->runs().back().complete);
+            assert(prefix->available_steps(1) == 4);
+        }
+        write_sweep_completion(stream, steps);
+    }
+    stream.seekg(0);
+    const auto saved = SweepResults::read(stream);
+    assert(saved.runs()[0].complete && saved.runs()[1].complete);
+    assert(saved.runs()[0].expected_steps == 2 && saved.available_steps(0) == 2);
+    assert(saved.runs()[1].expected_steps == 4 && saved.available_steps(1) == 4);
+    assert(saved.display_value(1, 3, 0) == 1.25);
+    std::istringstream truncated(stream.str().substr(0, stream.str().size() - 1));
+    bool rejected = false;
+    try { (void)SweepResults::read(truncated); } catch (const std::runtime_error&) { rejected = true; }
+    assert(rejected);
+}
 } // namespace
 
 int main() try
@@ -320,6 +396,8 @@ int main() try
 
     check_committed_array_observation();
     check_array_snapshot();
+    check_wide_sweep_roundtrip();
+    check_variable_sweep_roundtrip();
     return 0;
 } catch (const std::exception& ex) {
     std::cerr << "s7observe smoke: fatal error: " << ex.what() << '\n';

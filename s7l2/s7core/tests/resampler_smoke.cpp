@@ -10,16 +10,21 @@
 #include <s7/core.hpp>
 #include <s7/element_registry.hpp>
 #include <s7/resampler.hpp>
-#include <limits>
+#include <s7/signal_values.hpp>
 
+#include <algorithm>
+#include <array>
+#include <bit>
 #include <cmath>
-#include <functional>
+#include <complex>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <numbers>
 #include <random>
 #include <stdexcept>
 #include <string>
+#include <tuple>
 #include <vector>
 
 namespace {
@@ -35,16 +40,17 @@ std::string errors(const s7::Schema& schema) {
 
 // Drives a standalone Resampler as the runtime would: before output sample j
 // the input domain has taken every sample at or before j's time.
-std::vector<double> resample(int order, s7::Rate in, s7::Rate out, const std::function<double(std::uint64_t)>& signal,
-                             std::uint64_t outputs, std::size_t* delay = nullptr) {
-    s7::Resampler resampler(order);
-    double input = 0;
+template <s7::SignalType Type = s7::SignalType::F64, typename Signal>
+auto resample(int order, s7::Rate in, s7::Rate out, Signal signal, std::uint64_t outputs, std::size_t* delay = nullptr) {
+    using Value = s7::signal_storage_t<Type>;
+    s7::ResamplerT<Type> resampler(order);
+    Value input{};
     const s7::InputBinding binding = &input;
     resampler.bind_inputs(std::span(&binding, 1));
     resampler.adopt_rate(out);
     resampler.adopt_input_rate(in);
     if (delay) *delay = resampler.filter_delay();
-    std::vector<double> result;
+    std::vector<Value> result;
     std::uint64_t taken = 0;
     for (std::uint64_t j = 0; j < outputs; ++j) {
         for (const auto need = s7::resampling::samples_through(j, in, out); taken < need; ++taken) {
@@ -52,9 +58,120 @@ std::vector<double> resample(int order, s7::Rate in, s7::Rate out, const std::fu
             resampler.capture_input();
         }
         resampler.step();
-        result.push_back(*static_cast<const double*>(resampler.outputs()[0]));
+        result.push_back(*static_cast<const Value*>(resampler.outputs()[0]));
     }
     return result;
+}
+
+using Wide = s7::float128_t;
+using WideComplex = std::complex<Wide>;
+
+Wide decimal(const char* value)
+{
+    return s7::signal_value_from_json<s7::SignalType::F128>(value, "reference decimal");
+}
+
+Wide binary128(std::uint64_t high, std::uint64_t low)
+{
+    return std::bit_cast<Wide>((s7::uint128_t{high} << 64) | low);
+}
+
+void binary128_interpolation()
+{
+    const auto fast = s7::resampling::input_position128(1, {2, 1}, {3, 1});
+    require(fast.index == 0 && fast.fraction == Wide{2} / 3 && fast.remaining == Wide{1} / 3,
+            "The integer-rate path rounded the interpolation weights below binary128");
+
+    // Python Fraction exact ratios at step 4096, with a 127-bit denominator.
+    // The first fraction ties down to the even significand and the second ties up.
+    constexpr std::uint64_t m = std::uint64_t{1} << 63;
+    const auto even = s7::resampling::input_position128(4096, {6148914691236517205ULL, m}, {m, m + 1});
+    const auto odd = s7::resampling::input_position128(4096, {6148914691236517207ULL, m}, {m, m + 1});
+    require(even.index == 2730 && even.fraction == binary128(0x3ffe555555555555ULL, 0x6aaaaaaaaaaaaaaaULL) &&
+            even.remaining == binary128(0x3ffd555555555555ULL, 0x2aaaaaaaaaaaaaabULL), "Binary128 position failed the even tie");
+    require(odd.index == 2730 && odd.fraction == binary128(0x3ffe555555555555ULL, 0xeaaaaaaaaaaaaaacULL) &&
+            odd.remaining == binary128(0x3ffd555555555554ULL, 0x2aaaaaaaaaaaaaa9ULL), "Binary128 position failed the odd tie");
+
+    // The rate ratio is (m*m-1)/(m*m). At step 2 the position is
+    // 1 + (1 - 2^-125). Interpolating [1, 0] keeps the tiny first weight
+    // even though the fractional position itself rounds to 1.
+    const s7::Rate in{m - 1, m}, out{m, m + 1};
+    const auto position = s7::resampling::input_position128(2, in, out);
+    require(position.index == 1 && position.fraction == 1 && position.remaining == 0x1p-125,
+            "Binary128 position lost its complement near a whole sample");
+    const auto linear = resample<s7::SignalType::F128>(1, in, out, [](auto i) -> Wide { return i == 0; }, 3);
+    const auto quadratic = resample<s7::SignalType::C128>(2, in, out, [](auto i) {
+        return i == 0 ? WideComplex(1, -2) : WideComplex{};
+    }, 3);
+    // Quadratic evaluation at 1-r with samples [1, 1, 0] is (3r-r²)/2.
+    require(linear[2] == 0x1p-125 &&
+            quadratic[2] == WideComplex(0x1.8p-125, -0x1.8p-124), "Wide interpolation lost the endpoint contribution");
+}
+
+void binary128_anti_aliasing()
+{
+    constexpr auto attenuation = "60.00000000000000000000021175823681357508476708062516991049";
+    const std::array cases{
+        // mpmath at 90 decimal digits, using normalized sinc times I0 and a full high-precision sum.
+        std::tuple{"20", std::size_t{19}, "0.005736473834411715199423815078714483731954782",
+                  "0.466570710021004749936348714536919399008104"},
+        std::tuple{"35", std::size_t{39}, "0.004020322393169344984480080818284918526664489",
+                  "0.4484090671827802941133542033845868677915021"},
+        std::tuple{"60", std::size_t{75}, "0.0001562552175521422044404013632754515549989803",
+                  "0.4499281069503928121032316824122163446040992"},
+        std::tuple{attenuation, std::size_t{75}, "0.0001562552175521422044403980581105382848443502",
+                  "0.4499281069503928121032316842582938840752139"},
+    };
+    constexpr Wide bound = 0x1p-109;
+    Wide worst{};
+    for (const auto& [a, count, edge, centre] : cases) {
+        const auto taps = s7::resampling::design_anti_aliasing128({2, 1}, {1, 1}, decimal(a));
+        require(taps.size() == count && std::equal(taps.begin(), taps.end(), taps.rbegin()),
+                "Binary128 kernel length or symmetry differs");
+        worst = std::max({worst, s7::math::abs(taps.front() - decimal(edge)),
+                          s7::math::abs(taps[count / 2] - decimal(centre))});
+    }
+    require(worst <= bound, "Binary128 Kaiser kernel error: " + s7::format_binary128(worst));
+    std::cout << "Binary128 Kaiser kernels: maximum absolute tap error " << s7::format_binary128(worst) << "\n";
+
+    using boost::json::array;
+    using boost::json::object;
+    const auto element = [](const char* id, const char* type, object params) {
+        return object{{"id", id}, {"type", type}, {"params", std::move(params)}};
+    };
+    const auto connect = [](const char* from, const char* to, int port = 0) {
+        return object{{"from_element", from}, {"from_port", 0}, {"to_element", to}, {"to_port", port}};
+    };
+    const auto graph = [&](const char* attenuation_db) {
+        const object resampler{{"stopband_attenuation_db", attenuation_db}, {"output_rate_hz", 1}};
+        auto schema = s7::SchemaLibraryLoader::build_schema(object{{"name", "binary128 resampling"},
+            {"elements", array{
+                element("impulse", "ImpulseGenerator", {{"type", "F128"}, {"area", 0.5}, {"start_time", 1}}),
+                element("pair", "ReImToComplex", {}), element("real", "Resampler", resampler),
+                element("complex", "Resampler", resampler)}},
+            {"connections", array{connect("impulse", "real"), connect("impulse", "pair"),
+                                  connect("impulse", "pair", 1), connect("pair", "complex")}}});
+        schema.set_rate(s7::Rate{2, 1});
+        return schema;
+    };
+    auto runtime = s7::NodeRuntime(s7::Compiler::compile(graph(attenuation)));
+    runtime.set_model_time_rate(s7::Rate{2, 1});
+    const std::array expected{
+        "0.0001562552175521422044403980581105382848443502",
+        "-0.0002666889310318363224486528571919342491478124",
+        "0.0003067385627483042481673844371392418772880005",
+    };
+    for (std::size_t tick = 0; tick <= 2 * expected.size(); ++tick) {
+        runtime.step();
+        if (tick < 2 || tick % 2 != 0) continue;
+        const auto real = runtime.output_of<s7::SignalType::F128>("real");
+        const auto complex = runtime.output_of<s7::SignalType::C128>("complex");
+        // Check the actual decimated impulse against the independent even-indexed taps.
+        require(s7::math::abs(real - decimal(expected[tick / 2 - 1])) <= bound &&
+                complex == WideComplex(real, real), "The registry-built wide Resampler lost coefficient precision");
+    }
+    const auto refused = errors(graph("200.0000000000000000000000001"));
+    require(refused.find("stopband_attenuation_db") != std::string::npos, "Attenuation above 200 rounded back into range");
 }
 
 void interpolation_orders() {
@@ -448,6 +565,8 @@ int main() try {
     sample_counter_matches_general();
     interpolation_orders();
     anti_aliasing();
+    binary128_interpolation();
+    binary128_anti_aliasing();
     batched_history();
     rate_domains();
     equal_rates_pass_through();

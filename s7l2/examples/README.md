@@ -97,6 +97,25 @@ New diagrams designed specifically for teaching; see the
 | [PWM/PID/RLC converter](pwm_pid_rlc.s7diagram) | [Experiment notes](pwm_pid_rlc.md) |
 | [Symplectic live oscillator](symplectic_osc_live.s7diagram) | [Starter guide](STARTER_EXAMPLES.md) |
 
+## Parameter sweeps
+
+- [RC discharge](sweeps/rc.s7diagram)
+- [Oscillator offset](sweeps/oscillator.s7diagram)
+- [Oscillator sampling rates](sweeps/oscillator-rate.s7diagram)
+- [RLC response](sweeps/rlc.s7diagram)
+- [Pendulum initial angle](sweeps/pendulum.s7diagram)
+- [DC motor response](sweeps/dc-motor.s7diagram)
+- [First-order PID tuning](sweeps/first-order-pid.s7diagram)
+- [Live gain ramp](sweeps/live-gain-ramp.s7diagram)
+
+## Signal-driven parameter modulation
+
+- [RC time constant](modulation/rc-time-constant.s7diagram)
+- [Speed-dependent damping](modulation/speed-dependent-damping.s7diagram)
+- [VCO frequency control](modulation/vco-frequency-control.s7diagram)
+- [PWM duty control](modulation/pwm-duty-control.s7diagram)
+- [PID gain scheduling](modulation/pid-gain-schedule.s7diagram)
+
 ## Linear response (13)
 
 RC, RLC and mechanical response; Euler, Euler–Cromer and selected Gauss variants. [Experiment guide](linear/README.md). Typical run: 10 s at 1 kHz; resonance 30 s.

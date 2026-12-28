@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 #include "s7/element_registry.hpp"
+#include "s7/signal_values.hpp"
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -35,6 +36,35 @@ double ElementCreationContext::get_real(const std::string& name) const {
 
     throw std::invalid_argument("Parameter '" + name + "' is not a real number");
 }
+
+template <typename Real>
+    requires (std::same_as<Real, double> || std::same_as<Real, float128_t>)
+Real ElementCreationContext::get_real_as(const std::string& name) const
+{
+    const auto spec = std::ranges::find(metadata.parameters, name, &ParameterSpec::name);
+    if (spec == metadata.parameters.end()) {
+        throw std::invalid_argument(metadata.type_name + " has no declared parameter '" + name + "'.");
+    }
+    if (!has_param(name)) {
+        throw std::invalid_argument("Required parameter not found: " + name);
+    }
+    const auto label = metadata.type_name + " parameter '" + name + "'";
+    const Real value = [&] {
+        if constexpr (std::same_as<Real, float128_t>) {
+            return signal_value_from_json<SignalType::F128>(params.at(name), label);
+        } else {
+            return get_real(name);
+        }
+    }();
+    if (!math::isfinite(value)) throw std::invalid_argument(label + " must be finite.");
+    if ((spec->min_value && value < *spec->min_value) || (spec->max_value && value > *spec->max_value)) {
+        throw std::invalid_argument(label + " is outside its allowed range.");
+    }
+    return value;
+}
+
+template double ElementCreationContext::get_real_as<double>(const std::string&) const;
+template float128_t ElementCreationContext::get_real_as<float128_t>(const std::string&) const;
 
 int64_t ElementCreationContext::get_int(const std::string& name) const {
     if (!has_param(name)) {
@@ -225,7 +255,9 @@ ElementSpec make_element_spec(std::string id, const ElementDescriptor& descripto
         static_cast<void>(checked_params(id, metadata, params));
         array_metadata = std::shared_ptr<const ElementMetadata>(shared, &metadata);
     }
-    if (metadata.type_variables.empty()) {
+    // Schema factories select their boundary types before the graph is
+    // flattened. The exposed ports then constrain the types of their children.
+    if (metadata.type_variables.empty() || metadata.schema_definition) {
         return ElementSpec{id,
                            [shared, id, params = std::move(params)] {
                                // Named, not a temporary bound straight into ctx: ElementCreationContext

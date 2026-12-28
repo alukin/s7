@@ -3,6 +3,7 @@
 
 #include "s7/schema_library.hpp"
 #include "s7/metadata_json.hpp"
+#include "s7/signal_values.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -143,9 +144,34 @@ auto non_negative_index(const boost::json::object& object, std::string_view fiel
     throw std::invalid_argument("Expected non-negative integer field '" + std::string(field) + "'.");
 }
 
+bool has_real_precision(const boost::json::object& schema)
+{
+    const auto* precision = schema.if_contains("real_precision");
+    if (!precision) return false;
+    if (!precision->is_bool()) throw std::invalid_argument("'real_precision' must be a boolean.");
+    return precision->as_bool();
+}
+
+void set_fixed_value(Schema::ExposedPort& port, const boost::json::value& json)
+{
+    const std::string what = "Fixed value for exposed input '" + port.name + "'";
+    if (port.array || (port.type != SignalType::F64 && port.type != SignalType::F128))
+        throw std::invalid_argument(what + " requires a scalar real port.");
+    if (port.type == SignalType::F128) {
+        const auto value = signal_value_from_json<SignalType::F128>(json, what);
+        if (port.positive_fixed_value && value <= 0) throw std::invalid_argument(what + " must be positive.");
+        port.fixed_value = value;
+    } else {
+        const auto value = signal_value_from_json<SignalType::F64>(json, what);
+        if (port.positive_fixed_value && value <= 0) throw std::invalid_argument(what + " must be positive.");
+        port.fixed_value = value;
+    }
+}
+
 } // namespace
 
-std::vector<Schema::ExposedPort> parse_exposed_ports(const boost::json::object& root, const std::string_view field)
+std::vector<Schema::ExposedPort> parse_exposed_ports(const boost::json::object& root, const std::string_view field,
+                                                   const SignalType precision)
 {
     std::vector<Schema::ExposedPort> bindings;
     const auto it = root.find(field);
@@ -177,21 +203,18 @@ std::vector<Schema::ExposedPort> parse_exposed_ports(const boost::json::object& 
         }
         binding.port = non_negative_index(binding_object, "port");
         binding.array = parse_port_array(binding_object, binding.type, std::string(field) + "." + binding.name);
+        if (has_real_precision(root) && !binding.array && binding.type == SignalType::F64) binding.type = precision;
         binding.description = string_value(binding_object, "description");
         if (const auto* fixed = binding_object.if_contains("fixed_value")) {
             const auto& settings = expect_object(*fixed, "fixed_value");
             const auto* initial = settings.if_contains("default");
             const auto* positive = settings.if_contains("positive");
-            if (field != "exposed_inputs" || binding.type != SignalType::F64 || binding.array ||
-                !initial || !initial->is_number() || (positive && !positive->is_bool()) ||
+            if (field != "exposed_inputs" || !initial || (positive && !positive->is_bool()) ||
                 settings.size() != (positive ? 2u : 1u)) {
                 throw std::invalid_argument("Invalid fixed value for exposed input '" + binding.name + "'.");
             }
-            binding.fixed_value = initial->to_number<double>();
             binding.positive_fixed_value = positive && positive->as_bool();
-            if (!std::isfinite(*binding.fixed_value) || (binding.positive_fixed_value && *binding.fixed_value <= 0)) {
-                throw std::invalid_argument("Invalid fixed default for exposed input '" + binding.name + "'.");
-            }
+            set_fixed_value(binding, *initial);
         }
         bindings.push_back(std::move(binding));
     }
@@ -201,7 +224,8 @@ std::vector<Schema::ExposedPort> parse_exposed_ports(const boost::json::object& 
 
 namespace {
 
-void add_port_specs(ElementMetadata& metadata, const std::vector<Schema::ExposedPort>& bindings, const bool output)
+void add_port_specs(ElementMetadata& metadata, const std::vector<Schema::ExposedPort>& bindings, bool output,
+                    bool real_precision)
 {
     auto& ports = output ? metadata.output_ports : metadata.input_ports;
     ports.reserve(bindings.size());
@@ -213,9 +237,17 @@ void add_port_specs(ElementMetadata& metadata, const std::vector<Schema::Exposed
         port.type = binding.type;
         port.array = binding.array;
         port.optional = binding.fixed_value.has_value();
+        if (real_precision && !port.array && port.type == SignalType::F64) port.type_rule = "T";
         if (binding.fixed_value) {
-            ParameterSpec parameter{binding.name, "real", port.description, *binding.fixed_value, {}, {}, {}};
-            if (binding.positive_fixed_value) parameter.min_value = std::numeric_limits<double>::denorm_min();
+            if (real_precision && binding.name == "type")
+                throw std::invalid_argument("The exposed input setting 'type' conflicts with the schema precision parameter.");
+            const bool typed = !port.type_rule.empty() || binding.type == SignalType::F128;
+            const auto initial = std::visit([](auto value) -> boost::json::value {
+                if constexpr (std::is_same_v<decltype(value), float128_t>) return boost::json::value(format_binary128(value));
+                else return value;
+            }, *binding.fixed_value);
+            ParameterSpec parameter{binding.name, typed ? "value" : "real", port.description, initial, {}, {}, {}};
+            if (binding.positive_fixed_value && !typed) parameter.min_value = std::numeric_limits<double>::denorm_min();
             metadata.parameters.push_back(std::move(parameter));
         }
         ports.push_back(std::move(port));
@@ -230,17 +262,31 @@ void describe_schema_ports(ElementMetadata& metadata, const boost::json::object&
     metadata.input_ports.clear();
     metadata.output_ports.clear();
     metadata.parameters.clear();
-    add_port_specs(metadata, parse_exposed_ports(schema, "exposed_inputs"), false);
-    add_port_specs(metadata, parse_exposed_ports(schema, "exposed_outputs"), true);
+    metadata.type_variables.clear();
+    const bool real_precision = has_real_precision(schema);
+    if (real_precision) {
+        metadata.parameters.push_back({"type", "enum", "Precision of the schema's real signal ports",
+                                       "F64", {}, {}, {"F64", "F128"}});
+        metadata.type_variables.push_back({"T", {SignalType::F64, SignalType::F128}, "type"});
+    }
+    add_port_specs(metadata, parse_exposed_ports(schema, "exposed_inputs"), false, real_precision);
+    add_port_specs(metadata, parse_exposed_ports(schema, "exposed_outputs"), true, real_precision);
 }
 
 namespace {
 
+void add_schema_element(Schema& schema, const std::string& id, const std::string& type,
+                        const boost::json::object& params, const boost::json::value& nested_schema,
+                        const ElementRegistry& registry, std::optional<Rate> model_rate);
+
 auto build_schema_from_object(const boost::json::object& root, const ElementRegistry& registry,
-                              const boost::json::object& settings = {}) -> Schema
+                              const boost::json::object& settings = {}, std::optional<Rate> model_rate = {}) -> Schema
 {
     const auto name = string_value(root, "name", "schema");
     Schema schema{name};
+    const auto precision = has_real_precision(root) && settings.contains("type")
+        ? parse_signal_type(std::string_view(settings.at("type").as_string())) : SignalType::F64;
+    const auto* wide_parameters = precision == SignalType::F128 ? optional_object(root, "f128_parameters") : nullptr;
     if (const auto* order = root.if_contains("causal_order")) {
         if (!order->is_array()) throw std::invalid_argument("'causal_order' must be an array of element IDs.");
         std::vector<std::string> ids;
@@ -253,7 +299,9 @@ auto build_schema_from_object(const boost::json::object& root, const ElementRegi
     // "dt": 0.001 seeds every element with no rate of its own
     // (doc/S7_Sample_Rate_Model.md), the same field name/meaning as the
     // runtime's own schema JSON (s7runtime/src/runtime_service.cpp).
-    if (const auto* dt = root.if_contains("dt")) {
+    if (model_rate) {
+        schema.set_rate(*model_rate);
+    } else if (const auto* dt = root.if_contains("dt")) {
         if (!dt->is_number()) {
             throw std::invalid_argument("'dt' must be a positive number of seconds.");
         }
@@ -269,12 +317,17 @@ auto build_schema_from_object(const boost::json::object& root, const ElementRegi
         if (params_it != element.end() && !params_it->value().is_object()) {
             throw std::invalid_argument("Expected object field 'params' in schema library element '" + id + "'.");
         }
-        const auto& params = params_it != element.end()
+        auto params = params_it != element.end()
             ? params_it->value().as_object()
             : boost::json::object{};
+        if (wide_parameters) {
+            if (const auto* overrides = optional_object(*wide_parameters, id)) {
+                for (const auto& [key, value] : *overrides) params[key] = value;
+            }
+        }
         const auto* nested_schema = optional_object(element, "schema");
-        SchemaLibraryLoader::add_element(schema, id, type, params,
-                                         nested_schema ? boost::json::value(*nested_schema) : boost::json::value(), registry);
+        add_schema_element(schema, id, type, params,
+                           nested_schema ? boost::json::value(*nested_schema) : boost::json::value(), registry, model_rate);
     }
 
     static const boost::json::array no_connections;
@@ -288,13 +341,13 @@ auto build_schema_from_object(const boost::json::object& root, const ElementRegi
                        non_negative_index(connection, "to_port"));
     }
 
-    for (auto& port : parse_exposed_ports(root, "exposed_inputs")) {
+    for (auto& port : parse_exposed_ports(root, "exposed_inputs", precision)) {
         if (port.fixed_value) {
-            if (const auto* setting = settings.if_contains(port.name)) port.fixed_value = setting->to_number<double>();
+            if (const auto* setting = settings.if_contains(port.name)) set_fixed_value(port, *setting);
         }
         schema.expose_input(std::move(port));
     }
-    for (auto& port : parse_exposed_ports(root, "exposed_outputs")) {
+    for (auto& port : parse_exposed_ports(root, "exposed_outputs", precision)) {
         schema.expose_output(std::move(port));
     }
 
@@ -560,18 +613,20 @@ void SchemaLibraryLoader::register_library_file(const std::filesystem::path& fil
     register_library(load_from_file(file_path), registry);
 }
 
-void SchemaLibraryLoader::add_element(Schema& schema, const std::string& id, const std::string& type,
-                                      const boost::json::object& params, const boost::json::value& nested_schema,
-                                      const ElementRegistry& registry)
+namespace {
+
+void add_schema_element(Schema& schema, const std::string& id, const std::string& type,
+                        const boost::json::object& params, const boost::json::value& nested_schema,
+                        const ElementRegistry& registry, std::optional<Rate> model_rate)
 {
     if (nested_schema.is_object()) {
-        schema.add_element(id, [nested_schema, id, type, params, &registry] {
+        schema.add_element(id, [nested_schema, id, type, params, &registry, model_rate] {
             const auto& root = nested_schema.as_object();
             ElementMetadata metadata;
             metadata.type_name = type;
             describe_schema_ports(metadata, root);
             const auto settings = metadata.parameters.empty() ? boost::json::object{} : checked_params(id, metadata, params);
-            return std::make_unique<Schema>(build_schema_from_object(root, registry, settings));
+            return std::make_unique<Schema>(build_schema_from_object(root, registry, settings, model_rate));
         });
         return;
     }
@@ -579,7 +634,20 @@ void SchemaLibraryLoader::add_element(Schema& schema, const std::string& id, con
     if (!descriptor) {
         throw std::invalid_argument("Unsupported element type: '" + type + "' (element '" + id + "').");
     }
+    if (model_rate && descriptor->metadata().schema_definition) {
+        add_schema_element(schema, id, type, params, *descriptor->metadata().schema_definition, registry, model_rate);
+        return;
+    }
     schema.add_element(make_element_spec(id, *descriptor, params));
+}
+
+} // namespace
+
+void SchemaLibraryLoader::add_element(Schema& schema, const std::string& id, const std::string& type,
+                                      const boost::json::object& params, const boost::json::value& nested_schema,
+                                      const ElementRegistry& registry)
+{
+    add_schema_element(schema, id, type, params, nested_schema, registry, std::nullopt);
 }
 
 boost::json::object schema_document_payload(boost::json::object document)
@@ -598,6 +666,13 @@ auto SchemaLibraryLoader::build_schema(const boost::json::value& schema_json, co
     }
 
     return build_schema_from_object(schema_json.as_object(), registry);
+}
+
+auto SchemaLibraryLoader::build_schema(const boost::json::value& schema_json, Rate model_rate,
+                                      const ElementRegistry& registry) -> Schema
+{
+    if (!schema_json.is_object()) throw std::invalid_argument("Schema root must be a JSON object.");
+    return build_schema_from_object(schema_json.as_object(), registry, {}, model_rate);
 }
 
 } // namespace s7

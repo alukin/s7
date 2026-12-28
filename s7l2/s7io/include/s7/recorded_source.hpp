@@ -44,7 +44,7 @@ public:
         T value{};
         while (reader->read_sample(file, index, value)) {
             if (index != samples_.size()) throw std::invalid_argument("Recording indices must start at zero and be contiguous.");
-            if constexpr (std::is_same_v<T, RealValue>) {
+            if constexpr (!detail::complex_sample<T>) {
                 if (math::isnan(value) || math::isinf(value)) throw std::invalid_argument("Recording samples must be finite.");
             } else {
                 if (math::isnan(value.real()) || math::isinf(value.real()) ||

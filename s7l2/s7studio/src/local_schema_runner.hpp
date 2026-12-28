@@ -171,7 +171,12 @@ private:
     std::vector<std::size_t> readIndices_; // probe -> index of its distinct output in compiledProbes_
     std::optional<s7::CompiledProbes> compiledProbes_;
     std::vector<double> distinctValues_;
-    std::vector<std::size_t> recordedProbes_;
+    struct RecordedProbe {
+        std::size_t index;
+        std::optional<std::size_t> wideSlot;
+    };
+    std::vector<RecordedProbe> recordedProbes_;
+    std::vector<std::size_t> wideReads_;
     RecordingOverflow recordingOverflow_ = RecordingOverflow::Lossless; // next run
     RecordingOverflow activeOverflow_ = RecordingOverflow::Lossless;     // this run, after hardware/live rules
     std::unique_ptr<observation::ProbeBlockRing> ring_;

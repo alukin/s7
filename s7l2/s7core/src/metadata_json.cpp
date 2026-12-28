@@ -235,7 +235,7 @@ ElementMetadata decode(const object& source)
     const auto check_rule = [&](const std::string& rule) {
         if (rule.empty()) return;
         auto name = rule;
-        for (const auto* prefix : {"component(", "complex("})
+        for (const auto* prefix : {"component(", "component_at_least_f64(", "complex("})
             if (name.starts_with(prefix) && name.ends_with(')')) { name = name.substr(std::string_view(prefix).size(), name.size()-std::string_view(prefix).size()-1); break; }
         if (!variable_names.contains(name)) invalid(context, "unknown port type rule '" + rule + "'");
     };

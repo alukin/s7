@@ -14,6 +14,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <variant>
 #include <vector>
 
 namespace s7 {
@@ -65,9 +66,14 @@ public:
         std::size_t port{};
         std::optional<ArrayDescriptor> array{};
         std::string description{};
-        // A scalar F64 source used when an enclosing schema leaves this input unwired.
-        std::optional<double> fixed_value{};
+        // A real source used when an enclosing schema leaves this input unwired.
+        std::optional<std::variant<double, float128_t>> fixed_value{};
         bool positive_fixed_value = false;
+
+        [[nodiscard]] const void* fixed_storage() const {
+            return fixed_value ? std::visit([](const auto& value) -> const void* { return &value; }, *fixed_value)
+                               : nullptr;
+        }
     };
     void expose_input(ExposedPort port);
     void expose_output(ExposedPort port);
@@ -109,11 +115,8 @@ public:
 
 private:
 
-    struct ExposedOutputValue {
-        SignalType type{SignalType::F64};
-        RealValue scalar{};
-        ComplexValue complex{};
-    };
+    using ExposedValue = std::variant<RealValue, ComplexValue, float128_t, std::complex<float128_t>>;
+    static std::optional<ExposedValue> standalone_value(SignalType type);
 
     void invalidate_compiled_runtime();
     void require_standalone_scalar_ports() const;
@@ -127,7 +130,7 @@ private:
     std::deque<ExposedPort> exposed_inputs_;
     std::deque<ExposedPort> exposed_outputs_;
     std::vector<std::shared_ptr<void>> exposed_input_states_;
-    std::deque<ExposedOutputValue> exposed_output_values_;
+    std::deque<ExposedValue> exposed_output_values_;
     // Internal output storage of each exposed output, parallel to
     // exposed_outputs_. Resolved with compiled_runtime_ and pointing into
     // elements it owns, so it is replaced and cleared together with it.

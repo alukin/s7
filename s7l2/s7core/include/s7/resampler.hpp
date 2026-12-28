@@ -19,6 +19,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 namespace s7 {
@@ -49,14 +50,22 @@ namespace resampling {
 // more than max_taps taps.
 [[nodiscard]] std::vector<long double> design_anti_aliasing(const Rate& input, const Rate& output,
                                                             double attenuation_db, std::size_t max_taps = 1u << 20);
+[[nodiscard]] std::vector<float128_t> design_anti_aliasing128(const Rate& input, const Rate& output,
+                                                              float128_t attenuation_db, std::size_t max_taps = 1u << 20);
 
 // Position of output sample `step` (time step / output) in input samples,
-// split into a whole index and the fraction in [0, 1), exactly.
+// split into an exact whole index and a rounded fractional part.
 struct Position {
     std::uint64_t index{};
     long double fraction{};
 };
 [[nodiscard]] Position input_position(std::uint64_t step, const Rate& input, const Rate& output);
+struct Position128 {
+    std::uint64_t index{};
+    float128_t fraction{};
+    float128_t remaining{}; // Rounded separately so a fraction near 1 keeps its complement.
+};
+[[nodiscard]] Position128 input_position128(std::uint64_t step, const Rate& input, const Rate& output);
 // Whether sample a of a domain at rate_a comes strictly before sample b of a
 // domain at rate_b (times a / rate_a and b / rate_b, compared exactly).
 [[nodiscard]] bool sample_before(std::uint64_t a, const Rate& rate_a, std::uint64_t b, const Rate& rate_b);
@@ -101,8 +110,11 @@ class ResamplerT final : public Element, public RateChangingElement {
 public:
     using value_type = signal_storage_t<Type>;
     using weight_type = signal_storage_t<component_signal_type(Type)>;
+    static constexpr bool wide_weights = std::is_same_v<weight_type, float128_t>;
+    using attenuation_type = std::conditional_t<wide_weights, float128_t, double>;
 
-    explicit ResamplerT(int order = 0, double stopband_attenuation_db = 60, std::optional<double> output_rate_hz = std::nullopt)
+    explicit ResamplerT(int order = 0, attenuation_type stopband_attenuation_db = 60,
+                        std::optional<double> output_rate_hz = std::nullopt)
         : Element("Resampler", true), order_(order), attenuation_db_(stopband_attenuation_db)
     {
         if (order < 0 || order > 2) throw std::invalid_argument("Resampler order must be 0, 1 or 2.");
@@ -121,13 +133,18 @@ public:
     void adopt_rate(const Rate& rate) override { output_rate_ = rate; }
     void adopt_input_rate(const Rate& input) override
     {
-        input_rate_ = input;
-        taps_.clear();
+        std::vector<weight_type> taps;
         if (output_rate_ && rateless_than(*output_rate_, input)) {
-            for (const auto tap : resampling::design_anti_aliasing(input, *output_rate_, attenuation_db_)) {
-                taps_.push_back(static_cast<weight_type>(tap));
+            if constexpr (wide_weights) {
+                taps = resampling::design_anti_aliasing128(input, *output_rate_, attenuation_db_);
+            } else {
+                const auto designed = resampling::design_anti_aliasing(input, *output_rate_, attenuation_db_);
+                taps.reserve(designed.size());
+                for (const auto tap : designed) taps.push_back(static_cast<weight_type>(tap));
             }
         }
+        taps_.swap(taps);
+        input_rate_ = input;
     }
     [[nodiscard]] bool changes_rate() const override { return input_rate_ && output_rate_ && *input_rate_ != *output_rate_; }
 
@@ -151,18 +168,32 @@ public:
             return;
         }
         if (captured_ == 0) throw std::logic_error("Resampler stepped before its input domain produced a sample.");
-        const auto position = resampling::input_position(step_++, *input_rate_, *output_rate_);
-        const auto u = static_cast<weight_type>(position.fraction);
+        const auto position = [&] {
+            if constexpr (wide_weights) {
+                return resampling::input_position128(step_++, *input_rate_, *output_rate_);
+            } else {
+                return resampling::input_position(step_++, *input_rate_, *output_rate_);
+            }
+        }();
         std::int64_t n = static_cast<std::int64_t>(position.index);
         if (order_ == 0) {
             output_ = sample(n);
         } else {
             --n; // one input period late: interpolate between received samples
+            const auto u = static_cast<weight_type>(position.fraction);
+            const auto remaining = [&] {
+                if constexpr (wide_weights) return position.remaining;
+                else return weight_type(1) - u;
+            }();
             if (order_ == 1) {
-                output_ = sample(n) * (weight_type(1) - u) + sample(n + 1) * u;
+                output_ = sample(n) * remaining + sample(n + 1) * u;
             } else {
-                output_ = sample(n - 1) * (u * (u - weight_type(1)) / weight_type(2)) +
-                          sample(n) * ((weight_type(1) - u) * (weight_type(1) + u)) +
+                const auto u_minus_one = [&] {
+                    if constexpr (wide_weights) return -remaining;
+                    else return u - weight_type(1);
+                }();
+                output_ = sample(n - 1) * (u * u_minus_one / weight_type(2)) +
+                          sample(n) * (remaining * (weight_type(1) + u)) +
                           sample(n + 1) * (u * (u + weight_type(1)) / weight_type(2));
             }
         }
@@ -211,7 +242,7 @@ private:
     }
 
     int order_;
-    double attenuation_db_;
+    attenuation_type attenuation_db_;
     std::optional<Rate> input_rate_, output_rate_;
     std::optional<Rate> declared_output_;  // output_rate_hz, when given
     std::vector<weight_type> taps_;

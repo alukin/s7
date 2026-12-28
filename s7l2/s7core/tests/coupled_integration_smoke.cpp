@@ -308,7 +308,9 @@ void gauss_equilibrium_scaling() {
     stiff_runtime.step(); stiff_runtime.step();
     const double z = -h/tau;
     const double pole = (1+z/2+z*z/12)/(1-z/2+z*z/12);
-    near(stiff_runtime.real_output_of("x"), equilibrium+pole*(initial-equilibrium), 2e-6,
+    const auto expected = equilibrium + pole*(initial-equilibrium);
+    const auto ulp = std::nextafter(expected, std::numeric_limits<double>::infinity()) - expected;
+    near(stiff_runtime.real_output_of("x"), expected, ulp,
          "Gauss large-state Jacobian transition");
     require(stiff_runtime.numerical_diagnostics().jacobian_probes > 0,
             "Large-state case must exercise finite-difference Newton probes");
@@ -473,7 +475,7 @@ void restrictions_and_failure() {
     bool invalid = false;
     try { s7::EulerIntegratorT<s7::SignalType::F32> unsupported(.1f, 0.f, 2); }
     catch (const std::invalid_argument&) { invalid = true; }
-    require(invalid, "Non-F64 substeps must fail");
+    require(invalid, "Unsupported F32 substeps must fail");
     invalid = false;
     try { s7::EulerIntegrator unsupported(.1, 0., 0); }
     catch (const std::invalid_argument&) { invalid = true; }
@@ -482,7 +484,11 @@ void restrictions_and_failure() {
     s7::NodeRuntime nonfinite(s7::Compiler::compile(graph(Case{Model::RC, .1, 1,
         std::numeric_limits<double>::infinity(), 0, 0}, Method::GaussLegendre)));
     bool failed = false;
-    try { nonfinite.step(); } catch (const std::runtime_error&) { failed = true; }
+    try { nonfinite.step(); } catch (const std::runtime_error& error) {
+        const std::string_view message(error.what());
+        failed = message.contains("Nonfinite base derivative") && message.contains("region 'x'") &&
+                 message.contains("component 'x'") && message.contains("Newton iterations=0");
+    }
     require(failed && nonfinite.step_count() == 0 && state_of(nonfinite, Model::RC)[0] == 0,
             "Nonfinite derivative must roll back publication");
 
@@ -494,9 +500,20 @@ void restrictions_and_failure() {
     divergent.connect("square", 0, "gain", 0); divergent.connect("gain", 0, "x", 0);
     s7::NodeRuntime unstable(s7::Compiler::compile(divergent));
     failed = false;
-    try { unstable.step(); } catch (const std::runtime_error&) { failed = true; }
-    require(failed && unstable.step_count() == 0 && state_of(unstable, Model::RC)[0] == 1,
-            "Failed nonlinear solve must leave state unpublished");
+    std::string rejection;
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        failed = false;
+        try { unstable.step(); } catch (const std::runtime_error& error) {
+            const std::string_view message(error.what());
+            failed = message.contains("Gauss-Legendre") && message.contains("region 'x'") &&
+                     message.contains("component 'x'") && message.contains("residual=") &&
+                     message.contains("bound=") && message.contains("Newton iterations=") &&
+                     (attempt == 0 || message == rejection);
+            rejection = message;
+        }
+        require(failed && unstable.step_count() == 0 && state_of(unstable, Model::RC)[0] == 1,
+                "Failed nonlinear solve must restore publication and report the same cause on retry");
+    }
 
     double source_value = 0;
     s7::Schema retry_schema("retry_after_nonfinite_input");
@@ -703,6 +720,115 @@ void rate_domain_stages() {
                     "Accepted integration samples count each active coupled rate domain once");
     }
 }
+void binary128_regions() {
+    using s7::SignalType;
+    constexpr auto wide = SignalType::F128;
+    constexpr auto complex = SignalType::C128;
+    using Real = s7::float128_t;
+    using Complex = s7::signal_storage_t<complex>;
+    const Real h = s7::math::ldexp(Real{1}, -8);
+    const Real delta = s7::math::ldexp(Real{1}, -80);
+    const Real initial = Real{1} + delta;
+    const Real a = Real{1} - h*h/12, b = h/2;
+    // The exact Gauss update on x'=-y, y'=x is the [2/2] Padé rotation.
+    const Real cosine = (a*a - b*b)/(a*a + b*b);
+    const Real sine = 2*a*b/(a*a + b*b);
+    const Real bound = 128 * std::numeric_limits<Real>::epsilon();
+    std::vector<std::array<Real, 2>> forward;
+    for (const bool reverse : {false, true}) {
+        s7::Schema schema{"wide_gauss"};
+        const auto state = [&](const std::string& id, Real value) {
+            schema.add_element(id, [=] { return std::make_unique<s7::GaussLegendreIntegratorT<wide>>(h, value); });
+        };
+        if (reverse) { state("y", 0); state("x", initial); }
+        else { state("x", initial); state("y", 0); }
+        state("integral", 0);
+        schema.add_element("negative", [] { return std::make_unique<s7::GainT<wide>>(Real{-1}); });
+        schema.connect("y", 0, "negative", 0);
+        schema.connect("negative", 0, "x", 0);
+        schema.connect("x", 0, "y", 0);
+        schema.connect("x", 0, "integral", 0);
+        s7::NodeRuntime runtime(s7::Compiler::compile(schema));
+        Real x = initial, y = 0;
+        for (std::size_t sample = 0; sample < 32; ++sample) {
+            runtime.step();
+            const std::array<Real, 2> measured{runtime.output_of<wide>("x"), runtime.output_of<wide>("y")};
+            require(s7::math::abs(measured[0] - x) <= bound && s7::math::abs(measured[1] - y) <= bound,
+                    "F128 Gauss disagrees with the independent Padé update");
+            require(s7::math::abs(runtime.output_of<wide>("integral") - measured[1]) <= bound,
+                    "A downstream F128 Gauss region did not receive its upstream trial states");
+            if (sample == 0) require(measured[0] == initial && measured[1] == 0, "F128 Gauss narrowed its initial state");
+            require(runtime.output_of<wide>("negative") == -measured[1], "F128 Gauss exposed a trial output");
+            if (reverse) require(measured == forward[sample], "F128 Gauss depends on declaration order");
+            else forward.push_back(measured);
+            std::tie(x, y) = std::pair{x*cosine - y*sine, x*sine + y*cosine};
+        }
+    }
+
+    // With z = -h/tau = -10, the independent scalar Padé pole is 13/43.
+    const Real equilibrium = 1'000'000;
+    auto& registry = s7::ElementRegistry::instance();
+    s7::register_builtin_elements(registry);
+    s7::Schema stiff{"wide_gauss_stiff"};
+    stiff.set_rate(s7::Rate::from_hz(1000));
+    stiff.add_element(s7::make_element_spec("x", *registry.find("GaussLegendreIntegrator"),
+                                           {{"type", "F128"}, {"initial_value", "1000000.0001"}}));
+    stiff.add_element("equilibrium", [=] { return std::make_unique<s7::ConstantT<wide>>(equilibrium); });
+    stiff.add_element("difference", [] { return std::make_unique<s7::AdderT<wide>>(std::vector<Real>{1, -1}); });
+    stiff.add_element("rate", [] { return std::make_unique<s7::GainT<wide>>(Real{10000}); });
+    stiff.connect("equilibrium", 0, "difference", 0);
+    stiff.connect("x", 0, "difference", 1);
+    stiff.connect("difference", 0, "rate", 0);
+    stiff.connect("rate", 0, "x", 0);
+    s7::NodeRuntime stiff_runtime(s7::Compiler::compile(stiff));
+    stiff_runtime.step();
+    const auto initial_stiff = stiff_runtime.output_of<wide>("x");
+    stiff_runtime.step();
+    const auto expected_stiff = equilibrium + (initial_stiff - equilibrium) * Real{13} / Real{43};
+    require(s7::math::abs(stiff_runtime.output_of<wide>("x") - expected_stiff) <= s7::math::ldexp(Real{1}, -93),
+            "F128 stiff Gauss endpoint differs from the Padé result by more than one ULP");
+    require(stiff_runtime.numerical_diagnostics().jacobian_probes > 0,
+            "F128 stiff Gauss case must exercise finite-difference Newton probes");
+
+    for (const int substeps : {2, 32}) {
+        s7::Schema schema{"wide_euler"};
+        schema.set_rate(s7::Rate::from_hz(2));
+        schema.add_element("input", [=] { return std::make_unique<s7::ConstantT<complex>>(Complex{delta, -delta}); });
+        schema.add_element("x", [=] {
+            return std::make_unique<s7::EulerIntegratorT<complex>>(std::nullopt, Complex{initial, initial}, substeps);
+        });
+        schema.connect("input", 0, "x", 0);
+        s7::NodeRuntime runtime(s7::Compiler::compile(schema));
+        runtime.step();
+        require(runtime.output_of<complex>("x") == Complex{initial, initial}, "C128 Euler substeps changed startup");
+        runtime.step();
+        require(runtime.output_of<complex>("x") == Complex{initial + delta/2, initial - delta/2},
+                "C128 Euler substeps lost a small real or imaginary increment");
+        require(runtime.numerical_diagnostics().trial_derivative_vectors == 2 * std::size_t(substeps - 1),
+                "C128 Euler did not execute the selected substeps");
+    }
+
+    s7::Schema overflow{"wide_euler_failure"};
+    overflow.set_rate(s7::Rate::from_hz(1));
+    overflow.add_element("source", [] {
+        return std::make_unique<s7::ConstantT<wide>>(std::numeric_limits<Real>::max());
+    });
+    overflow.add_element("x", [] {
+        return std::make_unique<s7::EulerIntegratorT<wide>>(std::nullopt, std::numeric_limits<Real>::max(), 2);
+    });
+    overflow.connect("source", 0, "x", 0);
+    s7::NodeRuntime failed(s7::Compiler::compile(overflow));
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        bool rejected = false;
+        try {
+            failed.step();
+        } catch (const std::runtime_error& error) {
+            rejected = std::string_view(error.what()).find("Euler substep endpoint") != std::string_view::npos;
+        }
+        require(rejected && failed.step_count() == 0 && failed.output_of<wide>("x") == std::numeric_limits<Real>::max(),
+                "A failed F128 Euler substep did not preserve the initial publication on retry");
+    }
+}
 } // namespace
 
 int main() try {
@@ -718,6 +844,7 @@ int main() try {
     region_boundaries();
     region_size_limits();
     rate_domain_stages();
+    binary128_regions();
     std::cout << "Coupled integration production checks passed\n";
     return 0;
 } catch (const std::exception& error) {

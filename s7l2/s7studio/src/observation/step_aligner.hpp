@@ -18,13 +18,13 @@ namespace s7studio::observation {
 // whichever samples happen to arrive next to each other. Coordinates may
 // arrive in any order. A step still incomplete after kMaxPendingSteps newer
 // steps started is discarded and counted (the mailbox dropped part of it).
-template <std::size_t N>
+template <std::size_t N, typename Value = double>
 class StepAligner {
 public:
-    using Point = std::array<double, N>;
+    using Point = std::array<Value, N>;
     static constexpr std::size_t kMaxPendingSteps = 8;
 
-    auto add(const std::int64_t step, const std::size_t axis, const double value) -> std::optional<Point>
+    auto add(const std::int64_t step, const std::size_t axis, const Value& value) -> std::optional<Point>
     {
         auto& pending = pending_[step];
         pending.values[axis] = value;

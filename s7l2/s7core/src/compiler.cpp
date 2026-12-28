@@ -317,18 +317,19 @@ ExecutableGraph Compiler::compile_impl(const Schema& nested_schema,
         region.method = checked_region.method;
         region.rate = checked_region.rate;
         region.step_seconds = checked_region.step_seconds;
+        region.state_type = checked_region.state_type;
         region.substeps = checked_region.substeps;
         region.state_ids = checked_region.states;
         region.upstream_state_ids = checked_region.upstream_states;
         for (const auto& id : checked_region.states) {
             auto* element = executable_graph.elements.at(id).get();
-            region.states.push_back(static_cast<double*>(element->output_ports()[0].value_ptr));
+            region.states.push_back(element->output_ports()[0].value_ptr);
         }
         for (const auto& edge : checked_region.derivative_connections) {
             // A derivative may be fed through a flattened nested schema's port.
             const auto [from_element, from_port] = source_of({edge.from_element, edge.from_port});
             const auto* source = executable_graph.elements.at(from_element).get();
-            region.derivatives.push_back(static_cast<const double*>(source->output_ports()[from_port].value_ptr));
+            region.derivatives.push_back(source->output_ports()[from_port].value_ptr);
         }
         const std::unordered_set<std::string> rhs(checked_region.rhs.begin(), checked_region.rhs.end());
         for (const auto& id : executable_graph.causal_order) {

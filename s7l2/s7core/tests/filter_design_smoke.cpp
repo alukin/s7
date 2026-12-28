@@ -17,6 +17,7 @@
 #include <s7/core.hpp>
 #include <s7/filter_design.hpp>
 #include <s7/json_parse.hpp>
+#include <s7/signal_values.hpp>
 
 #include <cmath>
 #include <complex>
@@ -447,6 +448,164 @@ void types()
     std::cout << "complex, F32 and F128 filters passed\n";
 }
 
+using Wide = s7::float128_t;
+
+Wide binary128(const char* text)
+{
+    return s7::signal_value_from_json<s7::SignalType::F128>(text, "expected response");
+}
+
+void binary128_runtime()
+{
+    // Cutoff is 1/4 + 2^-80 Hz, at 1 sample/s. A first-order low-pass has
+    // b0 = tan(pi*f)/(1 + tan(pi*f)) and a1 = 2*b0 - 1. At 1/4, b0 is 1/2
+    // and its derivative is pi/2. The quadratic remainder here is below 2^-154.
+    constexpr auto cutoff = "0.250000000000000000000000827180612553027674871408692";
+    constexpr Wide correction = s7::math::pi_v<Wide> * 0x1p-81;
+    boost::json::value graph = boost::json::object{{"name", "binary128 filter coefficients"},
+        {"elements", boost::json::array{
+            element("real", "Constant", {{"type", "F128"}, {"value", 1}}),
+            element("complex", "Constant", {{"type", "C128"}, {"value", boost::json::array{1, -2}}}),
+            element("biquad", "Biquad", {{"kind", "lowpass1"}, {"frequency_hz", cutoff}}),
+            element("prototype", "AnalogPrototypeFilter", {{"order", 1}, {"cutoff_hz", cutoff}})}},
+        {"connections", boost::json::array{wire("real", "biquad"), wire("complex", "prototype")}}};
+    auto runtime = compile(graph, 1);
+    Wide worst{};
+    for (const Wide base : {Wide{0.5}, Wide{1}}) {
+        runtime.step();
+        const auto expected = base + correction;
+        const auto real = runtime.output_of<s7::SignalType::F128>("biquad");
+        const auto complex = runtime.output_of<s7::SignalType::C128>("prototype");
+        require(complex.imag() == -2 * complex.real(), "C128 filter components diverged");
+        worst = std::max({worst, s7::math::abs(real - expected), s7::math::abs(complex.real() - expected)});
+    }
+    require(worst <= 0x1p-108, "binary128 filter lost a sub-binary64 cutoff difference: " + s7::format_binary128(worst));
+
+    // These poles are stable in F128. A long double round trip can move
+    // the coefficients onto the triangle boundary.
+    const auto errors = refusal("Biquad", {{"type", "F128"}, {"frequency_hz", 0x1p-43}}, 1);
+    require(errors.empty(), "F128 filter stability check narrowed its coefficients: " + errors);
+    require(refusal("Biquad", {{"type", "F128"}, {"frequency_hz", 0.25}, {"q", "100.0000000000000000000000001"}}, 1)
+                    .find("parameter 'q'") != std::string::npos,
+            "F128 Biquad accepted a Q above the exact metadata bound");
+    std::cout << "binary128 runtime filters: maximum step error " << s7::format_binary128(worst) << "\n";
+}
+
+void binary128_prototypes()
+{
+    // Independent 256-bit Arb reference at 47/256 of the sample rate.
+    // Evaluate the analog transfer directly at the prewarped complex frequency.
+    // Butterworth and Chebyshev I use products of normalized analog pole terms.
+    // Bessel uses Horner evaluation of the reverse polynomial and a bisected
+    // half-power point. No digital poles, pairing or sections are used.
+    struct Reference {
+        fd::Response response;
+        fd::Band band;
+        const char* real;
+        const char* imag;
+    };
+    constexpr Reference cases[]{
+        {fd::Response::Butterworth, fd::Band::Lowpass,
+         "0.0713681733257041134868532985674829427356", "0.0614688347139363939600585032011576219545"},
+        {fd::Response::Butterworth, fd::Band::Highpass,
+         "0.754332451262761116774622949075865716908", "0.649700484197893412972852060006452121470"},
+        {fd::Response::Butterworth, fd::Band::Bandpass,
+         "0.897278233890634607111270826064460912695", "-0.441465481081028142906266995626828797214"},
+        {fd::Response::Butterworth, fd::Band::Bandstop,
+         "1.82313624152263386338393752206767701799e-15", "-8.96992357042004204403173753742896554127e-16"},
+        {fd::Response::Chebyshev1, fd::Band::Lowpass,
+         "0.000797743775252041447068622406520870804358", "0.00145260630607785338221685732375602352689"},
+        {fd::Response::Chebyshev1, fd::Band::Highpass,
+         "-0.389382021999860042343676526163044605717", "-0.881614859297010804217042405856103901552"},
+        {fd::Response::Chebyshev1, fd::Band::Bandpass,
+         "0.767443509208366621838473256829109602459", "-0.531643580889685063918300043752192975520"},
+        {fd::Response::Chebyshev1, fd::Band::Bandstop,
+         "1.96775260265363887709751846961446356109e-18", "-1.07509671291642798910395461818155718114e-19"},
+        {fd::Response::Bessel, fd::Band::Lowpass,
+         "0.0632851329049054829470616333054323541897", "0.592394450547225247107531966704202540875"},
+        {fd::Response::Bessel, fd::Band::Highpass,
+         "-0.787549345697451273116049675081763845402", "-0.0879829333028798843418043356835529219892"},
+        {fd::Response::Bessel, fd::Band::Bandpass,
+         "0.971058390716633820626877820637208375098", "-0.233715543355441897949277649572945327918"},
+        {fd::Response::Bessel, fd::Band::Bandstop,
+         "1.64059245169716932239264844920073027484e-11", "-3.96716866611262974367011281937731693867e-11"},
+    };
+    const Wide angle = -2 * s7::math::pi_v<Wide> * 47 / 256;
+    using WideComplex = std::complex<Wide>;
+    const WideComplex z1(s7::math::cos(angle), s7::math::sin(angle));
+    Wide worst{};
+    for (const auto& c : cases) {
+        const fd::PrototypeSpec128 spec{c.response, c.band, 12, Wide{5} / 32, Wide{5} / 64, Wide{5} / 16, 1};
+        WideComplex actual{1};
+        for (const auto& s : fd::design(spec, s7::Rate{1, 1})) {
+            actual *= ((s.b2 * z1 + s.b1) * z1 + s.b0) / ((s.a2 * z1 + s.a1) * z1 + Wide{1});
+        }
+        const WideComplex expected(binary128(c.real), binary128(c.imag));
+        const Wide relative = s7::math::abs(actual - expected) / s7::math::abs(expected);
+        // Evaluating the order-12 reverse polynomial near its roots loses
+        // more digits than the closed-form prototypes.
+        const Wide bound = c.response == fd::Response::Bessel ? 0x1p-82 : 0x1p-100;
+        require(relative < bound, "binary128 prototype response " + std::to_string(static_cast<int>(c.response)) + "/" +
+                std::to_string(static_cast<int>(c.band)) + " relative error: " + s7::format_binary128(relative));
+        worst = std::max(worst, relative);
+    }
+    std::cout << "12 binary128 prototype designs: maximum relative complex error " << s7::format_binary128(worst) << "\n";
+}
+
+void binary128_biquads()
+{
+    // 100-decimal-digit analog prototype at s=(1-u)/((1+u)*tan(pi*f0)).
+    // H(0) and H'(0) in u=z^-1 give the first two impulse samples without
+    // deriving digital coefficients. The cutoff's perturbation is below binary64 resolution.
+    constexpr struct {
+        const char* kind;
+        const char* first;
+        const char* second;
+    } cases[]{
+        {"lowpass", "0.19101090607687895796403206608554288020065", "0.47249253255412350207570730569720915285632"},
+        {"highpass", "0.42783173023430301043366201170718564599037", "-0.65302453455903730737700819050755576705159"},
+        {"bandpass", "0.38115736368881803160230592220727147380898", "0.18053200200491380530130088481034661419527"},
+        {"notch", "0.61884263631118196839769407779272852619102", "-0.18053200200491380530130088481034661419527"},
+        {"allpass", "0.23768527262236393679538815558545705238205", "-0.36106400400982761060260176962069322839054"},
+        {"peak", "1.14081517947171062567516505760596608906985", "0.07098736177620303788284722966851281659325"},
+        {"lowshelf", "1.14091909284464458498870937028799892248269", "0.22158578444104490208895032635889553896588"},
+        {"highshelf", "1.23806986269366881345315025654853766432178", "-0.24045410707764288841872498096283314210717"},
+        {"lowpass1", "0.40054381631017099654420253941947896631465", "0.48021693505170998262264219338063640572949"},
+        {"highpass1", "0.59945618368982900345579746058052103368535", "-0.48021693505170998262264219338063640572949"},
+        {"allpass1", "-0.19891236737965800691159492116104206737071", "0.96043387010341996524528438676127281145900"},
+    };
+    const auto cutoff = s7::format_binary128(Wide{3}/16 + 0x1p-80);
+    Wide worst{};
+    for (const auto& c : cases) {
+        boost::json::object settings{{"kind", c.kind}, {"frequency_hz", cutoff}, {"q", 0.75}, {"gain_db", 3}};
+        boost::json::value graph = boost::json::object{{"name", "binary128 biquad impulse"},
+            {"elements", boost::json::array{
+                element("pulse", "StepGenerator", {{"type", "F128"}, {"initial_value", 1},
+                                                    {"final_value", 0}, {"start_time", 1}}),
+                element("imaginary", "Gain", {{"factor", -2}}),
+                element("pack", "ReImToComplex", {}),
+                element("real", "Biquad", settings), element("complex", "Biquad", settings),
+                element("unpack", "ComplexToReIm", {})}},
+            {"connections", boost::json::array{
+                wire("pulse", "real"), wire("pulse", "pack"), wire("pulse", "imaginary"),
+                wire("imaginary", "pack", 1), wire("pack", "complex"), wire("complex", "unpack")}}};
+        auto runtime = compile(graph, 1);
+        for (const auto expected : {binary128(c.first), binary128(c.second)}) {
+            runtime.step();
+            const auto real = runtime.output_of<s7::SignalType::F128>("real");
+            const auto complex = runtime.output_of<s7::SignalType::C128>("complex");
+            require(complex.real() == real && complex.imag() == -2 * real &&
+                    runtime.output_of<s7::SignalType::F128>("unpack", 0) == real &&
+                    runtime.output_of<s7::SignalType::F128>("unpack", 1) == -2 * real,
+                    "C128 filter components must match the separate F128 signal");
+            const auto error = s7::math::abs(expected - real);
+            require(error < 0x1p-106, std::string(c.kind) + " binary128 impulse error " + s7::format_binary128(error));
+            worst = std::max(worst, error);
+        }
+    }
+    std::cout << "11 binary128 Biquad kinds: maximum impulse error " << s7::format_binary128(worst) << "\n";
+}
+
 // 6: refused parameters.
 void refusals()
 {
@@ -494,6 +653,9 @@ int main()
         biquad_identity();
         measured_responses();
         types();
+        binary128_runtime();
+        binary128_prototypes();
+        binary128_biquads();
         refusals();
         std::cout << "filter design checks passed\n";
         return 0;

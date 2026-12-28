@@ -101,6 +101,27 @@ See [the metadata format](ELEMENT_DEV_GUIDE.md#metadata) for a complete example.
 The C++ ElementMetadata interface remains available to existing third-party
 implementations.
 
+### Optional binary128 support
+
+List F128 or C128 in the element's allowed signal types when the factory
+and its numerical implementation support that width. Use
+`s7::signal_storage_t<T>` for port storage and `s7::math` for signal math.
+Use `s7::signal_value_from_json<T>()` for typed signal parameters,
+including complex values. For a real design parameter such as a phase or
+threshold, declare metadata type `value` and call
+`ctx.get_real_as<s7::float128_t>("phase")` in the wide factory.
+`ctx.get_real_as<double>()` supports the binary64 path. Both check
+finiteness and compare against the declared metadata bounds in the
+selected precision. Quoted decimals preserve binary128 values in a
+diagram. Use `s7::format_binary128()` when exporting decimal text.
+
+The plugin loader smoke test includes a small opt-in fixture. It runs the
+F64 default, verifies an F128 parameter of `1 − 2⁻⁸⁰` exactly, and rejects
+`1 + 2⁻⁸⁰` when the declared upper bound is 1. A separate F64-only fixture
+tests the explicit conversion boundary. Use those cases as a starting
+point for regressions in a plug-in's own parameter and arithmetic paths.
+[Opt-in plugin fixture](../s7runtime/tests/test_plugin_f128.cpp).
+
 `s7spectral/` is the reference third-party plugin: it is kept out of the main build and is built against the installed SDK by `ctest -R s7spectral_sdk_smoke` (`tools/test_third_party_plugin.sh`), which then loads it with `PluginLoader` and checks that its `WindowedFFT` element measures a sine correctly. The test is skipped when `fftw3f` is not installed.
 
 ### Plugin licensing

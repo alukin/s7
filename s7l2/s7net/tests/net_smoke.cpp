@@ -88,6 +88,50 @@ std::uint64_t stream_elements(const s7::transport::IRuntimeNetEndpoint& endpoint
     return 0;
 }
 
+template <s7::SignalType Type>
+void binary128_boundaries()
+{
+    using namespace s7;
+    const auto delta = math::ldexp(float128_t{1}, -80);
+    const auto decimal = format_binary128(1 + delta);
+    boost::json::value sample(decimal);
+    signal_storage_t<Type> expected{1 + delta};
+    if constexpr (Type == SignalType::C128) {
+        sample = boost::json::array{decimal, format_binary128(-delta)};
+        expected = {1 + delta, -delta};
+    }
+    for (const bool array : {false, true}) {
+        auto endpoint = std::make_shared<transport::InMemoryRuntimeNetEndpoint>();
+        RuntimeNetContext::set_endpoint(endpoint);
+        auto params = boost::json::object{{"stream_id", kStream}, {"type", signal_type_name(Type)}};
+        if (array) params["shape"] = boost::json::array{2};
+        Schema producer("wide producer"), consumer("wide consumer");
+        producer.set_rate(Rate::from_hz(1));
+        consumer.set_rate(Rate::from_hz(1));
+        if (array) {
+            add(producer, "samples", "VectorConstant", {{"type", signal_type_name(Type)}, {"values", boost::json::array{sample, 2}}});
+            add(producer, "sink", "NetArraySink", params);
+            add(consumer, "source", "NetArraySource", params);
+            add(consumer, "sample", "UnpackVector", {{"components", 2}, {"type", signal_type_name(Type)}});
+            consumer.connect("source", 0, "sample", 0);
+        } else {
+            add(producer, "samples", "Constant", {{"type", signal_type_name(Type)}, {"value", sample}});
+            add(producer, "sink", "NetSink", params);
+            add(consumer, "sample", "NetSource", params);
+        }
+        producer.connect("samples", 0, "sink", 0);
+        NodeRuntime tx(Compiler::compile(producer)), rx(Compiler::compile(consumer));
+        for (int n = 0; n < 3; ++n) {
+            tx.step();
+            rx.step();
+            expect(rx.output_of<Type>("sample") == expected, "Network boundary lost binary128 signal bits");
+            if (array)
+                expect(rx.output_of<Type>("sample", 1) == signal_storage_t<Type>{2}, "Network array changed component order");
+        }
+        RuntimeNetContext::set_endpoint(nullptr);
+    }
+}
+
 } // namespace
 
 int main()
@@ -95,6 +139,8 @@ try {
     auto& registry = s7::ElementRegistry::instance();
     s7::register_builtin_elements(registry);
     s7::register_net_elements(registry);
+    binary128_boundaries<s7::SignalType::F128>();
+    binary128_boundaries<s7::SignalType::C128>();
     for (auto field : {"max_elements_per_packet", "send_log_max_packets"}) {
         const auto compile_limit = [field](std::int64_t value) {
             s7::Schema schema("packet_limits");

@@ -5,10 +5,11 @@
     {
       "type_name": "PhaseDifference",
       "display_name": "PhaseDifference",
-      "description": "Subtracts phase_b from phase_a and wraps the result into [-pi,pi) radians. Both exposed inputs and the difference output are F64 phase signals. Combinational network; no state or instance JSON parameters. Tune the internal PhaseWrap for a different interval.",
+      "description": "Subtracts phase_b from phase_a and wraps the result into [-pi,pi) radians. Both exposed inputs and the difference output use the selected real precision. Combinational network; no state. Tune the internal PhaseWrap for a different interval.",
       "category": "math",
       "version": "1.0.0",
       "schema": {
+        "real_precision": true,
         "name": "PhaseDifference",
         "elements": [
           {
@@ -63,10 +64,11 @@
     {
       "type_name": "FirstOrderLag",
       "display_name": "FirstOrderLag",
-      "description": "Smooths input with a first-order lag: tau*y'=input-y. Exposed F64 signals: input (signal units), tau (strictly positive seconds), output (same units as input). tau is a signal input, not a JSON parameter. Internal forward-Euler state starts at 0; choose dt small relative to tau (dt/tau < 2 for constant-tau stability). Default dt=0.001 s (1 kHz). No instance JSON parameters; tune internal state.initial_value in the nested editor.",
+      "description": "Smooths input with a first-order lag: tau*y'=input-y. Exposed real signals: input (signal units), tau (strictly positive seconds), output (same units as input). tau is a signal input, not a JSON parameter. Internal forward-Euler state starts at 0; choose dt small relative to tau (dt/tau < 2 for constant-tau stability). Default dt=0.001 s (1 kHz). Tune internal state.initial_value in the nested editor.",
       "category": "control",
       "version": "1.0.0",
       "schema": {
+        "real_precision": true,
         "name": "FirstOrderLag",
         "elements": [
           {
@@ -138,10 +140,11 @@
     {
       "type_name": "RMSDetector",
       "display_name": "RMSDetector",
-      "description": "Estimates an exponential root-mean-square level: tau*q'=input^2-q; rms=sqrt(q). F64 input and rms use the same signal units; tau is an exposed positive time-constant signal in seconds, not a JSON parameter. Internal q starts at 0 and is limited to nonnegative values; tau >= dt is recommended. Default dt=0.001 s (1 kHz). No instance JSON parameters; the nested editor exposes the state and limiter settings.",
+      "description": "Estimates an exponential root-mean-square level: tau*q'=input^2-q; rms=sqrt(q). Input and rms use the same signal units; tau is an exposed positive time-constant signal in seconds, not a JSON parameter. Internal q starts at 0 and is limited to nonnegative values; tau >= dt is recommended. Default dt=0.001 s (1 kHz). The nested editor exposes the state and limiter settings.",
       "category": "signal_processing",
       "version": "1.0.0",
       "schema": {
+        "real_precision": true,
         "name": "RMSDetector",
         "elements": [
           {
@@ -290,10 +293,11 @@
     {
       "type_name": "PIController",
       "display_name": "PIController",
-      "description": "Controls from an error signal using proportional and integral paths. Exposed F64 inputs: error, kp (output/error units), ki (output/error/second). Gains are signals, not JSON parameters. control is limited to [-1,1]; unlimited exposes the pre-limit sum. Integral state starts at 0 with forward Euler; back-calculation gain is 10/s. Default dt=0.001 s (1 kHz). No instance JSON parameters; tune internal limits, initial state and tracking weight in the nested editor.",
+      "description": "Controls from an error signal using proportional and integral paths. Exposed inputs: error, kp (output/error units), ki (output/error/second). Gains are signals, not JSON parameters. control is limited to [-1,1]; unlimited exposes the pre-limit sum. Integral state starts at 0 with forward Euler; back-calculation gain is 10/s. Default dt=0.001 s (1 kHz). Tune internal limits, initial state and tracking weight in the nested editor.",
       "category": "control",
       "version": "1.0.0",
       "schema": {
+        "real_precision": true,
         "name": "PIController",
         "elements": [
           {
@@ -463,6 +467,7 @@
       "category": "control",
       "version": "1.0.0",
       "schema": {
+        "real_precision": true,
         "name": "PIDController",
         "elements": [
           {
@@ -687,23 +692,29 @@
             "element": "p",
             "port": 1,
             "description": "Proportional gain. Multiplies the current error (reference minus measurement). Units: output / input.",
-            "fixed_value": { "default": 1 }
+            "fixed_value": {
+              "default": 1
+            }
           },
           {
             "name": "ki",
             "type": "F64",
             "element": "i_gain",
             "port": 1,
-            "description": "Integral gain. Scales how fast persistent error builds the integral contribution. Units: output / (input × second).",
-            "fixed_value": { "default": 0 }
+            "description": "Integral gain. Scales how fast persistent error builds the integral contribution. Units: output / (input \u00d7 second).",
+            "fixed_value": {
+              "default": 0
+            }
           },
           {
             "name": "kd",
             "type": "F64",
             "element": "derivative",
             "port": 1,
-            "description": "Derivative gain. Scales the response opposing changes in the filtered measurement. Units: output × second / input.",
-            "fixed_value": { "default": 0 }
+            "description": "Derivative gain. Scales the response opposing changes in the filtered measurement. Units: output \u00d7 second / input.",
+            "fixed_value": {
+              "default": 0
+            }
           },
           {
             "name": "tau",
@@ -711,7 +722,10 @@
             "element": "filter_rate",
             "port": 1,
             "description": "Derivative filter time constant in seconds. A larger positive value smooths measurement changes more and makes the derivative respond more slowly.",
-            "fixed_value": { "default": 0.01, "positive": true }
+            "fixed_value": {
+              "default": 0.01,
+              "positive": true
+            }
           }
         ],
         "exposed_outputs": [
@@ -720,7 +734,7 @@
             "type": "F64",
             "element": "limit",
             "port": 0,
-            "description": "Controller command to the plant, limited to the range −1 to 1."
+            "description": "Controller command to the plant, limited to the range \u22121 to 1."
           },
           {
             "name": "unlimited",
@@ -736,10 +750,11 @@
     {
       "type_name": "SurfacePlane",
       "display_name": "Surface: Plane",
-      "description": "x + 2y; editable stateless F64 schema, inputs x/y. ",
+      "description": "x + 2y; editable stateless schema, inputs x/y. ",
       "category": "math",
       "version": "1.0.0",
       "schema": {
+        "real_precision": true,
         "name": "SurfacePlane",
         "elements": [
           {
@@ -808,10 +823,11 @@
     {
       "type_name": "SurfaceBowl",
       "display_name": "Surface: Bowl",
-      "description": "x\u00b2 + y\u00b2; editable stateless F64 schema, inputs x/y. ",
+      "description": "x\u00b2 + y\u00b2; editable stateless schema, inputs x/y. ",
       "category": "math",
       "version": "1.0.0",
       "schema": {
+        "real_precision": true,
         "name": "SurfaceBowl",
         "elements": [
           {
@@ -909,10 +925,11 @@
     {
       "type_name": "SurfaceSaddle",
       "display_name": "Surface: Saddle",
-      "description": "x\u00b2 \u2212 y\u00b2; editable stateless F64 schema, inputs x/y. ",
+      "description": "x\u00b2 \u2212 y\u00b2; editable stateless schema, inputs x/y. ",
       "category": "math",
       "version": "1.0.0",
       "schema": {
+        "real_precision": true,
         "name": "SurfaceSaddle",
         "elements": [
           {
@@ -1015,10 +1032,11 @@
     {
       "type_name": "SurfaceGaussian",
       "display_name": "Surface: Gaussian",
-      "description": "exp(\u2212x\u00b2\u2212y\u00b2); editable stateless F64 schema, inputs x/y. ",
+      "description": "exp(\u2212x\u00b2\u2212y\u00b2); editable stateless schema, inputs x/y. ",
       "category": "math",
       "version": "1.0.0",
       "schema": {
+        "real_precision": true,
         "name": "SurfaceGaussian",
         "elements": [
           {
@@ -1142,10 +1160,11 @@
     {
       "type_name": "SurfaceWave",
       "display_name": "Surface: Wave",
-      "description": "sin(x) cos(y); editable stateless F64 schema, inputs x/y. ",
+      "description": "sin(x) cos(y); editable stateless schema, inputs x/y. ",
       "category": "math",
       "version": "1.0.0",
       "schema": {
+        "real_precision": true,
         "name": "SurfaceWave",
         "elements": [
           {
@@ -1235,10 +1254,11 @@
     {
       "type_name": "SurfaceSinc",
       "display_name": "Surface: Sinc",
-      "description": "sin(r)/r; analytic extension f(0,0)=1; editable stateless F64 schema, inputs x/y. ",
+      "description": "sin(r)/r; analytic extension f(0,0)=1; editable stateless schema, inputs x/y. ",
       "category": "math",
       "version": "1.0.0",
       "schema": {
+        "real_precision": true,
         "name": "SurfaceSinc",
         "elements": [
           {
@@ -1432,10 +1452,11 @@
     {
       "type_name": "SurfaceIdentity",
       "display_name": "Surface: Identity",
-      "description": "f(z)=z; editable stateless F64 schema, inputs x/y. ",
+      "description": "f(z)=z; editable stateless schema, inputs x/y. ",
       "category": "math",
       "version": "1.0.0",
       "schema": {
+        "real_precision": true,
         "name": "SurfaceIdentity",
         "elements": [
           {
@@ -1487,10 +1508,11 @@
     {
       "type_name": "SurfaceSquare",
       "display_name": "Surface: Square",
-      "description": "f(z)=z\u00b2; editable stateless F64 schema, inputs x/y. ",
+      "description": "f(z)=z\u00b2; editable stateless schema, inputs x/y. ",
       "category": "math",
       "version": "1.0.0",
       "schema": {
+        "real_precision": true,
         "name": "SurfaceSquare",
         "elements": [
           {
@@ -1629,10 +1651,11 @@
     {
       "type_name": "SurfaceInverse",
       "display_name": "Surface: Inverse",
-      "description": "f(z)=1/z; grid excludes pole; editable stateless F64 schema, inputs x/y. Requires nonzero denominator; use a pole-avoiding domain.",
+      "description": "f(z)=1/z; grid excludes pole; editable stateless schema, inputs x/y. Requires nonzero denominator; use a pole-avoiding domain.",
       "category": "math",
       "version": "1.0.0",
       "schema": {
+        "real_precision": true,
         "name": "SurfaceInverse",
         "elements": [
           {
@@ -1783,10 +1806,11 @@
     {
       "type_name": "SurfaceRational",
       "display_name": "Surface: Rational",
-      "description": "f(z)=(z\u22121)/(z+1); grid excludes pole; editable stateless F64 schema, inputs x/y. Requires nonzero denominator; use a pole-avoiding domain.",
+      "description": "f(z)=(z\u22121)/(z+1); grid excludes pole; editable stateless schema, inputs x/y. Requires nonzero denominator; use a pole-avoiding domain.",
       "category": "math",
       "version": "1.0.0",
       "schema": {
+        "real_precision": true,
         "name": "SurfaceRational",
         "elements": [
           {
@@ -2008,10 +2032,11 @@
     {
       "type_name": "SecondOrderLowPass",
       "display_name": "Second-order Low-pass Plant",
-      "description": "Editable zero-state analog-computer graph: x double-prime = omega0\u00b2(input-x)-2*zeta*omega0*x prime. F64 input, omega0 (rad/s), damping ratio, output. Two explicit Euler integrators; resolve fastest dynamics at the run rate.",
+      "description": "Editable zero-state analog-computer graph: x double-prime = omega0\u00b2(input-x)-2*zeta*omega0*x prime. Real input, omega0 (rad/s), damping ratio, output. Two explicit Euler integrators; resolve fastest dynamics at the run rate.",
       "category": "control",
       "version": "1.0.0",
       "schema": {
+        "real_precision": true,
         "name": "SecondOrderLowPass",
         "elements": [
           {
@@ -2196,10 +2221,11 @@
     {
       "type_name": "LeadLagController",
       "display_name": "LeadLagController",
-      "description": "Discrete lead/lag controller: u[n]=pole*u[n-1]+scale*(error[n]-zero*error[n-1]). F64 signal inputs error, scale (control/error units), zero and pole (dimensionless per-sample coefficients); outputs control, previous_error and previous_control. Both memories start at zero. No actuator limiter or instance JSON parameters. For positive scale and 0<pole<zero<1 this is lead; swapping zero/pole gives lag. Internal pole stability requires |pole|<1; exact input/output cancellation does not remove the stored state. Closed-loop stability requires separate verification. Changing rate changes the physical response of fixed coefficients.",
+      "description": "Discrete lead/lag controller: u[n]=pole*u[n-1]+scale*(error[n]-zero*error[n-1]). Real signal inputs error, scale (control/error units), zero and pole (dimensionless per-sample coefficients); outputs control, previous_error and previous_control. Both memories start at zero. No actuator limiter. For positive scale and 0<pole<zero<1 this is lead; swapping zero/pole gives lag. Internal pole stability requires |pole|<1; exact input/output cancellation does not remove the stored state. Closed-loop stability requires separate verification. Changing rate changes the physical response of fixed coefficients.",
       "category": "control",
       "version": "1.0.0",
       "schema": {
+        "real_precision": true,
         "name": "LeadLagController",
         "dt": 0.001,
         "elements": [
@@ -2367,11 +2393,29 @@
     {
       "type_name": "AudioEqualizer",
       "display_name": "Audio Equalizer",
-      "description": "5-band IIR audio equalizer: low shelf 100 Hz, peaks at 400 Hz, 1.6 kHz and 6 kHz (Q 1), high shelf 12 kHz. Band gains are F64 inputs in dB (connect constants; 0 dB leaves a band transparent). Each band is an allpass Biquad mixed with its gain (Regalia-Mitra), so gains may change while running without instability; cuts are narrower than boosts. Follows the run's rate: the band frequencies stay the same at any rate above 24 kHz. Zero initial state. Generated by tools/generate_audio_equalizer.py.",
+      "description": "5-band IIR audio equalizer: low shelf 100 Hz, peaks at 400 Hz, 1.6 kHz and 6 kHz (Q 1), high shelf 12 kHz. Band gains are real inputs in dB (connect constants; 0 dB leaves a band transparent). Each band is an allpass Biquad mixed with its gain (Regalia-Mitra), so gains may change while running without instability; cuts are narrower than boosts. Follows the run's rate: the band frequencies stay the same at any rate above 24 kHz. Zero initial state. Generated by tools/generate_audio_equalizer.py.",
       "category": "signal_processing",
       "version": "2.0.0",
       "schema": {
+        "real_precision": true,
         "name": "AudioEqualizer",
+        "f128_parameters": {
+          "low_db_scale": {
+            "factor": "0.115129254649702284200899572734218210380055074431438648801666"
+          },
+          "low_mid_db_scale": {
+            "factor": "0.115129254649702284200899572734218210380055074431438648801666"
+          },
+          "mid_db_scale": {
+            "factor": "0.115129254649702284200899572734218210380055074431438648801666"
+          },
+          "high_mid_db_scale": {
+            "factor": "0.115129254649702284200899572734218210380055074431438648801666"
+          },
+          "high_db_scale": {
+            "factor": "0.115129254649702284200899572734218210380055074431438648801666"
+          }
+        },
         "elements": [
           {
             "id": "in",

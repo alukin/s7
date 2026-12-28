@@ -32,12 +32,13 @@ struct ExecutableGraph {
     struct CoupledRegion {
         CoupledMethod method{CoupledMethod::None};
         Rate rate;
-        double step_seconds{};
+        float128_t step_seconds{};
+        SignalType state_type{SignalType::F64};
         int substeps{1};
         std::vector<std::string> state_ids;
         std::vector<std::string> upstream_state_ids;
-        std::vector<double*> states;
-        std::vector<const double*> derivatives;
+        std::vector<void*> states;
+        std::vector<const void*> derivatives;
         std::vector<Element*> rhs_execution;
     };
     std::string schema_name;

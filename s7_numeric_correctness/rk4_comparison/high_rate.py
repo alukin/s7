@@ -36,7 +36,7 @@ def f64_complex(point):
     return acb(float(x), float(y))
 
 
-def score(rate, count, methods, samples, as_complex=f64_complex):
+def score(rate, count, methods, samples, as_complex=f64_complex, *, diagnostics=False):
     z = acb(0, arb(fmpq(1, rate)))
     analytic_step = z.exp()
     gauss_step = amplification("s7-gauss", z)
@@ -45,6 +45,8 @@ def score(rate, count, methods, samples, as_complex=f64_complex):
     exact_error = {name: Maximum() for name in ("gauss", "rk4")}
     physical_error = {name: Maximum() for name in samples}
     implementation_error = {name: Maximum() for name in samples}
+    phase_error = {name: Maximum() for name in samples} if diagnostics else {}
+    norm_drift = {name: Maximum() for name in samples} if diagnostics else {}
     for n in range(count):
         exact_error["gauss"].add(abs(gauss-analytic))
         exact_error["rk4"].add(abs(rk4-analytic))
@@ -53,6 +55,9 @@ def score(rate, count, methods, samples, as_complex=f64_complex):
             physical_error[name].add(abs(measured-analytic))
             discrete = rk4 if name.startswith("native-rk4") else gauss
             implementation_error[name].add(abs(measured-discrete))
+            if diagnostics:
+                phase_error[name].add((measured * analytic.conjugate()).arg())
+                norm_drift[name].add(measured.real**2 + measured.imag**2 - 1)
         if n+1 < count:
             analytic *= analytic_step
             gauss *= gauss_step
@@ -61,11 +66,15 @@ def score(rate, count, methods, samples, as_complex=f64_complex):
         raise ArithmeticError("The propagated analytic enclosure disagrees with direct evaluation")
     if not gauss.overlaps(gauss_step**(count-1)) or not rk4.overlaps(rk4_step**(count-1)):
         raise ArithmeticError("The propagated discrete enclosure disagrees with direct evaluation")
-    return {
+    result = {
         "exact_discrete_error": {name: bound.record() for name, bound in exact_error.items()},
         "physical_error": {name: physical_error[name].record() for name in methods if name in samples},
         "implementation_error": {name: implementation_error[name].record() for name in methods if name in samples},
     }
+    if diagnostics:
+        result["phase_error_rad"] = {name: maximum.record() for name, maximum in phase_error.items()}
+        result["squared_norm_drift"] = {name: maximum.record() for name, maximum in norm_drift.items()}
+    return result
 
 
 def sweep_rate(plan, controls, builds, out, rate):

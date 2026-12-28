@@ -20,6 +20,11 @@ Use **Duration (s)** and **Sampling rate (Hz)** consistently for Run, Run Sweep 
 | [N4](RELEASE_0.3.1_WORKPLAN.md#n4) | Independent analytic and discrete controls qualify F64 and F128 across rates and horizons | OPEN |
 | [R1](RELEASE_0.3.1_WORKPLAN.md#r1) | Candidate builds, regressions, performance, packaging, documentation and compiler handoff verified | OPEN |
 
+The development build meets all five Gauss error budgets and both stiff
+one-ULP checks. Its full harmonic and nonlinear measurements and strict
+219-mode F128 review are recorded in the [development evidence ledger](RELEASE_0.3.1_WORKPLAN.md#gauss-trapezoid-and-sweep-verification).
+The package and platform results determine the candidate gate status.
+
 **Release decision.** Every row must PASS on the candidate with linked evidence. OPEN, FAIL, blocked, skipped or inconclusive mandatory checks mean HOLD. Record a maintainer GO before tagging or publishing. Reopen affected gates after changes. A missing backend or a silent downgrade cannot qualify as F128 support.
 
 ## Numerical contract

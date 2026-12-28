@@ -3,11 +3,15 @@
 
 #include "nonlinear_pendulum_cases.hpp"
 #include "local_schema_runner.hpp"
+#include "observation/scope_results.hpp"
 #include "phase_portrait_view_window.hpp"
 #include "scope_view_window.hpp"
 #include "viewers/viewer_manager.hpp"
 #include "viewers/viewer_registry.hpp"
 #include "viewers/line_plot_view.hpp"
+
+#include <s7/builtin_element_registry.hpp>
+#include <s7/signal_values.hpp>
 
 #include <QtGraphs/QLineSeries>
 
@@ -71,6 +75,89 @@ bool warningContains(s7studio::ui::ScopeViewWindow& scope, const QString& text) 
     auto* warning = scope.findChild<QToolButton*>(QStringLiteral("scope.statusWarning"));
     return warning && !warning->isHidden() && warning->toolTip().contains(text);
 }
+
+void binary128Recording(QApplication& app, const QString& directory)
+{
+    using namespace s7studio;
+    s7::register_builtin_elements(s7::ElementRegistry::instance());
+    observation::StorageOptions storage;
+    storage.memoryLimit = 4;
+    storage.temporaryDirectory = directory;
+    LocalSchemaRunner runner(nullptr, storage);
+    using boost::json::array;
+    using boost::json::object;
+    const auto model = object{{"name", "wide-recording"}, {"elements", array{
+        object{{"id", "precise"}, {"type", "StepGenerator"}, {"params", object{{"type", "F128"},
+            {"initial_value", "1.00000000000000000000000082718061255303"}, {"final_value", "1e400"}, {"start_time", 1}}}},
+        object{{"id", "ordinary"}, {"type", "Constant"}, {"params", object{{"type", "F64"}, {"value", 2}}}}}},
+        {"connections", array{}}};
+    bool completed = false, success = false;
+    QObject::connect(&runner, &LocalSchemaRunner::runCompleted, &app, [&](bool ok, const QString&) {
+        success = ok;
+        completed = true;
+    });
+    constexpr long ticks = ui::ScopeRecording::kMaxInMemorySamplesPerSeries + 7;
+    runner.run(model, .25, ticks, {{"precise", "precise"}, {"ordinary", "ordinary"}});
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    while (!completed && std::chrono::steady_clock::now() < deadline) {
+        app.processEvents();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    require(completed && success, "F128 Studio execution did not complete");
+    const auto source = runner.recordedSource();
+    require(source && source->status().samples == 2 * ticks && !source->status().incomplete(), "F128 capture is incomplete");
+    const auto channels = source->channels();
+    require(channels.size() == 2 && channels[0].storedWide && !channels[1].storedWide, "Recording widths are incorrect");
+
+    constexpr auto initial = s7::float128_t{1} + 0x1p-80;
+    const auto final = s7::signal_value_from_json<s7::SignalType::F128>("1e400", "test value");
+    const auto first = source->read(0, 2);
+    const auto last = source->read(2 * ticks - 2, 2);
+    require(first.error.isEmpty() && first.samples.size() == 2 && first.samples[0].wideValue == initial
+            && first.samples[0].value == 1 && first.samples[1].value == 2, "Spilled capture lost the low F128 bit");
+    require(last.error.isEmpty() && last.samples.size() == 2 && last.samples[0].wideValue == final
+            && std::isinf(last.samples[0].value), "Spilled capture lost a finite value above binary64 range");
+    const auto exactInitial = QByteArray::fromStdString(s7::format_binary128(initial));
+    const auto exactFinal = QByteArray::fromStdString(s7::format_binary128(final));
+    QBuffer rawCsv, alignedCsv;
+    rawCsv.open(QIODevice::WriteOnly);
+    alignedCsv.open(QIODevice::WriteOnly);
+    require(source->writeCsv(rawCsv) && source->writeAlignedCsv(alignedCsv, {0, 1}), "F128 journal export failed");
+    for (const auto& data : {rawCsv.data(), alignedCsv.data()}) {
+        require(data.contains("\"stored_type\":\"f128\"") && data.contains(exactInitial)
+                && data.contains(exactFinal), "Journal CSV rounded a recorded F128 value");
+    }
+
+    QString error;
+    auto result = observation::scopeProjection(*source, QStringLiteral("binary128"), {0, 1}, &error);
+    require(result && result->series().value("live:precise").spilledSamples == ticks, "F128 Scope projection did not spill");
+    const auto preview = result->analysisSamples("live:precise", 0, .5, 2);
+    require(preview.size() == 2 && preview[0] == QPointF(.25, 1) && preview[1] == QPointF(.5, 1),
+            "Disk-backed F128 projection lost display samples or timestamps");
+    QBuffer saved, before;
+    saved.open(QIODevice::ReadWrite);
+    before.open(QIODevice::WriteOnly);
+    require(result->writeRunResults(saved) && result->writeRecordedCsv(before), "F128 Scope export failed");
+    require(saved.seek(8), "Cannot read Scope result version");
+    QDataStream version(&saved);
+    version.setByteOrder(QDataStream::LittleEndian);
+    quint32 fileVersion{};
+    version >> fileVersion;
+    require(fileVersion == ui::ScopeRecording::kResultVersion && saved.seek(0), "F128 Scope file has the wrong version");
+    ui::ScopeRecording restored(QStringLiteral("restored"));
+    require(restored.openRunResults(saved, QStringLiteral("saved"), &error), "F128 Scope result failed to reopen");
+    QBuffer after;
+    after.open(QIODevice::WriteOnly);
+    require(restored.writeRecordedCsv(after), "Reopened F128 Scope CSV failed");
+    verifySameValues(before.data(), after.data());
+    require(after.data().contains(exactInitial) && after.data().contains(exactFinal), "F128 Scope CSV lost precision");
+
+    auto truncatedData = saved.data().chopped(1);
+    QBuffer truncated(&truncatedData);
+    truncated.open(QIODevice::ReadOnly);
+    require(!restored.openRunResults(truncated, QStringLiteral("truncated"), &error)
+            && restored.series().size() == 2, "Truncated F128 result modified the existing overlays");
+}
 }
 
 int main(int argc, char** argv) try {
@@ -82,6 +169,7 @@ int main(int argc, char** argv) try {
     QApplication::setOrganizationName(QStringLiteral("s7-test"));
     QApplication::setApplicationName(QStringLiteral("scope-lifecycle"));
     QSettings{}.setValue(QStringLiteral("scope/temporaryDirectory"), directory.path());
+    binary128Recording(app, directory.path());
 
     // Exercise spill-backed save/open, snapshots followed by appends, overlay
     // independence, malformed input rollback and zooming imported history.

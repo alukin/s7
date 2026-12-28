@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 #include <s7/core.hpp>
+#include <s7/signal_values.hpp>
 #include <cmath>
 #include <iostream>
 #include <iterator>
@@ -89,6 +90,123 @@ void add(s7::Schema& schema, const char* id, const char* type, boost::json::obje
     const auto* descriptor=s7::ElementRegistry::instance().find(type);
     require(descriptor!=nullptr, "Source is registered");
     schema.add_element(s7::make_element_spec(id,*descriptor,std::move(params)));
+}
+
+void binary128_waveforms()
+{
+    {
+        using s7::float128_t;
+        s7::AnalogOscillatorT<s7::SignalType::F128> oscillator(1, 1, std::nullopt);
+        oscillator.adopt_rate(s7::Rate::reduced(10, 3));
+        oscillator.step();
+        oscillator.step();
+        const auto phase = (2 * s7::math::pi_v<float128_t>) / (float128_t{10} / 3);
+        require(oscillator.output_ports()[0].as<float128_t>() == s7::math::sin(phase),
+                "F128 analog oscillator uses the exact rational rate");
+    }
+    constexpr auto type = s7::SignalType::F128;
+    using Wide = s7::float128_t;
+    constexpr Wide delta = 0x1p-80;
+    constexpr Wide bound = 0x1p-109;
+    const auto below = s7::format_binary128(Wide{0.25} - delta);
+    const auto above = s7::format_binary128(Wide{0.25} + delta);
+    const auto radians = s7::format_binary128(s7::math::pi_v<Wide> / 2);
+
+    s7::Schema schema("wide waveform thresholds");
+    schema.set_rate(s7::Rate::from_hz(8));
+    const auto put = [&](const char* id, const char* element, boost::json::object params) {
+        params["type"] = "F128";
+        add(schema, id, element, std::move(params));
+    };
+    put("pulse_below", "PulseGenerator", {{"frequency_hz", 0}, {"phase", below}, {"duty", 0.25}});
+    put("pulse_tie", "PulseGenerator", {{"frequency_hz", 0}, {"phase", 0.25}, {"duty", 0.25}});
+    put("pulse_duty", "PulseGenerator", {{"frequency_hz", 0}, {"phase", 0.25}, {"duty", above}});
+    put("triangle_phase", "TriangleGenerator", {{"frequency_hz", 0}, {"phase", below}, {"rise_fraction", 0.25}});
+    put("triangle_rise", "TriangleGenerator", {{"frequency_hz", 0}, {"phase", 0.25}, {"rise_fraction", above}});
+    put("chirp_pulse_tie", "ChirpGenerator", {{"waveform", "pulse"}, {"phase", radians}, {"duty", 0.25}});
+    put("chirp_pulse_high", "ChirpGenerator", {{"waveform", "pulse"}, {"phase", radians}, {"duty", above}});
+    put("chirp_ramp", "ChirpGenerator", {{"waveform", "ramp"}, {"phase", radians}, {"rise_fraction", above}});
+    put("log_chirp", "ChirpGenerator", {{"sweep", "logarithmic"}, {"sweep_time", 0.25}, {"start_hz", 1}, {"end_hz", 4}});
+    auto runtime = s7::NodeRuntime(s7::Compiler::compile(schema));
+    runtime.step();
+    const auto output = [&](const char* id) { return runtime.output_of<type>(id); };
+    require(output("pulse_below") == 1 && output("pulse_tie") == 0 && output("pulse_duty") == 1,
+            "F128 pulse lost a quoted phase, duty, or exact threshold tie");
+    // Both ramps are 1 - 8δ to binary128 accuracy. Expanding the perturbed
+    // denominator adds a term of order δ².
+    require(output("triangle_phase") == 1 - 8 * delta &&
+            s7::math::abs(output("triangle_rise") - (1 - 8 * delta)) <= bound,
+            "F128 triangle lost a quoted phase or rise fraction");
+    require(output("chirp_pulse_tie") == -1 && output("chirp_pulse_high") == 1 &&
+            s7::math::abs(output("chirp_ramp") - (1 - 8 * delta)) <= bound,
+            "F128 chirp lost a quoted duty or rise fraction");
+    // At fs=8, a two-interval logarithmic sweep uses 1, 2, and 4 Hz.
+    // The sine samples at phases 1/8 and 3/8 both equal sqrt(1/2).
+    for (int i = 0; i < 2; ++i) {
+        runtime.step();
+        require(s7::math::abs(output("log_chirp") - s7::math::sqrt(Wide{0.5})) <= bound,
+                "F128 logarithmic chirp missed the discrete oscillator reference");
+    }
+
+    s7::Schema rational("wide rational rate");
+    rational.set_rate(s7::Rate{10, 3});
+    add(rational, "triangle", "TriangleGenerator", {{"type", "F128"}, {"rise_fraction", 1}});
+    add(rational, "chirp", "ChirpGenerator", {{"type", "F128"}, {"waveform", "ramp"},
+        {"start_hz", 1}, {"end_hz", 1}, {"sweep_time", 3}, {"rise_fraction", 1}});
+    add(rational, "impulse", "ImpulseGenerator", {{"type", "F128"}});
+    add(rational, "vco", "ControlledOscillator", {{"type", "F128"}, {"base_hz", 1}});
+    add(rational, "zero", "Constant", {{"type", "F128"}});
+    rational.connect("zero", 0, "vco", 0);
+    auto at_rate = s7::NodeRuntime(s7::Compiler::compile(rational));
+    at_rate.step();
+    require(at_rate.output_of<type>("impulse") == Wide{10} / 3, "F128 impulse height rounded the rational rate");
+    at_rate.step();
+    for (const auto* name : {"triangle", "chirp"}) {
+        require(s7::math::abs(at_rate.output_of<type>(name) + Wide{2} / 5) <= bound,
+                "F128 ramp phase rounded the rational rate");
+    }
+    const Wide sine = s7::math::sqrt((5 + s7::math::sqrt(Wide{5})) / 8);
+    require(s7::math::abs(at_rate.output_of<type>("vco") - sine) <= bound,
+            "F128 controlled oscillator rounded the rational rate");
+
+    s7::Schema switched("wide timed sources");
+    switched.set_rate(s7::Rate::from_hz(8));
+    const auto low = s7::format_binary128(1 - delta);
+    const auto high = s7::format_binary128(1 + delta);
+    add(switched, "step", "StepGenerator", {{"type", "F128"}, {"initial_value", low},
+                                            {"final_value", high}, {"start_time", 0.25}});
+    add(switched, "prbs", "PRBSGenerator", {{"type", "F128"}, {"order", 7}, {"low", low},
+                                           {"high", high}, {"bit_time", 0.125}});
+    for (const auto* policy : {"hold", "repeat"})
+        add(switched, policy, "ChirpGenerator",
+            {{"type", "F128"}, {"start_hz", 1}, {"end_hz", 3}, {"sweep_time", 0.25},
+             {"end_behavior", policy}, {"waveform", "ramp"}, {"rise_fraction", 1}, {"offset", high}});
+    s7::NodeRuntime timed(s7::Compiler::compile(switched));
+    // At 8 Hz the ramp outputs at phases 0, 1/8, 3/8. The fourth sample
+    // advances again at the final or restarted frequency, respectively.
+    const Wide hold[]{delta, Wide{0.25} + delta, Wide{0.75} + delta, Wide{1.5} + delta};
+    const Wide repeat[]{delta, Wide{0.25} + delta, Wide{0.75} + delta, Wide{1} + delta};
+    unsigned high_count = 0;
+    for (int n = 0; n < 127; ++n) {
+        timed.step();
+        require(timed.output_of<type>("step") == (n < 2 ? 1 - delta : 1 + delta),
+                "F128 step preserves the scheduled transition and exact levels");
+        const auto chip = timed.output_of<type>("prbs");
+        require(chip == 1 - delta || chip == 1 + delta, "F128 PRBS lost its levels");
+        high_count += chip == 1 + delta;
+        if (n < 4) {
+            require(timed.output_of<type>("hold") == hold[n], "F128 chirp hold boundary");
+            require(timed.output_of<type>("repeat") == repeat[n], "F128 chirp repeat boundary");
+        }
+    }
+    require(high_count == 64, "Order-7 PRBS has 64 high chips in a full period");
+
+    for (const auto* name : {"PulseGenerator", "ChirpGenerator"}) {
+        s7::Schema invalid("wide bound");
+        invalid.set_rate(s7::Rate::from_hz(8));
+        add(invalid, "source", name, {{"type", "F128"}, {"duty", s7::format_binary128(1 + delta)}});
+        require(!s7::Validator::validate(invalid).ok(), "A duty above 1 rounded back inside its range");
+    }
 }
 
 template <s7::SignalType T> void integrate_delta() {
@@ -247,6 +365,7 @@ int main() {
         rejects([] {s7::PRBSGenerator bad(7,1,0.0);});
         rejects([] {s7::StepGenerator bad(0,1,1000.0,0.0005);}); // not a whole number of samples
         registry();
+        binary128_waveforms();
         std::cout << "Sources: waveforms, VCO/chirp phase, maximal PRBS periods, delta integration, registry and validation passed\n";
     } catch(const std::exception& e) {std::cerr << e.what() << '\n';return 1;}
 }

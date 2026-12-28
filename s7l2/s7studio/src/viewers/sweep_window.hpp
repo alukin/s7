@@ -13,7 +13,7 @@ class SweepWindow final : public QWidget {
 public:
     struct LiveRun {
         QByteArray document;
-        int steps;
+        double durationSeconds;
         QString workingDirectory;
     };
     explicit SweepWindow(const QString& path, QWidget* parent = nullptr);

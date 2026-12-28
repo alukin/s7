@@ -22,14 +22,20 @@ void register_io_elements(ElementRegistry& registry) {
                 : encoding == "gnuplot-text" ? io::RecordingFormat::Gnuplot : io::RecordingFormat::CompactBinary;
             const auto path=ctx.get_string("file_path");
             const auto rate=ctx.get_real("sample_rate_hz");
-            if (sink) {
-                if (ctx.type()==SignalType::F64) return std::make_unique<io::RealRecordingSink>(path,rate,format,ctx.get_string("description"));
-                return std::make_unique<io::ComplexRecordingSink>(path,rate,format,ctx.get_string("description"));
-            }
-            const auto behavior=ctx.get_string("end_behavior");
-            const auto end=behavior=="hold" ? io::ReplayEnd::Hold : behavior=="repeat" ? io::ReplayEnd::Repeat : io::ReplayEnd::Error;
-            if (ctx.type()==SignalType::F64) return std::make_unique<io::RealRecordedSource>(path,rate,format,end);
-            return std::make_unique<io::ComplexRecordedSource>(path,rate,format,end);
+            return visit_signal_type(ctx.type(), [&]<SignalType Type>() -> std::unique_ptr<Element> {
+                if constexpr (Type == SignalType::F64 || Type == SignalType::C64 ||
+                              Type == SignalType::F128 || Type == SignalType::C128) {
+                    using T = signal_storage_t<Type>;
+                    if (sink)
+                        return std::make_unique<io::RecordingSink<T>>(path, rate, format, ctx.get_string("description"));
+                    const auto behavior = ctx.get_string("end_behavior");
+                    const auto end = behavior == "hold" ? io::ReplayEnd::Hold
+                                   : behavior == "repeat" ? io::ReplayEnd::Repeat : io::ReplayEnd::Error;
+                    return std::make_unique<io::RecordedSource<T>>(path, rate, format, end);
+                } else {
+                    throw std::invalid_argument("Unsupported recording signal type.");
+                }
+            });
         },metadata.at(name)));
     }
 }

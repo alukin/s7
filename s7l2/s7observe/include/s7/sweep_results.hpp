@@ -30,6 +30,10 @@ struct SweepHeader {
     std::vector<SweepProbe> probes;
     std::vector<std::string> parameter_labels{};
     std::vector<SweepInstrument> instruments{};
+    std::optional<double> duration_seconds{};
+    bool rate_axis = false;
+
+    [[nodiscard]] bool variable_length_format() const { return duration_seconds.has_value() || rate_axis; }
 };
 
 struct SweepRun {
@@ -37,13 +41,18 @@ struct SweepRun {
     boost::json::array settings;
     std::vector<std::byte> samples;
     std::vector<StatisticsReading> measurements{};
+    std::size_t expected_steps{};
+    bool complete = false;
 };
 
-// `.s7sweep` v1. Samples are native-width little-endian components. The
+// `.s7sweep` results use native-width little-endian components. The
 // implicit step index starts at 1 in each run; its time is step / run.rate.
 // When instruments are declared, one measurement record follows each run.
+// V2 records each run's expected count and a completion record with its actual count.
 void write_sweep_header(std::ostream& output, const SweepHeader& header);
 void write_sweep_run(std::ostream& output, Rate rate, const boost::json::array& settings);
+void write_sweep_run(std::ostream& output, Rate rate, const boost::json::array& settings, std::size_t expected_steps);
+void write_sweep_completion(std::ostream& output, std::size_t actual_steps);
 void write_sweep_measurements(std::ostream& output, const std::vector<StatisticsReading>& readings);
 void write_sweep_sample(std::ostream& output, const CompiledProbes& probes);
 

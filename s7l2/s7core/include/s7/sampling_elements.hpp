@@ -15,6 +15,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 
 namespace s7 {
 
@@ -32,24 +33,26 @@ enum class QuantizerCharacteristic { MidTread, MidRise };
 template <SignalType Type> class QuantizerT final : public Element {
 public:
     using V = signal_storage_t<Type>;
+    using Parameter = std::conditional_t<Type == SignalType::F128, V, double>;
 
-    QuantizerT(const std::optional<double> step, const std::optional<int> bits, const double full_scale,
+    QuantizerT(const std::optional<Parameter> step, const std::optional<int> bits, const Parameter full_scale,
                const QuantizerCharacteristic characteristic)
         : Element("Quantizer"), characteristic_(characteristic)
     {
         if (!step && !bits) throw std::invalid_argument("Quantizer needs 'step' or 'bits'.");
         if (step) {
-            if (!(std::isfinite(*step) && *step > 0)) throw std::invalid_argument("Quantizer step must be finite and positive.");
+            if (!(math::isfinite(*step) && *step > 0)) throw std::invalid_argument("Quantizer step must be finite and positive.");
             step_ = V(*step);
         } else {
             if (*bits < 1 || *bits > 32) throw std::invalid_argument("Quantizer bits must be 1 to 32.");
-            if (!(std::isfinite(full_scale) && full_scale > 0)) throw std::invalid_argument("Quantizer full_scale must be finite and positive.");
-            step_ = V(2 * full_scale / std::ldexp(1.0, *bits));
-            lowest_ = -std::ldexp(V(1), *bits - 1);
-            highest_ = std::ldexp(V(1), *bits - 1) - V(1);
+            if (!(math::isfinite(full_scale) && full_scale > 0)) throw std::invalid_argument("Quantizer full_scale must be finite and positive.");
+            if constexpr (Type == SignalType::F128) step_ = math::ldexp(full_scale, 1 - *bits);
+            else step_ = V(2 * full_scale / math::ldexp(1.0, *bits));
+            lowest_ = -math::ldexp(V(1), *bits - 1);
+            highest_ = math::ldexp(V(1), *bits - 1) - V(1);
             bounded_ = true;
         }
-        if (!(step_ > V(0)) || !std::isfinite(step_)) throw std::invalid_argument("Quantizer step is not representable in its type.");
+        if (!(step_ > V(0)) || !math::isfinite(step_)) throw std::invalid_argument("Quantizer step is not representable in its type.");
         register_input(0, port_names::in, Type, nullptr);
         register_output(0, port_names::out, Type, &output_);
     }
@@ -57,11 +60,21 @@ public:
     void step() override
     {
         const V value = read_input<V>(0);
-        if (!std::isfinite(value)) throw std::domain_error("Quantizer input must be finite.");
+        if (!math::isfinite(value)) throw std::domain_error("Quantizer input must be finite.");
         const V scaled = value / step_;
-        V index = characteristic_ == QuantizerCharacteristic::MidTread ? std::floor(scaled + V(0.5)) : std::floor(scaled);
+        const bool mid_tread = characteristic_ == QuantizerCharacteristic::MidTread;
+        V index = [&] {
+            if constexpr (Type == SignalType::F128) {
+                // Adding half a unit to an already integral, large index can
+                // round it up before floor() sees it.
+                const V integer = math::floor(scaled);
+                return mid_tread && math::isfinite(scaled) && scaled - integer >= V(0.5) ? integer + V(1) : integer;
+            } else {
+                return math::floor(mid_tread ? scaled + V(0.5) : scaled);
+            }
+        }();
         if (bounded_) index = index < lowest_ ? lowest_ : (index > highest_ ? highest_ : index);
-        output_ = characteristic_ == QuantizerCharacteristic::MidTread ? index * step_ : (index + V(0.5)) * step_;
+        output_ = mid_tread ? index * step_ : (index + V(0.5)) * step_;
     }
 
     [[nodiscard]] V quantization_step() const { return step_; }
@@ -91,7 +104,7 @@ public:
     SampleHoldT(const SampleHoldMode mode, const V threshold, const V initial_value)
         : Element("SampleHold", true), mode_(mode), threshold_(threshold), output_(initial_value)
     {
-        if (!std::isfinite(threshold) || !std::isfinite(initial_value)) {
+        if (!math::isfinite(threshold) || !math::isfinite(initial_value)) {
             throw std::invalid_argument("SampleHold threshold and initial_value must be finite.");
         }
         register_input(0, port_names::in, Type, nullptr);
@@ -102,7 +115,7 @@ public:
     void step() override
     {
         const V trigger = read_input<V>(1);
-        if (!std::isfinite(trigger)) throw std::domain_error("SampleHold trigger must be finite.");
+        if (!math::isfinite(trigger)) throw std::domain_error("SampleHold trigger must be finite.");
         const bool high = trigger > threshold_;
         const bool take = mode_ == SampleHoldMode::Track ? high : (high && !was_high_);
         if (take) output_ = read_input<V>(0);

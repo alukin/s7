@@ -345,18 +345,12 @@ s7::Schema rounded_decay(double initial) {
 void rounding_cycle() {
     constexpr double initial = 0x1.0000000000021p+0;
     s7::NodeRuntime cyclic(s7::Compiler::compile(rounded_decay(initial)));
-    for (int attempt = 0; attempt < 2; ++attempt) {
-        bool rejected = false;
-        try { cyclic.step(); }
-        catch (const std::runtime_error& error) {
-            const std::string message = error.what();
-            rejected = message.contains("did not converge after 64 fixed-point iterations") &&
-                       message.contains("Largest relative residual:") && message.contains("at 'x'");
-        }
-        require(rejected && cyclic.step_count() == 0 && cyclic.real_output_of("x") == initial &&
-                    cyclic.real_output_of("f") == 0.0,
-                "Rounded two-cycle rejection must restore the initial publication and derivative on retry");
-    }
+    cyclic.step();
+    require(cyclic.step_count() == 1 && cyclic.real_output_of("x") == initial,
+            "Recovering a rounded two-cycle must first publish the base state");
+    cyclic.step();
+    require(cyclic.step_count() == 2 && cyclic.real_output_of("x") == 0x1.8e38e38e38e72p-1,
+            "Recovering a rounded two-cycle must stage the residual-checked midpoint");
 
     const double neighbor = std::nextafter(initial, 0.0);
     s7::NodeRuntime nearby(s7::Compiler::compile(rounded_decay(neighbor)));
@@ -381,6 +375,52 @@ void rounding_cycle() {
                 undamped.real_output_of("f") == 0.0,
             "A wide two-cycle must be rejected with its publications restored");
 }
+
+class FailingMidpoint final : public s7::Element {
+public:
+    FailingMidpoint() : Element("FailingMidpoint") {
+        register_input(0, "in", s7::SignalType::F64, nullptr);
+        register_output(0, "out", s7::SignalType::F64, &value_);
+    }
+
+    void step() override {
+        // With h=1, the Euler predictor is 1+32 ulps. The Picard map
+        // alternates between 1+32 ulps and 1+44 ulps. Its midpoint is
+        // within the distance bound but violates the discrete equation.
+        constexpr auto epsilon = std::numeric_limits<double>::epsilon();
+        const auto x = read_input<double>(0);
+        if (x == 1.0 || x == 1.0 + 44*epsilon) value_ = 32*epsilon;
+        else if (x == 1.0 + 32*epsilon) value_ = 56*epsilon;
+        else value_ = 0.0;
+    }
+
+private:
+    double value_{};
+};
+
+void midpoint_residual_rejection() {
+    s7::Schema schema("trapezoid_invalid_midpoint");
+    schema.add_element("x", [] { return std::make_unique<s7::TrapezoidIntegrator>(1.0, 1.0); });
+    schema.add_element("f", [] { return std::make_unique<FailingMidpoint>(); });
+    schema.connect("x", 0, "f", 0);
+    schema.connect("f", 0, "x", 0);
+    s7::NodeRuntime runtime(s7::Compiler::compile(schema));
+    std::string diagnostic;
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        bool rejected = false;
+        try { runtime.step(); }
+        catch (const std::runtime_error& error) {
+            const std::string message = error.what();
+            rejected = message.contains("did not converge after 64 fixed-point iterations") &&
+                       message.contains("Largest relative residual:") && message.contains("at 'x'") &&
+                       (attempt == 0 || message == diagnostic);
+            diagnostic = message;
+        }
+        require(rejected && runtime.step_count() == 0 && runtime.real_output_of("x") == 1.0 &&
+                    runtime.real_output_of("f") == 0.0,
+                "A midpoint that fails the original residual must leave both outputs restored on retry");
+    }
+}
 } // namespace
 
 int main() try {
@@ -395,6 +435,7 @@ int main() try {
     typed_small_signal<s7::SignalType::C16>(); typed_small_signal<s7::SignalType::C32>();
     typed_small_signal<s7::SignalType::C64>(); typed_small_signal<s7::SignalType::C128>();
     oscillator(false); oscillator(true); nonlinear(); validation(); held_source(); rollback(); rounding_cycle();
+    midpoint_residual_rejection();
     std::cout << "Implicit trapezoid: typed states, second-order scalar/nonlinear convergence, coupled energy, validation and rollback passed\n";
     return 0;
 } catch (const std::exception& error) {

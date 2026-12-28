@@ -1131,7 +1131,7 @@
     {
       "type_name": "FractionalDelay",
       "display_name": "Fractional Delay",
-      "description": "Interpolates between adjacent F64 samples at a continuously controlled delay.",
+      "description": "Interpolates between adjacent real or complex samples at a continuously controlled delay.",
       "category": "memory_integration",
       "version": "1.0.0",
       "tags": [
@@ -1143,14 +1143,14 @@
           "description": "Signal",
           "type": "F64",
           "optional": false,
-          "type_rule": ""
+          "type_rule": "T"
         },
         {
           "name": "delay",
           "description": "Delay in local samples from zero through max_samples",
           "type": "F64",
           "optional": false,
-          "type_rule": ""
+          "type_rule": "component(T)"
         }
       ],
       "output_ports": [
@@ -1159,10 +1159,18 @@
           "description": "Delayed signal",
           "type": "F64",
           "optional": false,
-          "type_rule": ""
+          "type_rule": "T"
         }
       ],
       "parameters": [
+        {
+          "name": "type",
+          "type": "type",
+          "description": "Pins the element's signal type",
+          "default": null,
+          "required": false,
+          "enum_values": []
+        },
         {
           "name": "max_samples",
           "type": "int",
@@ -1175,14 +1183,21 @@
         },
         {
           "name": "initial_value",
-          "type": "real",
+          "type": "value",
           "description": "Signal before sample zero",
           "default": 0,
           "required": false,
           "enum_values": []
         }
       ],
-      "type_variables": [],
+      "type_variables": [
+        {
+          "name": "T",
+          "allowed": ["F64", "F128", "C128"],
+          "pin_parameter": "type",
+          "defaults_to": ""
+        }
+      ],
       "visual": {
         "shape": "box",
         "color": "#4CAF50",
@@ -1552,7 +1567,7 @@
     {
       "type_name": "EulerIntegrator",
       "display_name": "Forward Euler Integrator",
-      "description": "Integrates the input with forward Euler. Optional F64 substeps advance all connected selected integrators together at dt/substeps while publishing only outer-step states. The default one-substep behavior is unchanged.",
+      "description": "Integrates the input with forward Euler. Optional F64, F128 and C128 substeps advance all connected selected integrators together at dt/substeps while publishing only outer-step states.",
       "category": "memory_integration",
       "version": "1.0.0",
       "tags": [],
@@ -1594,7 +1609,7 @@
         {
           "name": "substeps",
           "type": "int",
-          "description": "Number of simultaneous forward-Euler internal steps per outer dt, 1 to 32. Values greater than one require F64 and a safe coupled derivative graph. Intermediate states are never published.",
+          "description": "Number of simultaneous forward-Euler internal steps per outer dt, 1 to 32. Values greater than one require F64, F128 or C128 and a safe coupled derivative graph. Intermediate states are never published.",
           "default": 1,
           "required": false,
           "min": 1,
@@ -1721,39 +1736,54 @@
     {
       "type_name": "GaussLegendreIntegrator",
       "display_name": "Gauss-Legendre Integrator",
-      "description": "Fourth-order two-stage implicit integration of connected F64 states. NodeRuntime solves both stages jointly; temporary stages are not published. Constant external inputs are held over each outer step. A-stable, not L-stable.",
+      "description": "Fourth-order two-stage implicit integration of connected F64 or F128 states of the same type. NodeRuntime solves both stages jointly; temporary stages are not published. Constant external inputs are held over each outer step. A-stable, not L-stable.",
       "category": "memory_integration",
       "version": "1.0.0",
       "tags": [],
       "input_ports": [
         {
           "name": "in",
-          "description": "F64 derivative",
+          "description": "Derivative",
           "type": "F64",
           "optional": false,
-          "type_rule": ""
+          "type_rule": "T"
         }
       ],
       "output_ports": [
         {
           "name": "out",
-          "description": "Published F64 state",
+          "description": "Published state",
           "type": "F64",
           "optional": false,
-          "type_rule": ""
+          "type_rule": "T"
         }
       ],
       "parameters": [
         {
+          "name": "type",
+          "type": "type",
+          "description": "Pins the real signal type (F64 or F128)",
+          "default": null,
+          "required": false,
+          "enum_values": []
+        },
+        {
           "name": "initial_value",
-          "type": "real",
+          "type": "value",
           "description": "State published on the first step.",
           "default": 0,
           "required": false,
           "enum_values": []
         }
       ],
-      "type_variables": [],
+      "type_variables": [
+        {
+          "name": "T",
+          "allowed": ["F64", "F128"],
+          "pin_parameter": "type",
+          "defaults_to": ""
+        }
+      ],
       "visual": {
         "shape": "box",
         "color": "#4CAF50",
@@ -2142,7 +2172,7 @@
         },
         {
           "name": "duty",
-          "type": "real",
+          "type": "value",
           "description": "Fraction of a pulse period spent high. Used for pulse.",
           "default": 0.5,
           "required": false,
@@ -2152,7 +2182,7 @@
         },
         {
           "name": "rise_fraction",
-          "type": "real",
+          "type": "value",
           "description": "Fraction of a ramp period spent rising. Use 0 or 1 for falling or rising sawtooth.",
           "default": 0.5,
           "required": false,
@@ -2345,7 +2375,7 @@
         },
         {
           "name": "phase",
-          "type": "real",
+          "type": "value",
           "description": "Initial phase in cycles (wrapped to [0,1))",
           "default": 0,
           "required": false,
@@ -2353,7 +2383,7 @@
         },
         {
           "name": "rise_fraction",
-          "type": "real",
+          "type": "value",
           "description": "Rising fraction: 0 falling saw, 0.5 triangle, 1 rising saw",
           "default": 0.5,
           "required": false,
@@ -2436,7 +2466,7 @@
         },
         {
           "name": "duty",
-          "type": "real",
+          "type": "value",
           "description": "High fraction of each period",
           "default": 0.5,
           "required": false,
@@ -2454,7 +2484,7 @@
         },
         {
           "name": "phase",
-          "type": "real",
+          "type": "value",
           "description": "Initial phase in cycles (wrapped to [0,1))",
           "default": 0,
           "required": false,
@@ -3706,7 +3736,7 @@
         },
         {
           "name": "frequency_hz",
-          "type": "real",
+          "type": "value",
           "description": "Corner or centre frequency in Hz; must be below half the run rate.",
           "default": 1000,
           "required": false,
@@ -3715,7 +3745,7 @@
         },
         {
           "name": "q",
-          "type": "real",
+          "type": "value",
           "description": "Quality factor (> 0). 0.7071 gives a Butterworth low/high-pass and the steepest monotonic shelf.",
           "default": 0.7071067811865476,
           "required": false,
@@ -3725,7 +3755,7 @@
         },
         {
           "name": "gain_db",
-          "type": "real",
+          "type": "value",
           "description": "Gain in dB at the centre (peak) or of the shelf (lowshelf, highshelf); unused by the other kinds.",
           "default": 0,
           "required": false,
@@ -3842,7 +3872,7 @@
         },
         {
           "name": "cutoff_hz",
-          "type": "real",
+          "type": "value",
           "description": "Low-pass or high-pass cutoff in Hz; must be below half the run rate.",
           "default": 100,
           "required": false,
@@ -3851,7 +3881,7 @@
         },
         {
           "name": "low_hz",
-          "type": "real",
+          "type": "value",
           "description": "Lower band edge in Hz (band-pass, band-stop).",
           "default": 50,
           "required": false,
@@ -3860,7 +3890,7 @@
         },
         {
           "name": "high_hz",
-          "type": "real",
+          "type": "value",
           "description": "Upper band edge in Hz (band-pass, band-stop); must be above low_hz and below half the run rate.",
           "default": 200,
           "required": false,
@@ -3869,7 +3899,7 @@
         },
         {
           "name": "ripple_db",
-          "type": "real",
+          "type": "value",
           "description": "Chebyshev I passband ripple in dB (> 0); unused by the other responses.",
           "default": 1,
           "required": false,
@@ -3913,7 +3943,7 @@
     {
       "type_name": "FrequencyShifter",
       "display_name": "Frequency Shifter",
-      "description": "Shifts a complex signal's spectrum by shift_hz: y = x * exp(j(2 pi shift n / rate + phase)). A positive shift moves it up; to bring a channel at +150 kHz to 0 Hz use -150000. Follows the run's rate; |shift_hz| must be below half of it. Exact 64-bit phase accumulator (no drift) with a rotator. Use before a decimating Resampler to select an SDR channel.",
+      "description": "Shifts a complex signal's spectrum by shift_hz: y = x * exp(j(2 pi shift n / rate + phase)). A positive shift moves it up; to bring a channel at +150 kHz to 0 Hz use -150000. Follows the run's rate; |shift_hz| must be below half of it. Uses a 64-bit phase accumulator for C32/C64 and a 128-bit phase accumulator for C128. Use before a decimating Resampler to select an SDR channel.",
       "category": "signal_processing",
       "version": "1.0.0",
       "tags": [
@@ -3951,7 +3981,7 @@
         },
         {
           "name": "shift_hz",
-          "type": "real",
+          "type": "value",
           "description": "Frequency shift in Hz (positive moves the spectrum up); its magnitude must be below half the run rate.",
           "default": 0,
           "required": false,
@@ -3959,7 +3989,7 @@
         },
         {
           "name": "phase",
-          "type": "real",
+          "type": "value",
           "description": "Initial oscillator phase in radians.",
           "default": 0,
           "required": false,
@@ -4018,10 +4048,10 @@
         },
         {
           "name": "shift_hz",
-          "description": "Frequency shift in Hz for this sample.",
+          "description": "Frequency shift in Hz for this sample (F64 for C32/C64, F128 for C128).",
           "type": "F64",
           "optional": false,
-          "type_rule": ""
+          "type_rule": "component_at_least_f64(T)"
         }
       ],
       "output_ports": [
@@ -4044,7 +4074,7 @@
         },
         {
           "name": "phase",
-          "type": "real",
+          "type": "value",
           "description": "Initial oscillator phase in radians.",
           "default": 0,
           "required": false,
@@ -4523,8 +4553,8 @@
         },
         {
           "name": "stopband_attenuation_db",
-          "type": "real",
-          "description": "Anti-aliasing stopband attenuation in dB when lowering the rate (20 to 200, default 60). Higher values need longer filters and add latency.",
+          "type": "value",
+          "description": "Anti-aliasing stopband attenuation in dB when lowering the rate (20 to 200, default 60). F128 and C128 accept quoted decimals. Higher values need longer filters and add latency.",
           "default": 60,
           "required": false,
           "min": 20.0,
@@ -4593,14 +4623,14 @@
           "description": "X coordinate",
           "type": "F64",
           "optional": false,
-          "type_rule": ""
+          "type_rule": "T"
         },
         {
           "name": "y",
           "description": "Y coordinate",
           "type": "F64",
           "optional": false,
-          "type_rule": ""
+          "type_rule": "T"
         },
         {
           "name": "index",
@@ -4633,8 +4663,16 @@
       ],
       "parameters": [
         {
+          "name": "type",
+          "type": "type",
+          "description": "Pins the element's signal type",
+          "default": null,
+          "required": false,
+          "enum_values": []
+        },
+        {
           "name": "x_min",
-          "type": "real",
+          "type": "value",
           "description": "Minimum X",
           "default": -2,
           "required": false,
@@ -4642,7 +4680,7 @@
         },
         {
           "name": "x_max",
-          "type": "real",
+          "type": "value",
           "description": "Maximum X, greater than minimum",
           "default": 2,
           "required": false,
@@ -4650,7 +4688,7 @@
         },
         {
           "name": "y_min",
-          "type": "real",
+          "type": "value",
           "description": "Minimum Y",
           "default": -2,
           "required": false,
@@ -4658,7 +4696,7 @@
         },
         {
           "name": "y_max",
-          "type": "real",
+          "type": "value",
           "description": "Maximum Y, greater than minimum",
           "default": 2,
           "required": false,
@@ -4685,7 +4723,14 @@
           "max": 513
         }
       ],
-      "type_variables": [],
+      "type_variables": [
+        {
+          "name": "T",
+          "allowed": ["F64", "F128"],
+          "pin_parameter": "type",
+          "defaults_to": ""
+        }
+      ],
       "visual": {
         "shape": "circle",
         "color": "#42A5F5",
@@ -5053,7 +5098,7 @@
       "type_name": "VectorAdd",
       "stateless": true,
       "display_name": "VectorAdd",
-      "description": "Elementwise sum of two vectors of the same type and length (F32, F64, C32, C64).",
+      "description": "Elementwise sum of two vectors of the same type and length (F32, F64, F128, C32, C64, C128).",
       "category": "basic",
       "version": "1.0.0",
       "tags": [
@@ -5154,7 +5199,7 @@
       "type_name": "VectorMultiply",
       "stateless": true,
       "display_name": "VectorMultiply",
-      "description": "Elementwise product of two vectors of the same type and length (F32, F64, C32, C64).",
+      "description": "Elementwise product of two vectors of the same type and length (F32, F64, F128, C32, C64, C128).",
       "category": "basic",
       "version": "1.0.0",
       "tags": [
@@ -5534,7 +5579,7 @@
         },
         {
           "name": "step",
-          "type": "real",
+          "type": "value",
           "description": "Quantization step Δ in input units: an unbounded quantizer; when given, bits and full_scale are not used",
           "default": null,
           "required": false,
@@ -5553,7 +5598,7 @@
         },
         {
           "name": "full_scale",
-          "type": "real",
+          "type": "value",
           "description": "With bits: the converter range is [−full_scale, full_scale]",
           "default": 1.0,
           "required": false,
@@ -5577,7 +5622,8 @@
           "name": "T",
           "allowed": [
             "F32",
-            "F64"
+            "F64",
+            "F128"
           ],
           "pin_parameter": "type",
           "defaults_to": ""
@@ -5677,7 +5723,8 @@
           "name": "T",
           "allowed": [
             "F32",
-            "F64"
+            "F64",
+            "F128"
           ],
           "pin_parameter": "type",
           "defaults_to": ""
@@ -5808,7 +5855,8 @@
         {
           "name": "T",
           "allowed": [
-            "F64"
+            "F64",
+            "F128"
           ],
           "pin_parameter": "type",
           "defaults_to": ""
@@ -5960,7 +6008,8 @@
         {
           "name": "T",
           "allowed": [
-            "F64"
+            "F64",
+            "F128"
           ],
           "pin_parameter": "type",
           "defaults_to": ""

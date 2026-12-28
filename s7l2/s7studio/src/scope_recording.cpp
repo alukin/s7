@@ -3,6 +3,7 @@
 
 #include "scope_recording.hpp"
 #include "observation/run_metadata.hpp"
+#include <s7/signal_values.hpp>
 
 #include <QDataStream>
 #include <QDateTime>
@@ -17,6 +18,7 @@
 #include <QTextStream>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <deque>
 #include <limits>
@@ -26,6 +28,36 @@ namespace s7studio::ui {
 
 namespace {
 constexpr qint64 kSpillIndexStride = 4096;
+constexpr quint32 kBinary64ResultVersion = 2;
+
+struct RecordedValue {
+    double display{};
+    s7::float128_t exact{};
+};
+
+void writeValue(QDataStream& stream, bool wide, double display, s7::float128_t exact)
+{
+    if (wide) {
+        const auto bits = std::bit_cast<s7::uint128_t>(exact);
+        stream << static_cast<quint64>(bits) << static_cast<quint64>(bits >> 64);
+    } else {
+        stream << display;
+    }
+}
+
+RecordedValue readValue(QDataStream& stream, bool wide)
+{
+    RecordedValue value;
+    if (wide) {
+        quint64 lower{}, upper{};
+        stream >> lower >> upper;
+        value.exact = std::bit_cast<s7::float128_t>((s7::uint128_t(upper) << 64) | lower);
+        value.display = static_cast<double>(value.exact);
+    } else {
+        stream >> value.display;
+    }
+    return value;
+}
 }
 
 auto ScopeRecording::Series::displayName() const -> QString
@@ -53,11 +85,27 @@ bool ScopeRecording::setChannelUnit(const QString& channel, const QString& unit)
 
 void ScopeRecording::appendSample(const QString& channel, const double timeSeconds, const double value)
 {
+    appendRecordedSample(channel, timeSeconds, value, {}, false);
+}
+
+void ScopeRecording::appendWideSample(const QString& channel, const double timeSeconds, const s7::float128_t value)
+{
+    appendRecordedSample(channel, timeSeconds, static_cast<double>(value), value, true);
+}
+
+void ScopeRecording::appendRecordedSample(const QString& channel, const double timeSeconds, const double value,
+                                          const s7::float128_t wideValue, const bool wide)
+{
     auto& series = series_[QStringLiteral("live:") + channel];
     if (!series.hasSamples) {
         series.channelName = channel;
         series.firstTime = timeSeconds;
         series.hasSamples = true;
+        series.wide = wide;
+    } else if (series.wide != wide) {
+        temporaryWriteError_ = QStringLiteral("Sample precision changed within a Scope channel");
+        notifyStatus();
+        return;
     }
     series.lastTime = timeSeconds;
     series.lastValue = value;
@@ -67,9 +115,10 @@ void ScopeRecording::appendSample(const QString& channel, const double timeSecon
     if (sampleIndex % series.plotStride == 0) {
         series.time.push_back(timeSeconds);
         series.value.push_back(value);
+        if (wide) series.wideValue.push_back(wideValue);
     }
     if (series.spillFile) {
-        if (!appendToSpill(series, timeSeconds, value)) {
+        if (!appendToSpill(series, timeSeconds, value, wideValue)) {
             series.spillFailed = true;
             temporaryWriteError_ = QStringLiteral("temporary data write failed; recorded samples beyond this point are not full resolution");
             notifyStatus();
@@ -240,8 +289,11 @@ bool ScopeRecording::writeRecordedCsv(QIODevice& device, QString* error) const
         const auto& series = it.value();
         const auto prefix = field(series.comparisonLabel.isEmpty() ? scopeName_ : series.comparisonLabel)
             + QLatin1Char(',') + field(series.channelName) + QLatin1Char(',');
-        if (!visitSamples(series, [&](double time, double value) {
-            out << prefix << time << ',' << value << '\n';
+        if (!visitSamples(series, [&](double time, double value, s7::float128_t exact) {
+            out << prefix << time << ',';
+            if (series.wide) out << QString::fromStdString(s7::format_binary128(exact));
+            else out << value;
+            out << '\n';
         }, error)) return false;
     }
     out.flush();
@@ -250,7 +302,7 @@ bool ScopeRecording::writeRecordedCsv(QIODevice& device, QString* error) const
 }
 
 bool ScopeRecording::visitSamples(const Series& series,
-    const std::function<void(double, double)>& visitor, QString* error) const
+    const std::function<void(double, double, s7::float128_t)>& visitor, QString* error) const
 {
     const auto fail = [error](const QString& message) {
         if (error) *error = message;
@@ -265,17 +317,19 @@ bool ScopeRecording::visitSamples(const Series& series,
         QDataStream in(series.spillFile.data());
         in.setByteOrder(QDataStream::LittleEndian);
         while (!in.atEnd()) {
-            double time = 0, value = 0;
-            in >> time >> value;
+            double time = 0;
+            in >> time;
+            const auto value = readValue(in, series.wide);
             if (in.status() != QDataStream::Ok) {
                 series.spillFile->seek(position);
                 return fail(QStringLiteral("Temporary recording read failed"));
             }
-            visitor(time, value);
+            visitor(time, value.display, value.exact);
         }
         if (!series.spillFile->seek(position)) return fail(QStringLiteral("Cannot restore recording position"));
     } else {
-        for (qsizetype i = 0; i < series.time.size(); ++i) visitor(series.time[i], series.value[i]);
+        for (qsizetype i = 0; i < series.time.size(); ++i)
+            visitor(series.time[i], series.value[i], series.wide ? series.wideValue[i] : s7::float128_t{});
     }
     return true;
 }
@@ -292,11 +346,16 @@ bool ScopeRecording::writeRunResults(QIODevice& device, QString* error) const
         return fail(QStringLiteral("Invalid run provenance"));
     if (!observation::validateRunProvenance(runMetadata_.value("provenance").toObject(), error)) return false;
     QJsonArray channels;
+    const bool wideResult = std::ranges::any_of(series_, [](const Series& series) {
+        return series.hasSamples && !series.isComparison() && series.wide;
+    });
     bool incomplete = droppedSamples_ > 0 || !temporaryWriteError_.isEmpty();
     for (const auto& series : series_) {
         if (series.isComparison() || !series.hasSamples) continue;
         const auto count = series.spillFile ? series.spilledSamples : series.time.size();
-        channels.append(QJsonObject{{"name", series.channelName}, {"unit", series.channelUnit}, {"samples", QString::number(count)}});
+        QJsonObject channel{{"name", series.channelName}, {"unit", series.channelUnit}, {"samples", QString::number(count)}};
+        if (wideResult) channel["stored_type"] = series.wide ? QStringLiteral("f128") : QStringLiteral("f64");
+        channels.append(channel);
         incomplete |= series.spillFailed;
     }
     if (channels.isEmpty()) return fail(QStringLiteral("There is no current recording to save"));
@@ -310,16 +369,17 @@ bool ScopeRecording::writeRunResults(QIODevice& device, QString* error) const
     out.setByteOrder(QDataStream::LittleEndian);
     out.setFloatingPointPrecision(QDataStream::DoublePrecision);
     out.writeRawData("S7SCOPE\n", 8);
-    out << kResultVersion << quint32(header.size());
+    out << (wideResult ? kResultVersion : kBinary64ResultVersion) << quint32(header.size());
     out.writeRawData(header.constData(), header.size());
     bool validSamples = true;
     for (const auto& series : series_) {
         if (series.isComparison() || !series.hasSamples) continue;
         double previous = -std::numeric_limits<double>::infinity();
-        if (!visitSamples(series, [&](double time, double value) {
-            validSamples &= std::isfinite(time) && std::isfinite(value) && time > previous;
+        if (!visitSamples(series, [&](double time, double value, s7::float128_t exact) {
+            validSamples &= std::isfinite(time) && (series.wide || std::isfinite(value)) && time > previous;
             previous = time;
-            out << time << value;
+            out << time;
+            writeValue(out, series.wide, value, exact);
         }, error)) return false;
     }
     if (!validSamples) return fail(QStringLiteral("Recording contains non-finite values or unordered timestamps"));
@@ -343,7 +403,8 @@ bool ScopeRecording::openRunResults(QIODevice& device, const QString& label, QSt
     if (in.readRawData(magic, 8) != 8 || QByteArray(magic, 8) != QByteArray("S7SCOPE\n", 8))
         return fail(QStringLiteral("Not an S7 Scope result"));
     in >> version >> headerSize;
-    if (in.status() != QDataStream::Ok || version != kResultVersion || headerSize > kMaxResultHeaderBytes)
+    if (in.status() != QDataStream::Ok || (version != kResultVersion && version != kBinary64ResultVersion)
+        || headerSize > kMaxResultHeaderBytes)
         return fail(QStringLiteral("Unsupported or invalid Scope result header"));
     QByteArray header(headerSize, '\0');
     if (in.readRawData(header.data(), header.size()) != header.size())
@@ -375,18 +436,23 @@ bool ScopeRecording::openRunResults(QIODevice& device, const QString& label, QSt
         bool countOk = false;
         const auto count = channel.value("samples").toString().toULongLong(&countOk);
         const auto name = channel.value("name").toString();
+        const auto storedType = channel.value("stored_type").toString();
+        const bool wide = version == kResultVersion && storedType == "f128";
+        if (version == kResultVersion && !wide && storedType != "f64")
+            return fail(QStringLiteral("Invalid Scope channel storage type"));
         if ((channel.contains("unit") && !channel.value("unit").isString()) || !channel.value("name").isString() || !countOk || count == 0
             || staged.series_.contains(QStringLiteral("live:") + name)
-            || (!device.isSequential() && count > quint64(std::max<qint64>(0, device.bytesAvailable())) / 16))
+            || (!device.isSequential() && count > quint64(std::max<qint64>(0, device.bytesAvailable())) / (wide ? 24U : 16U)))
             return fail(QStringLiteral("Invalid Scope channel or sample count"));
         staged.setChannelUnit(name, channel.value("unit").toString());
         double previous = -std::numeric_limits<double>::infinity();
         for (quint64 i = 0; i < count; ++i) {
-            double time = 0, value = 0;
-            in >> time >> value;
-            if (in.status() != QDataStream::Ok || !std::isfinite(time) || !std::isfinite(value) || time <= previous)
+            double time = 0;
+            in >> time;
+            const auto value = readValue(in, wide);
+            if (in.status() != QDataStream::Ok || !std::isfinite(time) || (!wide && !std::isfinite(value.display)) || time <= previous)
                 return fail(QStringLiteral("Truncated, non-finite or unordered Scope samples"));
-            staged.appendSample(name, time, value);
+            staged.appendRecordedSample(name, time, value.display, value.exact, wide);
             previous = time;
         }
     }
@@ -434,7 +500,8 @@ auto ScopeRecording::spillSeries(Series& series) -> bool
         if (index % kSpillIndexStride == 0) {
             series.spillIndex.push_back(Series::SpillIndexEntry{series.time[index], file->pos()});
         }
-        out << series.time[index] << series.value[index];
+        out << series.time[index];
+        writeValue(out, series.wide, series.value[index], series.wide ? series.wideValue[index] : s7::float128_t{});
     }
     if (out.status() != QDataStream::Ok || !file->flush()) {
         temporaryWriteError_ = QStringLiteral("cannot write temporary data file: %1").arg(file->errorString());
@@ -447,7 +514,8 @@ auto ScopeRecording::spillSeries(Series& series) -> bool
     return true;
 }
 
-auto ScopeRecording::appendToSpill(Series& series, const double timeSeconds, const double value) -> bool
+auto ScopeRecording::appendToSpill(Series& series, const double timeSeconds, const double value,
+                                  const s7::float128_t wideValue) -> bool
 {
     if (!series.spillFile) return false;
     // All recording readers restore the append position. Seeking to size()
@@ -458,7 +526,8 @@ auto ScopeRecording::appendToSpill(Series& series, const double timeSeconds, con
     }
     QDataStream out(series.spillFile.data());
     out.setByteOrder(QDataStream::LittleEndian);
-    out << timeSeconds << value;
+    out << timeSeconds;
+    writeValue(out, series.wide, value, wideValue);
     if (out.status() != QDataStream::Ok) {
         return false;
     }
@@ -500,12 +569,12 @@ auto ScopeRecording::visiblePoints(const QString& key, const double lowerTime, c
     in.setByteOrder(QDataStream::LittleEndian);
     QList<QPointF> points;
     double sampleTime = 0.0;
-    double sampleValue = 0.0;
     double previousTime = 0.0;
     double previousValue = 0.0;
     bool hasPrevious = false;
     while (!in.atEnd()) {
-        in >> sampleTime >> sampleValue;
+        in >> sampleTime;
+        const auto sampleValue = readValue(in, series.wide).display;
         if (in.status() != QDataStream::Ok || sampleTime > upperTime) {
             break;
         }
@@ -579,8 +648,9 @@ auto ScopeRecording::analysisSamples(const QString& key, const double lower, con
     QDataStream in(series.spillFile.data());
     in.setByteOrder(QDataStream::LittleEndian);
     while (!in.atEnd()) {
-        double time = 0, value = 0;
-        in >> time >> value;
+        double time = 0;
+        in >> time;
+        const auto value = readValue(in, series.wide).display;
         if (in.status() != QDataStream::Ok) {
             if (error) *error = QStringLiteral("Temporary recording read failed");
             series.spillFile->seek(position);
@@ -627,8 +697,9 @@ auto ScopeRecording::surroundingSamples(const QString& key, const double timeSec
     QDataStream in(series.spillFile.data());
     in.setByteOrder(QDataStream::LittleEndian);
     for (qint64 sample = 0; sample <= kSpillIndexStride && !in.atEnd(); ++sample) {
-        double time = 0.0, value = 0.0;
-        in >> time >> value;
+        double time = 0.0;
+        in >> time;
+        const auto value = readValue(in, series.wide).display;
         if (in.status() != QDataStream::Ok) break;
         consider(time, value);
         if (time >= timeSeconds) break;
@@ -642,14 +713,18 @@ void ScopeRecording::decimatePlotBuffer(Series& series)
     series.plotStride *= 2;
     QVector<double> time;
     QVector<double> value;
+    QVector<s7::float128_t> wideValue;
     time.reserve((series.time.size() + 1) / 2);
     value.reserve((series.value.size() + 1) / 2);
+    if (series.wide) wideValue.reserve((series.wideValue.size() + 1) / 2);
     for (int index = 0; index < series.time.size(); index += 2) {
         time.push_back(series.time[index]);
         value.push_back(series.value[index]);
+        if (series.wide) wideValue.push_back(series.wideValue[index]);
     }
     series.time = std::move(time);
     series.value = std::move(value);
+    series.wideValue = std::move(wideValue);
 }
 
 } // namespace s7studio::ui

@@ -23,7 +23,7 @@ from reference import bounds, rational, scored_grid
 from run import metrics, read, sha, trace_native, validate_publications, write_json
 
 
-def replay(binary, original_dir, out_dir, original):
+def replay(binary, original_dir, out_dir, original, matched_baseline=None):
     name = original["id"]
     diagram = original_dir / "inputs" / f"{name}.s7diagram"
     probes = diagram.with_suffix(".probes.json")
@@ -31,36 +31,53 @@ def replay(binary, original_dir, out_dir, original):
         raise ValueError(f"{name}: the original diagram changed")
     raw = out_dir / "raw" / f"{name}.jsonl"
     header, trace, terminal = trace_native(binary, diagram, probes, original["expected_publications"], raw)
-    reference = [row for row in map(json.loads, (original_dir / original["raw"]).read_text().splitlines())
-                 if "n" in row]
-    first_difference = next((i for i, pair in enumerate(zip(trace, reference))
-                             if pair[0]["values"] != pair[1]["values"]), None)
+    if matched_baseline is None:
+        reference = [row for row in map(json.loads, (original_dir / original["raw"]).read_text().splitlines())
+                     if "n" in row]
+        old_status = original["status"]
+        old_metrics = original.get("metrics")
+    else:
+        baseline_raw = out_dir / "baseline" / f"{name}.jsonl"
+        old_header, reference, old_terminal = trace_native(
+            matched_baseline, diagram, probes, original["expected_publications"], baseline_raw)
+        if old_header["status"] == "compiled" and old_header["rate"] != [original["rate"], 1]:
+            raise ValueError(f"{name}: the matched baseline used a different rate")
+        old_status = old_terminal["status"]
+        old_metrics = None
+    boundary_keys = ("values", "step", "model_ns")
+    first_difference = next((i for i, (new, old) in enumerate(zip(trace, reference))
+                             if any(new[key] != old[key] for key in boundary_keys)), None)
     result = {
         "id": name,
         "method": original["method"],
         "input_sha256": original["input_sha256"],
         "raw_sha256": sha(raw.read_bytes()),
         "raw": str(raw.relative_to(out_dir)),
-        "old_status": original["status"],
+        "old_status": old_status,
         "new_status": terminal["status"],
         "old_publications": len(reference),
         "new_publications": len(trace),
         "first_changed_shared_publication": first_difference,
-        "old_metrics": original.get("metrics"),
+        "old_metrics": old_metrics,
         "terminal": terminal,
     }
     if header["status"] == "compiled" and header["rate"] != [original["rate"], 1]:
         raise ValueError(f"{name}: the resolved rate changed")
+    if matched_baseline is not None:
+        if first_difference is not None or len(trace) < len(reference):
+            raise ValueError(f"{name}: a shared publication changed or was lost")
+        if old_status != terminal["status"] and (old_status, terminal["status"]) != ("step_failed", "complete"):
+            raise ValueError(f"{name}: unexpected status transition {old_status} -> {terminal['status']}")
     return result, trace
 
 
-def measure(binary, baseline, output, jobs):
+def measure(binary, baseline, output, jobs, matched_baseline=None):
     swept = [row for row in read(baseline / "sweep-summary.json") if row["model"]["case"] == "pendulum"]
     sensitivity = read(baseline / "c02-summary.json")
     groups = ((swept, "pendulum"), (sensitivity, "sensitivity"))
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         for originals, group in groups:
-            pairs = pool.map(lambda row: replay(binary, baseline, output, row), originals)
+            pairs = pool.map(lambda row: replay(binary, baseline, output, row, matched_baseline), originals)
             summary = []
             for original, (row, trace) in zip(originals, pairs, strict=True):
                 if trace:
@@ -146,22 +163,27 @@ def minimal_fixture(binary, baseline_binary, output):
     reference.update({"baseline_boundary": old_done, "neighbor_velocity": neighbor.hex(),
                       "neighbor_publications": adjacent["baseline"]})
     write_json(output / "minimal-fixture.json", reference)
+    if not reference["endpoint_matches_rounded_root"]:
+        raise ValueError("The recovered midpoint did not match the rounded independent endpoint")
     print("Minimal fixture published the residual-checked endpoint.", flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--trace", type=Path, required=True, help="trace executable linked to the prototype")
+    parser.add_argument("--trace", type=Path, required=True, help="trace executable linked to the candidate")
     parser.add_argument("--baseline-trace", type=Path,
                         default=RESEARCH.parent / "s7l2/build-numeric-research/s7-research-trace")
     parser.add_argument("--baseline", type=Path, default=RESEARCH / "out")
+    parser.add_argument("--matched", action="store_true",
+                        help="rerun all cases on --baseline-trace and enforce identical shared publications")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--jobs", type=int, default=4)
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("--jobs must be positive")
     minimal_fixture(args.trace.resolve(), args.baseline_trace.resolve(), args.out)
-    measure(args.trace.resolve(), args.baseline, args.out, args.jobs)
+    measure(args.trace.resolve(), args.baseline, args.out, args.jobs,
+            args.baseline_trace.resolve() if args.matched else None)
 
 
 if __name__ == "__main__":

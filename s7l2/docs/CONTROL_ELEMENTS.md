@@ -83,6 +83,7 @@ The meter follows its rate domain. A rising crossing is detected when
 the previous sample is negative and the current sample is nonnegative. Its
 position is linearly interpolated between the two samples. Frequency is
 sample rate divided by the interval between successive rising crossings.
+With F128 signals, interpolation and the rate calculation use binary128.
 
 Frequency and valid start at zero. The second crossing publishes the first
 estimate and valid=1. The last estimate and validity are held until another
@@ -103,10 +104,11 @@ available headlessly and in installed applications without a source-tree path.
 The original file is also installed under `share/s7/` in the SDK.
 `register_builtin_elements()` registers the components after their primitives.
 
-All bundled templates currently expose F64 ports. They default to 1 kHz
-(`dt=0.001`), except `AudioEqualizer`, which follows the run's rate. Each instance is an independent `Schema` containing its own internal
-element instances and their states. Registry templates remain unchanged when an instance
-is edited. Generic arithmetic primitives remain available for other signal types.
+Bundled templates use F64 by default. Set `type` to `F128` in Studio Properties
+or in the instance's JSON parameters to select binary128 ports and arithmetic.
+Templates with a `dt` seed default to 1 kHz. Templates without a seed,
+including `AudioEqualizer`, follow the containing graph's rate. Each instance
+has its own schema and state.
 
 | Schema element | Inputs | Outputs | Internal graph |
 |---|---|---|---|
