@@ -482,3 +482,10 @@ footer span {
   .hero figure { grid-row: 3; }
   .hero .intro > * { margin-block: 0; }
 }
+
+.feedback-diagram {
+  display: block;
+  width: min(600px, 90%);
+  height: auto;
+  margin: clamp(24px, 3vw, 44px) auto;
+}
