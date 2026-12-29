@@ -320,23 +320,32 @@ const links = [
       <section class="wrap pair" id="about">
         <div>
           <div class="label">About S7</div>
-          <h2>The idea behind S7</h2>
+          <h2>Can we build physical models from causal computation?</h2>
         </div>
         <div>
           <p>
-            What if engineers could run the same block diagrams they use to
-            describe a system? Oleksiy Lukin wrote the first version of S7 in
-            Turbo Pascal 5.5 in 1993. His classmate at Kharkiv Aviation
-            Institute, Serhii Kondratiuk, added a graphical interface.
+            S7 is a fundamental research project. What can we explain if we
+            start with local interactions, memory and causality, without
+            assuming continuous time or starting from differential equations?
           </p>
           <p>
-            Lukin later built versions of S7 in Java and C++. Across these
-            implementations, the central idea stayed the same. The diagram
-            is the executable specification.
+            In S7, each element computes its next state from its current
+            state and the signals available to it. A step counts an update.
+            Relating those updates to seconds is a separate part of building
+            a physical model.
           </p>
-          <a class="text" href={root + "#project-origins"}>
-            Project history ↗
-          </a>
+          <p>
+            The workbench lets us test these ideas. If a simulated oscillator
+            gains energy, for example, is the source in the physical model,
+            the update rule or the limits of numerical precision? We compare
+            predictions with analytical solutions and measurements to find
+            out where the model succeeds and where it breaks down.
+          </p>
+          <div class="evidence">
+            <a class="text" href={docs + "doc/S7_Formal_Model.md"}>Read the formal model ↗</a>
+            <a class="text" href={href("numerical-accuracy")}>Explore the numerical research →</a>
+            <a class="text" href={root + "#project-origins"}>Project history ↗</a>
+          </div>
         </div>
       </section>
     </main>
