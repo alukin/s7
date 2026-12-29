@@ -112,19 +112,18 @@ const links = [
               <i></i>S7 v{release} <span>Release notes ↗</span>
             </a>
             <h1>
-              A visual workbench
+              Signals, systems
               <br />
-              for{" "}
-              <em>
-                signals and
+              and <em>causal
                 <br />
-                systems.
-              </em>
+                computation.</em>
             </h1>
             <strong class="motto">Draw it. Run it. Measure it.</strong>
             <p>
-              Build executable block diagrams, simulate dynamic systems and
-              analyze real signals in one open-source workbench.
+              Can we describe physical processes as networks of local
+              computations with memory? S7 is an open-source research
+              project exploring this question through executable models
+              and experiments.
             </p>
             <div class="actions">
               <a class="btn primary" href={href("download")}>
@@ -137,6 +136,7 @@ const links = [
                 Explore examples ↓
               </a>
             </div>
+            <a class="proof text" href="#about">The research question ↓</a>
             <a class="proof text" href="#accuracy">
               Numerical correctness &amp; accuracy ↓
             </a>
@@ -320,17 +320,18 @@ const links = [
       <section class="wrap pair" id="about">
         <div>
           <div class="label">About S7</div>
-          <h2>Can we build physical models from causal computation?</h2>
+          <h2>Where does time enter the model?</h2>
         </div>
         <div>
           <p>
-            S7 is a fundamental research project. What can we explain if we
-            start with local interactions, memory and causality, without
-            assuming continuous time or starting from differential equations?
+            S7 is an attempt to build a theory of physical modeling from
+            local interactions, memory and causality. How far can we get
+            without assuming continuous time or starting from differential
+            equations?
           </p>
           <p>
-            In S7, each element computes its next state from its current
-            state and the signals available to it. A step counts an update.
+            Each element uses the signals available to it and any state it
+            retains. A step counts an update.
             Relating those updates to seconds is a separate part of building
             a physical model.
           </p>
