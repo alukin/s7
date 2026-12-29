@@ -190,9 +190,9 @@ Writing y[n] = u[n] + 0.5 y[n] gives an algebraic equation with solution y[n] = 
 In FN09, compare the first four samples and locate the block that supplies the previous value in each loop. When moving a model across nodes, apply the [same causality check](/s7/distributed/) at each network boundary.`
   },
   {
-    id:'avk-6',lab:'FN01',
+    id:'avk-6',lab:'SP07',
     title:'The АВК-6 and the art of programming with wires',
-    description:'Follow two patch cords across a Kyiv-built analog computer, watch a spiral appear on its oscilloscope, then build the feedback loop in S7.',
+    description:'Follow two patch cords across a Kyiv-built analog computer and see how the same feedback loop models a swinging weight and a series RLC circuit in S7.',
     body:`How do you take the friction out of a mechanical system? On the АВК-6, you can reach across the panel and pull out a wire.
 
 ![A red АВК-6 with patch leads across two rows of computing modules and a small oscilloscope at the left](https://rw6ase.narod.ru/index1/cifra/komp/awk6_0.jpg)
@@ -214,10 +214,6 @@ Somewhere, our computer has to remember how fast the weight is moving.
 *With the leads removed you can read the block diagrams printed around the sockets. [RW6ASE collection](https://rw6ase.narod.ru/index1/cifra/komp/awk6_2.jpg).*
 
 On the bench we give that job to an integrator. In a conventional op-amp integrator, the input voltage drives a current through a resistor. That current changes the charge on a capacitor. When the input falls to zero, the capacitor still holds its charge, at least until leakage catches up with us. That charge is the machine’s memory of the motion.
-
-![The S7 front-page illustration shows R feeding the inverting input, C returning from the output to that input and the other input grounded.](/s7/avk6.webp)
-
-*Each of the two center blocks in the top row is an idealized inverting integrator. Its output slope is −Vᵢₙ/(RC). Double either R or C and the same input gives half the slope. Here R is a resistor. You’ll meet the same letter with a different meaning in the S7 diagram below.*
 
 ## Two integrators and two return wires
 
@@ -248,25 +244,34 @@ The middle case is the interesting one. If your digital circle slowly turns into
 
 S7 lets us inspect which value each block sees. In this Euler example both integrators publish their stored values before either commits its next state. The summer can therefore compute acceleration from a consistent pair of values. The graph tells us what depends on what, while the integration rule tells us how the state changes.
 
-## Why the minus sign matters
+## Where did the spring go?
 
-![The first summer subtracts capacitor voltage from the input. The second adds half the difference to the stored voltage. R delays the result by one sample.](/s7/feedback.svg)
+Leave the two integrators connected. Give the knobs new settings and change the labels on the wires. The same machine can now tell us what happens when we connect a battery to a resistor, an inductor and a capacitor in series.
 
-The [front-page diagram](/s7/#feedback) models a simpler system, an RC low-pass filter. The left summer subtracts the capacitor voltage **y[n]** from the source voltage **x[n]**. That difference is the voltage across the resistor. As the capacitor charges, the difference shrinks and the charging current falls.
+![Series RLC model. The summer subtracts Ri and capacitor voltage from the source. Two scaled integrators give current and capacitor voltage.](/s7/feedback.svg)
 
-The second summer adds the change in voltage to the voltage we already have. The blue **R** is S7’s one-sample delay. It stores the result for the next step.
+Start at the left of the [front-page diagram](/s7/#feedback). The source supplies voltage **u**. Take away the resistor drop **Ri** (blue) and the capacitor voltage **Vcap** (red). What remains must be the voltage across the inductor.
 
-**y[n+1] = y[n] + 0.5 (x[n] − y[n])**
+- **L di/dt = u − Ri − Vcap**. The first integrator turns inductor voltage into current.
+- **C dVcap/dt = i**. The second turns current into capacitor voltage.
 
-Why one half? Hold the input constant for one sampling interval **T**. The exact fraction of the remaining gap closed in that interval is **1 − exp(−T/(RC))**. Choose **T = RC ln 2** and the gap halves at every step.
+![Stylized analog computer with the same RLC signal paths on the panel. Blue returns the resistor drop and red returns capacitor voltage.](/s7/avk6.webp)
 
-Start with an uncharged capacitor and apply 1 V. The readings are **0, 0.5, 0.75, 0.875 V…** Now disconnect the source and ground the input. The very same minus sign makes the capacitor discharge through the resistor.
+*Follow the two colored wires back to the minus signs. The small circuits inside the boxes show one way to implement the integrators. The actual АВК-6 panel appears in the photographs above.*
 
-That is the part of analog computing we kept in S7. You can point to a wire and ask, “What would happen if I pulled this one out?” Then you can try it.
+Each op-amp integrator uses an input resistor and a feedback capacitor. Its output slope is the negative of the input voltage divided by their RC product. The little −1 stage restores the sign. With suitable voltage and time scales, one such pair represents an inductor and the other a capacitor. The blue gain **R** sets the resistance of the circuit we are studying, independently of the resistors used to build the computer.
 
-### At the bench
+The mechanical analogy becomes exact if we call the charge **q**. Current is its velocity, **dq/dt**. Since the capacitor voltage is **q/C**, the whole loop reads
 
-Open **FN01** in S7 Studio to explore the one-sample delay. Read about integration error in [Why a stable simulation can be wrong](/s7/articles/stable-but-wrong/) and explore [how S7 evaluates feedback](/s7/causal-computation/engineering/).
+**L q″ + R q′ + q/C = u.**
+
+There is our spring. Its stiffness is **1/C**. Inductance plays the part of mass, and resistance gives us friction. Set the blue gain to zero and we have pulled out precisely the wire we started with.
+
+## Try it in S7
+
+Open **SP07** in S7 Studio. Keep L and C fixed and vary R. For a separate step-response experiment, start with zero current and an uncharged capacitor, then apply 1 V. The current cannot jump, so the capacitor voltage starts with zero slope. The current initially rises at **1 V/L**. Those two observations are a quick check on the order of the integrators.
+
+For **L = 10 mH** and **C = 1 µF**, the critical resistance **2√(L/C)** is **200 Ω**. Try **40 Ω** for a ringing response, **200 Ω** for critical damping and **400 Ω** for a slower approach to 1 V. Then compare the frequency sweeps in [Why does the RLC voltage peak move?](/s7/articles/rlc-resonance/).
 
 The [Kyiv Radio Plant advertisement](https://rw6ase.narod.ru/index1/cifra/komp/awk6_1.jpg) gives the dimensions and specifications. The [АВК-6 restoration article](https://habr.com/ru/companies/timeweb/articles/1052834/) includes developer Vladimir Fedorov’s account of production and the original two-integrator exercise.`
   }
