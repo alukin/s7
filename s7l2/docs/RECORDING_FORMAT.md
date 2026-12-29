@@ -169,6 +169,20 @@ emits one stored sample per model step without file I/O. Its memory consumption
 scales with sample count. The recording remains a file on the executing node;
 control deployment does not transfer it automatically.
 
+## Multi-run sweep results
+
+Studio and `s7runtime simulate` also produce `.s7sweep` files. These
+contain several runs with their parameter settings, exact rate fractions,
+probe types and packed scalar samples. The v2 layout stores a rate axis or
+requested duration and each run's expected sample count. Fixed-count
+results with one model rate can use the v1 layout. Studio opens both
+versions through **File → Open Sweep Results…**.
+
+Samples preserve their declared width, including F128 and C128. When
+timing alignment is enabled, the run metadata stores any adjustments.
+Use [the sweep guide](../examples/sweeps/README.md) to compare or export a
+sweep. The single-signal formats above are used by `RecordedSource`.
+
 Low-level `CompactBinaryFileSink<T>` and `GnuplotFileSink<T>` use the same
 formats; their optional C++ `Rate` argument defaults to 1000/1. For custom
 descriptions use `RecordingSink<T>`. The C++ real/complex aliases are

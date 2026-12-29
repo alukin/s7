@@ -100,6 +100,15 @@ Use the [release tooling](../tools/release/README.md) and [prior qualification](
 
 Update this ledger and the [release matrix](RELEASE_0.3.1.md) together. For each entry record revision, environment, exact commands, expected and observed results, evidence paths, open failures and next action. Tie final evidence to the candidate SHA and artifact hashes. Keep historical comparisons distinct from current results.
 
+### 2026-12-29 numerical development rerun
+
+The [numerical results index](NUMERICAL_RESULTS_INDEX.md) records the native
+Release rerun at `97c16da`, the added F64/F128 step tests, and the RC
+relay-feedback experiment. The [validation matrix](NUMERICAL_VALIDATION_MATRIX.md#release-precision-rerun)
+gives the commands and evidence locations. Use the
+[local candidate record](#local-candidate-6b13af7) for artifact qualification
+and the release decision.
+
 ### 2026-12-28 development evidence
 
 The clean `ed6f0645584146266d0ef6140d92a8e757ab9971` baseline was built in a

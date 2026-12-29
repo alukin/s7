@@ -1,6 +1,6 @@
 # S7 teaching laboratories — MIT-aligned curriculum
 
-The 0.3.0 source includes three teaching tracks that share the
+The 0.3.1 source includes three teaching tracks that share the
 [lab verification standard](LAB_STANDARD.md).
 
 | Track | Labs | Evidence |
@@ -9,9 +9,10 @@ The 0.3.0 source includes three teaching tracks that share the
 | [MIT-SDR: SDR and Digital Communications](mit-sdr/README.md) | 24 | Saved diagrams, independent checks and Studio evidence. [Verification matrix](mit-sdr/VERIFICATION_MATRIX.md) |
 | [MIT-Audio: Audio DSP and Low-Latency Effects](mit-audio/README.md) | 12 | Saved diagrams, reference checks and named live-audio trials. [Verification matrix](mit-audio/VERIFICATION_MATRIX.md) |
 
-The [0.3.0 work plan](../docs/RELEASE_0.3.0_WORKPLAN.md) defines release
-qualification for these labs and the device profiles. Each lab has a canonical
-educational diagram. Earlier examples provide engineering references.
+The [0.3.0 evidence](../docs/RELEASE_0.3.0_WORKPLAN.md) documents the original
+lab and device qualification. In 0.3.1, the SP03, SP07 and CT03 diagrams
+include [saved sweep presets](../examples/sweeps/README.md#visual-presets-in-labs-and-examples).
+Each lab has a canonical educational diagram.
 
 **Maintainer decision, 2026-11-19:** create new diagrams specifically for
 the education collection, beside their guides under `education/labs/<ID>-<slug>/`. Existing examples
@@ -145,8 +146,8 @@ control lesson using distinct lab questions and verification conditions.
 **Count an instructional exercise once by its lab ID**, not once per
 diagram or alternate method.
 
-The [0.3.0 work plan](../docs/RELEASE_0.3.0_WORKPLAN.md) defines the release
-gates. This directory defines the education scope and lab quality standard. The
+The [0.3.1 work plan](../docs/RELEASE_0.3.1_WORKPLAN.md) records the release
+gates for the current source. This directory defines the education scope and lab quality standard. The
 [implementation plan](IMPLEMENTATION_PLAN.md) prioritizes a coherent
 reference-qualified core, then expansion. A lab's actual implementation
 status must be updated only after checked evidence is committed.

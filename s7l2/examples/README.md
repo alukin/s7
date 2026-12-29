@@ -9,7 +9,7 @@ The [starter and standalone guide](STARTER_EXAMPLES.md) explains the introductor
 diagrams. The [Studio examples guide](../docs/STUDIO_EXAMPLES.md) gives a shorter
 guided path through the collection. Reference status and numerical limits are
 given by each family guide and the [numerical validation matrix](../docs/NUMERICAL_VALIDATION_MATRIX.md).
-The [parameter sweep guide](sweeps/README.md) covers CSV export, time traces,
+The [sweep runs guide](sweeps/README.md) covers parameter and rate axes, CSV export, time traces,
 response curves, surfaces, and saved presets in the lab and example collections.
 The [parameter modulation gallery](modulation/README.md) shows five ways to
 drive a parameter with a signal during a run.
@@ -18,8 +18,9 @@ For a course-oriented route through these canonical diagrams, see the
 [MIT-aligned education curriculum](../education/README.md),
 [48-exercise topic map](../education/COURSE_MAP.md) and
 [lab qualification standard](../education/LAB_STANDARD.md).
-These are **planned original S7 teaching exercises**, not a claim
-that 48 MIT examples are implemented, verified or officially endorsed.
+The 48 MIT-EE exercises are original S7 teaching labs aligned with MIT
+course topics. Their [verification record](../education/EVIDENCE.md)
+lists the tested workflows.
 
 ## Education laboratories
 

@@ -1,5 +1,8 @@
 # Bundled numerical validation matrix
 
+See the [numerical results index](NUMERICAL_RESULTS_INDEX.md) for the latest
+release rerun, hybrid measurements and evidence locations.
+
 This matrix defines a bounded numerical claim. Automated Studio coverage uses
 its production document parser, run controller, worker and authoritative
 recording source; it does not establish manual GUI usability or platform support.
@@ -106,3 +109,88 @@ rational frequency response, primary zero edit and wrong feedback sign.
 See [the CT08 contract](../education/labs/CT08-lead-lag/README.md) and
 [executed evidence](../education/EVIDENCE.md); these are development checks,
 not installed-package or general control-system qualification.
+
+## Step-response precision
+
+`s7tests_step_response_precision` runs zero-state RC and RLC graphs in F64
+and F128 at 32, 64, 128, 256, 512 and 1,024 Hz. The RC time constant is 1 s.
+The RLC uses R = 1, L = 1 and C = 0.25 and publishes capacitor voltage and
+its derivative. The input is a unit pulse from 0.25 s to 1.25 s, with
+observations through 2 s. The input changes at publication `n + 1`, which
+reports the state at model time `n / rate`. That input is held through the
+following interval, including all stages of the independent RK4 control.
+
+The test compares Euler, four-substep Euler, implicit trapezoid, two-stage
+Gauss–Legendre and classical RK4 against the analytic pulse response and
+each method's independent discrete recurrence. It checks edge placement,
+refinement order and the exact F128 transmission of a step increment of
+`2⁻⁸⁰`. Euler and four-substep Euler show first-order convergence, and
+trapezoid shows second-order convergence. Gauss and RK4 both show
+fourth-order convergence through 1,024 Hz in F128. F64 checks fourth order
+through 128 Hz, before rounding becomes significant on the RC case.
+
+### Native Release results — 2026-12-29
+
+Fedora 45 x86-64, GCC 16.2.1. The table gives the maximum absolute
+component error against the analytic response across all publications
+at 1,024 Hz. Each component uses its own units.
+
+| Model | Width | Gauss | RK4 |
+|---|---|---:|---:|
+| RC | F64 | 6.421e-16 | 3.418e-15 |
+| RC | F128 | 4.647e-16 | 2.790e-15 |
+| RLC | F64 | 5.469e-14 | 3.145e-13 |
+| RLC | F128 | 5.233e-14 | 3.143e-13 |
+
+Maximum deviation from each method's discrete recurrence across the full
+matrix was `1.767e-14` in F64 and `1.273e-31` in F128.
+The off-grid RC test exercises strict rejection and opt-in snapping at
+32, 128 and 512 Hz. An edge exactly between samples moves to the later
+sample. At 128 Hz, this shift contributes `3.899e-3` of maximum absolute
+voltage error relative to the requested edge. F128 Gauss contributes
+`1.903e-12` relative to the snapped edge.
+
+Run the step tests from `s7l2/` with a configured build.
+
+```sh
+cmake --build build --target s7tests_step_response_precision --parallel 4
+ctest --test-dir build -R '^s7tests_step_response_precision$' -V
+```
+
+## Release precision rerun
+
+The release checks used runtime sources from `97c16da` and passed the
+`width`, `gauss`, `nonlinear` and `sweeps` modes. On the harmonic grid,
+the smallest F64 Gauss trajectory error was `2.829138e-15` at 2,048 Hz. F128 reached
+`1.176435e-24` at 262,144 Hz with fourth-order convergence on the last
+three doublings. All five F64 Gauss budgets and all 16 F64/F128 nonlinear
+case budgets passed. All 29 saved sweep tuples matched their standalone
+runs, and the 312-case matched trapezoid replay reproduced every shared
+publication. Strict F128 qualification accepted 214 verified modes and
+five fixed-width roles. All 37 targeted CTests passed, including Studio
+model time and both pendulum tests. The two Python research suites passed
+21 checks.
+
+Reproduce the release checks with a Release build, NumPy and python-flint.
+
+```sh
+(
+    set -e
+    cmake --build build --target s7core_smoke s7core_coupled_integration_smoke \
+        s7core_trapezoid_smoke --parallel 4
+    ../s7_numeric_correctness/build-trace.sh . build
+    precision_evidence=$(mktemp -d)
+    for mode in width gauss nonlinear sweeps; do
+        python3 -B tools/release/check_numerics.py --build-dir build \
+            --mode "$mode" --output "$precision_evidence/$mode"
+    done
+)
+```
+
+See the [release work plan](RELEASE_0.3.1_WORKPLAN.md) for the scoring
+criteria and `/tmp/s7-precision-recheck.2TzvW6Jo/` on the development
+host for the fresh reports and the step-response table.
+
+For steps created by state feedback, see the
+[RC relaxation oscillator study](../../s7_numeric_correctness/hybrid/README.md).
+It checks relay sample indices and delay separately from voltage propagation.

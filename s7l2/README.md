@@ -8,10 +8,10 @@ Siebert's *Circuits, Signals, and Systems*. The
 epigraph and acknowledgments with original book and paper references.
 This page covers the C++ reference implementation, building and running it.
 
-**S7 0.3.0 preview is available.** Download the Linux or Windows packages
-from the [0.3.0 preview release](https://github.com/alukin/s7/releases/tag/v0.3.0). The
-[release notes](docs/RELEASE_0.3.0_NOTES.md) describe the hardware and media
-workflows, new teaching labs and known limits.
+**Current source version: 0.3.1.** See the [0.3.1 release notes](docs/RELEASE_0.3.1_NOTES.md)
+for parameter and sampling-rate sweeps, binary128 support and candidate
+qualification. The published Linux and Windows downloads are in the
+[0.3.0 preview release](https://github.com/alukin/s7/releases/tag/v0.3.0).
 
 Use the [installation guide](docs/INSTALL.md) to choose a package, install
 or extract it, and run a first diagram.
@@ -33,8 +33,9 @@ node's code (ADR-030): draw a model, choose initial conditions and a rate, run
 it, and inspect plots or recordings. A separate service is unnecessary for
 local runs. Headless execution, device-paced sound and SDR workflows, and
 distributed graphs have their own explicit owners and qualification
-records. The [0.3.0 work plan](docs/RELEASE_0.3.0_WORKPLAN.md) records the
-development evidence and candidate checks.
+records. See the [0.3.1 qualification ledger](docs/RELEASE_0.3.1_WORKPLAN.md)
+and [numerical results index](docs/NUMERICAL_RESULTS_INDEX.md) for the
+tested numerical and sweep configurations.
 
 Documentation map: `docs/INDEX.md`; the language-neutral documentation (model, architecture, protocols) is in `../doc/README.md`. Unsolved problems and open design decisions: `docs/OPEN_PROBLEMS.md`.
 
@@ -151,12 +152,15 @@ Windows binaries are cross-built on Linux with Clang and tested under Wine: `./b
 
 Runtime schema examples are in `s7runtime/examples/`. A `simulation` block runs the startup schema for `periods * model_time_rate / frequency_hz` steps. A restored deployment takes precedence over the startup simulation. The schema's `dt` sets the model-time rate when present. Startup falls back to `simulation.sample_rate_hz` or `execution.step_rate_hz`.
 
-### Local parameter sweeps
+### Local parameter and sampling-rate sweeps
 
 ```bash
 ./build/s7runtime/s7runtime simulate --schema examples/sweeps/first-order-pid.s7diagram \
-  --steps 12000 --sweep 'controller:kp=[0.6,1.2,1.8]' --sweep 'controller:ki=[1,2,3]' \
+  --duration 12 --sweep 'controller:kp=[0.6,1.2,1.8]' --sweep 'controller:ki=[1,2,3]' \
   --sweep-file pid.s7sweep
+
+./build/s7runtime/s7runtime simulate --schema examples/sweeps/oscillator-rate.s7diagram \
+  --diagram-sweep --duration 2 --sweep-file oscillator-rate.s7sweep
 ```
 
 In Studio, choose **File → Open Sweep Results…** for time traces, 2D
@@ -173,8 +177,10 @@ python3 tools/analyze_sweep.py pid.csv --signal output --reference reference \
 
 `simulate` runs a finite local graph with the built-in elements and any schema
 libraries passed with `--library`. It uses the schema's `dt` or the graph's
-common rate. `--dt` sets the outer model time when needed. Use `--set` for a
-fixed override or repeat `--sweep` for a Cartesian grid. Override addresses
+common rate. Choose `--duration` in seconds or `--steps` for a fixed count.
+Use `--rates '[10,20,40]'` for a rate axis, or `--dt` for a single outer
+time step. Use `--set` for a fixed override or repeat `--sweep` for a
+Cartesian grid. `--diagram-sweep` reads saved axes. Override addresses
 are `element:parameter`, with paths such as `subsystem/gain:factor` for
 children of embedded schemas. A wire continues to drive a connected input
 when a fixed input setting is overridden.
@@ -183,16 +189,16 @@ Saved probes supply column names. Repeat `--probe element:port` to select
 outputs explicitly, including flattened paths such as `subsystem/gain:0`.
 CSV rows include the run number, completed step, model time in seconds, and
 the parameter values supplied for that run. Supported scalar probe types
-include all integers and F16/F32/F64 and their complex forms, with separate
+include signed and unsigned integers and F16, F32, F64, F128 and their complex forms, with separate
 real and imaginary columns for complex probes. If a run fails, the command
 exits nonzero and rows already written remain in the output. Check the exit
-status before analyzing a sweep. See the [six sweep experiments](examples/sweeps/README.md)
+status before analyzing a sweep. See the [sweep experiments](examples/sweeps/README.md)
 for plots and estimators. The analysis tool uses standard-library Python for
 CSV summaries and Matplotlib for plot files. Installed packages place it under
 `share/s7/tools/`.
 
 For a wired signal, set **RecordingSink → format** to `csv` to record one
-F64 or C64 stream. The file starts with `#` metadata lines for the rate and
+F64, C64, F128 or C128 signal. The file starts with `#` metadata lines for the rate and
 signal type, followed by a CSV header and zero-based sample indices. Use
 `RecordedSource` with `format: "csv"` to replay it.
 

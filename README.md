@@ -51,11 +51,12 @@ a three-dimensional Lorenz attractor. More examples in the
 [screenshot tour](screenshots/README.md), including a buck converter,
 an AM detector and spectrum analysis.*
 
-> **S7 0.3.0 preview is available.** Download Fedora RPMs, Ubuntu DEBs, the Linux
-> tarball, or the Windows ZIP from the [0.3.0 preview release](https://github.com/alukin/s7/releases/tag/v0.3.0).
-> See the [installation guide](s7l2/docs/INSTALL.md) and
-> [release notes](s7l2/docs/RELEASE_0.3.0_NOTES.md) for details.
-> All S7 0.x releases are previews. APIs, saved formats and protocols can change.
+> **The 0.3.1 release adds parameter and sampling-rate sweeps and binary128
+> numerical paths.** See the [0.3.1 release notes](s7l2/docs/RELEASE_0.3.1_NOTES.md)
+> for features and qualification status. Download the published
+> [0.3.0 preview](https://github.com/alukin/s7/releases/tag/v0.3.0) and follow
+> the [installation guide](s7l2/docs/INSTALL.md).
+> S7 follows its pre-1.0 compatibility policy. APIs, saved formats and protocols can change.
 
 ## Why S7?
 
@@ -87,7 +88,7 @@ meaning of the original model.
 | Area | Available in the development tree |
 | --- | --- |
 | **Visual modeling** | Draw and edit causal block diagrams in Qt6 Studio, use nested schemas and element libraries, and run local models with Studio's embedded runtime. |
-| **Simulation and analysis** | Model dynamics, integrators, oscillators, filters, nonlinear systems, and feedback; inspect recorded Scope traces, live oscilloscope views, phase portraits, and 3D trajectories. |
+| **Simulation and analysis** | Model dynamics, filters and feedback. Compare parameters and rates with [sweeps](s7l2/examples/sweeps/README.md). Inspect Scope traces, live oscilloscope views, phase portraits and 3D trajectories. |
 | **Learning and numerical verification** | Explore 48 MIT-EE labs, 24 SDR labs and 12 audio DSP labs with saved diagrams and independent numerical checks. Use the course verification records for the Studio and hardware profiles. |
 | **Headless and distributed execution** | Run the C++ runtime without Studio. Deploy a supported static, single-rate causal graph across nodes with explicit network streams and authenticated control. Python and Java implement documented, different subsets of node and protocol functionality. |
 | **Physical signal I/O experiments** | Connect selected audio and SDR devices via PortAudio, native PipeWire, and SoapySDR. Use [GStreamer adapters](s7l2/s7gstreamer/README.md) for supported Linux audio and whole-frame video paths. Run the same processing models with live or recorded input. |
@@ -98,10 +99,8 @@ build profiles and known limitations. The
 and [hardware I/O guide](s7l2/docs/HARDWARE_IO.md) define the supported
 execution envelopes.
 
-The [numerical correctness study](s7_numeric_correctness/REPORT.md) compares
-S7 with analytic solutions and independent integrators. Its
-[improvement recommendations](s7_numeric_correctness/RECOMMENDATIONS.md)
-cover stage acceptance, rounding cycles, and precision limits.
+The [numerical results index](s7l2/docs/NUMERICAL_RESULTS_INDEX.md) links
+the F64/F128 verification, RK4 comparisons and numerical study.
 
 ## Education
 
@@ -175,6 +174,7 @@ feature is not a released or qualified capability.
 | Milestone | Scope |
 | --- | --- |
 | [**0.3.0 — Bridge to hardware**](s7l2/docs/RELEASE_0.3.0_NOTES.md) | Published preview with 24 SDR labs, 12 audio labs, four video checks, GStreamer audio and video, and live capture and replay through the same models. |
+| [**0.3.1 — Sweeps and precision**](s7l2/docs/RELEASE_0.3.1_NOTES.md) | Regular release with parameter and sampling-rate sweeps, optional binary128, and Gauss–Legendre and trapezoid improvements. Final candidate qualification and publication are pending. |
 | [**0.4.0 — Compile the diagram**](s7l2/docs/RELEASE_0.4.0.md) | Generate efficient, readable native C++ from an explicitly supported local model subset and compare its results with the dynamic reference runtime. |
 | [**0.5.0 — Distributed coherence**](s7l2/docs/RELEASE_0.5.0.md) | Relate physically acquired signals across independent clocks, with explicit drift, alignment and uncertainty; validate distributed acoustic and SDR sensing experiments. |
 | [**0.6.0 — Real-device beta**](s7l2/docs/RELEASE_0.6.0.md) | Preview of compiled DSP on **ARM Linux** with real microphone or SDR input, measuring latency, resources, data loss and recovery on named hardware. |

@@ -3,9 +3,10 @@
 S7 can build distribution-native RPMs and DEBs with CPack. These install under
 `/usr` and use the distribution's Qt, audio, SDR and other shared libraries.
 Build separately on each target distribution. Fedora 45 x86-64 and
-Ubuntu 26.04 LTS amd64 passed development package checks and are the
-0.3.0 qualification targets. Ubuntu 26.10 is selectable by the helper
-for development builds.
+Ubuntu 26.04 LTS amd64 are the 0.3.1 qualification targets. The pinned
+candidate passed fresh, minimal and 0.3.0 upgrade checks on both.
+Ubuntu 26.10 is selectable for development builds.
+See the [candidate evidence](RELEASE_0.3.1_WORKPLAN.md#local-candidate-6b13af7).
 
 These are upstream binary packages for local installation. They are unsigned
 and are not submissions to the Fedora or Ubuntu archives. Publishing a signed
@@ -14,8 +15,7 @@ work. The private AD936x provider is excluded.
 
 ## Packages
 
-The 0.3.0 packages use the three-package layout rehearsed in the internal
-0.2.1 builds.
+The 0.3.1 packages continue the three-package layout introduced in 0.3.0.
 
 | Package | Contents |
 | --- | --- |
@@ -49,10 +49,14 @@ device modules are separate distribution/vendor packages: `s7` provides the
 Soapy adapter, not every radio driver. Installing the SDK does not include the
 private AD936x provider.
 
-### Upgrading from 0.2.0
+### Upgrading
+
+For 0.3.0 installations, install the matching 0.3.1 packages together in a
+single transaction. Include the matching SDK if it is installed. The
+[installation guide](INSTALL.md#fedora-and-ubuntu) gives the commands.
 
 0.2.0 shipped six packages: `s7-libs`, `s7-runtime`, `s7-hardware`,
-`s7-analysis`, `s7-studio` and `s7-devel`/`s7-dev`. The 0.3.0 `s7` package
+`s7-analysis`, `s7-studio` and `s7-devel`/`s7-dev`. The `s7` package
 replaces the first four. On Fedora it `Obsoletes` and `Provides` them. On Ubuntu
 it `Replaces`, `Breaks` and `Provides` them, versioned. Installing the new
 packages with `dnf install ./*.rpm` or `apt install ./*.deb` removes the old

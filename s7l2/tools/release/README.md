@@ -1,6 +1,6 @@
 # Release artifacts
 
-The 0.3.0 candidate workflow builds artifacts in three forms:
+The 0.3.1 candidate workflow builds artifacts in three forms.
 
 1. The existing Linux portable tarball, built with `tools/linux/package.sh`.
 2. Native Fedora RPMs and Ubuntu DEBs, built and verified separately on each
@@ -12,10 +12,10 @@ The 0.3.0 candidate workflow builds artifacts in three forms:
 
 Build and qualify the artifacts from one pinned commit. The collection command
 accepts both portable builds and repeated native package directories. For the
-0.3.0 source use:
+0.3.1 source, collect the artifacts from the pinned checkout.
 
 ```sh
-tools/release/make_release.sh 0.3.0 dist/release-0.3.0 \
+tools/release/make_release.sh 0.3.1 dist/release-0.3.1 \
   --linux-build build-release --windows-build build-win-release \
   --native-packages dist/native/fedora45 \
   --native-packages dist/native/ubuntu26.04
@@ -29,8 +29,9 @@ directories are supported. An existing native output directory is rejected to
 avoid mixing stale packages into a new collection.
 
 The script collects local files and checksums for review. Record the commit and
-verification results in the [0.3.0 work plan](../../docs/RELEASE_0.3.0_WORKPLAN.md)
-before publishing.
+verification results in the [0.3.1 work plan](../../docs/RELEASE_0.3.1_WORKPLAN.md)
+before publishing the regular release. Use the
+[release notes](../../docs/RELEASE_0.3.1_NOTES.md) for the release description.
 
 ## Numerical evidence for 0.3.1
 
@@ -55,8 +56,9 @@ checks that the duration sweep matches fresh standalone runs byte for byte.
 trajectories in both widths, the F128 stiff endpoint and the logistic controls.
 `--mode sweeps` compares the six saved parameter sweeps with fresh runs and
 reverse enumeration and saves recordings for Studio verification. See
-the [0.3.1 work plan](../../docs/RELEASE_0.3.1_WORKPLAN.md) for the remaining
-qualification checks.
+the [0.3.1 work plan](../../docs/RELEASE_0.3.1_WORKPLAN.md) for the complete
+qualification gates and the [results index](../../docs/NUMERICAL_RESULTS_INDEX.md)
+for executed numerical checks.
 
 ## F128 registry inventory
 

@@ -6,6 +6,8 @@ certificates.
 Press **F1** or choose **Help → S7 Studio Help** to open this offline guide.
 Search matches topic titles and article text. Use Back, Forward and Home to
 navigate. Help and About can stay open while you work.
+Choose **0.3.1 release notes** in Help for the release changes and
+qualification status.
 
 Choose **File → Open Labs…** to open the [teaching lab index](../education/index.md)
 in the separate Help window. Follow a student guide or click a diagram to open
@@ -261,7 +263,9 @@ impulse's `start_time` land on a sample boundary at every selected rate.
 To use an off-grid timing, enable **Snap off-grid element timings to samples**.
 The sweep uses the nearest valid sample for that element at its effective rate.
 **Timing adjustments** lists the requested and applied times for each affected
-run. Saved sweep results retain these warnings. Sweep errors appear in
+run. A time exactly halfway between samples moves to the later sample. The
+adjustments belong to individual runs, and saving results retains their
+warnings. Sweep errors appear in
 **Problems** and can be copied from either window.
 Use Hz for the endpoints and linear spacing, and a dimensionless factor
 for geometric spacing. A list can contain exact fractions such as
@@ -574,7 +578,7 @@ for plot and trajectory controls.
 - **XY points or FFT averages disappear after changing tabs:** analysis history
   restarts after inactivity. Acquisition retains its bounded raw window independently.
 
-See the [0.3.0 release notes](RELEASE_0.3.0_NOTES.md) for this version's features,
+See the [0.3.1 release notes](RELEASE_0.3.1_NOTES.md) for this version's features,
 verification status and limits. **Help → About S7 Studio** lists the author,
 contributors, software version, build details and licences. Include build
 details, reproduction steps and relevant errors in an

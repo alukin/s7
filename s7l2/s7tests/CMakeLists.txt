@@ -248,6 +248,10 @@ add_test(NAME s7tests_numerical_integration_research_smoke COMMAND s7tests_numer
 add_executable(s7tests_numerical_integration_research EXCLUDE_FROM_ALL numerical_integration_research.cpp)
 target_link_libraries(s7tests_numerical_integration_research PRIVATE s7core)
 
+s7_add_test_executable(s7tests_step_response_precision step_response_precision.cpp)
+target_link_libraries(s7tests_step_response_precision PRIVATE s7core)
+add_test(NAME s7tests_step_response_precision COMMAND s7tests_step_response_precision)
+
 # Isolated headless research regressions. SciPy/NumPy remain optional for the
 # production build; full research matrices and plots are opt-in script runs.
 if (NOT CMAKE_CROSSCOMPILING)

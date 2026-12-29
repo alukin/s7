@@ -1,10 +1,14 @@
-# S7 0.3.1 preview — parameter and sampling-rate sweeps and numerical correctness
+# S7 0.3.1 — parameter and sampling-rate sweeps and numerical correctness
 
-**Local qualification completed 2026-12-29 · HOLD pending maintainer GO.** This is the release contract. The [work plan and evidence ledger](RELEASE_0.3.1_WORKPLAN.md) records qualification for the pinned local candidate. The [0.3.0 preview](RELEASE_0.3.0_NOTES.md) remains the published baseline.
+**Regular release · HOLD pending final candidate qualification and maintainer GO.**
+The [work plan and evidence ledger](RELEASE_0.3.1_WORKPLAN.md) records the
+2026-12-29 qualification of `6b13af7`. Subsequent sweep changes and the
+release documentation belong to the final candidate's qualification. The
+[0.3.0 preview](RELEASE_0.3.0_NOTES.md) remains the published baseline.
 
-The maintainer added parameter sweeps and requested numerical improvements for this preview. Add sampling rate as an independent sweep axis. Existing sweep examples and research prototypes supply test cases. Qualification requires evidence from the release candidate. This bounded update to the [roadmap](RELEASE_ROADMAP.md) preserves the 0.4.0 compiler GO decision.
+The [release notes](RELEASE_0.3.1_NOTES.md) summarize the features and how to use them. Parameter sweeps, sampling-rate sweeps and the numerical acceptance gates use the existing examples and research fixtures. Qualification requires evidence from the release candidate. This milestone follows the [roadmap](RELEASE_ROADMAP.md) and the 0.4.0 compiler GO decision.
 
-## Changes for this preview
+## Changes for this release
 
 - Studio and `s7runtime simulate` can sweep model sampling rates and parameter combinations at a shared duration. Saved results retain each exact rate, expected sample count and completion.
 - Core numerical paths support optional F128 real and C128 complex signals. The registry review accounts for 219 modes, including fixed-width roles. The default remains F64.
@@ -17,7 +21,7 @@ Use **Duration (s)** and **Sampling rate (Hz)** consistently for Run, Run Sweep 
 
 ## Mandatory release gates
 
-| Gate | Required outcome | Status |
+| Gate | Required outcome | Pinned candidate `6b13af7` |
 | --- | --- | --- |
 | [S1](RELEASE_0.3.1_WORKPLAN.md#s1) | Studio and CLI sweeps reproduce isolated runs, including saved results and fresh state | PASS |
 | [S2](RELEASE_0.3.1_WORKPLAN.md#s2) | Studio and CLI sampling-rate sweeps reproduce independent runs at equal model duration or equal step count, including saved results | PASS |
@@ -32,6 +36,9 @@ checks. Its clean harmonic and nonlinear measurements, strict 219-mode
 F128 review, package checksums and platform results are recorded in the
 [candidate evidence](RELEASE_0.3.1_WORKPLAN.md#local-candidate-6b13af7).
 
+The [numerical results index](NUMERICAL_RESULTS_INDEX.md) includes the
+later development rerun and its step-input and hybrid experiments.
+
 **Release decision.** Every row must PASS on the candidate with linked evidence. OPEN, FAIL, blocked, skipped or inconclusive mandatory checks mean HOLD. Record a maintainer GO before tagging or publishing. Reopen affected gates after changes. A missing backend or a silent downgrade cannot qualify as F128 support.
 
 ## Numerical contract
@@ -40,4 +47,4 @@ F64 stays the default. Preserve saved type names, graph causality, startup, held
 
 Use the [numerical recommendations](../../s7_numeric_correctness/RECOMMENDATIONS.md) and [completed study](../../s7_numeric_correctness/REPORT.md) as the evidence base. Qualify specific models, observables, time horizons and rates. Never infer physical correctness from completion alone.
 
-The [hybrid study](../../s7_numeric_correctness/HYBRID_SYSTEMS.md) proceeds independently. General arbitrary precision, new Gauss derivative operators, compiler implementation and changes to causal scheduling are outside this preview.
+The [hybrid study](../../s7_numeric_correctness/HYBRID_SYSTEMS.md) proceeds independently. General arbitrary precision, new Gauss derivative operators, compiler implementation and changes to causal scheduling are outside this release.

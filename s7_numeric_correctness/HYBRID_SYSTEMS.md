@@ -1,6 +1,13 @@
 # Hybrid systems numerical correctness study
 
-**Next Codex assignment · 28 December 2026 · Planned**
+**Study plan · 28 December 2026**
+
+The [H01 RC relaxation oscillator report](hybrid/README.md) records the
+executed F64/F128 fixtures, the Gauss feedback validation limit and the
+RK4 comparisons. The next planned fixture is the
+[H02 PWM buck converter](#h02--pwm-buck-converter). See the
+[numerical results index](../s7l2/docs/NUMERICAL_RESULTS_INDEX.md) for the
+related step-input and release precision checks.
 
 Implement and run H00–H06 in order. Start with H00 and H01. Budget up to five hours per work package and split longer runs at reproducible checkpoints. Leave a ledger with commands, revision, dirty state, environment, evidence paths, failures and the next runnable step. Keep work local unless the owner requests publication.
 

@@ -18,7 +18,11 @@ observer or named probe.
 If a timing falls between samples, the Sweep window and **Problems** identify
 the element, parameter and rate. Choose a compatible rate or enable **Snap
 off-grid element timings to samples** to record the times the sweep actually
-uses. See the [Studio user guide](../../docs/STUDIO_USER_GUIDE.md#sweep-results)
+uses. A halfway timing moves to the later sample. The setting applies to
+eligible timings at each element's resolved rate. The saved diagram keeps the
+requested values, and saved results retain the warnings. Set `--snap-timings`
+for the same behavior in the CLI. See the
+[Studio user guide](../../docs/STUDIO_USER_GUIDE.md#sweep-results)
 for rate syntax, warnings and result controls.
 
 The equivalent commands below run from `s7l2/` and write `.s7sweep` files for
@@ -124,7 +128,9 @@ use each run's elapsed model time. In **2D response**, use **Sampling rate
 The fixed-count command produces 20 samples per run. Its run durations
 are 2, 1 and 0.5 seconds at the three rates. For command-line rate grids
 use `--rates '[10,20,40]'`, `--rates '{"start":10,"stop":40,"factor":2}'`
-or an exact fraction such as `"30000/1001"` in the list.
+or an exact fraction such as `"30000/1001"` in the list. Use command-line
+axes in place of a conflicting saved rate axis, and use exactly one of
+`--steps` and `--duration`.
 
 ## Visual presets in labs and examples
 

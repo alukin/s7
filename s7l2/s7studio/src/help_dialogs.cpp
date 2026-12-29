@@ -98,6 +98,7 @@ constexpr Topic topics[] = {
     {"Observation viewers", "qrc:/s7studio/help/docs/STUDIO_OBSERVATION_VIEWERS.md"},
     {"Observers dock", "qrc:/s7studio/help/docs/STUDIO_OBSERVERS_DOCK.md"},
     {"Numerical validation", "qrc:/s7studio/help/docs/NUMERICAL_VALIDATION_MATRIX.md"},
+    {"0.3.1 release notes", "qrc:/s7studio/help/docs/RELEASE_0.3.1_NOTES.md"},
     {"0.3.0 release notes", "qrc:/s7studio/help/docs/RELEASE_0.3.0_NOTES.md"},
     licensing,
     thirdPartyNotices,

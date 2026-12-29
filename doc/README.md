@@ -5,7 +5,7 @@ Language-neutral documentation of S7: what it is, its computational model and ar
 Paths such as `s7l2/s7runtime/...` in these documents are relative to the repository root.
 
 For the current C++ source version and tested application profiles, see the
-[0.3.0 release notes](../s7l2/docs/RELEASE_0.3.0_NOTES.md). The
+[0.3.1 release notes](../s7l2/docs/RELEASE_0.3.1_NOTES.md). The
 [release roadmap](../s7l2/docs/RELEASE_ROADMAP.md) tracks future work.
 
 ## Concepts and architecture

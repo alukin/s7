@@ -2,7 +2,9 @@
 
 **Completed study** · [Findings and reproducibility](REPORT.md) · [S7 improvement recommendations](RECOMMENDATIONS.md)
 
-**Next study** · [Hybrid systems — five test cases and Codex assignment](HYBRID_SYSTEMS.md)
+**Hybrid study** · [Plan and remaining cases](HYBRID_SYSTEMS.md) · [RC relaxation oscillator results](hybrid/README.md)
+
+[Numerical results index](../s7l2/docs/NUMERICAL_RESULTS_INDEX.md) links the 0.3.1 precision rerun, step tests and hybrid evidence.
 
 Research plan and executable Codex assignment · 27 December 2026
 Repository [alukin/s7](https://github.com/alukin/s7) · Pilot revision `b76d6cf2aef5f7fd77c76fe1be03b28e0e0c13dc`

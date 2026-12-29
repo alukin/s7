@@ -22,6 +22,11 @@ parameter, rate or duration moves outside a qualification unless its article
 explicitly covers that change. There is no global numerical solver: dynamics
 are explicit integrator and function/state networks.
 
+For repeated trials, open the [sweep runs guide](../examples/sweeps/README.md).
+The [RLC guide](../examples/frequency_response/README.md) covers resonance
+and Q over component values and Bode measurements across stepped sine
+frequencies.
+
 ## Starter and viewer demonstrations
 
 - `demo1.s7diagram`: an introductory diagram for learning the editor and local

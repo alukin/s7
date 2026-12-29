@@ -66,6 +66,13 @@ The run's step (`dt`, set by the user in Studio's run dialog, by a deployment's 
 
 Rates are exact rationals (`Rate`) end to end. Nanoseconds appear only where time is reported or real time is paced, rounded once from absolute model time (`Rate::step_time_ns`), so a step that is not a whole number of nanoseconds (44.1 kHz) neither drifts nor creates a false conflict.
 
+A [sampling-rate sweep](../s7l2/examples/sweeps/README.md) starts an
+independent run for each exact model-time rate. A duration-based sweep
+executes `floor(duration × rate)` complete steps per run. With opt-in
+timing alignment, eligible element times are snapped to the nearest sample
+of the element's resolved rate, and each adjustment is reported. Rate-pinned
+elements keep their design rate.
+
 ### 8.2 Element classification
 
 | Class | What its rate means | Examples | Rule |
@@ -123,6 +130,7 @@ across hosts belong to [0.5.0 coherence work](../s7l2/docs/RELEASE_0.5.0.md).
 | Rational model-time rate for deployments, stream rates and real-time pacing; network stream elements declare their rate | Implemented |
 | Rate-following elements adopting their domain's rate (`Element::adopt_rate`, at validation); Studio no longer rewriting `dt`/`sample_rate_hz` | Implemented |
 | Durations in time units with loader migration | Implemented |
+| Independent sampling-rate sweeps with per-run sample counts | Implemented in Studio and `s7runtime simulate` |
 | Design rate for `FirFilter`/`IirFilter`, recorded from a document's saved dt (`record_design_rates`) and when a filter is added | Implemented |
 | Rate domains and the `Resampler` (orders 0/1/2, anti-aliasing, pass-through at equal rates) | Implemented |
 | Studio: run dialog drives every rate, legacy rate fields hidden, Resampler in the palette, mismatch errors suggest it | Implemented |

@@ -113,6 +113,11 @@ ports are wires (ADR-024), so a cone may cross them. Implicit trapezoids are
 solved per rate domain, so a trapezoid in another domain reaches through a
 Resampler as a held input. Ordinary causal-cycle validation remains in force.
 
+In the tested RC oscillator, the Gauss–Legendre region rejects both direct
+`HysteresisRelay` feedback and the loop through an explicit one-sample
+`Delay`. The same measured rail sequence can drive the Gauss region as a
+one-way held input. See the [RC relay results](../../s7_numeric_correctness/hybrid/README.md#results--2026-12-29).
+
 Gauss–Legendre supports at most 16 state components of one real type in one
 strongly connected block. One-way cascades can have more total states. It
 uses damped Newton with a finite-difference Jacobian,
