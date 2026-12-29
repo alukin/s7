@@ -152,6 +152,13 @@ p {
   line-height: 1.6;
   max-width: 48ch;
 }
+.motto {
+  display: block;
+  margin-bottom: 8px;
+  font-size: clamp(20px, 1.85vw, 26px);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
 .intro p {
   font-size: clamp(17px, 1.45vw, 20px);
   max-width: 44ch;
