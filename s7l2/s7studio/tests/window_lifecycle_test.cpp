@@ -238,6 +238,8 @@ private slots:
             }
             for (const auto rate : {firstRate, secondRate}) {
                 const auto steps = static_cast<long>(duration * rate);
+                QTRY_VERIFY(action("action.run")->isEnabled());
+                QTRY_VERIFY(action("action.runConfiguration")->isEnabled());
                 QVERIFY(start(duration, false, rate));
                 QTRY_COMPARE(runner()->state(), s7studio::RunState::Completed);
                 QCOMPARE(runner()->completedTicks(), steps);

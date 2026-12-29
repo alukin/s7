@@ -50,18 +50,14 @@ fi
 if main=$(window '^s7studio - gs_a1_identity$') && [ ! -e gs_a1_output.s16 ]; then
     echo 'Studio opened the GS-A1 diagram.'
     xdotool windowfocus --sync "$main" key "${run_keys[@]}"
-    if dialog=$(window '^Run Configuration$'); then
-        echo 'Studio opened Run Configuration.'
-        xdotool windowfocus --sync "$dialog" key Return
-        for ((i=0; i<100; ++i)); do
-            if cmp -s gs_a1_input.s16 gs_a1_output.s16; then
-                echo 'Installed Studio Run matched all 480 stereo PCM frames.'
-                sha256sum gs_a1_input.s16 gs_a1_output.s16
-                exit 0
-            fi
-            sleep 0.1
-        done
-    fi
+    for ((i=0; i<100; ++i)); do
+        if cmp -s gs_a1_input.s16 gs_a1_output.s16; then
+            echo 'Installed Studio Run matched all 480 stereo PCM frames.'
+            sha256sum gs_a1_input.s16 gs_a1_output.s16
+            exit 0
+        fi
+        sleep 0.1
+    done
 fi
 cat studio.log >&2
 while read -r id; do

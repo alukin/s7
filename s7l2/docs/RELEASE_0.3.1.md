@@ -1,8 +1,15 @@
 # S7 0.3.1 preview — parameter and sampling-rate sweeps and numerical correctness
 
-**Planned 2026-12-28 · HOLD pending qualification.** This is the release contract. Use the [Codex work plan and evidence ledger](RELEASE_0.3.1_WORKPLAN.md) to implement and verify it. The [0.3.0 preview](RELEASE_0.3.0_NOTES.md) remains the published baseline.
+**Local qualification completed 2026-12-29 · HOLD pending maintainer GO.** This is the release contract. The [work plan and evidence ledger](RELEASE_0.3.1_WORKPLAN.md) records qualification for the pinned local candidate. The [0.3.0 preview](RELEASE_0.3.0_NOTES.md) remains the published baseline.
 
 The maintainer added parameter sweeps and requested numerical improvements for this preview. Add sampling rate as an independent sweep axis. Existing sweep examples and research prototypes supply test cases. Qualification requires evidence from the release candidate. This bounded update to the [roadmap](RELEASE_ROADMAP.md) preserves the 0.4.0 compiler GO decision.
+
+## Changes for this preview
+
+- Studio and `s7runtime simulate` can sweep model sampling rates and parameter combinations at a shared duration. Saved results retain each exact rate, expected sample count and completion.
+- Core numerical paths support optional F128 real and C128 complex signals. The registry review accounts for 219 modes, including fixed-width roles. The default remains F64.
+- Gauss–Legendre uses tighter F64 stage acceptance and reports the controlling residual when a solve fails. The five qualified nonlinear cases meet their published budgets, at the measured cost of additional Newton work on those cases.
+- Implicit trapezoid can recover narrow F64 rounding cycles by verifying the midpoint against the original residual. The recovered 10 Hz pendulum still exhibits false rotations.
 
 ## Studio units
 
@@ -12,18 +19,18 @@ Use **Duration (s)** and **Sampling rate (Hz)** consistently for Run, Run Sweep 
 
 | Gate | Required outcome | Status |
 | --- | --- | --- |
-| [S1](RELEASE_0.3.1_WORKPLAN.md#s1) | Studio and CLI sweeps reproduce isolated runs, including saved results and fresh state | OPEN |
-| [S2](RELEASE_0.3.1_WORKPLAN.md#s2) | Studio and CLI sampling-rate sweeps reproduce independent runs at equal model duration or equal step count, including saved results | OPEN |
-| [N1](RELEASE_0.3.1_WORKPLAN.md#n1) | F64 Gauss improves all five measured losses and retains stiff convergence, diagnostics and rollback | OPEN |
-| [N2](RELEASE_0.3.1_WORKPLAN.md#n2) | Trapezoid detects rounding cycles and recovers only verified narrow F64 cycles | OPEN |
-| [N3](RELEASE_0.3.1_WORKPLAN.md#n3) | Every applicable core element, including every integrator, summator and multiplier, supports opt-in F128 through the complete numerical path | OPEN |
-| [N4](RELEASE_0.3.1_WORKPLAN.md#n4) | Independent analytic and discrete controls qualify F64 and F128 across rates and horizons | OPEN |
-| [R1](RELEASE_0.3.1_WORKPLAN.md#r1) | Candidate builds, regressions, performance, packaging, documentation and compiler handoff verified | OPEN |
+| [S1](RELEASE_0.3.1_WORKPLAN.md#s1) | Studio and CLI sweeps reproduce isolated runs, including saved results and fresh state | PASS |
+| [S2](RELEASE_0.3.1_WORKPLAN.md#s2) | Studio and CLI sampling-rate sweeps reproduce independent runs at equal model duration or equal step count, including saved results | PASS |
+| [N1](RELEASE_0.3.1_WORKPLAN.md#n1) | F64 Gauss improves all five measured losses and retains stiff convergence, diagnostics and rollback | PASS |
+| [N2](RELEASE_0.3.1_WORKPLAN.md#n2) | Trapezoid detects rounding cycles and recovers only verified narrow F64 cycles | PASS |
+| [N3](RELEASE_0.3.1_WORKPLAN.md#n3) | Every applicable core element, including every integrator, summator and multiplier, supports opt-in F128 through the complete numerical path | PASS |
+| [N4](RELEASE_0.3.1_WORKPLAN.md#n4) | Independent analytic and discrete controls qualify F64 and F128 across rates and horizons | PASS |
+| [R1](RELEASE_0.3.1_WORKPLAN.md#r1) | Candidate builds, regressions, performance, packaging, documentation and compiler handoff verified | PASS |
 
-The development build meets all five Gauss error budgets and both stiff
-one-ULP checks. Its full harmonic and nonlinear measurements and strict
-219-mode F128 review are recorded in the [development evidence ledger](RELEASE_0.3.1_WORKPLAN.md#gauss-trapezoid-and-sweep-verification).
-The package and platform results determine the candidate gate status.
+The candidate meets all five Gauss error budgets and both stiff one-ULP
+checks. Its clean harmonic and nonlinear measurements, strict 219-mode
+F128 review, package checksums and platform results are recorded in the
+[candidate evidence](RELEASE_0.3.1_WORKPLAN.md#local-candidate-6b13af7).
 
 **Release decision.** Every row must PASS on the candidate with linked evidence. OPEN, FAIL, blocked, skipped or inconclusive mandatory checks mean HOLD. Record a maintainer GO before tagging or publishing. Reopen affected gates after changes. A missing backend or a silent downgrade cannot qualify as F128 support.
 

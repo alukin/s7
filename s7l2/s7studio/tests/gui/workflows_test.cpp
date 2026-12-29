@@ -7591,6 +7591,20 @@ private slots:
             }
             viewers.push_back({type + '-' + id, viewer});
         }
+        if (viewers.isEmpty() && json.value("studio_run").toObject().contains("sweep_rates")) {
+            QVERIFY(modalWorkflow([&] { action("action.runSweep")->trigger(); }, [](QDialog* dialog) {
+                auto* buttons = dialog->findChild<QDialogButtonBox*>();
+                if (!buttons || !buttons->button(QDialogButtonBox::Ok)->isEnabled()) return false;
+                buttons->button(QDialogButtonBox::Ok)->click();
+                return true;
+            }));
+            auto* viewer = window_->findChild<s7studio::viewers::SweepWindow*>(); QVERIFY(viewer);
+            auto* progress = viewer->findChild<QLabel*>("sweep.progress"); QVERIFY(progress);
+            QTRY_VERIFY2_WITH_TIMEOUT(progress->text().contains("Sweep complete"), qPrintable(progress->text()), 30000);
+            capture(viewer, QFileInfo(path).completeBaseName() + "-sweep");
+            viewer->close();
+            return;
+        }
         QVERIFY(!viewers.isEmpty());
         auto* runner = window_->findChild<s7studio::LocalSchemaRunner*>(); QVERIFY(runner);
         QSignalSpy completed(runner, &s7studio::LocalSchemaRunner::runCompleted);

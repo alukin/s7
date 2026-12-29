@@ -281,9 +281,15 @@ stepping times changed from 1.28 to 1.45 ms on that harmonic run, 90.99 to
 pendulum runs. See `benchmark-f64.json` for each pair, peak process
 RSS and solver work. The CPU was shared with other host work.
 
-The N2 replay used
-`python3 ../s7_numeric_correctness/trapezoid_followup/compare.py --matched`
-with the saved `trapezoid-baseline` and `trapezoid-candidate` trace programs.
+The N2 replay used the following command from `s7l2/`.
+
+```sh
+evidence=/tmp/s7-031-gauss.HNVmpb
+python3 ../s7_numeric_correctness/trapezoid_followup/compare.py --matched \
+  --baseline-trace "$evidence/trapezoid-baseline/trace" \
+  --trace "$evidence/trapezoid-candidate/trace" --out "$evidence/trapezoid-replay"
+```
+
 All 276 pendulum and 36 sensitivity configurations retained bit-identical
 shared publication prefixes. Five configuration outcomes changed from
 failure to completion. Two 5 Hz sensitivity runs extended from 397 to
@@ -301,6 +307,11 @@ reduced from the saved PID traces, result reopening, a CLI recording, and the
 10/20/40 Hz duration sweep. The CLI checks also exercised rational rates,
 fixed-count runs, a rate-pinned FIR rejection, an explicit resampling
 boundary, and v2 F128/C128 payloads below binary64 resolution.
+The live-stream cancellation and fresh rerun are recorded in
+`sweep-cancellation.json`. Recorded Studio artifacts are in
+`gui-sweeps-v2/`. The inspected RC traces, PID surface and rate-response
+plot showed the expected values and units. The rate-diagram normalization
+and rendering are in `rate-layout/`.
 
 Strict registry qualification now accounts for 88 registrations and
 219 mode rows. Of those, 214 have verified arithmetic or representation
@@ -329,13 +340,106 @@ met the stiff one-ULP budget. The logistic controls reproduced the
 Euler overshoot at sample three and the trapezoid rejection of the
 no-real-root endpoint. See `nonlinear-v2/summary.json`.
 
+The development `--mode full` report is in `full-qualification/summary.json`.
+All 229 CTests and the separate transport smoke passed. The report includes
+per-publication phase and squared-norm drift for both harmonic widths
+and independent binary128 stage-position controls for the nonlinear cases.
+Six targeted tests passed under Wine, including the variable-count CLI sweep
+and both implicit integrator tests. See `windows-focused-final.xml`.
+
+### Local candidate 6b13af7
+
+The detached candidate is `6b13af7aba3f798d11b26a69fc1f675282f840ef`.
+Its build and verification directory on the development host is
+`/home/al/projects/s7-031-qualification.arBDcN/`. Fedora and Ubuntu package
+manifests record the same clean source inventory. The Studio binaries and
+Windows bundle profile report the candidate revision and version 0.3.1.
+
+Native packaging now takes `s7video/packed_frame.hpp` from the core SDK
+install. Both SDK packages contain that header. Portable Fedora packaging
+uses the verified JPEG XR notice for source RPM `jxrlib-1.4.10-1.fc45.src.rpm`.
+An incremental build regenerated the Studio identity and relinked its consumers
+on each platform. These packaging fixes leave the numerical implementation
+from the development qualification intact.
+
+All eight local package checksums passed. The relocated Linux bundle passed
+115 checks. The relocated Windows bundle passed 21 checks under Wine.
+Both portable runtimes and the installed RPM and DEB runtimes published the
+six exact F128 values in the two-rate smoke fixture. Studio reopened the
+recording in the Linux bundle and in the Fedora and Ubuntu installations.
+The Windows bundle opened the recording in Studio under Wine. The Wine
+capture does not verify chart rendering. The reports and captures are in
+the candidate directory.
+
+The native Fedora and Ubuntu packages each passed 33 fresh-install checks,
+20 minimal-install checks and 30 upgrade checks from 0.3.0. After the
+installed GStreamer test was updated to observe Studio's direct Run action,
+each fresh installation reproduced all 480 stereo PCM frames exactly.
+The corrected test is a qualification-harness change. The package archives
+still correspond to the pinned candidate.
+
+The clean headless build reproduced the six saved parameter sweeps and
+both harmonic grids. All twenty trajectory hashes match the development
+qualification. In `clean-precision-sweep/summary.json`, the same 2 and 4 Hz
+Gauss sweep gives identical F64 traces for the two settings. The F128
+recording preserves the exact difference of `2⁻⁸⁰` and its integrated
+increments. The `clean-nonlinear/summary.json` report records the
+qualified error bounds and signed crossings in both widths, the one-ULP
+stiff F128 endpoint and the logistic controls. The focused CTests in
+`clean-harmonic/ctest.xml` include the F64 stiff endpoint and rollback.
+`clean-trapezoid-replay/` records the 312-case replay against the saved
+pre-recovery build. Every shared publication still matches bit for bit.
+The clean Studio build passed the six targeted workflows for parameter and
+rate sweeps. The cases include the RC CLI recording, the saved PID surface
+and its independently reduced estimates, v2 result reload, and linear and
+logarithmic rate views. See `fedora-candidate-sweep-gui/results.xml` and the
+captures beside it.
+All 19 mapped F128 tests passed on the clean candidate. Strict qualification
+accepted 214 verified modes and five fixed-width roles. The candidate plugin
+loader and Studio scope-lifecycle tests also passed. See
+`fedora-f128-qualification.xml` and `fedora-registry-strict.log`.
+
+The Fedora Studio build completed all 318 CTest checks, including the isolated
+transport smoke and two targeted reruns from the initial 317-test run. The original
+example shard passed its other runnable examples. The corrected harness
+runs the observerless rate example through Run Sweep and confirmed the result
+completed. The fractional-duration lifecycle test passed in isolation and
+with the harness waiting for Studio to re-enable the Run actions. The reports
+are `fedora-candidate.xml`, `fedora-transport.xml`,
+`studio-bundled-sweep-rerun/results.xml` and
+`studio-window-harness-rerun.xml`. The full Studio workflow suite passed
+199 cases. Its optional plugin cases ran in dedicated CTests, and physical
+hardware scenarios remain opt-in.
+
+The Windows build under Wine passed 229 of 230 CTests after four serial
+reruns. The embedded-node test skips on Windows because it forks a POSIX
+producer. Two timed-out tests passed in isolation. The two split-listener
+tests passed when the host Python HTTP/2 dependency was available. See
+`windows-candidate.xml` and `windows-candidate-reruns.xml`.
+
+The artifact checksum list is `archives/SHA256SUMS` in the candidate
+directory. The qualification status is PASS for the local candidate.
+The release decision remains HOLD pending maintainer GO.
+
+### Typed fixtures for 0.4.0
+
+The native compiler can use these runtime checks as differential fixtures.
+The SF09 decision remains in force.
+
+| Fixture | Expected result |
+| --- | --- |
+| [Binary128 runtime sweep](../s7runtime/tests/simulation_cli.py) | A quoted `1 + 2⁻⁸⁰` survives parsing, weighted sums, products, integration, and serialization. Version 2 retains the same wide samples across distinct exact rates. |
+| [Mixed-width Gauss boundary](../../s7_numeric_correctness/rk4_comparison/fixtures/harmonic-f128-boundary.s7diagram) with Gauss states pinned to F64 | Reject the F128 derivative edge with a diagnostic containing both F64 and F128. The numerical runner saves the pinned diagram and its diagnostics. |
+| [Coupled integration smoke](../s7core/tests/coupled_integration_smoke.cpp) | Both widths retain the staged startup publication and meet the stiff Padé tolerance. After rejection, state, published ports and completed-step count survive a deterministic retry. |
+| [F128 coverage matrix](F128_COVERAGE.json) | Resolve element modes and fixed-width roles before emission. Confirm explicit conversions and reject any unsupported backend width with the element or port identity. |
+
 | Package | Status | Required evidence |
 | --- | --- | --- |
-| B0 | OPEN | Baselines, frozen manifest and runner |
-| S1 | OPEN | Development tuple comparisons and Studio round trips passed. Candidate qualification pending. |
-| S2 | OPEN | Development rate grids, variable-length round trips, standalone parity and time alignment passed. Candidate qualification pending. |
-| N1 | OPEN | Five certified bounds, stiff case and rejection tests passed in the matched development builds. Candidate qualification pending. |
-| N2 | OPEN | Matched development endpoint, controls and replay passed. Candidate qualification pending. |
-| N3a–c | OPEN | Strict development qualification passed all 219 mode rows. Candidate qualification pending. |
-| N4 | OPEN | Development harmonic and nonlinear checks passed. Clean candidate reproduction pending. |
-| R1 | OPEN | Candidate test logs, package checks and release decision |
+| B0 | PASS | Clean study baseline, frozen budgets and reproducible runner recorded. |
+| S1 | PASS | Clean CLI tuple comparisons and Studio round trips. |
+| S2 | PASS | Clean CLI rate grids, variable-length Studio round trips, standalone parity and time alignment. |
+| N1 | PASS | Five certified bounds, stiff case and rejection tests passed on the clean candidate. The matched development builds supply the before-and-after comparison. |
+| N2 | PASS | Verified endpoint and 312 matched replays on the clean candidate. |
+| N3a–c | PASS | Strict candidate qualification passed all 219 mode rows. |
+| N4 | PASS | Clean candidate harmonic and nonlinear checks met the analytic and independent discrete controls. |
+| R1 | PASS | Candidate regressions, artifact checksums, installed workflows and compiler handoff verified. Release HOLD pending maintainer GO. |
