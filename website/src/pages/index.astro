@@ -1,0 +1,315 @@
+---
+import "@fontsource-variable/inter";
+import "@fontsource/ibm-plex-mono/400.css";
+import "../style.css";
+import { Image } from "astro:assets";
+import lorenz from "../../../screenshots/07-lorenz-overview.png";
+import buck from "../../../screenshots/02-buck-diagram.png";
+import am from "../../../screenshots/05-am-live-spectrum.png";
+import rlc from "../../../screenshots/11-rlc-bode.png";
+import chirp from "../../../screenshots/09-chirp-stft.png";
+import fourier from "../../../screenshots/13-fourier-synthesis.png";
+const root = "https://github.com/alukin/s7";
+const docs = root + "/blob/main/";
+const release = "0.3.1";
+const download = root + "/releases/tag/v" + release;
+const examples = [
+  [
+    lorenz,
+    "Nonlinear dynamics",
+    "Lorenz attractor",
+    "Run two trajectories from almost identical starting points. Watch how far they drift apart over 40 seconds.",
+  ],
+  [
+    buck,
+    "Feedback control",
+    "Buck converter",
+    "Follow the feedback path from the output voltage to the PID controller and inspect the response to a load step.",
+  ],
+  [
+    am,
+    "Radio",
+    "AM detection",
+    "Locate the carrier and sidebands in the spectrum, then compare the recovered message with the original.",
+  ],
+  [
+    rlc,
+    "Circuit analysis",
+    "RLC resonance",
+    "Sweep resistance and capacitance to see how they affect resonance and the quality factor.",
+  ],
+  [
+    chirp,
+    "Signal processing",
+    "Chirp spectrogram",
+    "Follow a tone as it sweeps through frequency and see how the analysis window changes the time–frequency view.",
+  ],
+  [
+    fourier,
+    "Harmonics",
+    "Fourier synthesis",
+    "Compare individual harmonics with the waveform they produce when added together.",
+  ],
+] as const;
+const features = [
+  [
+    "M3 4h7v6H3zM14 14h7v6h-7zM10 7h7v7M6 10v7h8",
+    "Block diagrams",
+    "Connect blocks, add feedback and run the diagram in Studio.",
+    "s7l2/examples/README.md",
+  ],
+  [
+    "M2 12h4l3-9 5 18 3-9h5",
+    "Signal analysis",
+    "Inspect time traces, spectra and phase trajectories.",
+    "screenshots/README.md#spectrum-analysis",
+  ],
+  [
+    "M4 19V5m0 14h17M7 15l4-5 4 2 6-8M7 18l5-3 4 1 5-5",
+    "Parameter sweeps",
+    "Compare component values and sample rates across runs.",
+    "s7l2/examples/sweeps/README.md",
+  ],
+  [
+    "M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3",
+    "Hardware I/O",
+    "Work with audio devices and software-defined radios.",
+    "s7l2/docs/HARDWARE_IO.md",
+  ],
+];
+const links = [
+  ["First experiment", "s7l2/education/labs/FN01-unit-delay/README.md"],
+  ["Teaching labs · 84 experiments", "s7l2/education/index.md"],
+  ["Headless runtime and build guide", "s7l2/README.md"],
+  ["Distributed execution", "s7l2/docs/DISTRIBUTED_CAUSAL_SCHEDULE.md"],
+  ["Formal model", "doc/S7_Formal_Model.md"],
+  ["Numerical verification", "s7l2/docs/NUMERICAL_RESULTS_INDEX.md"],
+];
+const mark = import.meta.env.BASE_URL.replace(/\/$/, "") + "/s7.svg";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>S7 — A visual workbench for signals and systems</title>
+    <meta
+      name="description"
+      content="Build executable block diagrams, simulate feedback and analyze signals with S7, an open-source engineering workbench for Windows and Linux."
+    />
+    <link rel="icon" href={mark} />
+    <link rel="canonical" href={new URL("/s7/", Astro.site)} />
+    <meta
+      property="og:image"
+      content="https://raw.githubusercontent.com/alukin/s7/main/screenshots/07-lorenz-overview.png"
+    />
+  </head>
+  <body id="top">
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#top">
+          <img width="37" height="37" src={mark} alt="" />
+          S7
+        </a>
+        <nav id="nav">
+          <a href="#examples">Examples</a>
+          <a href="#learn">Learn</a>
+          <a href={docs + "s7l2/README.md"}>Documentation ↗</a>
+          <a href="#about">About</a>
+        </nav>
+        <a href={root} class="github">
+          <svg viewBox="0 0 24 24" width="20" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.16c-3.24.7-3.92-1.37-3.92-1.37-.53-1.35-1.29-1.7-1.29-1.7-1.06-.73.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.4-1.26.74-1.55-2.58-.3-5.3-1.29-5.3-5.75 0-1.27.45-2.31 1.2-3.13-.12-.3-.52-1.48.12-3.09 0 0 .98-.31 3.2 1.2a11.2 11.2 0 0 1 5.82 0c2.22-1.51 3.2-1.2 3.2-1.2.64 1.61.24 2.79.12 3.09.75.82 1.2 1.86 1.2 3.13 0 4.47-2.72 5.45-5.31 5.74.42.37.79 1.07.79 2.16v3.17c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"
+            />
+          </svg>
+          GitHub ↗
+        </a>
+        <button
+          id="menu"
+          aria-expanded="false"
+          aria-controls="nav"
+          aria-label="Navigation"
+        >
+          ☰
+        </button>
+      </div>
+    </header>
+    <main>
+      <div class="hero">
+        <div class="wrap split">
+          <div class="intro">
+            <a
+              class="release"
+              href={docs + "s7l2/docs/RELEASE_" + release + "_NOTES.md"}
+            >
+              <i></i>S7 v{release} <span>Release notes ↗</span>
+            </a>
+            <h1>
+              A visual workbench
+              <br />
+              for{" "}
+              <em>
+                signals and
+                <br />
+                systems.
+              </em>
+            </h1>
+            <p>
+              Build executable block diagrams, simulate dynamic systems and
+              analyze real signals in one open-source workbench.
+            </p>
+            <div class="actions">
+              <a class="btn primary" href="#download">
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+                </svg>
+                Download S7
+              </a>
+              <a class="btn" href="#examples">
+                Explore examples ↓
+              </a>
+            </div>
+          </div>
+          <figure>
+            <canvas
+              width="1100"
+              height="850"
+              role="img"
+              aria-label="Lorenz attractor in the x–z plane. Browser illustration computed in JavaScript, independent of the S7 runtime."
+            ></canvas>
+            <figcaption>
+              <button id="pause" aria-label="Pause animation">
+                Ⅱ
+              </button>
+              <span>Lorenz attractor</span>
+              <small>σ = 10 &nbsp; ρ = 28 &nbsp; β = 8/3</small>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+      <div class="strip">
+        <div class="wrap features">
+          {features.map(([d, title, body, path]) => (
+            <a href={docs + path}>
+              <svg viewBox="0 0 24 24">
+                <path d={d} />
+              </svg>
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </a>
+          ))}
+        </div>
+      </div>
+      <section class="wrap" id="examples">
+        <div class="label">Example gallery</div>
+        <h2>Inside S7 Studio</h2>
+        <p>
+          Open a screenshot for a closer look. Find the models in Studio under
+          File → Example Diagrams.
+        </p>
+        <div class="cards">
+          {examples.map(([src, category, title, body], i) => (
+            <article>
+              <button data-panel={"image" + i} aria-label={"Enlarge " + title}>
+                <Image src={src} width={800} alt={title + " in S7 Studio"} />
+                <b>⤢</b>
+              </button>
+              <div class="label">{category}</div>
+              <h3>{title}</h3>
+              <p>{body}</p>
+              <dialog id={"image" + i} aria-label={title}>
+                <form method="dialog">
+                  <strong>{title}</strong>
+                  <button aria-label="Close">×</button>
+                </form>
+                <Image src={src} alt={title + " in S7 Studio"} loading="lazy" />
+              </dialog>
+            </article>
+          ))}
+        </div>
+        <a class="text" href={docs + "screenshots/README.md"}>
+          Reproduce these experiments ↗
+        </a>
+      </section>
+      <section class="wrap pair" id="learn">
+        <div>
+          <div class="label">Learning resources</div>
+          <h2>
+            Start with one
+            <br />
+            sample of memory.
+          </h2>
+          <p>
+            What happens when you feed a signal back through a single delay?
+            Predict the next sample, run the first lab and compare your answer
+            with the trace.
+          </p>
+        </div>
+        <div class="list">
+          {links.map(([name, path]) => (
+            <a href={docs + path}>
+              {name}
+              <span>↗</span>
+            </a>
+          ))}
+        </div>
+      </section>
+      <div class="blue">
+        <section class="wrap pair" id="download">
+          <div>
+            <div class="label">S7 v{release}</div>
+            <h2>Download S7</h2>
+            <p>
+              Choose the Windows x86-64 ZIP, the Linux x86-64 archive, or
+              packages for Fedora 45 and Ubuntu 26.04 LTS. Check the file
+              against SHA256SUMS before installing.
+            </p>
+          </div>
+          <div class="actions">
+            <a class="btn" href={download}>
+              Get release files ↗
+            </a>
+            <a class="btn" href={docs + "s7l2/docs/INSTALL.md"}>
+              Installation guide ↗
+            </a>
+          </div>
+        </section>
+      </div>
+      <section class="wrap pair" id="about">
+        <div>
+          <div class="label">About S7</div>
+          <h2>
+            From Turbo Pascal
+            <br />
+            to modern C++
+          </h2>
+        </div>
+        <div>
+          <p>
+            Oleksiy Lukin began S7 in 1993 with Turbo Pascal 5.5. His Kharkiv
+            Aviation Institute classmate Serhii Kondratiuk later added a
+            graphical interface. The original idea still guides S7 today. The
+            diagram itself specifies the computation.
+          </p>
+          <a class="text" href={root + "#project-origins"}>
+            Project history ↗
+          </a>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <strong>S7</strong>
+        <span>
+          Browser illustration uses JavaScript. Gallery images show S7 Studio.
+        </span>
+        <a href={docs + "LICENSING.md"}>Licensing</a>
+        <a href={root + "/issues"}>Report an issue ↗</a>
+      </div>
+    </footer>
+    <script src="../site.ts"></script>
+  </body>
+</html>
