@@ -217,7 +217,7 @@ On the bench we give that job to an integrator. In a conventional op-amp integra
 
 ![The S7 front-page illustration shows R feeding the inverting input, C returning from the output to that input and the other input grounded.](/s7/avk6.webp)
 
-*The circuit on our illustration is an idealized inverting integrator. Its output slope is −Vᵢₙ/(RC). Double either R or C and the same input gives half the slope. Here R is a resistor. You’ll meet the same letter with a different meaning in the S7 diagram below.*
+*Each of the two center blocks in the top row is an idealized inverting integrator. Its output slope is −Vᵢₙ/(RC). Double either R or C and the same input gives half the slope. Here R is a resistor. You’ll meet the same letter with a different meaning in the S7 diagram below.*
 
 ## Two integrators and two return wires
 
@@ -248,15 +248,25 @@ The middle case is the interesting one. If your digital circle slowly turns into
 
 S7 lets us inspect which value each block sees. In this Euler example both integrators publish their stored values before either commits its next state. The summer can therefore compute acceleration from a consistent pair of values. The graph tells us what depends on what, while the integration rule tells us how the state changes.
 
-![A summer adds the input to half the previous output through a unit delay R](/s7/feedback.svg)
+## Why the minus sign matters
 
-The [little diagram on the front page](/s7/#feedback) makes the memory especially easy to find. **R** holds one previous sample. Give the input a single 1 followed by zeros, starting with empty memory, and the output goes **1, ½, ¼, ⅛…**. A delay remembers one value. An integrator accumulates the effect of its input. Both let us follow a wire all the way around a feedback loop and say where the next calculation starts.
+![The first summer subtracts capacitor voltage from the input. The second adds half the difference to the stored voltage. R delays the result by one sample.](/s7/feedback.svg)
+
+The [front-page diagram](/s7/#feedback) models a simpler system, an RC low-pass filter. The left summer subtracts the capacitor voltage **y[n]** from the source voltage **x[n]**. That difference is the voltage across the resistor. As the capacitor charges, the difference shrinks and the charging current falls.
+
+The second summer adds the change in voltage to the voltage we already have. The blue **R** is S7’s one-sample delay. It stores the result for the next step.
+
+**y[n+1] = y[n] + 0.5 (x[n] − y[n])**
+
+Why one half? Hold the input constant for one sampling interval **T**. The exact fraction of the remaining gap closed in that interval is **1 − exp(−T/(RC))**. Choose **T = RC ln 2** and the gap halves at every step.
+
+Start with an uncharged capacitor and apply 1 V. The readings are **0, 0.5, 0.75, 0.875 V…** Now disconnect the source and ground the input. The very same minus sign makes the capacitor discharge through the resistor.
 
 That is the part of analog computing we kept in S7. You can point to a wire and ask, “What would happen if I pulled this one out?” Then you can try it.
 
 ### At the bench
 
-Open **FN01** in S7 Studio to try the one-sample loop. Read about integration error in [Why a stable simulation can be wrong](/s7/articles/stable-but-wrong/) and explore [how S7 evaluates feedback](/s7/causal-computation/engineering/).
+Open **FN01** in S7 Studio to explore the one-sample delay. Read about integration error in [Why a stable simulation can be wrong](/s7/articles/stable-but-wrong/) and explore [how S7 evaluates feedback](/s7/causal-computation/engineering/).
 
 The [Kyiv Radio Plant advertisement](https://rw6ase.narod.ru/index1/cifra/komp/awk6_1.jpg) gives the dimensions and specifications. The [АВК-6 restoration article](https://habr.com/ru/companies/timeweb/articles/1052834/) includes developer Vladimir Fedorov’s account of production and the original two-integrator exercise.`
   }

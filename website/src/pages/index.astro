@@ -168,11 +168,11 @@ const links = [
           src={import.meta.env.BASE_URL.replace(/\/$/, "") + "/feedback.svg"}
           width="600"
           height="200"
-          alt="S7 feedback loop. The adder sums x[n] and half the previous output, returned through the one-sample delay R and a gain of 0.5."
+          alt="RC low-pass filter. Subtract y[n] from x[n], add half that difference to y[n], then store the result in the one-sample delay R."
         />
         <a class="avk-link text" href={href("articles/avk-6")}>
           <img src={base + "avk6.webp"} width="1200" height="453"
-            alt="Illustration of an АВК-6 analog computer with an RC integrator and oscilloscope" />
+            alt="Illustration of an АВК-6 analog computer with two RC integrators, a summer, a gain block and an oscilloscope" />
           Programming with wires · АВК-6 →
         </a>
       </div>

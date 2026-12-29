@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" fill="#101e36">
-  <title>One sample of memory</title>
-  <desc>The input x[n] is added to half the previous output. The output branches through a unit delay R and gain 0.5 before returning to the adder.</desc>
+  <title>RC low-pass filter with negative feedback</title>
+  <desc>Subtract capacitor voltage y[n] from input x[n]. Add half the difference to y[n] and delay this new voltage by one sample using R.</desc>
   <defs>
     <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="12" refX="14" refY="6" orient="auto">
       <path d="M0 0 15 6 0 12Z" fill="#101e36"/>
@@ -8,24 +8,30 @@
   </defs>
   <g fill="none" stroke="#101e36" stroke-width="2.6" stroke-linejoin="round">
     <g marker-end="url(#arrow)">
-      <path d="M83 42H173"/>
-      <path d="M219 42H512"/>
-      <path d="M455 42V151H424"/>
-      <path d="M358 151H309"/>
-      <path d="M237 151H196V65"/>
+      <path d="M79 60H125"/>
+      <path d="M171 60H214"/>
+      <path d="M288 60H328"/>
+      <path d="M374 60H410"/>
+      <path d="M475 60H524"/>
+      <path d="M490 60V161H148V83"/>
+      <path d="M351 161V83"/>
     </g>
-    <circle cx="196" cy="42" r="22"/>
-    <path d="M184 42H208M196 30V54"/>
-    <rect x="358" y="124" width="65" height="54"/>
-    <path d="M308 113V189L237 151Z"/>
+    <circle cx="148" cy="60" r="22"/>
+    <circle cx="351" cy="60" r="22"/>
+    <path d="M136 60H160M148 48V72M339 60H363M351 48V72"/>
+    <path d="M215 22V98L287 60Z"/>
+    <rect x="411" y="33" width="63" height="54"/>
   </g>
-  <circle cx="455" cy="42" r="5"/>
+  <circle cx="490" cy="60" r="5"/>
+  <circle cx="351" cy="161" r="5"/>
   <g font-family="DejaVu Serif, serif" font-size="28" text-anchor="middle">
-    <text x="40" y="51"><tspan font-style="italic">x</tspan>[<tspan font-style="italic">n</tspan>]</text>
-    <text x="559" y="51"><tspan font-style="italic">y</tspan>[<tspan font-style="italic">n</tspan>]</text>
-    <text x="390" y="161" font-style="italic" fill="#154ff1">R</text>
-    <text x="283" y="158" font-size="20">0.5</text>
-    <text x="152" y="31" font-size="21">+</text>
-    <text x="177" y="91" font-size="21">+</text>
+    <text x="39" y="69">x[n]</text>
+    <text x="561" y="69">y[n]</text>
+    <text x="442" y="70" font-style="italic" fill="#154ff1">R</text>
+    <text x="241" y="67" font-size="20">0.5</text>
+    <text x="105" y="45" font-size="23">+</text>
+    <text x="124" y="117" font-size="32" font-weight="bold">−</text>
+    <text x="307" y="45" font-size="23">+</text>
+    <text x="329" y="115" font-size="23">+</text>
   </g>
 </svg>
