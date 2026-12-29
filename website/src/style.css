@@ -509,7 +509,7 @@ footer span {
 }
 
 .causal-intro {
-  width: min(640px, 89%);
+  width: min(960px, 89%);
   max-width: none;
   margin: clamp(28px, 3vw, 44px) auto 0;
   font-size: clamp(16px, 1.35vw, 18px);
