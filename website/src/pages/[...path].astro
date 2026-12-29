@@ -3,6 +3,7 @@ import '@fontsource-variable/inter';
 import '@fontsource/ibm-plex-mono/400.css';
 import '../style.css';
 import '../reader.css';
+import Oscillator from "../Oscillator.astro";
 import Header from '../Header.astro';
 import Footer from '../Footer.astro';
 import Head from '../Head.astro';
@@ -25,7 +26,8 @@ const crumbs=[['S7','']];
 if(group?.parent)crumbs.push(['Study','study']);
 if(group)crumbs.push([group.slug==='study'?'Study':group.slug==='articles'?'Articles':group.title,group.slug]);
 crumbs.push([lab?.id??title,slug]);
-const body=render(page.body || audio[lab!.id],lab?.path);
+const [intro,rest]=(page.body || audio[lab!.id]).split('<!-- loop -->');
+const body=render(intro,lab?.path);
 const groupLabs=labs.filter(l=>l.subject===lab?.subject);
 const related=groupLabs.filter(l=>Math.abs(groupLabs.indexOf(l)-groupLabs.indexOf(lab!))===1);
 const readings=articles.filter(a=>a.lab===lab?.id);
@@ -62,6 +64,7 @@ const mit=lab?.id.startsWith('AU')?'6-341-discrete-time-signal-processing-fall-2
 <div class="column">
 {lab&&<aside class="openlab">In S7 Studio, choose <strong>File → Open Labs…</strong> and find <strong>{lab.id}</strong>. Keep the diagram and its data files together in a writable copy. <a href={href('download')}>Get Studio →</a></aside>}
 <div class="prose" set:html={body}/>
+{rest&&<><Oscillator engineering={slug.endsWith('/engineering')}/><div class="prose" set:html={render(rest)}/></>}
  {illustration&&<figure class="demo">
 <Image src={images['../../../screenshots/'+illustration[0]+'.png'].default} width={940} alt={illustration[1]}/>
 <figcaption>{illustration[1]}</figcaption>
@@ -93,7 +96,7 @@ const mit=lab?.id.startsWith('AU')?'6-341-discrete-time-signal-processing-fall-2
 <p>Independent S7 exercise. MIT does not sponsor or endorse S7.</p>
 </>}
 <div class="label">Explore S7</div>
-{[['study','Study guide'],['examples','Engineering examples'],['articles','Articles'],['simulation','Block diagrams'],['numerical-accuracy','Numerical accuracy'],['download','Download S7']].filter(([s])=>s!==slug).map(([s,name])=><a href={href(s)}>{name} →</a>)}
+{[['causal-computation','Causal computation'],['study','Study guide'],['examples','Engineering examples'],['articles','Articles'],['simulation','Block diagrams'],['numerical-accuracy','Numerical accuracy'],['download','Download S7']].filter(([s])=>s!==slug).map(([s,name])=><a href={href(s)}>{name} →</a>)}
 </aside>
 </div>
 </main>

@@ -66,3 +66,21 @@ assert.equal(labCount,84);
 for(const collection of [reachable,titles,descriptions,images])assert.equal(collection.size,urls.length);
 assert.equal(readdirSync('dist',{recursive:true}).filter(name=>name.endsWith('.html')).length,urls.length);
 console.log('Verified '+urls.length+' linked pages, metadata and social cards, including '+labCount+' labs.');
+
+// Boundary cases from the RC relaxation study, including inclusive ties.
+import {advance,trace} from './src/oscillator.mjs';
+for(const [x,q,direct,delayed] of [
+  [0.5,1,9/16,9/16],[0.5,0,7/16,7/16],
+  [0.75,1,21/32,25/32],[0.25,0,11/32,7/32]
+]){
+  assert.equal(advance({x,q},8,false).x,direct);
+  assert.equal(advance({x,q},8,true).x,delayed);
+}
+for(const rate of [8,32,128,512]){
+  for(const delayed of [false,true]){
+    const run=trace({x:0.5,q:1},rate,delayed,4*rate);
+    assert.equal(run.length,4*rate+1);
+    assert(run.every(s=>s.x>=0&&s.x<=1));
+    assert(run.some(s=>s.x>=0.75)&&run.some(s=>s.x<=0.25));
+  }
+}

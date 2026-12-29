@@ -1,3 +1,4 @@
+import {causality} from "./causality";
 import {topics} from './topics';
 import {labs,subjects,labPath} from './catalog';
 import {articles} from './articles';
@@ -68,9 +69,9 @@ Inspect the planned graph and stream pairs before deployment. The supported sche
  body:`Open **File → Example Diagrams…** in Studio for the first five models. Double-click an observer to inspect its output. The final example is a teaching lab. These [Studio captures](${docs}screenshots/README.md) come from several S7 versions, so some controls may have moved.`,
  links:['simulation','study','articles']},
  {slug:'articles',kind:'hub',title:'Engineering articles and numerical experiments',
- description:'Read ten practical investigations of solver accuracy, sample rates, control design, radio receivers and audio effects. Reproduce each result with S7.',
+ description:'Read practical investigations of solver accuracy, sample rates, control design, radio receivers and audio effects. Reproduce each result with S7.',
  body:'Start with a measured result or a prediction. Each article links to the matching lab or research record so you can change the assumptions and repeat the experiment.',
- links:articles.map(a=>essay(a.id))},
+ links:["causal-computation","causal-computation/engineering",...articles.map(a=>essay(a.id))]},
  {slug:'numerical-accuracy',kind:'hub',title:'Numerical accuracy and solver verification',
  description:'Examine S7 integration error, precision and convergence against analytical references, including cases where two implementations agree on a wrong result.',
  body:`## Agreement is only the first check
@@ -120,7 +121,7 @@ const subjectsPages:Page[]=subjects.map(([prefix,slug,title,description],i)=>({
  slug,title,description,kind:'hub',parent:'study',body:lessons[i],
  links:labs.filter(l=>l.subject[0]===prefix).map(l=>l.slug)
 }));
-export const pages:Page[]=[...hubs,...subjectsPages,
+export const pages:Page[]=[...causality,...hubs,...subjectsPages,
  ...articles.map(a=>({slug:essay(a.id),title:a.title,description:a.description,
  kind:'article' as const,parent:'articles',body:a.body,links:[labPath(a.lab),labs.find(l=>l.id===a.lab)!.subject[1]]})),
  ...labs.map(lab=>({

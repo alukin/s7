@@ -1,0 +1,83 @@
+---
+const {engineering}=Astro.props;
+---
+<fieldset id="oscillator">
+<legend>RC oscillator · 1 s time constant</legend>
+<div class="settings">
+<label>Start at
+<select id="voltage">
+<option value="0.5" selected={!engineering}>0.50 V</option>
+<option value="0.75" selected={engineering}>0.75 V</option>
+<option value="0.25">0.25 V</option>
+</select>
+</label>
+<label>Previous switch
+<select id="rail"><option value="1">1 V</option><option value="0">Ground</option></select>
+</label>
+<label>Sample rate
+<select id="rate"><option>8 Hz</option><option>32 Hz</option><option>128 Hz</option><option>512 Hz</option></select>
+</label>
+{engineering&&<label class="delay"><input type="checkbox" id="delay"/> Delay the rail by one sample</label>}
+</div>
+<svg viewBox="0 0 600 254" role="img" aria-label="Sampled capacitor voltage over four seconds. Dashed lines mark the two switching thresholds.">
+  <rect x="63" y="16" width="512" height="200" fill="white" />
+  {Array.from({length:5},(_,i)=><g>
+    <path d={'M63 '+(16+50*i)+'h512'} stroke={i%2?'#b6591a':'#d1dcec'} stroke-dasharray={i%2?'6 5':'none'} />
+    <path d={'M'+(63+128*i)+' 16v200'} stroke="#d1dcec"/>
+    <text x="55" y={23+i*50} text-anchor="end">{(1-i/4).toFixed(2)}</text>
+    <text x={63+128*i} y="243" text-anchor="middle">{i} s</text>
+  </g>)}
+  <polyline id="signal" fill="none" stroke="#154ff1" stroke-width="3" stroke-linejoin="round"/>
+  <circle id="sample" cx="63" cy={engineering?66:116} r="5" fill="#154ff1"/>
+</svg>
+<output id="result" aria-live="polite"></output>
+<div class="controls">
+<button type="button" id="step">One step</button>
+<button type="button" id="run">Run 4 s</button>
+<button type="button" id="reset">Reset</button>
+</div>
+<small>Browser calculation using forward Euler. The vertical scale is in volts. Changing a setting starts a new trace.</small>
+<noscript>Enable JavaScript to step through the circuit.</noscript>
+</fieldset>
+<script>
+import {trace} from './oscillator.mjs';
+const get=(id:string)=>document.getElementById(id)!;
+const value=(id:string)=>parseFloat((get(id) as HTMLSelectElement).value);
+function draw(steps:number){
+  const rate=value('rate');
+  const count=Math.min(steps,4*rate);
+  const initial={x:value('voltage'),q:value('rail')};
+  const delayed=!!document.querySelector<HTMLInputElement>('#delay')?.checked;
+  const samples=trace(initial,rate,delayed,count);
+  const x=(i:number)=>63+128*i/rate;
+  const y=(v:number)=>216-200*v;
+  get('signal').setAttribute('points',samples.map((s,i)=>x(i)+','+y(s.x)).join(' '));
+  const end=samples[count];
+  get('sample').setAttribute('cx',String(x(count)));
+  get('sample').setAttribute('cy',String(y(end.x)));
+  get('result').textContent='Step '+count+' · '+(count/rate).toFixed(4)+' s · '+end.x.toFixed(5)+' V';
+  const step=get('step') as HTMLButtonElement;
+  step.disabled=count>=4*rate;
+  step.onclick=()=>draw(count+1);
+}
+get('oscillator').onchange=()=>draw(0);
+get('reset').onclick=()=>draw(0);
+get('run').onclick=()=>draw(Infinity);
+draw(0);
+</script>
+<style>
+fieldset {min-inline-size:0;border:1px solid #c7d5f2;background:#f5f8ff;padding:clamp(12px,3vw,26px);margin:30px 0;border-radius:12px}
+legend {font-weight:650;padding:0 6px}
+.settings,.controls,.delay {display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+label,small {font-size:14px;color:var(--muted)}
+select,button {font:inherit;border:1px solid #b6c8ec;border-radius:6px;padding:8px;background:white;color:var(--ink)}
+select,output,small,svg {display:block}
+select {width:100%;margin-top:4px}
+input {width:18px;height:18px}
+svg {width:100%;margin:16px 0;font-size:19px;fill:#394965}
+output {font:15px "IBM Plex Mono",monospace}
+.controls {margin:16px 0;font-size:15px;gap:8px}
+#step {background:var(--blue);color:white}
+#step:disabled {opacity:0.55;cursor:default}
+button:hover {border-color:var(--blue)}
+</style>

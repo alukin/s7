@@ -105,38 +105,30 @@ const links = [
       <div class="hero">
         <div class="wrap split">
           <div class="intro">
-            <a
-              class="release"
-              href={docs + "s7l2/docs/RELEASE_" + release + "_NOTES.md"}
-            >
-              <i></i>S7 v{release} <span>Release notes ↗</span>
-            </a>
-            <h1>
-              Signals, systems
-              <br />
-              and <em>causal
-                <br />
-                computation.</em>
-            </h1>
-            <strong class="motto">Draw it. Run it. Measure it.</strong>
+            <div class="label">S7 · Research in causal computation</div>
+            <h1>Where is the <em>butterfly</em> in the diagram?</h1>
             <p>
-              Can we describe physical processes as networks of local
-              computations with memory? S7 is an open-source research
-              project exploring this question through executable models
-              and experiments.
+              Take the Lorenz model apart. You’ll find integrators,
+              multipliers and adders. You can inspect every one of them
+              and never find a wing. Connect them, let them run and
+              the butterfly appears.
             </p>
+            <p>
+              We built S7 to explore a question about physics. How far
+              can we get if we start with local interactions, memory and
+              causality, and leave time out of the picture for as long
+              as we can?
+            </p>
+            <strong class="motto">Draw it. Run it. Measure it.</strong>
             <div class="actions">
-              <a class="btn primary" href={href("download")}>
-                <svg viewBox="0 0 24 24">
-                  <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
-                </svg>
-                Download S7
+              <a class="btn primary" href={href("causal-computation")}>
+                Try the half-volt puzzle →
               </a>
-              <a class="btn" href="#examples">
-                Explore examples ↓
-              </a>
+              <a class="btn" href={href("download")}>Download S7</a>
             </div>
-            <a class="proof text" href="#about">The research question ↓</a>
+            <a class="proof text" href={href("causal-computation/engineering")}>
+              For engineers · Inside the feedback loop →
+            </a>
             <a class="proof text" href="#accuracy">
               Numerical correctness &amp; accuracy ↓
             </a>
@@ -155,6 +147,7 @@ const links = [
               <span>Lorenz attractor</span>
               <small>σ = 10 &nbsp; ρ = 28 &nbsp; β = 8/3</small>
             </figcaption>
+            <a class="lorenz-link" href="#examples">See the diagram in S7 Studio ↓</a>
           </figure>
         </div>
       </div>
@@ -299,7 +292,7 @@ const links = [
       <div class="blue">
         <section class="wrap pair" id="download">
           <div>
-            <div class="label">S7 v{release}</div>
+            <a class="label" href={docs + "s7l2/docs/RELEASE_" + release + "_NOTES.md"}>S7 v{release} · Release notes ↗</a>
             <h2>Download S7</h2>
             <p>
               Choose the Windows x86-64 ZIP, the Linux x86-64 archive, or
@@ -324,25 +317,27 @@ const links = [
         </div>
         <div>
           <p>
-            S7 is an attempt to build a theory of physical modeling from
-            local interactions, memory and causality. How far can we get
-            without assuming continuous time or starting from differential
-            equations?
+            Take a capacitor, a resistor and a switch. Set two voltage limits.
+            At the upper limit, switch to discharge. At the lower one,
+            switch back to charge. You’ve built an oscillator. Where did
+            its period come from?
           </p>
           <p>
-            Each element uses the signals available to it and any state it
-            retains. A step counts an update.
-            Relating those updates to seconds is a separate part of building
-            a physical model.
+            S7 borrows an idea from the analog computer. Wire together
+            elements that each obey a simple rule and see what the whole
+            system does. Here the switch responds to a voltage and the
+            capacitor responds to a current. Neither has a clock.
           </p>
           <p>
-            The workbench lets us test these ideas. If a simulated oscillator
-            gains energy, for example, is the source in the physical model,
-            the update rule or the limits of numerical precision? We compare
-            predictions with analytical solutions and measurements to find
-            out where the model succeeds and where it breaks down.
+            In S7, a step counts an update. To predict the period in
+            seconds, we have to relate those updates to the physical
+            circuit. Double the capacitance and the period doubles. Run
+            the same calculation on a faster computer and the predicted
+            period stays the same.
           </p>
           <div class="evidence">
+            <a class="text" href={href("causal-computation")}>Start with the half-volt puzzle →</a>
+            <a class="text" href={href("causal-computation/engineering")}>For engineers · The comparator takes one line of code →</a>
             <a class="text" href={docs + "doc/S7_Formal_Model.md"}>Read the formal model ↗</a>
             <a class="text" href={href("numerical-accuracy")}>Explore the numerical research →</a>
             <a class="text" href={root + "#project-origins"}>Project history ↗</a>

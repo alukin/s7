@@ -48,7 +48,6 @@ nav,
 .brand,
 .github,
 .btn,
-.release,
 .actions,
 figcaption,
 form,
@@ -104,28 +103,11 @@ nav {
 .split {
   padding: clamp(58px, 6vw, 90px) 0;
 }
-.release,
 .label,
 figcaption {
   font:
     13px "IBM Plex Mono",
     monospace;
-}
-.release {
-  width: fit-content;
-  color: #1346cd;
-}
-.release span {
-  border-left: 1px solid #bdc9dc;
-  padding-left: 12px;
-  color: #455675;
-}
-i {
-  width: 8px;
-  height: 8px;
-  background: #129c70;
-  border-radius: 50%;
-  box-shadow: 0 0 0 4px #129c701a;
 }
 h1,
 h2,
@@ -472,4 +454,31 @@ footer span {
 
 #about p + p {
   margin-top: 1em;
+}
+
+.intro p + p,
+.intro .motto {
+  margin-top: 16px;
+}
+.intro .actions {
+  margin-top: 20px;
+}
+.lorenz-link {
+  display: block;
+  margin-top: 14px;
+  text-align: center;
+  color: var(--blue);
+  font-size: 14px;
+}
+.lorenz-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 780px) {
+  .hero .intro { display: contents; }
+  .hero .split { gap: 16px; }
+  .hero .label { grid-row: 1; }
+  .hero h1 { grid-row: 2; margin: 0; }
+  .hero figure { grid-row: 3; }
+  .hero .intro > * { margin-block: 0; }
 }
