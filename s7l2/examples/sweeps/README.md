@@ -1,12 +1,25 @@
-# Parameter sweep experiments in Studio
+# Sweep runs in Studio
 
-Each sweep diagram includes its probes and saved parameter ranges or lists. The blue
-card shows the target properties, values, and run count. Open the diagram
-and click **Run Sweep** in the toolbar, then review the duration, sampling
-rate and parameter values. **Time traces** shows samples from
-the current run as they arrive. **2D response** and **3D response** use
-completed runs for their estimates. Save a completed result with **Save Results…**
-and reopen it using **File → Open Sweep Results…**.
+A sweep runs the same diagram from its initial state for each combination of
+settings. Try a saved preset below or set up a sweep on a diagram with a scalar
+observer or named probe.
+
+1. Open an element's **Properties** and click **Sweep…** next to a parameter.
+   Enter a comma-separated list such as `0.5, 1, 2` or use **Range** to enter a
+   start, stop and step. Repeat for any other parameter you want to compare.
+2. Click **Run Sweep…** in the toolbar and review the duration and sampling rate.
+   Use **Sweep sampling rates** to add a second or subsequent axis, or to compare
+   rates on their own. For example, enter `[64, 128, 256]` in the rate list.
+3. Run the sweep. Use **Time traces** to overlay one signal across runs. In
+   **2D response** or **3D response**, choose the signal, time interval and
+   estimator to compare completed runs. Save with **Save Results…** and reopen
+   the recording through **File → Open Sweep Results…**.
+
+If a timing falls between samples, the Sweep window and **Problems** identify
+the element, parameter and rate. Choose a compatible rate or enable **Snap
+off-grid element timings to samples** to record the times the sweep actually
+uses. See the [Studio user guide](../../docs/STUDIO_USER_GUIDE.md#sweep-results)
+for rate syntax, warnings and result controls.
 
 The equivalent commands below run from `s7l2/` and write `.s7sweep` files for
 the same viewer.
@@ -112,6 +125,22 @@ The fixed-count command produces 20 samples per run. Its run durations
 are 2, 1 and 0.5 seconds at the three rates. For command-line rate grids
 use `--rates '[10,20,40]'`, `--rates '{"start":10,"stop":40,"factor":2}'`
 or an exact fraction such as `"30000/1001"` in the list.
+
+## Visual presets in labs and examples
+
+Open a diagram below and click **Run Sweep**. Each preset uses the diagram's
+documented duration.
+
+| Diagram | What to compare |
+| --- | --- |
+| [SP03 — Sampling and aliasing](../../education/labs/SP03-aliasing/sp03_aliasing.s7diagram) | Show `scope/difference` over 0–0.25 s at 64, 128 and 256 Hz. At 64 Hz the shifted and reference tones have matching samples. |
+| [SP07 — Filter transfer functions](../../education/labs/SP07-filter-transfer/sp07_filter_transfer.s7diagram) | Show `scope/resonant` over the first 8 s. The damping settings 1.6, 3.2 and 8 s⁻¹ show progressively less ringing. |
+| [CT03 — Sample time and Euler stability](../../education/labs/CT03-sample-time/ct03_sample_time.s7diagram) | Show `scope/state` at 0.4, 0.5, 2 and 4 Hz. Compare growing oscillation, sustained alternation and decay. |
+| [RLC resonance](../linear/rlc_resonance_symplectic.s7diagram) | In **3D response**, select `capacitor_voltage` and **RMS** over 20–30 s. Plot drive frequency on X and drive amplitude on Y. Look for the resonance peak at each amplitude. |
+| [RLC component values](../frequency_response/rlc.s7diagram) | In **3D response**, use **Final value** to plot `f0_Hz`, `f_peak_Hz` or `Q` against resistance and capacitance. [RLC component sweep guide](../frequency_response/README.md#sweep-the-rlc-components) |
+| [RLC stepped-sine Bode plot](../frequency_response/rlc_sine_sweep.s7diagram) | In **2D response**, use **Final value** to plot `gain_dB` or `phase_deg` against log drive frequency. [Stepped-sine measurement guide](../frequency_response/README.md#stepped-sine-bode-plot) |
+| [Lorenz attractor](../lorenz/lorenz_attractor.s7diagram) | Show `delta_x` for three nearby starting values. Compare when the trajectories visibly separate over 40 s. |
+| [Predator–prey cycles](../lotka_volterra/predator_prey.s7diagram) | Show `predator` over the first 18 s. Initial prey values of 1, 2 and 4 produce different predator peaks and timings. |
 
 The six parameter sweep examples can be regenerated with
 `python3 tools/generate_sweep_examples.py`. For exchange with MATLAB or

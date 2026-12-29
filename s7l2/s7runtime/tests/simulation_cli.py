@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
+import cmath
 import csv
 import io
 import json
@@ -378,10 +379,75 @@ def test_sampling_rate_sweep(command, directory):
             (row['time_s'], row['filtered']) for row in single]
 
 
+def test_rlc_component_sweep(command, directory):
+    path = Path(__file__).resolve().parents[2] / 'examples/frequency_response/rlc.s7diagram'
+    result = subprocess.run([*command, 'simulate', '--schema', str(path), '--diagram-sweep', '--duration', '0.125'],
+                            cwd=directory, text=True, capture_output=True, timeout=20)
+    assert result.returncode == 0, result.stderr
+    rows = list(csv.DictReader(io.StringIO(result.stdout)))
+    assert len(rows) == 9 * 128
+    for index in range(9):
+        samples = rows[index*128:(index+1)*128]
+        resistance = (10, 20, 40)[index // 3]
+        capacitance_mf = (0.5, 1, 2)[index % 3]
+        capacitance = capacitance_mf / 1000
+        natural = 1 / (math.tau * math.sqrt(capacitance))  # L = 1 H
+        quality = 1 / (resistance * math.sqrt(capacitance))
+        peak = natural * math.sqrt(max(1 - resistance**2 * capacitance / 2, 0))
+        voltage = velocity = 0.0
+        for n, row in enumerate(samples):
+            assert int(row['run']) == index + 1 and int(row['step']) == n + 1
+            assert float(row['param:resistance:value']) == resistance
+            assert float(row['param:capacitance:value']) == capacitance_mf
+            for probe, expected in (('f0_Hz', natural), ('f_peak_Hz', peak), ('Q', quality), ('output', voltage)):
+                assert math.isclose(float(row[probe]), expected, rel_tol=1e-12, abs_tol=1e-12), (probe, row)
+            excitation = 1024 if n == 50 else 0
+            voltage, velocity = (voltage + velocity/1024,
+                                 velocity + ((excitation - voltage)/capacitance - resistance*velocity)/1024)
+
+
+def test_rlc_stepped_sine(command, directory):
+    path = Path(__file__).resolve().parents[2] / 'examples/frequency_response/rlc_sine_sweep.s7diagram'
+    recording = directory / 'rlc-sine.s7sweep'
+    result = subprocess.run([*command, 'simulate', '--schema', str(path), '--diagram-sweep', '--duration', '9',
+                             '--sweep-file', str(recording)], cwd=directory, text=True, capture_output=True, timeout=20)
+    assert result.returncode == 0, result.stderr
+
+    # Independent transfer function of the sampled, forward-Euler plant.
+    omega = math.tau * 5
+    frequencies = [0.5, 1, 2, 3, 4, 4.5, 5, 6, 8, 10, 15, 20]
+    with recording.open('rb') as stream:
+        def metadata():
+            size, = struct.unpack('<I', stream.read(4))
+            return json.loads(stream.read(size))
+
+        assert stream.read(8) == b'S7SWP02\n'
+        header = metadata()
+        assert header['runs'] == len(frequencies)
+        names = [probe['name'] for probe in header['probes']]
+        indices = [names.index(name) for name in ('gain_dB', 'phase_deg', 'gain_linear', 'drive_Hz')]
+        sample = struct.Struct('<' + len(names) * 'd')
+        for frequency in frequencies:
+            run = metadata()
+            count = run['expected_steps']
+            assert (run['rate_num'], run['rate_den'], count) == (1024, 1, 9216)
+            stream.seek((count - 1) * sample.size, io.SEEK_CUR)
+            values = sample.unpack(stream.read(sample.size))
+            derivative = 1024 * (cmath.exp(1j * math.tau * frequency / 1024) - 1)
+            transfer = omega**2 / (derivative**2 + 0.6*omega*derivative + omega**2)
+            expected = [20 * math.log10(abs(transfer)), math.degrees(cmath.phase(transfer)), abs(transfer), frequency]
+            for index, value in zip(indices, expected, strict=True):
+                assert math.isclose(values[index], value, rel_tol=1e-10, abs_tol=1e-10), (frequency, names[index], values[index], value)
+            assert metadata() == {'actual_steps': count, 'complete': True}
+        assert stream.read(1) == b''
+
+
 if __name__ == '__main__':
     with tempfile.TemporaryDirectory(prefix='s7-simulation-cli-') as temp:
         directory = Path(temp)
         run_tests(sys.argv[1:], directory)
         test_binary128_sweep(sys.argv[1:], directory)
         test_sampling_rate_sweep(sys.argv[1:], directory)
+        test_rlc_component_sweep(sys.argv[1:], directory)
+        test_rlc_stepped_sine(sys.argv[1:], directory)
         test_estimates(directory)

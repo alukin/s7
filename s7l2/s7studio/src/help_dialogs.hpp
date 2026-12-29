@@ -8,6 +8,9 @@ class QUrl;
 class QString;
 
 namespace s7studio {
+inline constexpr char integratorGuidePath[] = "qrc:/s7studio/help/docs/INTEGRATORS.md";
+inline constexpr char sweepGuidePath[] = "qrc:/s7studio/help/examples/sweeps/README.md";
+
 // Receives a path relative to the bundled share/s7 root (examples/ or education/labs/).
 using OpenHelpExample = std::function<bool(const QString&)>;
 // Resolve an existing diagram inside this directory; reject escapes/symlinks out.

@@ -127,9 +127,12 @@ def make(lab):
              f'{prediction}  \n{experiment}  \n'
              f'[Open {lab} student lab](qrc:/s7studio/help/education/labs/{slug}/README.md)'
              f' · [MIT teaching materials]({MIT.format("09" if lab == "FN04" else "04" if lab in ("CT01", "CT02") else "07")}) · [S7 integrator rules](qrc:/s7studio/help/docs/INTEGRATORS.md)')
+    run = dict(runtime_seconds=duration, clear_scope_traces=True)
+    if lab == 'CT03':
+        run['sweep_rates'] = ['2/5', '1/2', 2, 4]
     return dict(id=ident, dt=h, description=f'Original S7 lesson {lab}; see its linked student guide.',
                 document_kind='s7.diagram',
-                studio_run=dict(runtime_seconds=duration, clear_scope_traces=True),
+                studio_run=run,
                 sheet=dict(orientation='landscape', width_mm=sheet[0], height_mm=sheet[1]),
                 schema=dict(name=f'{lab} — {title}', dt=h, elements=d.elements, connections=d.connections),
                 probes=[], diagram=dict(grid=dict(step=20, mm_per_step=5.291666666666667),

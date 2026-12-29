@@ -4,12 +4,32 @@
   "document_kind": "s7.diagram",
   "sheet": {
     "orientation": "landscape",
-    "width_mm": 300,
-    "height_mm": 250
+    "width_mm": 370,
+    "height_mm": 240
   },
   "studio_run": {
     "runtime_seconds": 2,
-    "clear_scope_traces": true
+    "clear_scope_traces": true,
+    "sweep": [
+      {
+        "element": "resistance",
+        "parameter": "value",
+        "selection": [
+          10,
+          20,
+          40
+        ]
+      },
+      {
+        "element": "capacitance",
+        "parameter": "value",
+        "selection": [
+          0.5,
+          1,
+          2
+        ]
+      }
+    ]
   },
   "schema": {
     "name": "impulse_rlc",
@@ -28,30 +48,333 @@
         "params": {}
       },
       {
-        "id": "omega",
+        "id": "resistance",
         "type": "Constant",
         "params": {
-          "value": 31.41592653589793
+          "value": 18.84955592153876
         }
       },
       {
-        "id": "zeta",
+        "id": "inductance",
         "type": "Constant",
         "params": {
-          "value": 0.3
+          "value": 1
+        }
+      },
+      {
+        "id": "capacitance",
+        "type": "Constant",
+        "params": {
+          "value": 1.0132118364233778
+        }
+      },
+      {
+        "id": "design",
+        "type": "SeriesRlcCharacteristics",
+        "params": {},
+        "schema": {
+          "name": "Series RLC characteristics",
+          "elements": [
+            {
+              "id": "inductance",
+              "type": "Gain",
+              "params": {
+                "factor": 1
+              }
+            },
+            {
+              "id": "capacitance_F",
+              "type": "Gain",
+              "params": {
+                "factor": 0.001
+              }
+            },
+            {
+              "id": "lc",
+              "type": "Multiply",
+              "params": {}
+            },
+            {
+              "id": "sqrt_lc",
+              "type": "MathFunction",
+              "params": {
+                "function": "sqrt"
+              }
+            },
+            {
+              "id": "omega0",
+              "type": "MathFunction",
+              "params": {
+                "function": "reciprocal"
+              }
+            },
+            {
+              "id": "omega_L",
+              "type": "Multiply",
+              "params": {}
+            },
+            {
+              "id": "q",
+              "type": "Divider",
+              "params": {}
+            },
+            {
+              "id": "inverse_q",
+              "type": "MathFunction",
+              "params": {
+                "function": "reciprocal"
+              }
+            },
+            {
+              "id": "zeta",
+              "type": "Gain",
+              "params": {
+                "factor": 0.5
+              }
+            },
+            {
+              "id": "f0",
+              "type": "Gain",
+              "params": {
+                "factor": 0.15915494309189535
+              }
+            },
+            {
+              "id": "zeta_squared",
+              "type": "Multiply",
+              "params": {}
+            },
+            {
+              "id": "unity",
+              "type": "Constant",
+              "params": {
+                "value": 1
+              }
+            },
+            {
+              "id": "peak_radicand",
+              "type": "Adder",
+              "params": {
+                "weights": [
+                  1,
+                  -2
+                ]
+              }
+            },
+            {
+              "id": "nonnegative_radicand",
+              "type": "Saturation",
+              "params": {
+                "lower_limit": 0,
+                "upper_limit": 1
+              }
+            },
+            {
+              "id": "peak_ratio",
+              "type": "MathFunction",
+              "params": {
+                "function": "sqrt"
+              }
+            },
+            {
+              "id": "f_peak",
+              "type": "Multiply",
+              "params": {}
+            }
+          ],
+          "connections": [
+            {
+              "from_element": "inductance",
+              "from_port": 0,
+              "to_element": "lc",
+              "to_port": 0
+            },
+            {
+              "from_element": "capacitance_F",
+              "from_port": 0,
+              "to_element": "lc",
+              "to_port": 1
+            },
+            {
+              "from_element": "lc",
+              "from_port": 0,
+              "to_element": "sqrt_lc",
+              "to_port": 0
+            },
+            {
+              "from_element": "sqrt_lc",
+              "from_port": 0,
+              "to_element": "omega0",
+              "to_port": 0
+            },
+            {
+              "from_element": "omega0",
+              "from_port": 0,
+              "to_element": "omega_L",
+              "to_port": 0
+            },
+            {
+              "from_element": "inductance",
+              "from_port": 0,
+              "to_element": "omega_L",
+              "to_port": 1
+            },
+            {
+              "from_element": "omega_L",
+              "from_port": 0,
+              "to_element": "q",
+              "to_port": 0
+            },
+            {
+              "from_element": "q",
+              "from_port": 0,
+              "to_element": "inverse_q",
+              "to_port": 0
+            },
+            {
+              "from_element": "inverse_q",
+              "from_port": 0,
+              "to_element": "zeta",
+              "to_port": 0
+            },
+            {
+              "from_element": "omega0",
+              "from_port": 0,
+              "to_element": "f0",
+              "to_port": 0
+            },
+            {
+              "from_element": "zeta",
+              "from_port": 0,
+              "to_element": "zeta_squared",
+              "to_port": 0
+            },
+            {
+              "from_element": "zeta",
+              "from_port": 0,
+              "to_element": "zeta_squared",
+              "to_port": 1
+            },
+            {
+              "from_element": "unity",
+              "from_port": 0,
+              "to_element": "peak_radicand",
+              "to_port": 0
+            },
+            {
+              "from_element": "zeta_squared",
+              "from_port": 0,
+              "to_element": "peak_radicand",
+              "to_port": 1
+            },
+            {
+              "from_element": "peak_radicand",
+              "from_port": 0,
+              "to_element": "nonnegative_radicand",
+              "to_port": 0
+            },
+            {
+              "from_element": "nonnegative_radicand",
+              "from_port": 0,
+              "to_element": "peak_ratio",
+              "to_port": 0
+            },
+            {
+              "from_element": "f0",
+              "from_port": 0,
+              "to_element": "f_peak",
+              "to_port": 0
+            },
+            {
+              "from_element": "peak_ratio",
+              "from_port": 0,
+              "to_element": "f_peak",
+              "to_port": 1
+            }
+          ],
+          "exposed_inputs": [
+            {
+              "name": "R_ohm",
+              "type": "F64",
+              "element": "q",
+              "port": 1
+            },
+            {
+              "name": "L_H",
+              "type": "F64",
+              "element": "inductance",
+              "port": 0
+            },
+            {
+              "name": "C_mF",
+              "type": "F64",
+              "element": "capacitance_F",
+              "port": 0
+            }
+          ],
+          "exposed_outputs": [
+            {
+              "name": "omega0",
+              "type": "F64",
+              "element": "omega0",
+              "port": 0
+            },
+            {
+              "name": "damping_ratio",
+              "type": "F64",
+              "element": "zeta",
+              "port": 0
+            },
+            {
+              "name": "f0_Hz",
+              "type": "F64",
+              "element": "f0",
+              "port": 0
+            },
+            {
+              "name": "f_peak_Hz",
+              "type": "F64",
+              "element": "f_peak",
+              "port": 0
+            },
+            {
+              "name": "Q",
+              "type": "F64",
+              "element": "q",
+              "port": 0
+            }
+          ]
         }
       }
     ],
     "connections": [
       {
-        "from_element": "omega",
+        "from_element": "resistance",
+        "from_port": 0,
+        "to_element": "design",
+        "to_port": 0
+      },
+      {
+        "from_element": "inductance",
+        "from_port": 0,
+        "to_element": "design",
+        "to_port": 1
+      },
+      {
+        "from_element": "capacitance",
+        "from_port": 0,
+        "to_element": "design",
+        "to_port": 2
+      },
+      {
+        "from_element": "design",
         "from_port": 0,
         "to_element": "plant",
         "to_port": 1
       },
       {
-        "from_element": "zeta",
-        "from_port": 0,
+        "from_element": "design",
+        "from_port": 1,
         "to_element": "plant",
         "to_port": 2
       },
@@ -75,6 +398,24 @@
       "element": "plant",
       "port": 0,
       "unit": "V"
+    },
+    {
+      "name": "f0_Hz",
+      "element": "design",
+      "port": 2,
+      "unit": "Hz"
+    },
+    {
+      "name": "f_peak_Hz",
+      "element": "design",
+      "port": 3,
+      "unit": "Hz"
+    },
+    {
+      "name": "Q",
+      "element": "design",
+      "port": 4,
+      "unit": "1"
     }
   ],
   "diagram": {
@@ -84,42 +425,62 @@
     },
     "nodes": [
       {
-        "id": "excitation",
+        "id": "resistance",
         "position": [
           3,
-          22
+          17
+        ],
+        "title": "R (Ω)"
+      },
+      {
+        "id": "inductance",
+        "position": [
+          3,
+          25
+        ],
+        "title": "L (H)"
+      },
+      {
+        "id": "capacitance",
+        "position": [
+          3,
+          33
+        ],
+        "title": "C (mF)"
+      },
+      {
+        "id": "design",
+        "position": [
+          21,
+          24
+        ],
+        "title": "RLC characteristics",
+        "size": [
+          12,
+          11
+        ]
+      },
+      {
+        "id": "excitation",
+        "position": [
+          22,
+          13
         ],
         "title": "One-sample pulse"
       },
       {
         "id": "plant",
         "position": [
-          23,
-          22
+          40,
+          19
         ],
         "title": "Plant output"
       },
       {
-        "id": "omega",
-        "position": [
-          3,
-          12
-        ],
-        "title": "ω₀ = 2π·5 rad/s"
-      },
-      {
-        "id": "zeta",
-        "position": [
-          23,
-          12
-        ],
-        "title": "ζ = 0.3"
-      },
-      {
         "id": "response",
         "position": [
-          43,
-          22
+          56,
+          19
         ],
         "observer": true,
         "type": "FrequencyResponse",
@@ -137,8 +498,8 @@
           ]
         },
         "position": [
-          3,
-          36
+          56,
+          12
         ],
         "title": "Excitation vs time"
       },
@@ -153,7 +514,7 @@
           ]
         },
         "position": [
-          43,
+          56,
           36
         ],
         "title": "Response vs time"
@@ -161,10 +522,64 @@
     ],
     "wires": [
       {
-        "id": "w0",
+        "id": "c0",
         "from": {
           "port": [
-            "omega",
+            "resistance",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "design",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "c1",
+        "from": {
+          "port": [
+            "inductance",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "design",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "c2",
+        "from": {
+          "port": [
+            "capacitance",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "design",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "c3",
+        "from": {
+          "port": [
+            "design",
             "out",
             0
           ]
@@ -179,12 +594,12 @@
         "bends": []
       },
       {
-        "id": "w1",
+        "id": "c4",
         "from": {
           "port": [
-            "zeta",
+            "design",
             "out",
-            0
+            1
           ]
         },
         "to": {
@@ -197,7 +612,7 @@
         "bends": []
       },
       {
-        "id": "w2",
+        "id": "c5",
         "from": {
           "port": [
             "excitation",
@@ -295,10 +710,11 @@
           2
         ],
         "params": {
-          "text": "RLC resonance: f₀ = 5 Hz, ζ = 0.3\nRun 2 s at 1024 Hz; open the time scopes, then Frequency response → Analyze captured impulse.\nObserve the decaying oscillation and resonant peak. Continuous reference: ω₀=2π·5, ζ=0.3, DC gain=1.\nPulse area = 1; inspect input and output separately so the pulse does not hide the response.",
-          "width": 1040,
-          "height": 160,
-          "font_size": 12
+          "text": "**Series RLC frequency response and quality factor**  \nRun at 1024 Hz for 2 s and open Frequency response to measure the capacitor-voltage Bode plot.  \nRun Sweep varies R and C. In 3D response, choose Final value and f0_Hz, f_peak_Hz or Q.  \nPeak frequency is 0 Hz when the largest capacitor gain is at DC. Double-click RLC characteristics to inspect the equations.  \n[RLC experiment guide](qrc:/s7studio/help/examples/frequency_response/README.md)",
+          "width": 1240,
+          "height": 182,
+          "font_size": 12,
+          "text_format": "markdown"
         }
       }
     ]

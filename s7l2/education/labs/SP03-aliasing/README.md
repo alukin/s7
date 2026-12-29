@@ -101,6 +101,14 @@ for signals with unknown higher-frequency content. In real acquisition,
 an appropriate analog anti-alias filter acts **before** sampling. Adding
 a digital filter afterward cannot identify which original alias was present.
 
+## Compare aliasing across sample rates
+
+Open the original diagram and click **Run Sweep**. Keep the preset 64, 128
+and 256 Hz rates. In **Time traces**, select `scope/difference` and set
+**From** and **To** to 0 and 0.25 s. At 64 Hz the difference stays near
+zero. At 128 Hz the 74 Hz tone folds to 54 Hz. At 256 Hz all three tones
+are below Nyquist. Predict which samples the 128 and 256 Hz traces share.
+
 ## Independent checks and viewer correctness
 
 The [headless test](../../../s7tests/education_signals_smoke.cpp) loads the

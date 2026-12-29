@@ -59,6 +59,13 @@ The headless test verifies all 20 baseline samples, four unstable samples,
 40 refined samples and a fresh repeat. The GUI test changes the actual
 Run Configuration, saves, reopens, reruns and checks recorded values.
 
+## Compare the rates in one sweep
+
+Open the original diagram and click **Run Sweep**. The preset compares
+0.4, 0.5, 2 and 4 Hz for 10 s. In **Time traces**, select `scope/state`.
+At 0.4 Hz the signs alternate and the magnitude grows. At 0.5 Hz the
+samples alternate between +1 and −1 V. At 2 and 4 Hz the traces decay.
+
 ## Run the independent checks
 
 Use a current Linux S7/Studio development build; no hardware or plugin is

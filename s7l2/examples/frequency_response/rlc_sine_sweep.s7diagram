@@ -1,0 +1,1028 @@
+{
+  "id": "rlc_sine_sweep",
+  "dt": 0.0009765625,
+  "document_kind": "s7.diagram",
+  "sheet": {
+    "orientation": "landscape",
+    "width_mm": 475,
+    "height_mm": 310
+  },
+  "studio_run": {
+    "runtime_seconds": 9,
+    "clear_scope_traces": true,
+    "sweep": [
+      {
+        "element": "log_frequency",
+        "parameter": "value",
+        "selection": [
+          -0.3010299956639812,
+          0.0,
+          0.3010299956639812,
+          0.47712125471966244,
+          0.6020599913279624,
+          0.6532125137753437,
+          0.6989700043360189,
+          0.7781512503836436,
+          0.9030899869919435,
+          1.0,
+          1.1760912590556813,
+          1.3010299956639813
+        ]
+      }
+    ]
+  },
+  "schema": {
+    "name": "RLC Bode plot by stepped sine",
+    "elements": [
+      {
+        "id": "log_frequency",
+        "type": "Constant",
+        "params": {
+          "value": 0.6989700043360189
+        }
+      },
+      {
+        "id": "ten",
+        "type": "Constant",
+        "params": {
+          "value": 10
+        }
+      },
+      {
+        "id": "drive_frequency",
+        "type": "Power",
+        "params": {}
+      },
+      {
+        "id": "drive",
+        "type": "ControlledOscillator",
+        "params": {
+          "amplitude": 1,
+          "phase": 0
+        }
+      },
+      {
+        "id": "reference",
+        "type": "ControlledOscillator",
+        "params": {
+          "amplitude": 1,
+          "phase": 1.5707963267948966
+        }
+      },
+      {
+        "id": "omega",
+        "type": "Constant",
+        "params": {
+          "value": 31.41592653589793
+        }
+      },
+      {
+        "id": "zeta",
+        "type": "Constant",
+        "params": {
+          "value": 0.3
+        }
+      },
+      {
+        "id": "plant",
+        "type": "SecondOrderLowPass",
+        "params": {}
+      },
+      {
+        "id": "open_window",
+        "type": "StepGenerator",
+        "params": {
+          "start_time": 4
+        }
+      },
+      {
+        "id": "close_window",
+        "type": "StepGenerator",
+        "params": {
+          "start_time": 8
+        }
+      },
+      {
+        "id": "gate",
+        "type": "Adder",
+        "params": {
+          "weights": [
+            1,
+            -1
+          ]
+        }
+      },
+      {
+        "id": "detector",
+        "type": "SynchronousDetector",
+        "params": {},
+        "schema": {
+          "name": "Synchronous detector",
+          "elements": [
+            {
+              "id": "response",
+              "type": "Gain",
+              "params": {
+                "factor": 1
+              }
+            },
+            {
+              "id": "window",
+              "type": "Gain",
+              "params": {
+                "factor": 1
+              }
+            },
+            {
+              "id": "in_phase_mix",
+              "type": "Multiply",
+              "params": {
+                "factors": [
+                  1,
+                  1,
+                  0.5
+                ]
+              }
+            },
+            {
+              "id": "quadrature_mix",
+              "type": "Multiply",
+              "params": {
+                "factors": [
+                  1,
+                  1,
+                  0.5
+                ]
+              }
+            },
+            {
+              "id": "in_phase",
+              "type": "EulerIntegrator",
+              "params": {
+                "initial_value": 0
+              }
+            },
+            {
+              "id": "quadrature",
+              "type": "EulerIntegrator",
+              "params": {
+                "initial_value": 0
+              }
+            },
+            {
+              "id": "phasor",
+              "type": "ReImToComplex",
+              "params": {}
+            },
+            {
+              "id": "polar",
+              "type": "ComplexToMagnitudePhase",
+              "params": {}
+            },
+            {
+              "id": "floor",
+              "type": "Constant",
+              "params": {
+                "value": 1e-12
+              }
+            },
+            {
+              "id": "nonzero_magnitude",
+              "type": "MinMax",
+              "params": {
+                "operation": "max"
+              }
+            },
+            {
+              "id": "log_magnitude",
+              "type": "MathFunction",
+              "params": {
+                "function": "log"
+              }
+            },
+            {
+              "id": "gain_db",
+              "type": "Gain",
+              "params": {
+                "factor": 8.685889638065035
+              }
+            },
+            {
+              "id": "phase_deg",
+              "type": "Gain",
+              "params": {
+                "factor": 57.29577951308232
+              }
+            }
+          ],
+          "connections": [
+            {
+              "from_element": "response",
+              "from_port": 0,
+              "to_element": "in_phase_mix",
+              "to_port": 0
+            },
+            {
+              "from_element": "response",
+              "from_port": 0,
+              "to_element": "quadrature_mix",
+              "to_port": 0
+            },
+            {
+              "from_element": "window",
+              "from_port": 0,
+              "to_element": "in_phase_mix",
+              "to_port": 2
+            },
+            {
+              "from_element": "window",
+              "from_port": 0,
+              "to_element": "quadrature_mix",
+              "to_port": 2
+            },
+            {
+              "from_element": "in_phase_mix",
+              "from_port": 0,
+              "to_element": "in_phase",
+              "to_port": 0
+            },
+            {
+              "from_element": "quadrature_mix",
+              "from_port": 0,
+              "to_element": "quadrature",
+              "to_port": 0
+            },
+            {
+              "from_element": "in_phase",
+              "from_port": 0,
+              "to_element": "phasor",
+              "to_port": 0
+            },
+            {
+              "from_element": "quadrature",
+              "from_port": 0,
+              "to_element": "phasor",
+              "to_port": 1
+            },
+            {
+              "from_element": "phasor",
+              "from_port": 0,
+              "to_element": "polar",
+              "to_port": 0
+            },
+            {
+              "from_element": "polar",
+              "from_port": 0,
+              "to_element": "nonzero_magnitude",
+              "to_port": 0
+            },
+            {
+              "from_element": "floor",
+              "from_port": 0,
+              "to_element": "nonzero_magnitude",
+              "to_port": 1
+            },
+            {
+              "from_element": "nonzero_magnitude",
+              "from_port": 0,
+              "to_element": "log_magnitude",
+              "to_port": 0
+            },
+            {
+              "from_element": "log_magnitude",
+              "from_port": 0,
+              "to_element": "gain_db",
+              "to_port": 0
+            },
+            {
+              "from_element": "polar",
+              "from_port": 1,
+              "to_element": "phase_deg",
+              "to_port": 0
+            }
+          ],
+          "exposed_inputs": [
+            {
+              "name": "sin_reference",
+              "type": "F64",
+              "element": "in_phase_mix",
+              "port": 1
+            },
+            {
+              "name": "response",
+              "type": "F64",
+              "element": "response",
+              "port": 0
+            },
+            {
+              "name": "cos_reference",
+              "type": "F64",
+              "element": "quadrature_mix",
+              "port": 1
+            },
+            {
+              "name": "measurement_window",
+              "type": "F64",
+              "element": "window",
+              "port": 0
+            }
+          ],
+          "exposed_outputs": [
+            {
+              "name": "gain_dB",
+              "type": "F64",
+              "element": "gain_db",
+              "port": 0
+            },
+            {
+              "name": "phase_deg",
+              "type": "F64",
+              "element": "phase_deg",
+              "port": 0
+            },
+            {
+              "name": "magnitude",
+              "type": "F64",
+              "element": "polar",
+              "port": 0
+            }
+          ]
+        }
+      }
+    ],
+    "connections": [
+      {
+        "from_element": "ten",
+        "from_port": 0,
+        "to_element": "drive_frequency",
+        "to_port": 0
+      },
+      {
+        "from_element": "log_frequency",
+        "from_port": 0,
+        "to_element": "drive_frequency",
+        "to_port": 1
+      },
+      {
+        "from_element": "drive_frequency",
+        "from_port": 0,
+        "to_element": "drive",
+        "to_port": 0
+      },
+      {
+        "from_element": "drive_frequency",
+        "from_port": 0,
+        "to_element": "reference",
+        "to_port": 0
+      },
+      {
+        "from_element": "drive",
+        "from_port": 0,
+        "to_element": "plant",
+        "to_port": 0
+      },
+      {
+        "from_element": "omega",
+        "from_port": 0,
+        "to_element": "plant",
+        "to_port": 1
+      },
+      {
+        "from_element": "zeta",
+        "from_port": 0,
+        "to_element": "plant",
+        "to_port": 2
+      },
+      {
+        "from_element": "open_window",
+        "from_port": 0,
+        "to_element": "gate",
+        "to_port": 0
+      },
+      {
+        "from_element": "close_window",
+        "from_port": 0,
+        "to_element": "gate",
+        "to_port": 1
+      },
+      {
+        "from_element": "plant",
+        "from_port": 0,
+        "to_element": "detector",
+        "to_port": 1
+      },
+      {
+        "from_element": "drive",
+        "from_port": 0,
+        "to_element": "detector",
+        "to_port": 0
+      },
+      {
+        "from_element": "reference",
+        "from_port": 0,
+        "to_element": "detector",
+        "to_port": 2
+      },
+      {
+        "from_element": "gate",
+        "from_port": 0,
+        "to_element": "detector",
+        "to_port": 3
+      }
+    ]
+  },
+  "probes": [
+    {
+      "name": "gain_dB",
+      "element": "detector",
+      "port": 0,
+      "unit": "dB"
+    },
+    {
+      "name": "phase_deg",
+      "element": "detector",
+      "port": 1,
+      "unit": "deg"
+    },
+    {
+      "name": "gain_linear",
+      "element": "detector",
+      "port": 2,
+      "unit": "1"
+    },
+    {
+      "name": "drive_Hz",
+      "element": "drive_frequency",
+      "port": 0,
+      "unit": "Hz"
+    },
+    {
+      "name": "drive_V",
+      "element": "drive",
+      "port": 0,
+      "unit": "V"
+    },
+    {
+      "name": "capacitor_V",
+      "element": "plant",
+      "port": 0,
+      "unit": "V"
+    }
+  ],
+  "diagram": {
+    "grid": {
+      "step": 20,
+      "mm_per_step": 5.291666666666667
+    },
+    "nodes": [
+      {
+        "id": "log_frequency",
+        "position": [
+          3,
+          25
+        ],
+        "title": "log₁₀(f/Hz)"
+      },
+      {
+        "id": "ten",
+        "position": [
+          3,
+          14
+        ],
+        "title": "Base 10"
+      },
+      {
+        "id": "drive_frequency",
+        "position": [
+          18,
+          18
+        ],
+        "title": "Drive frequency (Hz)"
+      },
+      {
+        "id": "drive",
+        "position": [
+          34,
+          13
+        ],
+        "title": "Unit sine excitation"
+      },
+      {
+        "id": "reference",
+        "position": [
+          34,
+          32
+        ],
+        "title": "Cosine reference"
+      },
+      {
+        "id": "omega",
+        "position": [
+          34,
+          41
+        ],
+        "title": "ω₀ = 2π·5 rad/s"
+      },
+      {
+        "id": "zeta",
+        "position": [
+          34,
+          50
+        ],
+        "title": "ζ = 0.3"
+      },
+      {
+        "id": "plant",
+        "position": [
+          56,
+          17
+        ],
+        "title": "RLC capacitor voltage"
+      },
+      {
+        "id": "open_window",
+        "position": [
+          3,
+          40
+        ],
+        "title": "Open at 4 s"
+      },
+      {
+        "id": "close_window",
+        "position": [
+          3,
+          50
+        ],
+        "title": "Close at 8 s"
+      },
+      {
+        "id": "gate",
+        "position": [
+          18,
+          45
+        ],
+        "title": "Measurement window"
+      },
+      {
+        "id": "detector",
+        "position": [
+          74,
+          25
+        ],
+        "title": "Synchronous detector"
+      },
+      {
+        "id": "waveforms",
+        "position": [
+          74,
+          12
+        ],
+        "title": "Compare the sine waves",
+        "observer": true,
+        "type": "Scope",
+        "params": {
+          "channel_count": 2,
+          "channel_names": [
+            "Drive",
+            "Capacitor voltage"
+          ],
+          "channel_units": [
+            "V",
+            "V"
+          ]
+        }
+      }
+    ],
+    "text_frames": [
+      {
+        "id": "notes",
+        "position": [
+          2,
+          2
+        ],
+        "params": {
+          "text": "**RLC Bode plot by stepped sine**  \nRun Sweep drives the circuit with one sine frequency per run. The detector integrates the sine and cosine correlations from 4 to 8 s.  \nOpen 2D response. Select Final value and plot gain_dB, then phase_deg, against log₁₀(f/Hz).  \nThe sweep spans 0.5 to 20 Hz. Run normally to inspect the drive and capacitor sine waves at a single frequency.  \n[Stepped-sine experiment guide](qrc:/s7studio/help/examples/frequency_response/README.md#stepped-sine-bode-plot)",
+          "text_format": "markdown",
+          "width": 1640,
+          "height": 173,
+          "font_size": 12
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "port": [
+            "ten",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "drive_frequency",
+            "in",
+            0
+          ]
+        },
+        "bends": [],
+        "route": [
+          [
+            12,
+            16
+          ],
+          [
+            16,
+            16
+          ],
+          [
+            16,
+            19
+          ],
+          [
+            18,
+            19
+          ]
+        ]
+      },
+      {
+        "id": "w2",
+        "from": {
+          "port": [
+            "log_frequency",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "drive_frequency",
+            "in",
+            1
+          ]
+        },
+        "bends": [],
+        "route": [
+          [
+            12,
+            27
+          ],
+          [
+            16,
+            27
+          ],
+          [
+            16,
+            21
+          ],
+          [
+            18,
+            21
+          ]
+        ]
+      },
+      {
+        "id": "w3",
+        "from": {
+          "port": [
+            "drive_frequency",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "drive",
+            "in",
+            0
+          ]
+        },
+        "bends": [],
+        "route": [
+          [
+            27,
+            20
+          ],
+          [
+            32,
+            20
+          ],
+          [
+            32,
+            15
+          ],
+          [
+            34,
+            15
+          ]
+        ]
+      },
+      {
+        "id": "w4",
+        "from": {
+          "wire": "w3",
+          "at": [
+            32,
+            20
+          ]
+        },
+        "to": {
+          "port": [
+            "reference",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "port": [
+            "drive",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "plant",
+            "in",
+            0
+          ]
+        },
+        "bends": [],
+        "route": [
+          [
+            43,
+            15
+          ],
+          [
+            54,
+            15
+          ],
+          [
+            54,
+            18
+          ],
+          [
+            56,
+            18
+          ]
+        ]
+      },
+      {
+        "id": "w6",
+        "from": {
+          "port": [
+            "omega",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "plant",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "port": [
+            "zeta",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "plant",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "port": [
+            "open_window",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gate",
+            "in",
+            0
+          ]
+        },
+        "bends": [],
+        "route": [
+          [
+            12,
+            42
+          ],
+          [
+            16,
+            42
+          ],
+          [
+            16,
+            46
+          ],
+          [
+            18,
+            46
+          ]
+        ]
+      },
+      {
+        "id": "w9",
+        "from": {
+          "port": [
+            "close_window",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "gate",
+            "in",
+            1
+          ]
+        },
+        "bends": [],
+        "route": [
+          [
+            12,
+            52
+          ],
+          [
+            16,
+            52
+          ],
+          [
+            16,
+            48
+          ],
+          [
+            18,
+            48
+          ]
+        ]
+      },
+      {
+        "id": "w10",
+        "from": {
+          "port": [
+            "plant",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "detector",
+            "in",
+            1
+          ]
+        },
+        "bends": [
+          [
+            67,
+            20
+          ],
+          [
+            67,
+            28
+          ]
+        ]
+      },
+      {
+        "id": "w11",
+        "from": {
+          "wire": "w5",
+          "at": [
+            50,
+            15
+          ]
+        },
+        "to": {
+          "port": [
+            "detector",
+            "in",
+            0
+          ]
+        },
+        "bends": [
+          [
+            69,
+            15
+          ],
+          [
+            69,
+            26
+          ]
+        ]
+      },
+      {
+        "id": "w12",
+        "from": {
+          "port": [
+            "reference",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "detector",
+            "in",
+            2
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "w13",
+        "from": {
+          "port": [
+            "gate",
+            "out",
+            0
+          ]
+        },
+        "to": {
+          "port": [
+            "detector",
+            "in",
+            3
+          ]
+        },
+        "bends": [
+          [
+            29,
+            47
+          ],
+          [
+            29,
+            56
+          ],
+          [
+            70,
+            56
+          ],
+          [
+            70,
+            32
+          ]
+        ]
+      },
+      {
+        "id": "waveform_0",
+        "from": {
+          "wire": "w5",
+          "at": [
+            45,
+            15
+          ]
+        },
+        "to": {
+          "port": [
+            "waveforms",
+            "in",
+            0
+          ]
+        },
+        "bends": []
+      },
+      {
+        "id": "waveform_1",
+        "from": {
+          "wire": "w10",
+          "at": [
+            66,
+            20
+          ]
+        },
+        "to": {
+          "port": [
+            "waveforms",
+            "in",
+            1
+          ]
+        },
+        "bends": []
+      }
+    ]
+  }
+}

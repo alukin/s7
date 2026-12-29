@@ -1,6 +1,6 @@
-# Impulse frequency-response laboratory
+# Frequency-response laboratory
 
-Run each diagram for **2 model seconds at 1 kHz**. Open `response`; these small
+For the impulse experiments, run for **2 model seconds** at the diagram's saved rate. Open `response`; these small
 completed records are analyzed automatically. The blue **Analyze captured impulse**
 button remains available for explicit analysis. The dock preview shows measured
 gain from the same impulse capture. The input
@@ -9,6 +9,7 @@ Analysis divides the output by the actual pulse height and retains plant delay.
 Open the separate excitation and output scopes first: they show the causal
 time-domain experiment without a tall input pulse hiding the plant response.
 The RLC and mass–spring examples use **1024 Hz**, as marked on their sheets.
+The [stepped-sine Bode plot](#stepped-sine-bode-plot) uses a separate measurement procedure.
 
 - `gain.s7diagram`: magnitude 2.5 at every frequency and zero phase.
 - `delay.s7diagram`: unit magnitude and phase -3*2*pi*f/1000 radians (wrapped).
@@ -70,3 +71,61 @@ frequency-response peak. Their shapes agree after scaling by stiffness;
 physical input/output units remain distinct. The continuous normalized
 reference defaults to unit DC gain; set its DC gain to 0.001013212 when
 comparing this displacement example.
+
+## Sweep the RLC components
+
+Open [the series RLC example](rlc.s7diagram) and click **Run Sweep**. The preset
+combines R = 10, 20 and 40 Ω with C = 0.5, 1 and 2 mF at L = 1 H. In **3D
+response**, keep **Final value** as the estimator, with R on X and C on Y.
+Switch the signal to compare the three circuit predictions.
+
+| Signal | Meaning |
+| --- | --- |
+| `f0_Hz` | Undamped natural frequency `f₀ = 1/(2π√(LC))`. Increasing C lowers it. |
+| `Q` | Series-circuit quality factor `Q = √(L/C)/R`. Increasing either R or C lowers Q at fixed L. |
+| `f_peak_Hz` | Frequency of maximum capacitor-voltage gain. It is `f₀√(1−1/(2Q²))` when `Q > 1/√2`. Below or at that threshold the maximum is at DC, shown as 0 Hz. |
+
+For curves at fixed capacitance, use **2D response**, put R on X and choose C
+in **Group by**. You can also change L in its **Properties** and rerun the
+preset. Compare the `f0_Hz` and `f_peak_Hz` surfaces to see how damping shifts
+the peak while the natural frequency stays fixed as R varies at a given C.
+
+The **RLC characteristics** subdiagram evaluates the continuous-circuit equations
+and supplies the natural angular frequency and damping ratio `ζ = 1/(2Q)` to
+the plant. To see the sampled voltage response for a particular component
+combination, set those R and C values, click **Run**, then open **Frequency
+response**. Its Bode plot is estimated from the simulated impulse record.
+
+```bash
+./build/s7runtime/s7runtime simulate --schema examples/frequency_response/rlc.s7diagram \
+  --diagram-sweep --duration 2 --sweep-file rlc-components.s7sweep
+```
+
+## Stepped-sine Bode plot
+
+Open [RLC stepped-sine Bode plot](rlc_sine_sweep.s7diagram) and click **Run
+Sweep**. Each of the 12 runs drives the capacitor-voltage model with a fixed
+1 V sine at one frequency from 0.5 to 20 Hz. The generator and reference stay
+at the same frequency for the whole run. The preset sweeps `log₁₀(f/Hz)` so the
+response view has a logarithmic frequency axis. For example, 0 means 1 Hz and
+1 means 10 Hz.
+
+In **2D response**, choose **Final value** and select `gain_dB` for the magnitude
+plot. Switch to `phase_deg` for the phase plot. The preset places the largest
+measured gain at 4.5 Hz. At 5 Hz, expect about 4.89 dB and −90.87° at the saved
+1024 Hz sample rate. To inspect one pair of waveforms, set the log-frequency
+value in **Properties**, click **Run**, and open **Compare the sine waves**.
+
+The first four seconds let the transient decay. From 4 to 8 s, the detector
+averages the product of the capacitor voltage with the sine reference and with
+the cosine reference. The window contains whole cycles at every preset
+frequency. For the unit drive, twice those averages give the real and imaginary
+parts of the sampled transfer function. The detector holds its reading for the
+final second. Gain is `20 log₁₀(|H|)` and phase is `arg(H)` in degrees.
+If you add a frequency to the preset, choose one that gives an integer number
+of cycles in the four-second window to avoid bias from a partial cycle.
+
+```bash
+./build/s7runtime/s7runtime simulate --schema examples/frequency_response/rlc_sine_sweep.s7diagram \
+  --diagram-sweep --duration 9 --sweep-file rlc-stepped-sine.s7sweep
+```

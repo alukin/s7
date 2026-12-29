@@ -37,8 +37,9 @@ def make(model, method):
     initial = 1.0 if model in ('rc_discharge', 'mass_spring_damper') else 0.0
     drive = 0.0 if model in ('rc_discharge', 'mass_spring_damper') else 1.0
     if model == 'rlc_resonance':
+        title = 'Drive' if method == 'symplectic' else 'Applied voltage: 1 V sin(2t)'
         element('source', 'AnalogOscillator', dict(amplitude=1, frequency_hz=1/math.pi,
-                phase=0), 3, 18, 'Applied voltage: 1 V sin(2t)')
+                phase=0), 3, 18, title)
     else:
         element('source', 'Constant', dict(value=drive), 3, 18,
                 'Applied force (N)' if mechanical else 'Applied voltage (V)')

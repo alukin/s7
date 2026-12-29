@@ -1,12 +1,15 @@
 // SPDX-FileCopyrightText: Oleksiy Lukin and S7 contributors
 // SPDX-License-Identifier: GPL-3.0-or-later WITH LicenseRef-S7-plugin-permission
 #include "element_documentation.hpp"
+#include "help_dialogs.hpp"
 #include "viewers/viewer_registry.hpp"
 #include <s7/element_registry.hpp>
 #include <s7/schema_library.hpp>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QLabel>
 #include <QPlainTextEdit>
+#include <QUrl>
 #include <QVBoxLayout>
 
 namespace s7studio::ui {
@@ -126,7 +129,7 @@ QString elementDocumentation(const s7::ElementRegistry& registry, const QString&
     return type + "\n\nDocumentation unavailable. The element's library or plugin may not be loaded.";
 }
 
-QPlainTextEdit* createElementDocumentation(const QString& text, QWidget* parent)
+QWidget* createElementDocumentation(const QString& text, const QString& type, QWidget* parent)
 {
     auto* view = new QPlainTextEdit(parent);
     view->setObjectName(QStringLiteral("element.documentation"));
@@ -136,7 +139,25 @@ QPlainTextEdit* createElementDocumentation(const QString& text, QWidget* parent)
     view->setTabChangesFocus(true);
     view->setPlainText(text);
     view->setMinimumSize(160, 70);
-    return view;
+
+    static const QStringList integrators{"EulerIntegrator", "BackwardEulerIntegrator", "TrapezoidIntegrator",
+        "SymplecticIntegrator", "GaussLegendreIntegrator", "ControlledIntegrator", "Accumulator"};
+    if (!integrators.contains(type)) return view;
+
+    auto* panel = new QWidget(parent);
+    auto* layout = new QVBoxLayout(panel);
+    layout->setContentsMargins(0, 0, 0, 0);
+    auto* guide = new QLabel(QStringLiteral("<a href=\"%1\">Integrator usage guide</a>")
+                                 .arg(QString::fromLatin1(integratorGuidePath)), panel);
+    guide->setObjectName(QStringLiteral("element.integratorGuide"));
+    guide->setTextFormat(Qt::RichText);
+    guide->setTextInteractionFlags(Qt::LinksAccessibleByMouse | Qt::LinksAccessibleByKeyboard);
+    QObject::connect(guide, &QLabel::linkActivated, panel, [panel](const QString& link) {
+        openHelpLink(panel->window(), QUrl(link));
+    });
+    layout->addWidget(guide);
+    layout->addWidget(view, 1);
+    return panel;
 }
 
 void showElementInformation(const s7::ElementRegistry& registry, const QString& type,
@@ -147,7 +168,7 @@ void showElementInformation(const s7::ElementRegistry& registry, const QString& 
     dialog.setWindowTitle(QStringLiteral("Element Information — %1").arg(type));
     dialog.resize(680, 560);
     auto* layout = new QVBoxLayout(&dialog);
-    layout->addWidget(createElementDocumentation(elementDocumentation(registry, type, nestedSchema), &dialog), 1);
+    layout->addWidget(createElementDocumentation(elementDocumentation(registry, type, nestedSchema), type, &dialog), 1);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     layout->addWidget(buttons);

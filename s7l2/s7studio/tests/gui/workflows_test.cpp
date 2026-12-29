@@ -708,9 +708,15 @@ private slots:
         for (int i = 0; i < contents->count(); ++i) matches += !contents->item(i)->isHidden();
         QVERIFY(matches >= 2);
         search->clear();
-        for (int i = 0; i < contents->count(); ++i)
-            if (contents->item(i)->text().startsWith("Integrators, delays")) contents->setCurrentRow(i);
-        browser->setSource(QUrl("qrc:/s7studio/help/docs/INTEGRATORS.md"), QTextDocument::MarkdownResource);
+        const auto sweepTopics = contents->findItems("Sweep runs", Qt::MatchExactly);
+        QCOMPARE(sweepTopics.size(), 1);
+        contents->setCurrentItem(sweepTopics.front());
+        QCOMPARE(browser->source(), QUrl(QString::fromLatin1(s7studio::sweepGuidePath)));
+        QVERIFY(browser->toPlainText().contains("Visual presets in labs and examples"));
+        const auto integratorTopics = contents->findItems("Choosing an integrator", Qt::MatchExactly);
+        QCOMPARE(integratorTopics.size(), 1);
+        contents->setCurrentItem(integratorTopics.front());
+        QCOMPARE(browser->source(), QUrl(QString::fromLatin1(s7studio::integratorGuidePath)));
         if (qEnvironmentVariableIsSet("S7_README_SCREENSHOTS")) help->resize(1120, 1100);
         QVERIFY(browser->toPlainText().contains("BackwardEulerIntegrator"));
         QVERIFY2(browser->toPlainText().contains("frequency warping", Qt::CaseInsensitive),
@@ -1197,6 +1203,30 @@ private slots:
             dialog->reject(); return true;
         }));
     }
+    void integratorGuideLinks() {
+        const auto inspect = [](QDialog* dialog) {
+            auto* link = dialog->findChild<QLabel*>("element.integratorGuide");
+            if (!link || !link->isVisible()) return false;
+            QTest::mouseClick(link, Qt::LeftButton, {}, QPoint(10, link->height() / 2));
+            auto* help = dialog->findChild<QDialog*>("dialog.help");
+            const auto* browser = help ? help->findChild<QTextBrowser*>("help.browser") : nullptr;
+            const bool opened = help && help->isVisible() && browser &&
+                browser->source() == QUrl(QString::fromLatin1(s7studio::integratorGuidePath)) &&
+                browser->toPlainText().contains("Which block should I use?");
+            if (help) help->close();
+            dialog->reject();
+            return opened;
+        };
+        for (const auto* type : {"EulerIntegrator", "BackwardEulerIntegrator", "TrapezoidIntegrator",
+                                "SymplecticIntegrator", "GaussLegendreIntegrator", "ControlledIntegrator", "Accumulator"}) {
+            scene()->clearSelection();
+            auto node = scene()->addElement({std::string("guide_") + type, type, {}, {}, {}, {}}, {0,0});
+            node->setSelected(true);
+            QVERIFY2(dialogAction("action.elementInformation", inspect), type);
+            QVERIFY2(dialogAction("action.properties", inspect), type);
+        }
+    }
+
     void longElementDocumentation() {
         using namespace s7studio;
         auto& registry = s7::ElementRegistry::instance();
@@ -1982,7 +2012,18 @@ private slots:
     void newSp07Sweep() {
         using namespace s7studio;
         const auto path = s7tests::education_diagram_path(S7_GUI_EDUCATION_DIR, "sp07_filter_transfer.s7diagram");
-        QVERIFY(fileAction("action.open", QString::fromStdString(path.string())));
+        QFile source(QString::fromStdString(path.string()));
+        QVERIFY(source.open(QIODevice::ReadOnly));
+        auto document = QJsonDocument::fromJson(source.readAll()).object();
+        auto run = document.value("studio_run").toObject();
+        QVERIFY(run.contains("sweep"));
+        run.remove("sweep");
+        document["studio_run"] = run;
+        QFile copy(temporary_.filePath("sp07_without_sweep.s7diagram"));
+        QVERIFY(copy.open(QIODevice::WriteOnly));
+        QVERIFY(copy.write(QJsonDocument(document).toJson()) > 0);
+        copy.close();
+        QVERIFY(fileAction("action.open", copy.fileName()));
         auto* diagram = editor(); QVERIFY(diagram);
         QVERIFY(modalWorkflow([diagram] { diagram->elementPropertiesRequested("damping"); }, [this](QDialog* properties) {
             auto* mark = properties->findChild<QToolButton*>("sweep.parameter.factor");
@@ -2066,6 +2107,112 @@ private slots:
         }));
         QVERIFY(problems->findItems(failure, Qt::MatchExactly).isEmpty());
         QCOMPARE(diagram->scene()->elementNode("input")->element().params.at("start_time").as_double(), .125);
+        viewer->close();
+    }
+
+    void sweepRunHelp() {
+        QVERIFY(fileAction("action.open", QString(S7_GUI_EXAMPLES_DIR) + "/sweeps/oscillator-rate.s7diagram"));
+        QVERIFY(dialogAction("action.runSweep", [](QDialog* dialog) {
+            auto* buttons = dialog->findChild<QDialogButtonBox*>();
+            auto* helpButton = buttons ? buttons->button(QDialogButtonBox::Help) : nullptr;
+            if (!helpButton) return false;
+            helpButton->click();
+            auto* help = dialog->findChild<QDialog*>("dialog.help");
+            const auto* browser = help ? help->findChild<QTextBrowser*>("help.browser") : nullptr;
+            const bool opened = help && help->isVisible() && browser &&
+                browser->source() == QUrl(QString::fromLatin1(s7studio::sweepGuidePath)) &&
+                browser->toPlainText().contains("If a timing falls between samples");
+            if (help) help->close();
+            dialog->reject();
+            return opened;
+        }));
+    }
+
+    void visualSweepPresets_data() {
+        QTest::addColumn<QString>("path");
+        QTest::addColumn<QString>("probe");
+        QTest::addColumn<QString>("traceEnd");
+        QTest::addColumn<int>("runs");
+        const QString labs = QStringLiteral(S7_GUI_EDUCATION_DIR) + '/';
+        const QString examples = QStringLiteral(S7_GUI_EXAMPLES_DIR) + '/';
+        QTest::newRow("SP03") << labs + "SP03-aliasing/sp03_aliasing.s7diagram" << QString("scope/difference") << QString("0.25") << 3;
+        QTest::newRow("SP07") << labs + "SP07-filter-transfer/sp07_filter_transfer.s7diagram" << QString("scope/resonant") << QString("8") << 3;
+        QTest::newRow("CT03") << labs + "CT03-sample-time/ct03_sample_time.s7diagram" << QString("scope/state") << QString() << 4;
+        QTest::newRow("RLC") << examples + "linear/rlc_resonance_symplectic.s7diagram" << QString("capacitor_voltage") << QString() << 15;
+        QTest::newRow("RLC-components") << examples + "frequency_response/rlc.s7diagram" << QString("f_peak_Hz") << QString() << 9;
+        QTest::newRow("RLC-sine") << examples + "frequency_response/rlc_sine_sweep.s7diagram" << QString("gain_dB") << QString() << 12;
+        QTest::newRow("Lorenz") << examples + "lorenz/lorenz_attractor.s7diagram" << QString("delta_x") << QString() << 3;
+        QTest::newRow("predator-prey") << examples + "lotka_volterra/predator_prey.s7diagram" << QString("predator") << QString("18") << 3;
+    }
+
+    void visualSweepPresets() {
+        using namespace s7studio;
+        QFETCH(QString, path);
+        QFETCH(QString, probe);
+        QFETCH(QString, traceEnd);
+        QFETCH(int, runs);
+        QVERIFY(fileAction("action.open", path));
+        QVERIFY(dialogAction("action.runSweep", [runs](QDialog* dialog) {
+            const auto* summary = dialog->findChild<QLabel*>("sweep.runSummary");
+            auto* buttons = dialog->findChild<QDialogButtonBox*>();
+            if (!summary || !summary->text().startsWith(QStringLiteral("%1 runs\n").arg(runs)) || !buttons) return false;
+            auto* run = buttons->button(QDialogButtonBox::Ok);
+            if (!run->isEnabled()) return false;
+            run->click();
+            return true;
+        }));
+        auto* viewer = window_->findChild<viewers::SweepWindow*>(); QVERIFY(viewer);
+        auto* progress = viewer->findChild<QLabel*>("sweep.progress"); QVERIFY(progress);
+        QTRY_VERIFY2_WITH_TIMEOUT(progress->text().contains(QStringLiteral("Sweep complete · %1 runs").arg(runs)),
+                                  qPrintable(progress->text()), 30000);
+        auto* signal = viewer->findChild<QComboBox*>("sweep.signal");
+        QVERIFY(signal && signal->findText(probe) >= 0);
+        signal->setCurrentText(probe);
+        const auto preset = QLatin1StringView(QTest::currentDataTag());
+        if (preset == "RLC" || preset == "RLC-components") {
+            auto* tabs = viewer->findChild<QTabWidget*>("sweep.views"); QVERIFY(tabs);
+            if (preset == "RLC") {
+                auto* metric = viewer->findChild<QComboBox*>("sweep.metric"); QVERIFY(metric);
+                auto* start = viewer->findChild<QLineEdit*>("sweep.start"); QVERIFY(start);
+                start->setText("20");
+                metric->setCurrentText("RMS");
+            }
+            tabs->setCurrentIndex(2);
+            auto* surface = viewer->findChild<viewers::SurfacePlotView*>("sweep.surface"); QVERIFY(surface);
+            QTRY_VERIFY(surface->displayedGrid() && surface->displayedGrid()->complete());
+            QCOMPARE(surface->displayedGrid()->values.size(), std::size_t(runs));
+            if (preset == "RLC-components") {
+                QCOMPARE(surface->displayedGrid()->values.back().real(), 0.0);
+                capture(viewer, "sweep-RLC-capacitor-peak", true);
+                QVERIFY(signal->findText("Q") >= 0);
+                signal->setCurrentText("Q");
+                const double quality = 1.0 / (40 * std::sqrt(.002));
+                QTRY_VERIFY(surface->displayedGrid() && surface->displayedGrid()->complete() &&
+                            std::abs(surface->displayedGrid()->values.back().real() - quality) < 1e-12);
+            }
+        } else if (preset == "RLC-sine") {
+            auto* tabs = viewer->findChild<QTabWidget*>("sweep.views"); QVERIFY(tabs);
+            tabs->setCurrentIndex(1);
+            auto* curve = viewer->findChild<viewers::LinePlotView*>("sweep.curve"); QVERIFY(curve);
+            QTRY_VERIFY(curve->series().size() == 1 && curve->series().front()->points().size() == runs);
+            const auto points = curve->series().front()->points();
+            QVERIFY(std::abs(points.front().x() - std::log10(.5)) < 1e-12);
+            QVERIFY(std::abs(points.back().y() + 23.52947574419913) < 1e-8);
+            capture(viewer, "sweep-RLC-sine-magnitude", true);
+            QVERIFY(signal->findText("phase_deg") >= 0);
+            signal->setCurrentText("phase_deg");
+            QTRY_VERIFY(curve->series().size() == 1 && curve->series().front()->points().size() == runs &&
+                        std::abs(curve->series().front()->points().back().y() + 178.32870851675298) < 1e-8);
+        } else {
+            if (!traceEnd.isEmpty()) {
+                auto* end = viewer->findChild<QLineEdit*>("sweep.end"); QVERIFY(end);
+                end->setText(traceEnd);
+                Q_EMIT end->editingFinished();
+            }
+            auto* traces = viewer->findChild<viewers::LinePlotView*>("sweep.traces"); QVERIFY(traces);
+            QTRY_COMPARE(traces->series().size(), runs);
+        }
+        capture(viewer, QStringLiteral("sweep-%1").arg(QString::fromLatin1(QTest::currentDataTag())), true);
         viewer->close();
     }
 

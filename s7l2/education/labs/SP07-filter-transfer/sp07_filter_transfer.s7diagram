@@ -4,7 +4,18 @@
   "document_kind": "s7.diagram",
   "studio_run": {
     "runtime_seconds": 64,
-    "clear_scope_traces": true
+    "clear_scope_traces": true,
+    "sweep": [
+      {
+        "element": "damping",
+        "parameter": "factor",
+        "selection": [
+          1.6,
+          3.2,
+          8
+        ]
+      }
+    ]
   },
   "sheet": {
     "orientation": "landscape",

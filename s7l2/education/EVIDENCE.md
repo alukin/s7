@@ -30,8 +30,7 @@ its section. The status lines in the guides, the
 [course map](COURSE_MAP.md) and the [core manifest](CORE_MANIFEST.md) say so.
 
 **Frozen for 0.2.0:** the lab diagrams, parameters, guides, independent
-references and tolerances as they are at `9a9e62e` (only the status lines
-changed since). A change needs the maintainer's
+references and tolerances at `9a9e62e`. A change needs the maintainer's
 approval and re-recorded evidence. The crowded Scopes of IN02, IN04, IN05,
 IN08 and SP04 stay as they are, aligned with the MIT material.
 
@@ -39,6 +38,23 @@ Not covered by this status: `release-qualified` still requires the headless
 and Studio tests rerun on the tagged release candidate and the installed-package
 checks (location, readability, plugin labs). Native Windows (0.2.1) and an
 interactive session on a physical display are not claimed.
+
+## Saved sweep presets, 2026-12-29
+
+The CT03, SP03 and SP07 presets were exercised on Fedora 45 x86-64 with
+GCC 16.2.1 and Qt 6.12.1 in the working tree based on `326b6c6`.
+The Studio workflow `visualSweepPresets` opened the saved diagrams, ran all
+presets and captured the selected traces under Xvfb. The matching headless
+checks were `s7tests_education_linear`, `s7tests_education_signals` and
+`s7tests_education_lti`.
+
+`s7runtime simulate --schema <diagram> --diagram-sweep --duration <saved seconds> --probe <element>:0`
+also exercised the presets directly. The headless checks used the discrete
+Euler recurrences for CT03 and SP07 and sampled sinusoids for SP03. The
+maximum absolute differences were below 1e−12 V for each lab. CT03 ended
+at −3.375 V at 0.4 Hz and +1 V at the 0.5 Hz boundary. SP03's 64 Hz residual
+peaked below 2e−14 V. SP07's resonant minimum rose from −0.02876 V at
+1.6 s⁻¹ to 0 V at 8 s⁻¹. These are development checks of the optional presets.
 
 ## SP06 — initial local check, 2026-11-19
 

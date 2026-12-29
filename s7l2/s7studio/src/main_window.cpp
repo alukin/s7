@@ -1416,7 +1416,8 @@ void MainWindow::showElementPropertiesFor(const QString& elementId, const QStrin
     auto* documentationLayout = new QVBoxLayout(documentation);
     documentationLayout->setContentsMargins(0, 0, 0, 0);
     documentationLayout->addWidget(ui::createElementDocumentation(
-        ui::elementDocumentation(s7::ElementRegistry::instance(), elementType, elementNode->element().schema), documentation), 1);
+        ui::elementDocumentation(s7::ElementRegistry::instance(), elementType, elementNode->element().schema),
+        elementType, documentation), 1);
     splitter->addWidget(documentation);
     auto* settings = new QWidget(splitter);
     auto* settingsLayout = new QVBoxLayout(settings);
@@ -2840,7 +2841,7 @@ void MainWindow::configureSweep()
     summary->setWordWrap(true);
     summary->setObjectName(QStringLiteral("sweep.runSummary"));
     layout->addWidget(summary);
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::Help, &dialog);
     auto* run = buttons->button(QDialogButtonBox::Ok);
     run->setText(QStringLiteral("Run Sweep"));
     layout->addWidget(buttons);
@@ -2945,6 +2946,9 @@ void MainWindow::configureSweep()
     };
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(buttons, &QDialogButtonBox::helpRequested, &dialog, [&dialog] {
+        openHelpLink(&dialog, QUrl(QString::fromLatin1(sweepGuidePath)));
+    });
     connect(rateSweep, &QCheckBox::toggled, &dialog, [&, setRateFields](bool enabled) { setRateFields(enabled); refresh(); });
     connect(rate, &QLineEdit::textChanged, &dialog, refresh);
     connect(rates, &QLineEdit::textChanged, &dialog, refresh);

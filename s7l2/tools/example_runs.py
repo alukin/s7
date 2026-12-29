@@ -23,6 +23,21 @@ SECONDS = [
 ]
 
 
+# Optional presets for Run Sweep on selected generated examples.
+SWEEPS = {
+    "linear/rlc_resonance_symplectic.s7diagram": [
+        {"element": "source", "parameter": "frequency_hz", "selection": [0.16, 0.24, 0.3, 0.36, 0.48]},
+        {"element": "source", "parameter": "amplitude", "selection": [0.5, 1, 1.5]},
+    ],
+    "lorenz/lorenz_attractor.s7diagram": [
+        {"element": "nearby_x", "parameter": "initial_value", "selection": [1.0000001, 1.000001, 1.00001]},
+    ],
+    "lotka_volterra/predator_prey.s7diagram": [
+        {"element": "prey", "parameter": "initial_value", "selection": [1, 2, 4]},
+    ],
+}
+
+
 def run_seconds(path):
     relative = Path(path).resolve().relative_to(EXAMPLES).as_posix()
     for prefix, seconds in SECONDS:
@@ -34,6 +49,9 @@ def run_seconds(path):
 def with_run(document, path):
     """The document with its studio_run placed after "sheet"."""
     run = {"runtime_seconds": run_seconds(path), "clear_scope_traces": True}
+    relative = Path(path).resolve().relative_to(EXAMPLES).as_posix()
+    if relative in SWEEPS:
+        run["sweep"] = SWEEPS[relative]
     result = {}
     for key, value in document.items():
         if key == "studio_run":

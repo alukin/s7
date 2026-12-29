@@ -14,6 +14,9 @@ information. Edit → Element Information… uses the active canvas selection,
 including nested schemas and observers. Schema/observer double-click keeps its
 existing behavior.
 
+Integrator Properties and Element Information link to the
+[integrator usage guide](INTEGRATORS.md).
+
 Properties splits documentation and parameter editing vertically. Both areas
 scroll independently; the splitter is adjustable and dialog buttons stay outside
 it. Information is resizable, read-only and selectable, with no external content

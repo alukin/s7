@@ -5,7 +5,13 @@
   "document_kind": "s7.diagram",
   "studio_run": {
     "runtime_seconds": 10,
-    "clear_scope_traces": true
+    "clear_scope_traces": true,
+    "sweep_rates": [
+      "2/5",
+      "1/2",
+      2,
+      4
+    ]
   },
   "sheet": {
     "orientation": "landscape",

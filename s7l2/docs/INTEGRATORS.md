@@ -1,4 +1,4 @@
-# Integrators, delays, and the s and z planes
+# Choosing an integrator in S7
 
 S7 models dynamics with explicit interconnected blocks and local state. William
 McC. Siebert's *Circuits, Signals, and Systems* inspired this design. This guide
@@ -6,6 +6,43 @@ uses the terminology of MIT's signals-and-systems teaching materials and gives
 each method's equation so its behavior can be checked independently. The
 [reading references](INTEGRATOR_REFERENCES.md) identify editions, pages, diagrams,
 and the sections actually reviewed.
+
+## Which block should I use?
+
+Choose according to what the input represents. **Supplied samples** come from
+a source or a measurement, so the task is to estimate the area under them.
+In a **state equation**, the derivative depends on the state being integrated.
+For example, a capacitor model feeds its voltage back into the current
+calculation. In that case the block's timing and feedback rules matter.
+
+| Situation | Choose | Check before running |
+| --- | --- | --- |
+| A smooth, nonstiff state equation such as RC decay, or a first implementation of a new model | **Forward Euler Integrator** | Cheap, first-order updates with causal memory. Choose a small enough step for stability and accuracy. An undamped oscillator gains numerical energy even at small steps. |
+| The outer sampling rate is fixed, but a small eligible Euler state network needs finer internal steps | **Forward Euler** with **substeps** | Give every participating F64, F128 or C128 state the same count. The method remains first order and holds external inputs between outer samples. See the [coupled integration rules](COUPLED_INTEGRATION.md). |
+| Integrating supplied samples using the newest value, or implementing an explicitly derived backward-Euler recurrence for a linear decay | **Backward Euler Integrator** or an **explicit backward-Euler recurrence** | The block uses the current input and has direct feedthrough. Reduce a feedback equation to a causal recurrence before wiring it. Backward Euler strongly damps fast modes in a correctly derived linear model, which can also suppress wanted oscillation. |
+| Estimating the integral of a smooth measured or generated signal from its samples | **Trapezoid Integrator**, `mode="sampled"` | Averages successive input samples. It has direct feedthrough, so a feedback cycle still needs causal memory. |
+| A small coupled state network needs second-order integration with causal feedback | **Trapezoid Integrator**, `mode="implicit"` | Solves supported endpoint states together. A coarse step may produce ringing in fast decay modes or cause the fixed-point solve to fail. Reduce the step and check convergence. |
+| A mechanical model is drawn as position, velocity and acceleration, especially a conservative spring or pendulum | **Symplectic Integrator** | Updates velocity before position. This first-order method can keep energy error bounded for conservative oscillations within its stable step range. Check phase drift and use a step that resolves the fastest motion. |
+| A small, smooth F64 or F128 state network needs higher accuracy for phase or long trajectories | **Gauss-Legendre Integrator** | Fourth order for smooth autonomous dynamics or correctly held forcing. Its implicit stages cost more than Euler. Use the [supported derivative blocks and region limits](COUPLED_INTEGRATION.md#eligible-regions-and-failures). |
+| The state must hold, reset, or stay within limits, as in an enabled controller or a sampled contact model | **ControlledIntegrator** | The forward-Euler update is staged for the next sample. Reset takes priority over enable. Make the rate high enough to resolve the events that drive the controls. |
+| Counting or summing samples with a gain of one per sample | **Accumulator** | The running sum has direct feedthrough. For a physical time integral, use an integrator that includes the sample interval. |
+
+### Set the rate and verify the choice
+
+1. In **Run Configuration**, use an outer rate that resolves the fastest
+   dynamics and input changes you need to see. In Studio, the integrators
+   take their timestep from their execution domain.
+2. Run the same experiment at twice the rate. Compare quantities that matter
+   to the model, such as peak value, settling time, oscillation period or
+   energy drift, over the same physical interval. Use an analytic result or
+   a reference trace when available.
+3. If the traces disagree beyond your tolerance, refine the rate or select a
+   better-suited method. A stable trace can still have the wrong amplitude or
+   phase. If an implicit solve fails, reduce the step and check the supported
+   feedback structure.
+
+For hands-on comparisons, see [CT03 on timestep and stability](../education/labs/CT03-sample-time/README.md)
+and the [linear response examples](../examples/linear/README.md).
 
 ## Samples, state, and a one-sample delay
 

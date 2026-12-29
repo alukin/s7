@@ -254,6 +254,7 @@ badge marks the element on the diagram. **Run → Run Sweep…** lists the
 marked parameters and initializes **Duration (s)** and **Sampling rate (Hz)**
 from Run Configuration. Enable **Sweep sampling rates** to combine the
 parameter combinations with a rate list or a linear or geometric range.
+Use **Help** in the Run Sweep dialog to open the [sweep runs guide](../examples/sweeps/README.md).
 Studio starts a new rate list with the configured rate and its doubled and
 quadrupled rates. For custom rates, check that element timings such as an
 impulse's `start_time` land on a sample boundary at every selected rate.
@@ -304,7 +305,10 @@ examples](../examples/sweeps/README.md) include diagrams and runtime commands.
 The frequency in **Run Configuration** is the run's rate (`dt = 1/f`), and it
 is the only source of model time
 ([sample rate model, section 8](../../doc/S7_Sample_Rate_Model.md#8-model-time-and-element-rate-classification-2026-10-31)).
-Changing it never edits the diagram:
+Changing it never edits the diagram.
+
+See [Choosing an integrator](INTEGRATORS.md) for recommendations by model type
+and a procedure for checking timestep and accuracy.
 
 - Integrators, generators, oscillators, PWM and the frequency meter follow the
   run's rate. Their durations are times in seconds (`start_time`,

@@ -9,7 +9,18 @@
   },
   "studio_run": {
     "runtime_seconds": 40,
-    "clear_scope_traces": true
+    "clear_scope_traces": true,
+    "sweep": [
+      {
+        "element": "prey",
+        "parameter": "initial_value",
+        "selection": [
+          1,
+          2,
+          4
+        ]
+      }
+    ]
   },
   "schema": {
     "name": "predator_prey",

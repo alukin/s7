@@ -6,7 +6,6 @@
 #include <QString>
 
 class QWidget;
-class QPlainTextEdit;
 namespace s7 { class ElementRegistry; }
 
 namespace s7studio::ui {
@@ -16,7 +15,7 @@ std::optional<s7::ElementMetadata> elementConfigurationMetadata(const s7::Elemen
                                                                const boost::json::value& nestedSchema = {});
 QString elementDocumentation(const s7::ElementRegistry& registry, const QString& type,
                              const boost::json::value& nestedSchema = {});
-QPlainTextEdit* createElementDocumentation(const QString& text, QWidget* parent);
+QWidget* createElementDocumentation(const QString& text, const QString& type, QWidget* parent);
 void showElementInformation(const s7::ElementRegistry& registry, const QString& type,
                             QWidget* parent, const boost::json::value& nestedSchema = {});
 }

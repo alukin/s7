@@ -106,6 +106,15 @@ about **1.44494 near 0.546875 Hz**. The low-pass response and both DC gains
 stay unchanged. Role-based viewer names remain accurate after the edit.
 Use F4 to inspect the actual coefficient; teaching labels are not live formulas.
 
+## Compare three damping settings
+
+Open the original diagram and click **Run Sweep**. At 64 Hz the preset
+compares damping coefficients 1.6, 3.2 and 8 s⁻¹. In **Time traces**, select
+`scope/resonant` and use the first 8 s. Increasing damping reduces the
+ringing. With 8 s⁻¹ the continuous model is critically damped, and the
+sampled response returns toward zero without oscillating. Compare with
+`scope/low-pass`, where all three traces coincide.
+
 ## Continuous limit and a deliberate failure
 
 The physical transfer functions are

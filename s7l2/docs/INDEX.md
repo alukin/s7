@@ -71,7 +71,7 @@ implementation and Studio.
 | Document | Content |
 |---|---|
 | [SIMULATION_MODEL.md](SIMULATION_MODEL.md) | Analog-computer simulation semantics; independent solvers as test references |
-| [INTEGRATORS.md](INTEGRATORS.md) | Euler, trapezoid, delay realizations, startup, s/z maps |
+| [INTEGRATORS.md](INTEGRATORS.md) | Choose an integrator, verify the timestep, and compare startup and s/z maps |
 | [TRAPEZOID_INTEGRATION.md](TRAPEZOID_INTEGRATION.md) | Implicit coupled trapezoid, sampled mode, solver limits |
 | [COUPLED_INTEGRATION.md](COUPLED_INTEGRATION.md), [design record](COUPLED_INTEGRATION_0.2.0_DESIGN.md) | Euler substeps and two-stage Gauss–Legendre |
 | [NUMERICAL_VALIDATION_MATRIX.md](NUMERICAL_VALIDATION_MATRIX.md) | Validated configurations, references and tolerances |

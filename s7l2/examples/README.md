@@ -9,8 +9,8 @@ The [starter and standalone guide](STARTER_EXAMPLES.md) explains the introductor
 diagrams. The [Studio examples guide](../docs/STUDIO_EXAMPLES.md) gives a shorter
 guided path through the collection. Reference status and numerical limits are
 given by each family guide and the [numerical validation matrix](../docs/NUMERICAL_VALIDATION_MATRIX.md).
-The [parameter sweep guide](sweeps/README.md) runs six of these diagrams with
-CSV export, per-run estimates, time traces, response curves, and a gain surface.
+The [parameter sweep guide](sweeps/README.md) covers CSV export, time traces,
+response curves, surfaces, and saved presets in the lab and example collections.
 The [parameter modulation gallery](modulation/README.md) shows five ways to
 drive a parameter with a signal during a run.
 
@@ -283,9 +283,9 @@ Identity, square, inverse and rational maps with phase color. [Experiment guide]
 | [rational](complex_functions/rational.s7diagram) |
 | [square](complex_functions/square.s7diagram) |
 
-## Frequency response (5)
+## Frequency response (6)
 
-Impulse experiments for gain, delay, RC, RLC and mechanical response. [Experiment guide](frequency_response/README.md). Typical run: 2 s; use each diagram’s saved rate.
+Impulse experiments for gain, delay, RC, RLC and mechanical response, plus a stepped-sine Bode measurement. [Experiment guide](frequency_response/README.md)
 
 | Diagram |
 |---|
@@ -294,6 +294,7 @@ Impulse experiments for gain, delay, RC, RLC and mechanical response. [Experimen
 | [mass spring damper](frequency_response/mass_spring_damper.s7diagram) |
 | [rc](frequency_response/rc.s7diagram) |
 | [rlc](frequency_response/rlc.s7diagram) |
+| [RLC stepped-sine Bode plot](frequency_response/rlc_sine_sweep.s7diagram) |
 
 ## Designed filters (4)
 

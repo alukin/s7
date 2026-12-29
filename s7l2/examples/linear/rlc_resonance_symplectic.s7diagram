@@ -9,7 +9,29 @@
   },
   "studio_run": {
     "runtime_seconds": 30,
-    "clear_scope_traces": true
+    "clear_scope_traces": true,
+    "sweep": [
+      {
+        "element": "source",
+        "parameter": "frequency_hz",
+        "selection": [
+          0.16,
+          0.24,
+          0.3,
+          0.36,
+          0.48
+        ]
+      },
+      {
+        "element": "source",
+        "parameter": "amplitude",
+        "selection": [
+          0.5,
+          1,
+          1.5
+        ]
+      }
+    ]
   },
   "schema": {
     "name": "rlc_resonance_symplectic",
@@ -121,7 +143,7 @@
           3,
           19
         ],
-        "title": "Applied voltage: 1 V sin(2t)"
+        "title": "Drive"
       },
       {
         "id": "state",
