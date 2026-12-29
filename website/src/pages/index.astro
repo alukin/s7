@@ -173,6 +173,9 @@ const mark = import.meta.env.BASE_URL.replace(/\/$/, "") + "/s7.svg";
                 Explore examples ↓
               </a>
             </div>
+            <a class="proof text" href="#accuracy">
+              Numerical correctness &amp; accuracy ↓
+            </a>
           </div>
           <figure>
             <canvas
@@ -204,6 +207,75 @@ const mark = import.meta.env.BASE_URL.replace(/\/$/, "") + "/s7.svg";
           ))}
         </div>
       </div>
+      <section class="wrap pair" id="accuracy">
+        <div>
+          <div class="label">Numerical correctness &amp; accuracy</div>
+          <h2>How close is the simulation?</h2>
+          <p>
+            S7 checks two things independently. Does each solver follow its
+            discrete update rule? How closely does the result match the
+            analytical solution as the sample rate increases?
+          </p>
+          <div class="evidence">
+            <a
+              class="text"
+              href={docs + "s7l2/docs/NUMERICAL_RESULTS_INDEX.md"}
+            >
+              Results and reproduction steps ↗
+            </a>
+            <a
+              class="text"
+              href={
+                docs + "s7_numeric_correctness/KNOWN_NUMERICAL_LIMITATIONS.md"
+              }
+            >
+              Known numerical limitations ↗
+            </a>
+          </div>
+        </div>
+        <div>
+          <h3>RC pulse response at 1,024 Hz</h3>
+          <p>
+            Maximum absolute voltage error against the analytical response over
+            2 s. The 1 V pulse lasts 1 s, both edges fall on samples and the RC
+            time constant is 1 s.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Method</th>
+                <th scope="col">F64</th>
+                <th scope="col">F128</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Gauss–Legendre</th>
+                <td>6.421e−16 V</td>
+                <td>4.647e−16 V</td>
+              </tr>
+              <tr>
+                <th scope="row">Classical RK4</th>
+                <td>3.418e−15 V</td>
+                <td>2.790e−15 V</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            Timing matters too. In a separate 128 Hz test, moving a halfway edge
+            to the next sample introduced 3.899 mV of error.
+          </p>
+          <a
+            class="text proof"
+            href={
+              docs +
+              "s7l2/docs/NUMERICAL_VALIDATION_MATRIX.md#step-response-precision"
+            }
+          >
+            Inspect the RC and RLC tests ↗
+          </a>
+        </div>
+      </section>
       <section class="wrap" id="examples">
         <div class="label">Example gallery</div>
         <h2>Inside S7 Studio</h2>

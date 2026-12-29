@@ -425,3 +425,40 @@ footer span {
     padding: 12px 10px;
   }
 }
+.proof,
+.evidence {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 18px;
+  font-size: 15px;
+  font-weight: 550;
+}
+.proof:hover,
+.evidence a:hover {
+  text-decoration: underline;
+}
+#accuracy table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 20px 0;
+  font-size: 14px;
+  text-align: right;
+}
+#accuracy :is(td, th) {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+#accuracy th:first-child {
+  text-align: left;
+}
+#accuracy td {
+  font-family: "IBM Plex Mono", monospace;
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  #accuracy table {
+    font-size: clamp(11px, 3vw, 14px);
+  }
+}
