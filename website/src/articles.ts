@@ -195,13 +195,17 @@ In FN09, compare the first four samples and locate the block that supplies the p
     description:'Follow two patch cords across a Kyiv-built analog computer and see how the same feedback loop models a swinging weight and a series RLC circuit in S7.',
     body:`How do you take the friction out of a mechanical system? On the АВК-6, you can reach across the panel and pull out a wire.
 
+Engineers were already [connecting analog and digital computers](https://www.computerhistory.org/revolution/analog-computers/3/158) to simulate guidance systems in the 1950s. By 1962, you could buy an [EAI TR-48](https://www.computerhistory.org/revolution/analog-computers/3/152/430) for your workbench. Engineers used machines like it to design satellites and model chemical reactors.
+
+Two decades later, students were still programming with wires. The АВК-6 (AVK-6) went into production in **1983** at the Kvant experimental plant in Moscow. The Kyiv Radio Plant began making it in quantity in **1985**. In **1986**, the Moscow Engineering Physics Institute [equipped its control theory lab with АВК-6 computers](https://habr.com/ru/companies/timeweb/articles/1052834/).
+
 ![A red АВК-6 with patch leads across two rows of computing modules and a small oscilloscope at the left](https://rw6ase.narod.ru/index1/cifra/komp/awk6_0.jpg)
 
 *The АВК-6 with a program on its front panel. [Photograph from the RW6ASE collection](https://rw6ase.narod.ru/index1/cifra/komp/awk6.html).*
 
 Here, voltages stand for physical quantities such as displacement and velocity. Which voltage means what is up to you.
 
-The АВК-6 (AVK-6) went into production in 1983. The Kyiv Radio Plant began manufacturing it in quantity in 1985. It put a signal generator, a set of computing modules and an oscilloscope on a single chassis just 66 cm wide. You could set up an experiment and see the answer without bringing another instrument to the bench.
+The АВК-6 put a signal generator, a set of computing modules and an oscilloscope on a single chassis just 66 cm wide. You could set up an experiment and see the answer without bringing another instrument to the bench.
 
 ## Where does the machine keep the velocity?
 
