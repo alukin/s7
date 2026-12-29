@@ -469,3 +469,7 @@ footer span {
     font-size: clamp(11px, 3vw, 14px);
   }
 }
+
+#about p + p {
+  margin-top: 1em;
+}
