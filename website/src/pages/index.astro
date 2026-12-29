@@ -109,15 +109,20 @@ const links = [
             <h1>Where is the <em>butterfly</em> in the diagram?</h1>
             <p>
               Take the Lorenz model apart. You’ll find integrators,
-              multipliers and adders. You can inspect every one of them
-              and never find a wing. Connect them, let them run and
-              the butterfly appears.
+              multipliers and adders. You won’t find a wing. Connect them,
+              let them run and the butterfly appears.
             </p>
             <p>
-              We built S7 to explore a question about physics. How far
-              can we get if we start with local interactions, memory and
-              causality, and leave time out of the picture for as long
-              as we can?
+              How much physics can we explain with local interactions,
+              memory and causality before we need to introduce time?
+              That’s the question behind S7.
+            </p>
+            <p>
+              How close can we get to an exact solution? In our nonlinear
+              tests at the same step rate, S7’s Gauss–Legendre solver
+              beat classical RK4 on accuracy in
+              <a class="text" href={docs + "s7_numeric_correctness/rk4_comparison/README.md#accuracy-on-the-nonlinear-systems"}><strong>36 of 42 comparisons</strong></a>.
+              RK4 usually reached a given accuracy faster.
             </p>
             <strong class="motto">Draw it. Run it. Measure it.</strong>
             <div class="actions">
