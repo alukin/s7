@@ -6,9 +6,12 @@
 #include "ui_icons.hpp"
 
 #include <QAction>
+#include <QApplication>
+#include <QClipboard>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QInputDialog>
+#include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
@@ -84,6 +87,16 @@ ProblemsPanel::ProblemsPanel(QWidget* parent)
             Q_EMIT activated(problems_[static_cast<std::size_t>(index)]);
         }
     });
+    auto* copy = new QAction(QStringLiteral("Copy message"), list_);
+    copy->setShortcut(QKeySequence::Copy);
+    copy->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    copy->setEnabled(false);
+    list_->addAction(copy);
+    list_->setContextMenuPolicy(Qt::ActionsContextMenu);
+    connect(list_, &QTreeWidget::currentItemChanged, copy, [copy](QTreeWidgetItem* item) { copy->setEnabled(item != nullptr); });
+    connect(copy, &QAction::triggered, this, [this] {
+        if (const auto* item = list_->currentItem()) QApplication::clipboard()->setText(item->text(0));
+    });
 
     auto* content = new QWidget(this);
     auto* layout = new QVBoxLayout(content);
@@ -113,10 +126,13 @@ void ProblemsPanel::setProblems(std::vector<Problem> problems)
     if (problems_.empty()) {
         summary_->setText(QStringLiteral("No problems: the diagram can run and be deployed."));
     } else {
+        const bool blocked = std::ranges::any_of(problems_, [](const Problem& problem) {
+            return problem.severity == Problem::Severity::Error && problem.blocksDiagram;
+        });
         summary_->setText(QStringLiteral("%1 error(s), %2 warning(s)%3. Double-click a problem to show it.")
                               .arg(errors)
                               .arg(warnings)
-                              .arg(errors > 0 ? QStringLiteral(": the diagram cannot run or be deployed") : QString()));
+                              .arg(blocked ? QStringLiteral(": the diagram cannot run or be deployed") : QString()));
     }
 }
 

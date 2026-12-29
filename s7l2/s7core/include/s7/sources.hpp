@@ -156,7 +156,7 @@ private:
 /// One sample with height area / dt, start_time seconds after the start
 /// (a whole number of samples).
 template <SignalType Type>
-class ImpulseGeneratorT final : public Element {
+class ImpulseGeneratorT final : public Element, public SampleGridTiming {
 public:
     using V = signal_storage_t<Type>;
     using P = detail::source_phase_t<Type>;
@@ -175,9 +175,12 @@ public:
     }
     [[nodiscard]] std::optional<Rate> declared_rate() const override { return rate_.declared(); }
     void adopt_rate(const Rate& rate) override { if (rate_.adopt(rate)) configure(); }
+    void adopt_rate_adjusting_timing(const Rate& rate, std::optional<TimingAdjustment>& adjustment) override {
+        if (rate_.adopt(rate)) configure(&adjustment);
+    }
 private:
-    void configure() {
-        remaining_ = detail::duration_samples(rate_.rate(), start_time_, "start_time");
+    void configure(std::optional<TimingAdjustment>* adjustment = nullptr) {
+        remaining_ = detail::duration_samples(rate_.rate(), start_time_, "start_time", adjustment);
         height_ = V(P(area_) * rate_.hz_as<P>());
         detail::require_source_finite(height_);
     }
@@ -192,7 +195,7 @@ private:
 /// Sigma/step source: initial before start_time seconds (a whole number of
 /// samples), final from then on.
 template <SignalType Type>
-class StepGeneratorT final : public Element {
+class StepGeneratorT final : public Element, public SampleGridTiming {
 public:
     using V = signal_storage_t<Type>;
     StepGeneratorT(V initial = V(0), V final = V(1), std::optional<double> sample_rate_hz = 1000.0,
@@ -210,8 +213,13 @@ public:
     }
     [[nodiscard]] std::optional<Rate> declared_rate() const override { return rate_.declared(); }
     void adopt_rate(const Rate& rate) override { if (rate_.adopt(rate)) configure(); }
+    void adopt_rate_adjusting_timing(const Rate& rate, std::optional<TimingAdjustment>& adjustment) override {
+        if (rate_.adopt(rate)) configure(&adjustment);
+    }
 private:
-    void configure() { remaining_ = detail::duration_samples(rate_.rate(), start_time_, "start_time"); }
+    void configure(std::optional<TimingAdjustment>* adjustment = nullptr) {
+        remaining_ = detail::duration_samples(rate_.rate(), start_time_, "start_time", adjustment);
+    }
     V initial_, final_, output_{};
     SourceRate rate_;
     double start_time_;
@@ -258,7 +266,7 @@ private:
 enum class ChirpSweep { Linear, Logarithmic };
 enum class SweepWaveform { Sine, Pulse, Ramp };
 template <SignalType Type>
-class ChirpGeneratorT final : public Element {
+class ChirpGeneratorT final : public Element, public SampleGridTiming {
 public:
     using V = signal_storage_t<Type>;
     using P = detail::source_phase_t<Type>;
@@ -297,6 +305,9 @@ public:
     }
     [[nodiscard]] std::optional<Rate> declared_rate() const override { return rate_.declared(); }
     void adopt_rate(const Rate& rate) override { if (rate_.adopt(rate)) configure(); }
+    void adopt_rate_adjusting_timing(const Rate& rate, std::optional<TimingAdjustment>& adjustment) override {
+        if (rate_.adopt(rate)) configure(&adjustment);
+    }
 private:
     P waveform_sample() const {
         switch (waveform_) {
@@ -306,8 +317,8 @@ private:
         }
         throw std::logic_error("ChirpGenerator has an invalid waveform.");
     }
-    void configure() {
-        count_ = detail::duration_samples(rate_.rate(), sweep_time_, "sweep_time");
+    void configure(std::optional<TimingAdjustment>* adjustment = nullptr) {
+        count_ = detail::duration_samples(rate_.rate(), sweep_time_, "sweep_time", adjustment, 1);
         if (!count_) throw std::invalid_argument("ChirpGenerator sweep_time must be at least one sample.");
     }
     P start_, end_, phase_{}, log_ratio_{};
@@ -325,7 +336,7 @@ private:
 /// most-significant bit selects high/low before shifting; no random seed.
 /// Each bit lasts bit_time seconds (a positive whole number of samples).
 template <SignalType Type>
-class PrbsGeneratorT final : public Element {
+class PrbsGeneratorT final : public Element, public SampleGridTiming {
 public:
     using V = signal_storage_t<Type>;
     PrbsGeneratorT(unsigned order = 7, std::uint32_t seed = 1, double bit_time = 0.001,
@@ -351,9 +362,12 @@ public:
     }
     [[nodiscard]] std::optional<Rate> declared_rate() const override { return rate_.declared(); }
     void adopt_rate(const Rate& rate) override { if (rate_.adopt(rate)) configure(); }
+    void adopt_rate_adjusting_timing(const Rate& rate, std::optional<TimingAdjustment>& adjustment) override {
+        if (rate_.adopt(rate)) configure(&adjustment);
+    }
 private:
-    void configure() {
-        bit_samples_ = detail::duration_samples(rate_.rate(), bit_time_, "bit_time");
+    void configure(std::optional<TimingAdjustment>* adjustment = nullptr) {
+        bit_samples_ = detail::duration_samples(rate_.rate(), bit_time_, "bit_time", adjustment, 1);
         if (!bit_samples_) throw std::invalid_argument("PRBSGenerator bit_time must be at least one sample.");
     }
     unsigned order_;

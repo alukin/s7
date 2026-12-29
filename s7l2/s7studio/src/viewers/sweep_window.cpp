@@ -21,6 +21,7 @@
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QLabel>
+#include <QPlainTextEdit>
 #include <QLineEdit>
 #include <QLineSeries>
 #include <QLocale>
@@ -410,13 +411,13 @@ struct SweepWindow::State {
     QTabWidget* tabs;
     QTimer* timer;
     QLabel* progress;
-    QPushButton *stopButton, *saveButton;
+    QPushButton *stopButton, *saveButton, *timingsButton;
     LinePlotView *traces, *curve;
     SurfacePlotView* surface;
     QWidget* controls;
     std::optional<std::pair<int, int>> bestCell;
     bool loading = false, preparing = false, stopping = false, finished = false, succeeded = false;
-    bool finalRead = false;
+    bool finalRead = false, failureReported = false;
     bool fitTraces = true, fitCurve = true;
 
     void initialize();
@@ -432,6 +433,7 @@ struct SweepWindow::State {
     void launch(const LiveRun& run);
     void requestStop();
     void save();
+    void showTimingAdjustments();
     void updateProgress();
 };
 
@@ -579,22 +581,28 @@ SweepWindow::SweepWindow(QWidget* parent)
     s.progress->setObjectName(QStringLiteral("sweep.progress"));
     s.progress->setTextFormat(Qt::PlainText);
     s.progress->setWordWrap(true);
+    s.progress->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
     actions->addWidget(s.progress, 1);
     s.stopButton = new QPushButton(QStringLiteral("Stop Sweep"), this);
     s.stopButton->setObjectName(QStringLiteral("sweep.stop"));
     s.saveButton = new QPushButton(QStringLiteral("Save Results…"), this);
     s.saveButton->setObjectName(QStringLiteral("sweep.save"));
     s.saveButton->setEnabled(false);
+    s.timingsButton = new QPushButton(this);
+    s.timingsButton->setObjectName(QStringLiteral("sweep.timingAdjustments"));
+    actions->addWidget(s.timingsButton);
     actions->addWidget(s.stopButton);
     actions->addWidget(s.saveButton);
-    s.stopButton->hide(); s.saveButton->hide(); s.progress->hide();
+    s.timingsButton->hide(); s.stopButton->hide(); s.saveButton->hide(); s.progress->hide();
     connect(s.stopButton, &QPushButton::clicked, this, [&s] { s.requestStop(); });
     connect(s.saveButton, &QPushButton::clicked, this, [&s] { s.save(); });
+    connect(s.timingsButton, &QPushButton::clicked, this, [&s] { s.showTimingAdjustments(); });
     layout->addLayout(actions);
     s.status = new QLabel(this);
     s.status->setObjectName(QStringLiteral("sweep.status"));
     s.status->setTextFormat(Qt::PlainText);
     s.status->setWordWrap(true);
+    s.status->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
     layout->addWidget(s.status);
 
     s.timer = new QTimer(this);
@@ -612,7 +620,7 @@ SweepWindow::SweepWindow(const QString& path, QWidget* parent) : SweepWindow(par
 SweepWindow::SweepWindow(const LiveRun& run, QWidget* parent) : SweepWindow(parent)
 {
     setWindowTitle(QStringLiteral("Live Parameter Sweep"));
-    state_->launch(run);
+    QTimer::singleShot(0, this, [this, run] { state_->launch(run); });
 }
 
 SweepWindow::~SweepWindow()
@@ -974,6 +982,7 @@ void SweepWindow::State::launch(const LiveRun& run)
                           QStringLiteral("--duration"), analysis::exactNumber(run.durationSeconds),
                           QStringLiteral("--sweep-file"), QStringLiteral("-")};
     arguments << QStringLiteral("--diagram-sweep");
+    if (run.snapTimings) arguments << QStringLiteral("--snap-timings");
     process->start(program, arguments);
     timer->start();
 }
@@ -1006,6 +1015,28 @@ void SweepWindow::State::save()
     progress->setText(QStringLiteral("Saved sweep results to %1.").arg(destination));
 }
 
+void SweepWindow::State::showTimingAdjustments()
+{
+    if (!data) return;
+    QStringList warnings;
+    for (std::size_t i = 0; i < data->runs().size(); ++i) {
+        for (const auto& warning : data->runs()[i].timing_warnings)
+            warnings << QStringLiteral("Run %1 · %2").arg(i + 1).arg(QString::fromStdString(warning));
+    }
+    QDialog dialog(window);
+    dialog.setWindowTitle(QStringLiteral("Timing adjustments"));
+    dialog.resize(640, 330);
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* details = new QPlainTextEdit(warnings.join('\n'), &dialog);
+    details->setObjectName(QStringLiteral("sweep.timingWarnings"));
+    details->setReadOnly(true);
+    layout->addWidget(details);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    dialog.exec();
+}
+
 void SweepWindow::State::updateProgress()
 {
     stopButton->setEnabled(!finished && !stopping);
@@ -1023,9 +1054,17 @@ void SweepWindow::State::updateProgress()
     saveButton->setEnabled(complete);
     if (complete) {
         progress->setText(QStringLiteral("Sweep complete · %1 runs").arg(completed));
-    } else if (finished && !succeeded) {
-        progress->setText(stopping ? QStringLiteral("Sweep stopped · %1 completed runs").arg(completed)
-                                   : QStringLiteral("Sweep failed · %1").arg(QString::fromUtf8(diagnostics).trimmed()));
+    } else if (finished && !succeeded && !stopping) {
+        const auto diagnostic = QString::fromUtf8(diagnostics).trimmed();
+        const auto message = QStringLiteral("Sweep failed · %1").arg(diagnostic.isEmpty()
+            ? QStringLiteral("The runtime exited without an error message.") : diagnostic);
+        if (progress->text() != message) progress->setText(message);
+        if (!failureReported) {
+            failureReported = true;
+            Q_EMIT window->failed(message);
+        }
+    } else if (finished && stopping) {
+        progress->setText(QStringLiteral("Sweep stopped · %1 completed runs").arg(completed));
     } else if (stopping) {
         progress->setText(QStringLiteral("Stopping sweep…"));
     } else if (data) {
@@ -1053,12 +1092,18 @@ void SweepWindow::State::poll()
             const bool axesChanged = first || data->runs().size() != snapshot.runs().size();
             data = std::shared_ptr<const s7::SweepResults>(loaded->value, &snapshot);
             if (first) initialize();
-            if (axesChanged) updateAxes();
+            if (axesChanged) {
+                updateAxes();
+                std::size_t adjustments = 0;
+                for (const auto& run : data->runs()) adjustments += run.timing_warnings.size();
+                timingsButton->setVisible(adjustments != 0);
+                timingsButton->setText(QStringLiteral("Timing adjustments (%1)…").arg(adjustments));
+            }
             refresh();
         } else if (!loaded->error.isEmpty()) {
             status->setText(loaded->error);
             if (process) {
-                diagnostics = loaded->error.toUtf8();
+                if (diagnostics.trimmed().isEmpty() || succeeded) diagnostics = loaded->error.toUtf8();
                 succeeded = false;
                 finalRead = true;
                 if (process->state() != QProcess::NotRunning) process->kill();

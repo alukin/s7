@@ -1136,6 +1136,9 @@ void MainWindow::refreshProblems()
     for (const auto& warning : loadWarnings_) {
         problems.push_back({ui::Problem::Severity::Warning, warning, {}, {}});
     }
+    if (!sweepError_.isEmpty()) {
+        problems.push_back({ui::Problem::Severity::Error, sweepError_, {}, {}, false});
+    }
     problemsPanel_->setProblems(std::move(problems));
 
     const int errors = problemsPanel_->errorCount();
@@ -2794,20 +2797,38 @@ void MainWindow::configureSweep()
     };
     const auto saved = document_.sweepRates();
     const bool single = saved.is_null() || (saved.is_array() && saved.as_array().size() == 1);
-    auto* rate = new QLineEdit(rateInput(defaultRate), &dialog);
+    const auto singleRate = single && saved.is_array() ? s7::sweep_rates(saved).front() : defaultRate;
+    auto* rate = new QLineEdit(rateInput(singleRate), &dialog);
     rate->setObjectName(QStringLiteral("sweep.rate"));
-    if (single && saved.is_array()) rate->setText(rateInput(s7::sweep_rates(saved).front()));
     rate->setToolTip(QStringLiteral("Enter a decimal or an exact fraction in Hz, such as 30000/1001."));
     auto* rateSweep = new QCheckBox(QStringLiteral("Sweep sampling rates"), &dialog);
     rateSweep->setObjectName(QStringLiteral("sweep.enableRates"));
     rateSweep->setChecked(!single);
-    auto* rates = new QLineEdit(single ? QStringLiteral("[10, 20, 40]")
-                                      : QString::fromStdString(boost::json::serialize(saved)), &dialog);
+    auto rateList = saved;
+    if (single) {
+        // Refining the current grid keeps its sample boundaries available.
+        boost::json::array defaults;
+        auto candidate = singleRate;
+        for (int i = 0; i < 3; ++i) {
+            if (candidate.denominator == 1) defaults.emplace_back(candidate.numerator);
+            else defaults.emplace_back(rateInput(candidate).toStdString());
+            if (candidate.denominator % 2 == 0) candidate.denominator /= 2;
+            else if (candidate.numerator <= std::numeric_limits<std::uint64_t>::max() / 2) candidate.numerator *= 2;
+            else break;
+        }
+        rateList = std::move(defaults);
+    }
+    auto* rates = new QLineEdit(QString::fromStdString(boost::json::serialize(rateList)), &dialog);
     rates->setObjectName(QStringLiteral("sweep.rates"));
     rates->setToolTip(QStringLiteral("Enter a JSON list or a range with start, stop and step in Hz, or a geometric factor."));
     form->addRow(QStringLiteral("Sampling &rate (Hz)"), rate);
     form->addRow(rateSweep);
     form->addRow(QStringLiteral("&Rate list or range (Hz)"), rates);
+    auto* snapTimings = new QCheckBox(QStringLiteral("Snap off-grid element timings to samples"), &dialog);
+    snapTimings->setObjectName(QStringLiteral("sweep.snapTimings"));
+    snapTimings->setToolTip(QStringLiteral("Use the nearest valid sample for each off-grid time. "
+                                         "The sweep reports every adjustment."));
+    form->addRow(snapTimings);
     const auto setRateFields = [rate, rates](bool sweep) { rate->setEnabled(!sweep); rates->setEnabled(sweep); };
     setRateFields(rateSweep->isChecked());
     layout->addLayout(form);
@@ -2967,7 +2988,17 @@ void MainWindow::configureSweep()
     snapshot.runConfiguration["sweep"] = std::move(axes);
     snapshot.runConfiguration["sweep_rates"] = std::move(rateSelection);
     const auto bytes = QByteArray::fromStdString(boost::json::serialize(snapshot.toJson()));
-    (new viewers::SweepWindow({bytes, duration->value(), runWorkingDirectory()}, this))->show();
+    sweepError_.clear();
+    refreshProblems();
+    auto* sweep = new viewers::SweepWindow({bytes, duration->value(), runWorkingDirectory(), snapTimings->isChecked()}, this);
+    connect(sweep, &viewers::SweepWindow::failed, this, [this, generation = documentGeneration_](const QString& message) {
+        if (shuttingDown_ || generation != documentGeneration_) return;
+        sweepError_ = message;
+        appendLog(message);
+        refreshProblems();
+        toolWindows_->show(problemsDock_);
+    });
+    sweep->show();
 }
 
 void MainWindow::startLocalRun(std::optional<EmbeddedRunPart> part)
@@ -3084,6 +3115,7 @@ bool MainWindow::loadSchemaJson(const boost::json::value& schemaJson, const QStr
     clearViewerSamples();
 
     ++documentGeneration_;
+    sweepError_.clear();
     document_ = std::move(candidateSession);
     if (overlayScopeTracesAction_) overlayScopeTracesAction_->setChecked(false);
 
@@ -3140,6 +3172,7 @@ bool MainWindow::loadDiagramJson(const boost::json::value& diagramJson, const QS
     updateProgress(0);
 
     ++documentGeneration_;
+    sweepError_.clear();
     document_ = std::move(candidateSession);
     if (overlayScopeTracesAction_) overlayScopeTracesAction_->setChecked(!document_.clearScopesBeforeRun());
 
@@ -3278,6 +3311,7 @@ void MainWindow::closeCurrentDiagram()
     clearViewerSamples();
 
     ++documentGeneration_;
+    sweepError_.clear();
     document_.reset();
     if (overlayScopeTracesAction_) overlayScopeTracesAction_->setChecked(false);
 
@@ -3871,7 +3905,7 @@ auto MainWindow::diagramProblem() const -> QString
         return {};
     }
     for (const auto& problem : problemsPanel_->problems()) {
-        if (problem.severity == ui::Problem::Severity::Error) {
+        if (problem.severity == ui::Problem::Severity::Error && problem.blocksDiagram) {
             return problem.element.isEmpty() ? problem.message : QStringLiteral("%1: %2").arg(problem.element, problem.message);
         }
     }

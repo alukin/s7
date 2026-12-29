@@ -15,10 +15,14 @@ public:
         QByteArray document;
         double durationSeconds;
         QString workingDirectory;
+        bool snapTimings = false;
     };
     explicit SweepWindow(const QString& path, QWidget* parent = nullptr);
     explicit SweepWindow(const LiveRun& run, QWidget* parent = nullptr);
     ~SweepWindow() override;
+
+Q_SIGNALS:
+    void failed(const QString& message);
 
 private:
     explicit SweepWindow(QWidget* parent);

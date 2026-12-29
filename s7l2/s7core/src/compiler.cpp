@@ -127,13 +127,22 @@ ExecutableGraph Compiler::compile_experimental_arrays(const Schema& schema) {
     return compile_impl(schema, {}, {}, true);
 }
 
+ExecutableGraph Compiler::compile_with_timing_adjustments(const Schema& schema,
+                                                           std::vector<TimingAdjustment>& adjustments) {
+    std::vector<TimingAdjustment> resolved;
+    auto graph = compile_impl(schema, {}, {}, false, &resolved);
+    adjustments = std::move(resolved);
+    return graph;
+}
+
 ExecutableGraph Compiler::compile_impl(const Schema& nested_schema,
                                        std::string runtime_instance_uuid,
                                        std::string schema_instance_uuid,
-                                       bool experimental_arrays) {
+                                       bool experimental_arrays,
+                                       std::vector<TimingAdjustment>* adjustments) {
     // Validation creates every element once; the graph is built from them.
     auto checked = experimental_arrays ? detail::check_experimental_array_schema(nested_schema)
-                                       : detail::check_local_schema(nested_schema);
+                                       : detail::check_local_schema(nested_schema, adjustments);
     if (!checked.errors.empty()) {
         throw std::invalid_argument("Schema validation failed:\n" + join_errors(checked.errors));
     }

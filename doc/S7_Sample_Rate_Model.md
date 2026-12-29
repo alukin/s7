@@ -77,6 +77,8 @@ Rates are exact rationals (`Rate`) end to end. Nanoseconds appear only where tim
 
 Durations are given in time units (seconds), never in samples. A rate-following element converts them to samples for its domain's rate and refuses to run if the result is not a whole number of samples. Documents that stored sample counts (`start_sample`, `sweep_samples`, `bit_samples`, `period_samples`) are converted on load using the rate they were written at.
 
+An explicitly opted-in simulation sweep may align off-grid element times to the nearest valid sample in each run, with ties rounding later. The adjustment uses the element's resolved domain rate and its valid sample-count range. Each adjusted run reports the requested and effective times. The diagram retains the requested values.
+
 Recalculation is derived each time a graph is compiled. The document keeps the design and is not rewritten when the run rate changes, so repeated changes cannot drift.
 
 ### 8.3 Rate domains and the Resampler

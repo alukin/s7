@@ -229,15 +229,18 @@ void check_variable_sweep_roundtrip()
         .duration_seconds = 0.2, .rate_axis = true};
     std::stringstream stream(std::ios::in | std::ios::out | std::ios::binary);
     write_sweep_header(stream, header);
+    const std::vector<std::string> warnings{"Adjusted start_time from 0.125 s to 0.15 s."};
     for (const auto hz : {10, 20}) {
         const auto steps = static_cast<std::size_t>(hz / 5);
-        write_sweep_run(stream, Rate::from_hz(hz), {hz}, steps);
+        write_sweep_run(stream, Rate::from_hz(hz), {hz}, steps,
+                        hz == 20 ? std::span<const std::string>(warnings) : std::span<const std::string>());
         for (std::size_t step = 0; step < steps; ++step) write_sweep_sample(stream, probes);
         if (hz == 20) {
             const auto prefix_size = static_cast<std::uint64_t>(stream.tellp());
             const auto prefix = SweepResults::read_prefix(stream, prefix_size);
             assert(prefix && prefix->runs().front().complete && !prefix->runs().back().complete);
             assert(prefix->available_steps(1) == 4);
+            assert(prefix->runs().back().timing_warnings == warnings);
         }
         write_sweep_completion(stream, steps);
     }
@@ -246,6 +249,7 @@ void check_variable_sweep_roundtrip()
     assert(saved.runs()[0].complete && saved.runs()[1].complete);
     assert(saved.runs()[0].expected_steps == 2 && saved.available_steps(0) == 2);
     assert(saved.runs()[1].expected_steps == 4 && saved.available_steps(1) == 4);
+    assert(saved.runs()[0].timing_warnings.empty() && saved.runs()[1].timing_warnings == warnings);
     assert(saved.display_value(1, 3, 0) == 1.25);
     std::istringstream truncated(stream.str().substr(0, stream.str().size() - 1));
     bool rejected = false;

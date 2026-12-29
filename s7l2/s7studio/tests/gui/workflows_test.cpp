@@ -1979,6 +1979,96 @@ private slots:
         viewer->close();
     }
 
+    void newSp07Sweep() {
+        using namespace s7studio;
+        const auto path = s7tests::education_diagram_path(S7_GUI_EDUCATION_DIR, "sp07_filter_transfer.s7diagram");
+        QVERIFY(fileAction("action.open", QString::fromStdString(path.string())));
+        auto* diagram = editor(); QVERIFY(diagram);
+        QVERIFY(modalWorkflow([diagram] { diagram->elementPropertiesRequested("damping"); }, [this](QDialog* properties) {
+            auto* mark = properties->findChild<QToolButton*>("sweep.parameter.factor");
+            if (!mark) return false;
+            const bool configured = modalWorkflow([mark] { mark->click(); }, [](QDialog* axis) {
+                auto* values = axis->findChild<QLineEdit*>("sweep.values");
+                auto* buttons = axis->findChild<QDialogButtonBox*>();
+                if (!values || !buttons) return false;
+                values->setText("1.6, 3.2");
+                buttons->button(QDialogButtonBox::Ok)->click();
+                return true;
+            });
+            properties->reject();
+            return configured;
+        }));
+        QVERIFY(modalWorkflow([&] { action("action.runSweep")->trigger(); }, [](QDialog* dialog) {
+            auto* duration = dialog->findChild<QDoubleSpinBox*>("sweep.duration");
+            auto* enable = dialog->findChild<QCheckBox*>("sweep.enableRates");
+            auto* summary = dialog->findChild<QLabel*>("sweep.runSummary");
+            auto* buttons = dialog->findChild<QDialogButtonBox*>();
+            if (!duration || !enable || !summary || !buttons || enable->isChecked()) return false;
+            duration->setValue(.251);
+            if (!summary->text().startsWith("2 runs\n64 Hz\n")) return false;
+            enable->setChecked(true);
+            if (!summary->text().startsWith("6 runs\n64 Hz, 128 Hz, 256 Hz\n")) return false;
+            buttons->button(QDialogButtonBox::Ok)->click();
+            return true;
+        }));
+        auto* viewer = window_->findChild<viewers::SweepWindow*>(); QVERIFY(viewer);
+        auto* progress = viewer->findChild<QLabel*>("sweep.progress"); QVERIFY(progress);
+        QTRY_VERIFY2(progress->text().contains("Sweep complete · 6 runs"), qPrintable(progress->text()));
+        viewer->close();
+
+        const auto customSweep = [&](bool adjust) {
+            return modalWorkflow([&] { action("action.runSweep")->trigger(); }, [adjust](QDialog* dialog) {
+                auto* duration = dialog->findChild<QDoubleSpinBox*>("sweep.duration");
+                auto* rates = dialog->findChild<QLineEdit*>("sweep.rates");
+                auto* snap = dialog->findChild<QCheckBox*>("sweep.snapTimings");
+                auto* buttons = dialog->findChild<QDialogButtonBox*>();
+                if (!duration || !rates || !rates->isEnabled() || !snap || snap->isChecked() || !buttons) return false;
+                duration->setValue(.251);
+                rates->setText("[10,20]");
+                snap->setChecked(adjust);
+                buttons->button(QDialogButtonBox::Ok)->click();
+                return true;
+            });
+        };
+        QVERIFY(customSweep(false));
+        viewer = window_->findChild<viewers::SweepWindow*>(); QVERIFY(viewer);
+        progress = viewer->findChild<QLabel*>("sweep.progress"); QVERIFY(progress);
+        QTRY_VERIFY2(progress->text().contains("1.25 samples"), qPrintable(progress->text()));
+        const auto failure = progress->text();
+        progress->setFocus();
+        progress->setSelection(0, failure.size());
+        QTest::keySequence(progress, QKeySequence::Copy);
+        QCOMPARE(QApplication::clipboard()->text(), failure);
+        viewer->close();
+
+        auto* dock = window_->findChild<QDockWidget*>("toolWindow.problems"); QVERIFY(dock && dock->isVisible());
+        auto* problems = dock->findChild<QTreeWidget*>(); QVERIFY(problems);
+        const auto rows = problems->findItems(failure, Qt::MatchExactly);
+        QCOMPARE(rows.size(), 1);
+        problems->setCurrentItem(rows.front());
+        problems->setFocus();
+        QApplication::clipboard()->clear();
+        QTest::keySequence(problems, QKeySequence::Copy);
+        QCOMPARE(QApplication::clipboard()->text(), failure);
+        QVERIFY(action("action.run")->isEnabled());
+
+        QVERIFY(customSweep(true));
+        viewer = window_->findChild<viewers::SweepWindow*>(); QVERIFY(viewer);
+        progress = viewer->findChild<QLabel*>("sweep.progress"); QVERIFY(progress);
+        QTRY_VERIFY2(progress->text().contains("Sweep complete · 4 runs"), qPrintable(progress->text()));
+        auto* timings = viewer->findChild<QPushButton*>("sweep.timingAdjustments");
+        QVERIFY(timings && timings->isVisible() && timings->text().contains("(4)"));
+        QVERIFY(modalWorkflow([timings] { timings->click(); }, [](QDialog* dialog) {
+            auto* warnings = dialog->findChild<QPlainTextEdit*>("sweep.timingWarnings");
+            const auto text = warnings ? warnings->toPlainText() : QString();
+            dialog->reject();
+            return text.contains("from 0.125 s to 0.1 s") && text.contains("from 0.125 s to 0.15 s");
+        }));
+        QVERIFY(problems->findItems(failure, Qt::MatchExactly).isEmpty());
+        QCOMPARE(diagram->scene()->elementNode("input")->element().params.at("start_time").as_double(), .125);
+        viewer->close();
+    }
+
     void scopeTimeNavigation() {
         s7studio::ui::ScopeViewWindow viewer(QStringLiteral("time-range-check"));
         for (int i = 0; i <= 6000; ++i) viewer.appendSample(i * .01, std::sin(i * .01));

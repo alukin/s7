@@ -134,15 +134,30 @@ void write_sweep_header(std::ostream& output, const SweepHeader& header)
     write_metadata(output, metadata);
 }
 
-void write_sweep_run(std::ostream& output, Rate rate, const json::array& settings)
+namespace {
+void write_run_metadata(std::ostream& output, json::object metadata, std::span<const std::string> timing_warnings)
 {
-    write_metadata(output, {{"rate_num", rate.numerator}, {"rate_den", rate.denominator}, {"settings", settings}});
+    if (!timing_warnings.empty()) {
+        auto& warnings = metadata["timing_warnings"].emplace_array();
+        warnings.reserve(timing_warnings.size());
+        for (const auto& warning : timing_warnings) warnings.emplace_back(warning);
+    }
+    write_metadata(output, metadata);
+}
 }
 
-void write_sweep_run(std::ostream& output, Rate rate, const json::array& settings, std::size_t expected_steps)
+void write_sweep_run(std::ostream& output, Rate rate, const json::array& settings,
+                     std::span<const std::string> timing_warnings)
 {
-    write_metadata(output, {{"rate_num", rate.numerator}, {"rate_den", rate.denominator}, {"settings", settings},
-                            {"expected_steps", expected_steps}});
+    write_run_metadata(output, {{"rate_num", rate.numerator}, {"rate_den", rate.denominator}, {"settings", settings}},
+                       timing_warnings);
+}
+
+void write_sweep_run(std::ostream& output, Rate rate, const json::array& settings, std::size_t expected_steps,
+                     std::span<const std::string> timing_warnings)
+{
+    write_run_metadata(output, {{"rate_num", rate.numerator}, {"rate_den", rate.denominator}, {"settings", settings},
+                                {"expected_steps", expected_steps}}, timing_warnings);
 }
 
 void write_sweep_completion(std::ostream& output, std::size_t actual_steps)
@@ -252,6 +267,10 @@ std::optional<SweepResults> SweepResults::read_impl(std::istream& stream, std::o
         std::vector<std::byte> samples(length);
         input.read(reinterpret_cast<char*>(samples.data()), samples.size());
         result.runs_.push_back({rate, std::move(settings), std::move(samples), {}, expected});
+        if (const auto* warnings = run->if_contains("timing_warnings")) {
+            auto& destination = result.runs_.back().timing_warnings;
+            for (const auto& warning : warnings->as_array()) destination.emplace_back(warning.as_string());
+        }
         if (length < bytes) return result;
         if (!header.instruments.empty()) {
             auto readings = read_metadata(input, metadata_budget);

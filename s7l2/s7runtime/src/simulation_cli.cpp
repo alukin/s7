@@ -3,6 +3,7 @@
 #include "simulation_cli.hpp"
 
 #include <s7/builtin_element_registry.hpp>
+#include <s7/compiler.hpp>
 #include <s7/json_parse.hpp>
 #include <s7/observe.hpp>
 #include <s7/schema_library.hpp>
@@ -18,6 +19,7 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <iostream>
 #include <limits>
@@ -52,6 +54,7 @@ struct Options {
     std::filesystem::path sweepFile;
     std::size_t steps{};
     bool diagramSweep = false;
+    bool snapTimings = false;
     std::optional<double> dt;
     std::optional<double> duration;
     std::vector<s7::Rate> rates;
@@ -87,6 +90,10 @@ Options parse_options(std::span<char* const> arguments)
         const std::string_view option = arguments[i];
         if (option == "--diagram-sweep") {
             options.diagramSweep = true;
+            continue;
+        }
+        if (option == "--snap-timings") {
+            options.snapTimings = true;
             continue;
         }
         if (option != "--schema" && option != "--steps" && option != "--duration" && option != "--dt" &&
@@ -423,7 +430,9 @@ void simulate(const Options& options, const json::object& source, const s7::Elem
             }
             const auto graph = selected ? s7::SchemaLibraryLoader::build_schema(schema, *selected, registry)
                                         : s7::SchemaLibraryLoader::build_schema(schema, registry);
-            s7::NodeRuntime runtime(s7::Compiler::compile(graph));
+            std::vector<s7::TimingAdjustment> adjustments;
+            s7::NodeRuntime runtime(options.snapTimings ? s7::Compiler::compile_with_timing_adjustments(graph, adjustments)
+                                                       : s7::Compiler::compile(graph));
             const auto rate = graph.declared_rate().or_else([&] { return runtime.graph_rate(); });
             if (!rate) throw std::invalid_argument("Model time is ambiguous. Set dt or choose a sampling rate.");
             const auto count = options.duration ? rate->complete_steps(*options.duration) : options.steps;
@@ -435,7 +444,7 @@ void simulate(const Options& options, const json::object& source, const s7::Elem
             static_cast<void>(rate->step_time_ns(count));
             runtime.set_model_time_rate(rate);
             const auto probes = s7::ObservationService(runtime).compile(points);
-            execute(runtime, *rate, static_cast<std::size_t>(count), graph.name(), probes, settings);
+            execute(runtime, *rate, static_cast<std::size_t>(count), graph.name(), probes, settings, adjustments);
         } catch (const std::exception& error) {
             std::string message = "run " + std::to_string(run + 1) + ": " + error.what();
             if (selected) message += " rate=" + selected->to_string();
@@ -451,7 +460,7 @@ void simulate(const Options& options, const json::object& source, const s7::Elem
         // Validate every rate/parameter tuple before starting an experiment.
         // Rebuild for execution so large sweeps need only one graph in memory.
         for (std::size_t run = 0; run < runs; ++run) visit_run(run,
-            [&](const auto&, s7::Rate, std::size_t count, const auto&, const auto& probes, const auto&) {
+            [&](const auto&, s7::Rate, std::size_t count, const auto&, const auto& probes, const auto&, const auto&) {
                 maximum_steps = std::max(maximum_steps, count);
                 std::vector<s7::SignalType> types;
                 for (std::size_t i = 0; i < probes.size(); ++i) types.push_back(probes.point(i).type);
@@ -462,7 +471,7 @@ void simulate(const Options& options, const json::object& source, const s7::Elem
     std::vector<s7::SignalType> column_types;
     for (std::size_t run = 0; run < runs; ++run) {
         visit_run(run, [&](auto& runtime, s7::Rate rate, std::size_t steps, const auto& name,
-                           const auto& probes, json::array settings) {
+                           const auto& probes, json::array settings, const std::vector<s7::TimingAdjustment>& adjustments) {
             std::vector<s7::SignalType> types;
             for (std::size_t i = 0; i < probes.size(); ++i)
                 types.push_back(probes.point(i).type);
@@ -489,10 +498,22 @@ void simulate(const Options& options, const json::object& source, const s7::Elem
                 throw std::invalid_argument("Probe types changed between sweep runs.");
             }
             std::string settings_csv;
+            std::vector<std::string> warnings;
+            warnings.reserve(adjustments.size());
+            for (const auto& adjustment : adjustments) {
+                const auto seconds = static_cast<long double>(adjustment.samples) * adjustment.rate.denominator /
+                                     adjustment.rate.numerator;
+                const auto& warning = warnings.emplace_back(std::format(
+                    "Element '{}' at {} adjusted '{}' from {} s to {} s ({} sample{}).",
+                    adjustment.element, adjustment.rate.to_string(), adjustment.parameter,
+                    adjustment.requested_seconds, static_cast<double>(seconds), adjustment.samples,
+                    adjustment.samples == 1 ? "" : "s"));
+                if (!live) std::cerr << "Warning: run " << run + 1 << ": " << warning << '\n';
+            }
             if (sweep) {
                 if (rate_axis) settings.emplace(settings.begin(), rate.to_hz());
-                if (variable_format) s7::write_sweep_run(*sweep, rate, settings, steps);
-                else s7::write_sweep_run(*sweep, rate, settings);
+                if (variable_format) s7::write_sweep_run(*sweep, rate, settings, steps, warnings);
+                else s7::write_sweep_run(*sweep, rate, settings, warnings);
             } else {
                 if (rate_axis) {
                     settings_csv = ',' + json::serialize(json::value(rate.to_hz())) + ',' +
@@ -563,14 +584,15 @@ int run_simulation_cli(std::span<char* const> arguments)
 {
     if (arguments.size() == 1 && std::string_view(arguments.front()) == "--help") {
         std::cout << "Usage: s7runtime simulate --schema FILE (--steps N | --duration SECONDS) [--dt SECONDS | --rates JSON]\n"
-                     "       [--probe ELEMENT:PORT]... [--library FILE]... [--sweep-file FILE]\n"
+                     "       [--probe ELEMENT:PORT]... [--library FILE]... [--sweep-file FILE] [--snap-timings]\n"
                      "       [--diagram-sweep] or\n"
                      "       [--set ELEMENT:PARAM=JSON]... [--sweep ELEMENT:PARAM=JSON_ARRAY]...\n"
                      "Write CSV to stdout or a compact .s7sweep file with --sweep-file. Uses saved probes unless --probe is supplied.\n"
                      "Pass --sweep-file - to stream compact results to stdout as the simulation runs.\n"
                      "Sweeps run all combinations with fresh state. Sampling rate is the outer axis.\n"
                      "--rates takes a JSON list or a range with start, stop and step or factor.\n"
-                     "Quote exact rational rates, e.g. --rates '[10,20,\"30000/1001\"]'.\n";
+                     "Quote exact rational rates, e.g. --rates '[10,20,\"30000/1001\"]'.\n"
+                     "--snap-timings aligns off-grid element times to the nearest valid sample, with a warning for each change.\n";
         return 0;
     }
     try {

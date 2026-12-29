@@ -27,6 +27,7 @@ struct Problem {
     QString message;
     QString element;   // id of the element it is about, empty: none
     QString wireInput; // "element:port" of the input the wire it is about feeds, empty: none
+    bool blocksDiagram = true;
 };
 
 // The diagram's problems; double-click (or Enter) on one emits `activated`.

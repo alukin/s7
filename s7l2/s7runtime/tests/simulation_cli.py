@@ -309,6 +309,32 @@ def test_sampling_rate_sweep(command, directory):
     invoke('--steps', '3', '--rates', '{"start":10,"stop":20,"factor":1}', error='factor greater than one')
     invoke('--steps', '3', '--rates', '[10]', '--dt', '.1', error='conflicts')
 
+    sp07 = path.parents[2] / 'education/labs/SP07-filter-transfer/sp07_filter_transfer.s7diagram'
+    timed = [*command, 'simulate', '--schema', str(sp07), '--probe', 'input:0']
+    damping = ['--sweep', 'damping:factor=[1.6,3.2]']
+    for rates, expected in (('[64]', 32), ('[64,128,256]', 224)):
+        pulses = invoke('--duration', '.251', '--rates', rates, *damping, selected=timed)
+        assert len(pulses) == expected
+        for row in pulses:
+            rate = int(row['rate_num'])
+            expected_pulse = rate / 64 if int(row['step']) == 1 + rate // 8 else 0
+            assert float(row['input:0']) == expected_pulse
+    invoke('--duration', '.251', '--rates', '[64,10]', *damping, selected=timed,
+           error="Element 'input' at 10 Hz: 'start_time' of 0.125 s falls between samples at 10 Hz (1.25 samples).")
+    snapped = invoke('--duration', '.251', '--rates', '[64,10,20]', *damping, '--snap-timings', selected=timed)
+    assert [(row['run'], row['step']) for row in snapped if float(row['input:0'])] == [
+        ('1', '9'), ('2', '9'), ('3', '2'), ('4', '2'), ('5', '4'), ('6', '4')]
+    aligned_recording = directory / 'adjusted-timings.s7sweep'
+    result = subprocess.run([*timed, '--duration', '.251', '--rates', '[64,10,20]', '--snap-timings',
+                             '--sweep-file', str(aligned_recording)], cwd=directory,
+                            text=True, capture_output=True, timeout=20)
+    assert result.returncode == 0, result.stderr
+    assert result.stderr.count('Warning: run ') == 2
+    assert "adjusted 'start_time' from 0.125 s to 0.1 s (1 sample)" in result.stderr
+    assert "adjusted 'start_time' from 0.125 s to 0.15 s (3 samples)" in result.stderr
+    assert b'"timing_warnings"' in aligned_recording.read_bytes()
+
+
     compact = directory / 'rate.s7sweep'
     invoke('--duration', '2', '--sweep-file', str(compact), '--diagram-sweep')
     stream = io.BytesIO(compact.read_bytes())
@@ -338,6 +364,7 @@ def test_sampling_rate_sweep(command, directory):
     selected = [*command, 'simulate', '--schema', str(selected_path)]
     selected_path.write_text(json.dumps(graph))
     invoke('--rates', '[20,40]', '--steps', '20', error='were designed for 20 Hz', selected=selected)
+    invoke('--rates', '[20,40]', '--steps', '20', '--snap-timings', error='were designed for 20 Hz', selected=selected)
 
     graph['schema']['elements'][-1].update(type='Resampler', params={'output_rate_hz': 10})
     graph['probes'].append({'name': 'filtered', 'element': 'filter', 'port': 0})

@@ -421,7 +421,8 @@ namespace detail {
 enum class ArrayExecution { Disabled, Registered, Experimental };
 
 static CheckedSchema check_schema_impl(const Schema& nested_schema, bool resolve_timing,
-                                       ArrayExecution arrays = ArrayExecution::Disabled) {
+                                       ArrayExecution arrays = ArrayExecution::Disabled,
+                                       std::vector<TimingAdjustment>* adjustments = nullptr) {
     CheckedSchema checked;
     // Nested schemas are inlined first (ADR-024): every check below sees the
     // flattened graph, so a nested schema behaves exactly like its contents.
@@ -506,7 +507,17 @@ static CheckedSchema check_schema_impl(const Schema& nested_schema, bool resolve
                 const auto rate = checked.rates.find(id);
                 if (rate == checked.rates.end() || !checked.elements[index]) continue;
                 try {
-                    checked.elements[index]->adopt_rate(rate->second);
+                    auto* element = checked.elements[index].get();
+                    if (auto* timing = adjustments ? dynamic_cast<SampleGridTiming*>(element) : nullptr) {
+                        std::optional<TimingAdjustment> adjustment;
+                        timing->adopt_rate_adjusting_timing(rate->second, adjustment);
+                        if (adjustment) {
+                            adjustment->element = id;
+                            adjustments->push_back(std::move(*adjustment));
+                        }
+                    } else {
+                        element->adopt_rate(rate->second);
+                    }
                 } catch (const std::invalid_argument& error) {
                     checked.errors.push_back("Element '" + id + "' at " + rate->second.to_string() + ": " + error.what());
                 }
@@ -903,9 +914,10 @@ static CheckedSchema check_schema_impl(const Schema& nested_schema, bool resolve
 }
 
 static CheckedSchema check_executable_schema(const Schema& schema, const bool resolve_timing,
-                                             ArrayExecution arrays = ArrayExecution::Disabled)
+                                             ArrayExecution arrays = ArrayExecution::Disabled,
+                                             std::vector<TimingAdjustment>* adjustments = nullptr)
 {
-    auto checked = check_schema_impl(schema, resolve_timing, arrays);
+    auto checked = check_schema_impl(schema, resolve_timing, arrays, adjustments);
     if (checked.errors.empty()) {
         const auto& elements = checked.flat->elements();
         const auto array = std::ranges::find_if(elements, [](const ElementSpec& spec) { return spec.array_metadata != nullptr; });
@@ -917,7 +929,10 @@ static CheckedSchema check_executable_schema(const Schema& schema, const bool re
 }
 
 CheckedSchema check_schema(const Schema& schema) { return check_executable_schema(schema, true); }
-CheckedSchema check_local_schema(const Schema& schema) { return check_executable_schema(schema, true, ArrayExecution::Registered); }
+CheckedSchema check_local_schema(const Schema& schema) { return check_local_schema(schema, nullptr); }
+CheckedSchema check_local_schema(const Schema& schema, std::vector<TimingAdjustment>* adjustments) {
+    return check_executable_schema(schema, true, ArrayExecution::Registered, adjustments);
+}
 CheckedSchema check_experimental_array_schema(const Schema& schema) { return check_executable_schema(schema, true, ArrayExecution::Experimental); }
 CheckedSchema check_schema_structure(const Schema& schema) { return check_executable_schema(schema, false); }
 CheckedSchema check_local_schema_structure(const Schema& schema) { return check_executable_schema(schema, false, ArrayExecution::Registered); }

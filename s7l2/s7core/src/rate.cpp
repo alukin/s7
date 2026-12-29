@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 #include "s7/rate.hpp"
+#include "s7/element.hpp"
 
 #include <boost/multiprecision/cpp_int.hpp>
 
 #include <charconv>
+#include <algorithm>
 #include <cmath>
 #include <format>
 #include <numeric>
@@ -52,6 +54,14 @@ cpp_rational positive_decimal(std::string_view text)
     }
     return cpp_rational(numerator, denominator);
 }
+
+cpp_rational decimal_duration(double seconds)
+{
+    char buffer[64];
+    const auto encoded = std::to_chars(buffer, buffer + sizeof buffer, seconds);
+    if (encoded.ec != std::errc{}) throw std::invalid_argument("Cannot represent duration.");
+    return positive_decimal({buffer, static_cast<std::size_t>(encoded.ptr - buffer)});
+}
 }
 
 Rate Rate::parse_hz(std::string_view hz)
@@ -80,10 +90,7 @@ std::uint64_t Rate::complete_steps(double seconds) const
     if (!std::isfinite(seconds) || seconds < 0)
         throw std::invalid_argument("Run duration must be finite and nonnegative.");
     if (seconds == 0) return 0;
-    char buffer[64];
-    const auto encoded = std::to_chars(buffer, buffer + sizeof buffer, seconds);
-    if (encoded.ec != std::errc{}) throw std::invalid_argument("Cannot represent run duration.");
-    const auto duration = positive_decimal({buffer, static_cast<std::size_t>(encoded.ptr - buffer)});
+    const auto duration = decimal_duration(seconds);
     const cpp_int steps = boost::multiprecision::numerator(duration) * numerator /
                           (boost::multiprecision::denominator(duration) * denominator);
     if (steps > std::numeric_limits<std::uint64_t>::max())
@@ -134,10 +141,36 @@ std::optional<std::uint64_t> Rate::whole_samples(const double seconds) const
 {
     if (!std::isfinite(seconds) || seconds < 0) return std::nullopt;
     const long double samples = static_cast<long double>(seconds) * numerator / denominator;
-    if (samples > static_cast<long double>(std::numeric_limits<std::uint64_t>::max())) return std::nullopt;
     const long double whole = std::round(samples);
-    if (std::abs(samples - whole) > 1e-6L) return std::nullopt;
+    if (whole >= 0x1p64L || std::abs(samples - whole) > 1e-6L) return std::nullopt;
     return static_cast<std::uint64_t>(whole);
+}
+
+std::uint64_t detail::duration_samples(const Rate& rate, const double seconds, const std::string_view name,
+    std::optional<TimingAdjustment>* adjustment, std::uint64_t minimum, std::uint64_t maximum)
+{
+    if (const auto samples = rate.whole_samples(seconds)) return *samples;
+    if (!std::isfinite(seconds) || seconds < 0)
+        throw std::invalid_argument(std::format("'{}' must be a finite, nonnegative time in seconds.", name));
+    const auto samples = static_cast<long double>(seconds) * rate.numerator / rate.denominator;
+    if (samples >= 0x1p64L)
+        throw std::invalid_argument(std::format("'{}' of {} s exceeds the supported sample count at {}.",
+                                                name, seconds, rate.to_string()));
+    if (adjustment) {
+        // Use the configured decimal so exact half samples round later even
+        // when the binary64 representation of the duration rounds down.
+        const auto duration = decimal_duration(seconds);
+        const cpp_int numerator = boost::multiprecision::numerator(duration) * rate.numerator;
+        const cpp_int denominator = boost::multiprecision::denominator(duration) * rate.denominator;
+        const cpp_int rounded = (2 * numerator + denominator) / (2 * denominator);
+        const auto aligned = rounded >= maximum ? maximum : std::max(rounded.convert_to<std::uint64_t>(), minimum);
+        adjustment->emplace(TimingAdjustment{{}, std::string(name), rate, seconds, aligned});
+        return aligned;
+    }
+    throw std::invalid_argument(std::format(
+        "'{}' of {} s falls between samples at {} ({} samples). "
+        "Choose a sampling rate or adjust '{}' so the time lands on a sample boundary.",
+        name, seconds, rate.to_string(), static_cast<double>(samples), name));
 }
 
 Rate Rate::reduced(const std::uint64_t numerator, const std::uint64_t denominator)

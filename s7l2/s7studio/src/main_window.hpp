@@ -317,6 +317,7 @@ private:
     QToolButton* problemsStatus_ = nullptr;
     // Warnings from loading the diagram (e.g. another plugin version), shown under Problems.
     std::vector<QString> loadWarnings_;
+    QString sweepError_;
     QDockWidget* elementPickerDock_ = nullptr;
     ui::ElementPickerPanel* elementPickerPanel_ = nullptr;
     QDockWidget* headlessNodesDock_ = nullptr;

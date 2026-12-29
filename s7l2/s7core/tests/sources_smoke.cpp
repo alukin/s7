@@ -343,6 +343,29 @@ void registry() {
 }
 }
 
+void adjusted_source_timings() {
+    s7::Schema schema("timed sources");
+    schema.set_rate(s7::Rate::from_hz(10));
+    schema.add_element("step", [] { return std::make_unique<s7::StepGenerator>(0, 1, std::nullopt, .15); });
+    schema.add_element("chirp", [] { return std::make_unique<s7::ChirpGenerator>(1, 2, .025, std::nullopt); });
+    schema.add_element("prbs", [] { return std::make_unique<s7::PRBSGenerator>(7, 1, .025, std::nullopt); });
+    rejects([&] { static_cast<void>(s7::Compiler::compile(schema)); });
+    std::vector<s7::TimingAdjustment> adjustments;
+    s7::NodeRuntime runtime(s7::Compiler::compile_with_timing_adjustments(schema, adjustments));
+    require(adjustments.size() == 3, "Every adjusted source is reported");
+    require(adjustments[0].element == "step" && adjustments[0].parameter == "start_time" && adjustments[0].samples == 2,
+            "A tie moves to the later sample");
+    require(adjustments[1].parameter == "sweep_time" && adjustments[1].samples == 1 &&
+            adjustments[2].parameter == "bit_time" && adjustments[2].samples == 1,
+            "Chirp and PRBS durations stay positive");
+    for (int i = 0; i < 5; ++i) {
+        runtime.step();
+        require(runtime.output_of<s7::SignalType::F64>("step") == (i >= 2 ? 1 : 0),
+                "The step uses the adjusted sample index");
+    }
+    rejects([&] { static_cast<void>(s7::Compiler::compile(schema)); });
+}
+
 int main() {
     try {
         waveforms<s7::SignalType::F16>(); waveforms<s7::SignalType::F32>();
@@ -366,6 +389,7 @@ int main() {
         rejects([] {s7::StepGenerator bad(0,1,1000.0,0.0005);}); // not a whole number of samples
         registry();
         binary128_waveforms();
+        adjusted_source_timings();
         std::cout << "Sources: waveforms, VCO/chirp phase, maximal PRBS periods, delta integration, registry and validation passed\n";
     } catch(const std::exception& e) {std::cerr << e.what() << '\n';return 1;}
 }

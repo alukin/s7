@@ -254,6 +254,14 @@ badge marks the element on the diagram. **Run → Run Sweep…** lists the
 marked parameters and initializes **Duration (s)** and **Sampling rate (Hz)**
 from Run Configuration. Enable **Sweep sampling rates** to combine the
 parameter combinations with a rate list or a linear or geometric range.
+Studio starts a new rate list with the configured rate and its doubled and
+quadrupled rates. For custom rates, check that element timings such as an
+impulse's `start_time` land on a sample boundary at every selected rate.
+To use an off-grid timing, enable **Snap off-grid element timings to samples**.
+The sweep uses the nearest valid sample for that element at its effective rate.
+**Timing adjustments** lists the requested and applied times for each affected
+run. Saved sweep results retain these warnings. Sweep errors appear in
+**Problems** and can be copied from either window.
 Use Hz for the endpoints and linear spacing, and a dimensionless factor
 for geometric spacing. A list can contain exact fractions such as
 `"30000/1001"`. The preview shows the resolved rates, run count, sample

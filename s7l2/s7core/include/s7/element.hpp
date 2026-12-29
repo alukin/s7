@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <span>
@@ -88,6 +89,22 @@ template <SignalType Type>
 enum class Feedthrough : std::uint8_t {
     Direct,
     None,
+};
+
+struct TimingAdjustment {
+    std::string element;
+    std::string parameter;
+    Rate rate;
+    double requested_seconds{};
+    std::uint64_t samples{};
+};
+
+// Optional capability for rate-following elements with a sample-aligned time.
+// Ordinary compilation still uses Element::adopt_rate and validates strictly.
+class SampleGridTiming {
+public:
+    virtual ~SampleGridTiming() = default;
+    virtual void adopt_rate_adjusting_timing(const Rate& rate, std::optional<TimingAdjustment>& adjustment) = 0;
 };
 
 /// Signal processing element base class.
@@ -250,12 +267,9 @@ template <typename T>
 
 // A duration parameter as a whole number of samples at `rate`; throws
 // std::invalid_argument naming the parameter when it has no exact meaning.
-[[nodiscard]] inline std::uint64_t duration_samples(const Rate& rate, const double seconds, const std::string_view name)
-{
-    if (const auto samples = rate.whole_samples(seconds)) return *samples;
-    throw std::invalid_argument("'" + std::string(name) + "' of " + std::to_string(seconds) +
-                                " s is not a whole number of samples at " + rate.to_string() + ".");
-}
+[[nodiscard]] std::uint64_t duration_samples(const Rate& rate, double seconds, std::string_view name,
+    std::optional<TimingAdjustment>* adjustment = nullptr, std::uint64_t minimum = 0,
+    std::uint64_t maximum = std::numeric_limits<std::uint64_t>::max());
 } // namespace detail
 
 } // namespace s7

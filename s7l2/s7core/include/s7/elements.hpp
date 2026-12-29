@@ -1044,7 +1044,7 @@ private:
 /// Trailing-edge PWM. Duty is sampled at each carrier boundary and held for
 /// the whole period. Output is numeric 0/1, suitable for a switched plant.
 template <SignalType Type>
-class PwmT final : public Element {
+class PwmT final : public Element, public SampleGridTiming {
 public:
     using value_type = signal_storage_t<Type>;
 
@@ -1083,18 +1083,30 @@ public:
     }
     void adopt_rate(const Rate& rate) override
     {
-        if (!follows_rate_) return;
-        rate_ = rate;
-        configure();
+        adopt(rate, nullptr);
+    }
+    void adopt_rate_adjusting_timing(const Rate& rate, std::optional<TimingAdjustment>& adjustment) override
+    {
+        adopt(rate, &adjustment);
     }
 
 private:
-    void configure()
+    static constexpr std::uint64_t min_period_samples = 2;
+    static constexpr std::uint64_t max_period_samples = 65504;
+    void adopt(const Rate& rate, std::optional<TimingAdjustment>* adjustment)
     {
-        period_samples_ = detail::duration_samples(*rate_, period_, "period");
-        if (period_samples_ < 2 || period_samples_ > 65504) {
-            throw std::invalid_argument("PWM period must be 2..65504 samples; it is " + std::to_string(period_samples_) + ".");
+        if (!follows_rate_) return;
+        rate_ = rate;
+        configure(adjustment);
+    }
+    void configure(std::optional<TimingAdjustment>* adjustment = nullptr)
+    {
+        const auto samples = detail::duration_samples(*rate_, period_, "period", adjustment,
+                                                       min_period_samples, max_period_samples);
+        if (samples < min_period_samples || samples > max_period_samples) {
+            throw std::invalid_argument("PWM period must be 2..65504 samples; it is " + std::to_string(samples) + ".");
         }
+        period_samples_ = static_cast<std::size_t>(samples);
     }
     double period_;
     bool follows_rate_;

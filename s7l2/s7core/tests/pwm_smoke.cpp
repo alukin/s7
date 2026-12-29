@@ -79,6 +79,16 @@ void boundaries() {
     s7::PWM odd(0.0045, std::nullopt);
     try { odd.adopt_rate(s7::Rate::from_hz(1000)); } catch(const std::invalid_argument&) {rejected=true;}
     require(rejected, "Adopting a rate the period does not fit is rejected");
+    s7::PWM short_period(0.00125, std::nullopt);
+    std::optional<s7::TimingAdjustment> adjustment;
+    short_period.adopt_rate_adjusting_timing(s7::Rate::from_hz(1000), adjustment);
+    require(adjustment && adjustment->parameter == "period" && adjustment->samples == 2,
+            "An off-grid period uses the nearest valid PWM period");
+    short_period.bind_inputs(half_binding);
+    short_period.step();
+    require(short_period.output_ports()[0].as<double>() == 1, "Adjusted carrier starts high");
+    short_period.step();
+    require(short_period.output_ports()[0].as<double>() == 0, "Adjusted carrier ends low");
 }
 
 void example() {
