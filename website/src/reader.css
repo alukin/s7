@@ -1,0 +1,46 @@
+.reader {overflow-wrap:anywhere}
+.reader .mast {
+  background:linear-gradient(100deg,#f6f9ff 28%,transparent),linear-gradient(#dae4fc80 1px,transparent 1px),linear-gradient(90deg,#dae4fc80 1px,transparent 1px),#f7faff;
+  background-size:auto,36px 36px,36px 36px,auto;
+  border-bottom:1px solid var(--line);
+  padding:28px 0 44px;
+}
+.trail {color:var(--muted);font-size:14px;margin-bottom:38px}
+.trail span {margin:0 7px;color:#7585a1}
+.reader a:not(.btn) {color:#164aca}
+.reader a:not(.btn):hover {text-decoration:underline;text-underline-offset:3px}
+.reader h1 {max-width:27ch;font-size:clamp(34px,4.2vw,56px);margin:14px 0;letter-spacing:-.045em}
+.reader p {max-width:72ch}
+.reader .mast p {font-size:19px}
+.reader .btn {margin-top:22px;width:fit-content}
+.reader .layout {display:grid;grid-template-columns:minmax(0,780px) minmax(200px,1fr);gap:8%;padding:44px 0 80px}
+.reader .column,.reader .side {min-width:0}
+.reader .side {border-left:1px solid var(--line);padding-left:24px;align-self:start;font-size:15px}
+.side a {display:block;margin:13px 0}
+.side .label:not(:first-child) {margin-top:36px}
+.side p {font-size:14px}
+.openlab {border-left:3px solid var(--blue);background:#f4f7ff;padding:16px 20px;margin-bottom:28px}
+.reader h2 {font-size:clamp(24px,3vw,32px);letter-spacing:-.035em;line-height:1.2;margin:36px 0 16px}
+.reader h3 {margin-top:26px}
+.prose {font-size:17px;line-height:1.7}
+.prose p,.demo p,.prose li {margin:12px 0;color:#283c56}
+.prose ol,.prose ul {padding-left:1.4em}
+.prose h2:first-child {margin-top:0}
+.prose table {display:block;overflow:auto;border-collapse:collapse;text-align:left;margin:24px 0;font-size:15px}
+.prose th,.prose td {padding:10px 14px;vertical-align:top;min-width:100px;border-bottom:1px solid var(--line);overflow-wrap:normal}
+.prose th {background:#eff4ff}
+.prose pre {padding:20px;overflow:auto;background:#142342;border-radius:8px;color:#f3f6ff}
+.prose code {font:14px/1.6 'IBM Plex Mono',monospace}
+.prose :not(pre)>code {background:#eef3fc;padding:2px 4px}
+.prose img,.demo img {max-width:100%;height:auto}
+.demo img {margin:12px 0;border:1px solid var(--line)}
+.directory a {display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid var(--line);padding:16px 0}
+.directory p {font-size:15px;margin-top:6px}
+@media(max-width:850px){
+  .reader .layout {grid-template-columns:100%;gap:34px;padding-top:26px}
+  .reader .mast p,.prose {font-size:16px}
+  .reader .side {padding:20px 0 0;border-left:0;border-top:1px solid var(--line)}
+  .trail {margin-bottom:22px}
+}
+@media(min-width:781px) and (max-width:940px){nav{gap:13px}.bar{font-size:14px}}
+.reader figure figcaption {line-height:1.6;color:var(--muted)}

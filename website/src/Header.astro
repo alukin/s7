@@ -1,0 +1,37 @@
+---
+import {base,href,root} from "./config";
+const mark=base+"s7.svg";
+---
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href={base}>
+          <img width="37" height="37" src={mark} alt="" />
+          S7
+        </a>
+        <nav id="nav">
+          <a href={href("examples")}>Examples</a>
+          <a href={href("study")}>Study</a>
+          <a href={href("articles")}>Articles</a>
+          <a href={href("download")}>Download</a>
+          <a href={base+"#about"}>About</a>
+        </nav>
+        <a href={root} class="github">
+          <svg viewBox="0 0 24 24" width="20" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.16c-3.24.7-3.92-1.37-3.92-1.37-.53-1.35-1.29-1.7-1.29-1.7-1.06-.73.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.4-1.26.74-1.55-2.58-.3-5.3-1.29-5.3-5.75 0-1.27.45-2.31 1.2-3.13-.12-.3-.52-1.48.12-3.09 0 0 .98-.31 3.2 1.2a11.2 11.2 0 0 1 5.82 0c2.22-1.51 3.2-1.2 3.2-1.2.64 1.61.24 2.79.12 3.09.75.82 1.2 1.86 1.2 3.13 0 4.47-2.72 5.45-5.31 5.74.42.37.79 1.07.79 2.16v3.17c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"
+            />
+          </svg>
+          GitHub ↗
+        </a>
+        <button
+          id="menu"
+          aria-expanded="false"
+          aria-controls="nav"
+          aria-label="Navigation"
+        >
+          ☰
+        </button>
+      </div>
+    </header>
+<script src="./menu.ts"></script>

@@ -1,0 +1,135 @@
+import {topics} from './topics';
+import {labs,subjects,labPath} from './catalog';
+import {articles} from './articles';
+import {docs,download,release,href} from './config';
+
+export interface Page {
+  slug:string; title:string; description:string; kind:'hub'|'article'|'lab'|'software';
+  body:string; parent?:string; links?:string[]; image?:string; alt?:string;
+  lab?:typeof labs[number];
+}
+const research='s7l2/docs/NUMERICAL_RESULTS_INDEX.md';
+const essay=(id:string)=>'articles/'+id;
+const gallery=[
+  ['Lorenz attractor','07-lorenz-overview','lorenz/lorenz_attractor','Run 40 seconds at 4 kHz. Compare the nearby initial conditions in Scope, then open the base trajectory to inspect the two lobes in 3D.'],
+  ['Buck converter','02-buck-diagram','buck/buck_pid_load_step','Trace the voltage feedback path through the PID controller. Inspect voltage_scope around the load step and measure the time it takes to recover.'],
+  ['AM detection','05-am-live-spectrum','signal_measurement/am_coherent_detection','Open message_live and run for 2 seconds at 10 kHz. Locate the carrier and both sidebands before comparing the original and recovered waveforms.'],
+  ['RLC frequency response','11-rlc-bode','frequency_response/rlc','Run 2 seconds at 1,024 Hz and inspect the captured impulse in Frequency response. Compare the peak with the analytical second-order reference.'],
+  ['Chirp spectrogram','09-chirp-stft','time_frequency/chirp','Run 8 seconds at 1,024 Hz. Follow the spectral ridge through time. A full-record spectrum shows which frequencies occurred but loses their order.'],
+  ['Fourier synthesis','13-fourier-synthesis','SP01','Open SP01 under File → Open Labs. Run 2 seconds at 128 Hz. Compare the one-, three- and five-term sums with the 2 Hz square wave.']
+];
+export const examples=gallery.map(([title,image,file,body])=>({title,image,body,
+ url:file==='SP01'?href(labPath(file)):docs+'s7l2/examples/'+file+'.s7diagram'}));
+const hubs:Page[]=[
+ {slug:'study',kind:'hub',title:'Study signals and systems with 84 S7 labs',
+ description:'Choose a practical lab in signal processing, control, radio or audio. Use a free MIT OpenCourseWare reading and test your prediction in S7 Studio.',
+ body:`## Where to start
+
+New to block diagrams? Begin with [one sample of memory](/s7/study/unit-delay/). It takes about 30 minutes and needs no hardware. For a first spectrum experiment, try [Fourier synthesis](/s7/study/fourier-synthesis/).
+
+Open **File → Open Labs…** in Studio and choose the lab ID. In Studio Help, follow the diagram link to make a writable copy with the supporting files. Predict one output before running the model, then vary one setting and explain the change.
+
+The 48 electrical engineering labs cover foundations, DSP, control and inference. The 24 radio labs and 12 audio labs extend that work to complete signal chains. S7 contributors wrote these exercises independently. MIT does not sponsor or endorse S7.`,
+ links:subjects.map(s=>s[1])},
+ {slug:'simulation',kind:'hub',title:'Block diagram simulation with S7',
+ description:'Build a causal feedback model, run it in Studio and check the first samples against a difference equation. Then compare integration rules and sample rates.',
+ body:`## Build a running sum with feedback
+
+Start a diagram with a constant 1 V source and a summing block. Return the output through a one-sample delay initialized to zero and a gain of 0.5. Connect a Scope to the output and to the delayed value. [FN01](/s7/study/unit-delay/) provides the complete diagram.
+
+Run for two seconds at 10 Hz. The first sum is 1 V because the delay still holds zero. One step later the stored value contributes half a volt. The sequence approaches 2 V. If your first point is zero, check whether you also delayed the input.
+
+## Choose the next experiment
+
+Change the initial state to separate natural and forced response. To study numerical integration, keep the physical time constant fixed and vary the sample interval. For a distributed graph, identify which state makes each feedback loop causal before choosing node boundaries.`,
+ links:[labPath('FN01'),labPath('FN02'),essay('causal-feedback'),essay('sample-rate-and-time'),'distributed']},
+ {slug:'distributed',kind:'hub',title:'Distributed causal simulation across S7 nodes',
+ description:'Plan a static single-rate diagram across headless runtimes, pair network streams explicitly and catch circular dependencies before deployment.',
+ body:`## A two-node experiment
+
+Put a signal source and NetSink on one node. Pair the sink with a NetSource on the second node using the same stream ID. Connect the receiver to a filter or observer. Each node owns its local state. S7 plans the send before the corresponding receive.
+
+A return stream changes the problem. If each outgoing value depends directly on an incoming value from the other node, neither node can start. Include explicit causal memory on the feedback path if the model calls for it. Network transit time cannot define the initial state.
+
+## Check the plan offline
+
+From a working directory with your saved diagram, run the planner without contacting a device.
+
+~~~sh
+s7ctl check diagram.s7diagram --write planned.json
+~~~
+
+Inspect the planned graph and stream pairs before deployment. The supported scheduling profile is static and single-rate. A valid causal schedule does not guarantee a physical deadline or synchronized hardware clocks.
+
+[Read the scheduling contract and deployment procedure](${docs}s7l2/docs/DISTRIBUTED_CAUSAL_SCHEDULE.md).`,
+ links:[essay('causal-feedback'),'simulation',labPath('SDR24')]},
+ {slug:'examples',kind:'hub',title:'Engineering simulation examples in S7 Studio',
+ description:'Run six S7 examples covering nonlinear dynamics, feedback, AM radio, RLC circuits, spectrograms and Fourier synthesis. Inspect the traces in Studio.',
+ body:`Open **File → Example Diagrams…** in Studio for the first five models. Double-click an observer to inspect its output. The final example is a teaching lab. These [Studio captures](${docs}screenshots/README.md) come from several S7 versions, so some controls may have moved.`,
+ links:['simulation','study','articles']},
+ {slug:'articles',kind:'hub',title:'Engineering articles and numerical experiments',
+ description:'Read ten practical investigations of solver accuracy, sample rates, control design, radio receivers and audio effects. Reproduce each result with S7.',
+ body:'Start with a measured result or a prediction. Each article links to the matching lab or research record so you can change the assumptions and repeat the experiment.',
+ links:articles.map(a=>essay(a.id))},
+ {slug:'numerical-accuracy',kind:'hub',title:'Numerical accuracy and solver verification',
+ description:'Examine S7 integration error, precision and convergence against analytical references, including cases where two implementations agree on a wrong result.',
+ body:`## Agreement is only the first check
+
+A discrete recurrence tests whether the implementation executed its update correctly. An analytical solution tests whether that update approximates the intended system. In the [earlier nonlinear study](${docs}s7_numeric_correctness/REPORT.md), eight matched pendulum runs agreed bit for bit with an independent trapezoid implementation yet predicted the wrong sampled regime.
+
+## Results from the 0.3.1 development cycle
+
+| Test | Observation | What to check |
+|---|---|---|
+| RC pulse, 1,024 Hz, F128 | Maximum voltage error of 4.647e−16 V for Gauss and 2.790e−15 V for classical RK4 | Both pulse edges lie on samples |
+| RC edge between samples, 128 Hz | Snapping introduced 3.899 mV of error | Compare the requested and applied edge times |
+| Harmonic oscillator, F64 | Smallest observed Gauss error at 2,048 Hz on this grid | Higher rates can accumulate more rounding error |
+| Sampled relay oscillator | All 80 runs matched the sampled reference at each publication | Sampled switching and continuous switching are different references |
+
+These measurements describe specific fixtures. The [numerical results index](${docs}${research}) identifies source revisions, build profiles and reproduction commands. Consult the [limitations register](${docs}s7_numeric_correctness/KNOWN_NUMERICAL_LIMITATIONS.md) alongside the [latest precision checks](${docs}s7l2/docs/NUMERICAL_VALIDATION_MATRIX.md#release-precision-rerun).`,
+ links:articles.slice(0,3).map(a=>essay(a.id))},
+ {slug:'download',kind:'software',title:'Download S7 for Windows and Linux',
+ description:'Get S7 Studio and the headless runtime for Linux or Windows. Choose a portable build or a distribution package and run your first feedback model.',
+ body:`## Select a package for S7 ${release}
+
+[Open the GitHub release files](${download}) and download the matching package and SHA256SUMS. Compare the checksum using sha256sum on Linux or Get-FileHash with SHA256 on Windows.
+
+| Platform | Package | First launch |
+|---|---|---|
+| Windows 10 or later, x86-64 | Windows ZIP | Extract the whole archive and open s7studio.exe |
+| Linux x86-64 with compatible libraries | Linux tar.gz | Extract and run ./s7studio in the extracted directory |
+| Fedora 45 x86-64 | RPM | Install matching s7 and s7-studio packages |
+| Ubuntu 26.04 LTS amd64 | DEB | Install matching s7 and s7-studio packages |
+
+The portable Windows build includes PortAudio. The portable Linux build also supports SDR. Check the [installation guide](${docs}s7l2/docs/INSTALL.md) for exact commands, dependencies and troubleshooting. For other environments see the [source build guide](${docs}s7l2/README.md#build).
+
+## Verify your first run
+
+In Studio select **File → Open Labs…** and choose FN01. Run the saved diagram at 10 Hz for two seconds. The first three outputs should be 1 V, 1.5 V and 1.75 V. This exercise needs no radio, microphone or network device.`,
+ links:[labPath('FN01'),'examples','study']}
+];
+const lessons=[
+ 'Use FN01–FN03 to follow the first sample and the initial state. In FN05–FN08 keep the physical model fixed while testing different integration rules.',
+ 'Try SP01 before SP03. Then compare leakage and window normalization in SP08 and SP09 before interpreting short-time spectra.',
+ 'Start with CT01–CT03 to establish the plant response. CT04 and CT05 add control and saturation. Use CT07 to check the stability margins before tuning a compensator.',
+ 'Begin with repeated measurements in IN01. After estimating delays and power spectra, use IN05 to compare missed detections and false alarms.',
+ 'Start with SDR01 to verify the sign of frequency in I/Q data. Then try the AM receiver in SDR08. The later labs assume familiarity with Fourier analysis, filtering and probability.',
+ 'Start offline with the stereo fixtures. Compare the time and frequency views before changing a parameter. In AU12, isolate each stage by bypassing the others.'
+];
+const subjectsPages:Page[]=subjects.map(([prefix,slug,title,description],i)=>({
+ slug,title,description,kind:'hub',parent:'study',body:lessons[i],
+ links:labs.filter(l=>l.subject[0]===prefix).map(l=>l.slug)
+}));
+export const pages:Page[]=[...hubs,...subjectsPages,
+ ...articles.map(a=>({slug:essay(a.id),title:a.title,description:a.description,
+ kind:'article' as const,parent:'articles',body:a.body,links:[labPath(a.lab),labs.find(l=>l.id===a.lab)!.subject[1]]})),
+ ...labs.map(lab=>({
+   slug:lab.slug,title:lab.title+' · '+lab.id,kind:'lab' as const,parent:lab.subject[1],
+   description:topics[lab.id]
+     ? topics[lab.id]+' in S7. '+lab.title+(/[?!]$/.test(lab.title)?' ':'. ')+'Run lab '+lab.id+' and compare your prediction with the measured response.'
+     : 'Run '+lab.id+' in S7 Studio. Explore '+lab.title+' with the supplied diagrams, inputs and verification notes.',
+   body:lab.source,lab
+ }))
+];
+export const bySlug=new Map(pages.map(p=>[p.slug,p]));
+if(bySlug.size!==pages.length)throw Error('Duplicate page slug');

@@ -1,0 +1,102 @@
+---
+import '@fontsource-variable/inter';
+import '@fontsource/ibm-plex-mono/400.css';
+import '../style.css';
+import '../reader.css';
+import Header from '../Header.astro';
+import Footer from '../Footer.astro';
+import Head from '../Head.astro';
+import {pages, bySlug, examples} from '../pages-data';
+import {render} from '../render';
+import {audio} from '../audio';
+import {docs,root,href,download} from '../config';
+import {labs} from '../catalog';
+import {topics} from '../topics';
+import {articles} from '../articles';
+import {Image} from 'astro:assets';
+
+export function getStaticPaths(){
+  return pages.map(page=>({params:{path:page.slug},props:{page}}));
+}
+const {page}=Astro.props;
+const {slug,title,kind,description,lab,parent}=page;
+const group=parent?bySlug.get(parent):null;
+const crumbs=[['S7','']];
+if(group?.parent)crumbs.push(['Study','study']);
+if(group)crumbs.push([group.slug==='study'?'Study':group.slug==='articles'?'Articles':group.title,group.slug]);
+crumbs.push([lab?.id??title,slug]);
+const body=render(page.body || audio[lab!.id],lab?.path);
+const groupLabs=labs.filter(l=>l.subject===lab?.subject);
+const related=groupLabs.filter(l=>Math.abs(groupLabs.indexOf(l)-groupLabs.indexOf(lab!))===1);
+const readings=articles.filter(a=>a.lab===lab?.id);
+const files='s7l2/education/'+(lab?.folder??'');
+const images=import.meta.glob<{default:ImageMetadata}>('../../../screenshots/*.png',{eager:true});
+const illustrations:Record<string,[string,string]>={
+ 'articles/rlc-resonance':['11-rlc-bode','A second RLC example compares the measured impulse response in blue with the continuous reference in orange at a 1,024 Hz sample rate.'],
+ 'study/fourier-synthesis':['13-fourier-synthesis','Studio shows the Fourier synthesis lab with its weighted harmonics.'],
+ 'study/chirp-resonance':['10-resonant-chirp-cwt','Related example from the Studio gallery. A chirp drives a resonant system and the wavelet map shows when the output is strongest.'],
+ 'simulation':['07-lorenz-overview','A larger example in Studio pairs the Lorenz diagram with two time traces and a three-dimensional trajectory.'],
+};
+const illustration=illustrations[slug];
+const category=lab?topics[lab.id]??lab.subject[2]:kind==='article'?'Engineering article':slug==='download'?'Get S7':'S7 guide';
+const mit=lab?.id.startsWith('AU')?'6-341-discrete-time-signal-processing-fall-2005':lab?.id.startsWith('SDR')?'6-02-introduction-to-eecs-ii-digital-communication-systems-fall-2012':lab?.id.startsWith('CT')?'16-06-principles-of-automatic-control-fall-2012':lab?.id.startsWith('IN')?'6-011-signals-systems-and-inference-spring-2018':'6-003-signals-and-systems-fall-2011';
+---
+<!doctype html>
+<html lang="en">
+<head><Head {slug} {title} {description} {kind} {crumbs}/></head>
+<body>
+<Header/>
+<main class="reader" data-lab={lab?.id}>
+<div class="mast">
+<div class="wrap">
+<div class="trail" aria-label="Breadcrumbs" role="navigation">
+{crumbs.slice(0,-1).map(([name,path])=><><a href={href(path)}>{name}</a><span aria-hidden="true"> / </span></>)}{lab?.id??title}
+</div>
+<div class="label">{category}</div>
+<h1>{title}</h1>
+{!lab&&<p>{description}</p>}
+{slug==='download'&&<a class="btn primary" href={download}>Get release files ↗</a>}
+</div>
+</div>
+<div class="wrap layout">
+<div class="column">
+{lab&&<aside class="openlab">In S7 Studio, choose <strong>File → Open Labs…</strong> and find <strong>{lab.id}</strong>. Keep the diagram and its data files together in a writable copy. <a href={href('download')}>Get Studio →</a></aside>}
+<div class="prose" set:html={body}/>
+ {illustration&&<figure class="demo">
+<Image src={images['../../../screenshots/'+illustration[0]+'.png'].default} width={940} alt={illustration[1]}/>
+<figcaption>{illustration[1]}</figcaption>
+</figure>}
+{slug==='examples'&&examples.map(e=><div class="demo">
+<h2>{e.title}</h2>
+<p>{e.body}</p>
+<a href={images['../../../screenshots/'+e.image+'.png'].default.src}><Image src={images['../../../screenshots/'+e.image+'.png'].default} width={940} alt={e.title+" in Studio. "+e.body.split(". ").at(-1)} /></a>
+<a href={e.url}>Open the {e.title} model {e.url.startsWith('/')?'→':'↗'}</a>
+</div>)}
+{page.links?.length>0&&<div class="directory">
+<h2>{slug==='study'?'Choose a subject':slug==='articles'?'All articles':group?.slug==='study'?'Lab guides':'Explore further'}</h2>
+{page.links.map(path=>{
+ const entry=bySlug.get(path)!;
+ return <a href={href(path)}><div><strong>{entry.title}</strong>{!entry.lab&&<p>{entry.description}</p>}</div><span>→</span></a>
+})}
+</div>}
+{lab&&<div class="directory"><h2>Continue studying</h2>
+{related.map(l=><a href={href(l.slug)}>{l.id} · {l.title}<span>→</span></a>)}
+{readings.map(r=><a href={href('articles/'+r.id)}>{r.title}<span>→</span></a>)}
+</div>}
+</div>
+<aside class="side">
+{lab&&<>
+<div class="label">Lab files</div>
+{lab.diagrams.map(d=><a href={docs+files+d}>{d} ↗</a>)}
+<a href={root+'/tree/main/'+files.slice(0,-1)}>All files on GitHub ↗</a>
+<a href={'https://ocw.mit.edu/courses/'+mit+'/'}>MIT OpenCourseWare ↗</a>
+<p>Independent S7 exercise. MIT does not sponsor or endorse S7.</p>
+</>}
+<div class="label">Explore S7</div>
+{[['study','Study guide'],['examples','Engineering examples'],['articles','Articles'],['simulation','Block diagrams'],['numerical-accuracy','Numerical accuracy'],['download','Download S7']].filter(([s])=>s!==slug).map(([s,name])=><a href={href(s)}>{name} →</a>)}
+</aside>
+</div>
+</main>
+<Footer/>
+</body>
+</html>

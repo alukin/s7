@@ -1,0 +1,20 @@
+// Subject terms complement the question-based titles of the teaching guides.
+export const topics:Record<string,string> = {
+ FN01:'Unit delay in feedback', FN02:'Natural and forced response', FN03:'Initial conditions',
+ FN04:'Impulse response', FN05:'Numerical integration', FN06:'Stability and pole mapping',
+ FN07:'Mechanical and electrical analogies', FN08:'Energy drift in oscillators',
+ FN09:'Causal feedback', FN10:'Discrete RC models',
+ SP01:'Fourier synthesis', SP02:'Beats and phase', SP03:'Sampling and aliasing',
+ SP04:'Sample and hold quantization', SP05:'Discrete convolution', SP06:'FIR filter design',
+ SP07:'Filter transfer functions', SP08:'DFT leakage', SP09:'Spectral window normalization',
+ SP10:'Circular convolution', SP11:'Short-time Fourier analysis', SP12:'Wavelets and STFT',
+ SP13:'Chirp response', SP14:'Coherent AM detection', SP15:'Noise and autocorrelation',
+ SP16:'Image filtering', CT01:'RC step response', CT02:'Damped oscillation',
+ CT03:'Sample rate and stability', CT04:'Integral control', CT05:'PI windup and anti-windup',
+ CT06:'Closed-loop poles', CT07:'Gain and phase margins', CT08:'Lead compensation',
+ CT09:'System identification', CT10:'State-space modes', CT11:'Pole placement',
+ CT12:'Linear quadratic regulation', CT13:'State observers', CT14:'Robust control',
+ IN01:'Ensemble statistics', IN02:'Cross-correlation', IN03:'Power spectral density',
+ IN04:'Random input identification', IN05:'Matched filtering', IN06:'Wiener filtering',
+ IN07:'Kalman filtering', IN08:'Time delay estimation',
+};

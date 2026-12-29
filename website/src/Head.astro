@@ -1,0 +1,33 @@
+---
+import {topics} from './topics';
+import {origin,base,root,homeTitle,homeDescription,release,download,href} from './config';
+const {slug='',title=homeTitle,description=homeDescription,kind='home',crumbs=[]}=Astro.props;
+const canonical=origin+href(slug);
+const image=origin+base+'share/'+(slug.replaceAll('/','-')||'home')+'.png';
+const article=kind==='article'||kind==='lab';
+const data:Record<string,unknown>[] = [{ '@context':'https://schema.org',
+ '@type': kind==='home'||slug==='download'?'SoftwareApplication':article?'Article':'CollectionPage',
+ url:canonical, name:kind==='home'||slug==='download'?'S7':title, description,image,
+ ...(article?{headline:title,mainEntityOfPage:canonical,author:{'@type':'Organization',name:'S7 contributors',url:root}}:{}),
+ ...(kind==='home'||slug==='download'?{softwareVersion:release,applicationCategory:'EducationalApplication',operatingSystem:['Windows','Linux'],downloadUrl:download,offers:{'@type':'Offer',price:'0',priceCurrency:'USD'}}:{})
+}];
+if(crumbs.length)data.push({'@context':'https://schema.org','@type':'BreadcrumbList',
+ itemListElement:crumbs.map(([name,path],i)=>({'@type':'ListItem',position:i+1,name,item:origin+href(path)}))});
+const id=title.split(' · ').at(-1);
+const pageTitle=kind==='lab'&&topics[id]?topics[id]+' — '+id+' | S7':slug?title+' | S7':title;
+---
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>{pageTitle}</title>
+<meta name="description" content={description}/>
+<link rel="icon" href={base+'s7.svg'}/>
+<link rel="canonical" href={canonical}/>
+<meta property="og:type" content={article?'article':'website'}/>
+<meta property="og:site_name" content="S7"/>
+<meta property="og:title" content={pageTitle}/>
+<meta property="og:description" content={description}/>
+<meta property="og:url" content={canonical}/>
+<meta property="og:image" content={image}/>
+<meta property="og:image:alt" content={title}/>
+<meta name="twitter:card" content="summary_large_image"/>
+<script type="application/ld+json" set:html={JSON.stringify(data).replaceAll('<','\\u003c')}></script>

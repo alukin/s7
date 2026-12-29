@@ -2,7 +2,7 @@ name: S7 website
 on:
   push:
     branches: [main]
-    paths: ['website/**', 'screenshots/**', 's7l2/education/**/*.md', '.github/workflows/website.yml']
+    paths: ['website/**', 'screenshots/**', 's7l2/education/**', '.github/workflows/website.yml']
   workflow_dispatch:
 
 permissions:

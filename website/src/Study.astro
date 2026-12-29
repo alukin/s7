@@ -1,5 +1,6 @@
 ---
-import { catalog } from "./catalog";
+import { catalog, labPath } from "./catalog";
+import { href } from "./config";
 const repo = "https://github.com/alukin/s7/blob/main/s7l2/education/";
 const reading: Record<string, string> = {
   FN01: "https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/resources/mit6_003f11_chap1/",
@@ -100,6 +101,7 @@ const tracks = [
     S7 contributors designed these independent experiments around topics taught
     at MIT. MIT has no affiliation with S7 and does not endorse it.
   </p>
+  <a class="text" href={href("study")}>Browse the study guide by subject →</a>
   {tracks.map(({ name, intro, sources, pairs }, i) => {
     const labs = catalog[i];
     return (
@@ -120,7 +122,7 @@ const tracks = [
               </a>
               <a
                 class="experiment"
-                href={repo + labs.find((l) => l.id === id)!.path}
+                href={href(labPath(id))}
               >
                 <span>{id}</span>
                 {task}
@@ -130,7 +132,7 @@ const tracks = [
           <details>
             <summary>Browse all {labs.length} labs</summary>
             {labs.map((l) => (
-              <a class="experiment" href={repo + l.path}>
+              <a class="experiment" href={href(labPath(l.id))}>
                 <span>{l.id}</span>
                 {l.title}
               </a>

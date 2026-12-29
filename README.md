@@ -1,5 +1,7 @@
 # S7 — A visual workbench for signals and systems
 
+[Project website](https://alukin.github.io/s7/) · [Download S7](https://alukin.github.io/s7/download/) · [Study with 84 labs](https://alukin.github.io/s7/study/) · [Engineering articles](https://alukin.github.io/s7/articles/) · [Numerical accuracy](https://alukin.github.io/s7/numerical-accuracy/)
+
 **S7 is an open-source visual workbench for engineering, research and learning. It lets you design, execute and verify causal computational systems—from signals, dynamics and feedback control to heterogeneous distributed processing across networked nodes—and connect models to real hardware through explicit device interfaces.**
 
 > “… everything simple is true and everything complicated is untrue.”

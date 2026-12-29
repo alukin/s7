@@ -10,10 +10,10 @@ import am from "../../../screenshots/05-am-live-spectrum.png";
 import rlc from "../../../screenshots/11-rlc-bode.png";
 import chirp from "../../../screenshots/09-chirp-stft.png";
 import fourier from "../../../screenshots/13-fourier-synthesis.png";
-const root = "https://github.com/alukin/s7";
-const docs = root + "/blob/main/";
-const release = "0.3.1";
-const download = root + "/releases/tag/v" + release;
+import {root,docs,release,download,href} from "../config";
+import Head from "../Head.astro";
+import Header from "../Header.astro";
+import Footer from "../Footer.astro";
 const examples = [
   [
     lorenz,
@@ -52,6 +52,14 @@ const examples = [
     "Compare individual harmonics with the waveform they produce when added together.",
   ],
 ] as const;
+const altText = [
+  "Lorenz block diagram with two time traces and a three-dimensional butterfly trajectory",
+  "Buck converter power stage and PID feedback connections",
+  "AM carrier and sidebands in the Studio spectrum viewer",
+  "Measured RLC gain and phase overlaid on the continuous response",
+  "Time-frequency map of a rising chirp",
+  "Odd harmonics combined into a square-wave approximation",
+];
 const features = [
   [
     "M3 4h7v6H3zM14 14h7v6h-7zM10 7h7v7M6 10v7h8",
@@ -79,65 +87,20 @@ const features = [
   ],
 ];
 const links = [
-  ["First experiment", "s7l2/education/labs/FN01-unit-delay/README.md"],
+  ["First experiment", href("study/unit-delay")],
   ["Lab verification standard", "s7l2/education/LAB_STANDARD.md"],
   ["Headless runtime and build guide", "s7l2/README.md"],
   ["Distributed execution", "s7l2/docs/DISTRIBUTED_CAUSAL_SCHEDULE.md"],
   ["Formal model", "doc/S7_Formal_Model.md"],
   ["Numerical verification", "s7l2/docs/NUMERICAL_RESULTS_INDEX.md"],
 ];
-const mark = import.meta.env.BASE_URL.replace(/\/$/, "") + "/s7.svg";
 ---
 
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>S7 — A visual workbench for signals and systems</title>
-    <meta
-      name="description"
-      content="Build executable block diagrams, simulate feedback and analyze signals with S7, an open-source engineering workbench for Windows and Linux."
-    />
-    <link rel="icon" href={mark} />
-    <link rel="canonical" href={new URL("/s7/", Astro.site)} />
-    <meta
-      property="og:image"
-      content="https://raw.githubusercontent.com/alukin/s7/main/screenshots/07-lorenz-overview.png"
-    />
-  </head>
+  <head><Head /></head>
   <body id="top">
-    <header>
-      <div class="wrap bar">
-        <a class="brand" href="#top">
-          <img width="37" height="37" src={mark} alt="" />
-          S7
-        </a>
-        <nav id="nav">
-          <a href="#examples">Examples</a>
-          <a href="#study">Study</a>
-          <a href={docs + "s7l2/README.md"}>Documentation ↗</a>
-          <a href="#about">About</a>
-        </nav>
-        <a href={root} class="github">
-          <svg viewBox="0 0 24 24" width="20" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.16c-3.24.7-3.92-1.37-3.92-1.37-.53-1.35-1.29-1.7-1.29-1.7-1.06-.73.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.27 3.4.97.1-.75.4-1.26.74-1.55-2.58-.3-5.3-1.29-5.3-5.75 0-1.27.45-2.31 1.2-3.13-.12-.3-.52-1.48.12-3.09 0 0 .98-.31 3.2 1.2a11.2 11.2 0 0 1 5.82 0c2.22-1.51 3.2-1.2 3.2-1.2.64 1.61.24 2.79.12 3.09.75.82 1.2 1.86 1.2 3.13 0 4.47-2.72 5.45-5.31 5.74.42.37.79 1.07.79 2.16v3.17c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"
-            />
-          </svg>
-          GitHub ↗
-        </a>
-        <button
-          id="menu"
-          aria-expanded="false"
-          aria-controls="nav"
-          aria-label="Navigation"
-        >
-          ☰
-        </button>
-      </div>
-    </header>
+    <Header />
     <main>
       <div class="hero">
         <div class="wrap split">
@@ -164,7 +127,7 @@ const mark = import.meta.env.BASE_URL.replace(/\/$/, "") + "/s7.svg";
               analyze real signals in one open-source workbench.
             </p>
             <div class="actions">
-              <a class="btn primary" href="#download">
+              <a class="btn primary" href={href("download")}>
                 <svg viewBox="0 0 24 24">
                   <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
                 </svg>
@@ -198,7 +161,7 @@ const mark = import.meta.env.BASE_URL.replace(/\/$/, "") + "/s7.svg";
       <div class="strip">
         <div class="wrap features">
           {features.map(([d, title, body, path]) => (
-            <a href={docs + path}>
+            <a href={path.startsWith("/") ? path : docs + path}>
               <svg viewBox="0 0 24 24">
                 <path d={d} />
               </svg>
@@ -218,6 +181,7 @@ const mark = import.meta.env.BASE_URL.replace(/\/$/, "") + "/s7.svg";
             analytical solution as the sample rate increases?
           </p>
           <div class="evidence">
+            <a class="text" href={href("numerical-accuracy")}>Compare solvers and precision →</a>
             <a
               class="text"
               href={docs + "s7l2/docs/NUMERICAL_RESULTS_INDEX.md"}
@@ -288,7 +252,7 @@ const mark = import.meta.env.BASE_URL.replace(/\/$/, "") + "/s7.svg";
           {examples.map(([src, category, title, body], i) => (
             <article>
               <button data-panel={"image" + i} aria-label={"Enlarge " + title}>
-                <Image src={src} width={800} alt={title + " in S7 Studio"} />
+                <Image src={src} width={800} alt={altText[i]} />
                 <b>⤢</b>
               </button>
               <div class="label">{category}</div>
@@ -299,13 +263,13 @@ const mark = import.meta.env.BASE_URL.replace(/\/$/, "") + "/s7.svg";
                   <strong>{title}</strong>
                   <button aria-label="Close">×</button>
                 </form>
-                <Image src={src} alt={title + " in S7 Studio"} loading="lazy" />
+                <Image src={src} alt={altText[i]} loading="lazy" />
               </dialog>
             </article>
           ))}
         </div>
-        <a class="text" href={docs + "screenshots/README.md"}>
-          Reproduce these experiments ↗
+        <a class="text" href={href("examples")}>
+          Explore the engineering examples →
         </a>
       </section>
       <Study />
@@ -325,7 +289,7 @@ const mark = import.meta.env.BASE_URL.replace(/\/$/, "") + "/s7.svg";
         </div>
         <div class="list">
           {links.map(([name, path]) => (
-            <a href={docs + path}>
+            <a href={path.startsWith("/") ? path : docs + path}>
               {name}
               <span>↗</span>
             </a>
@@ -375,16 +339,7 @@ const mark = import.meta.env.BASE_URL.replace(/\/$/, "") + "/s7.svg";
         </div>
       </section>
     </main>
-    <footer>
-      <div class="wrap">
-        <strong>S7</strong>
-        <span>
-          Browser illustration uses JavaScript. Gallery images show S7 Studio.
-        </span>
-        <a href={docs + "LICENSING.md"}>Licensing</a>
-        <a href={root + "/issues"}>Report an issue ↗</a>
-      </div>
-    </footer>
+    <Footer />
     <script src="../site.ts"></script>
   </body>
 </html>
