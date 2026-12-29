@@ -248,14 +248,14 @@ S7 lets us inspect which value each block sees. In this Euler example both integ
 
 Leave the two integrators connected. Give the knobs new settings and change the labels on the wires. The same machine can now tell us what happens when we connect a battery to a resistor, an inductor and a capacitor in series.
 
-![Series RLC model. The summer subtracts Ri and capacitor voltage from the source. Two scaled integrators give current and capacitor voltage.](/s7/feedback.svg)
+![Series RLC model. The summer subtracts Ri and capacitor voltage from the source. Two scaled integrators give current and capacitor voltage.](/s7/feedback.svg?v=rlc1)
 
 Start at the left of the [front-page diagram](/s7/#feedback). The source supplies voltage **u**. Take away the resistor drop **Ri** (blue) and the capacitor voltage **Vcap** (red). What remains must be the voltage across the inductor.
 
 - **L di/dt = u − Ri − Vcap**. The first integrator turns inductor voltage into current.
 - **C dVcap/dt = i**. The second turns current into capacitor voltage.
 
-![Stylized analog computer with the same RLC signal paths on the panel. Blue returns the resistor drop and red returns capacitor voltage.](/s7/avk6.webp)
+![Stylized analog computer with the same RLC signal paths on the panel. Blue returns the resistor drop and red returns capacitor voltage.](/s7/avk6.webp?v=rlc1)
 
 *Follow the two colored wires back to the minus signs. The small circuits inside the boxes show one way to implement the integrators. The actual АВК-6 panel appears in the photographs above.*
 
