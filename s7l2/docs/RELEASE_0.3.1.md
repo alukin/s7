@@ -1,10 +1,9 @@
 # S7 0.3.1 — parameter and sampling-rate sweeps and numerical correctness
 
-**Regular release · HOLD pending final candidate qualification and maintainer GO.**
-The [work plan and evidence ledger](RELEASE_0.3.1_WORKPLAN.md) records the
-2026-12-29 qualification of `6b13af7`. Subsequent sweep changes and the
-release documentation belong to the final candidate's qualification. The
-[0.3.0 preview](RELEASE_0.3.0_NOTES.md) remains the published baseline.
+**Regular release published December 29, 2026.** The
+[`v0.3.1` tag](https://github.com/alukin/s7/releases/tag/v0.3.1) points to
+`9e36387`. The [evidence ledger](RELEASE_0.3.1_WORKPLAN.md#published-release-9e36387)
+records the qualification for that revision.
 
 The [release notes](RELEASE_0.3.1_NOTES.md) summarize the features and how to use them. Parameter sweeps, sampling-rate sweeps and the numerical acceptance gates use the existing examples and research fixtures. Qualification requires evidence from the release candidate. This milestone follows the [roadmap](RELEASE_ROADMAP.md) and the 0.4.0 compiler GO decision.
 
@@ -21,7 +20,7 @@ Use **Duration (s)** and **Sampling rate (Hz)** consistently for Run, Run Sweep 
 
 ## Mandatory release gates
 
-| Gate | Required outcome | Pinned candidate `6b13af7` |
+| Gate | Required outcome | Released revision `9e36387` |
 | --- | --- | --- |
 | [S1](RELEASE_0.3.1_WORKPLAN.md#s1) | Studio and CLI sweeps reproduce isolated runs, including saved results and fresh state | PASS |
 | [S2](RELEASE_0.3.1_WORKPLAN.md#s2) | Studio and CLI sampling-rate sweeps reproduce independent runs at equal model duration or equal step count, including saved results | PASS |
@@ -31,10 +30,10 @@ Use **Duration (s)** and **Sampling rate (Hz)** consistently for Run, Run Sweep 
 | [N4](RELEASE_0.3.1_WORKPLAN.md#n4) | Independent analytic and discrete controls qualify F64 and F128 across rates and horizons | PASS |
 | [R1](RELEASE_0.3.1_WORKPLAN.md#r1) | Candidate builds, regressions, performance, packaging, documentation and compiler handoff verified | PASS |
 
-The candidate meets all five Gauss error budgets and both stiff one-ULP
+The released revision meets all five Gauss error budgets and both stiff one-ULP
 checks. Its clean harmonic and nonlinear measurements, strict 219-mode
 F128 review, package checksums and platform results are recorded in the
-[candidate evidence](RELEASE_0.3.1_WORKPLAN.md#local-candidate-6b13af7).
+[release evidence](RELEASE_0.3.1_WORKPLAN.md#published-release-9e36387).
 
 The [numerical results index](NUMERICAL_RESULTS_INDEX.md) includes the
 later development rerun and its step-input and hybrid experiments.

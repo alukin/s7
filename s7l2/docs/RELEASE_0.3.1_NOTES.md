@@ -1,10 +1,8 @@
 # S7 0.3.1 release notes
 
-**Regular release planned as `v0.3.1`. Publication is pending final
-candidate qualification and maintainer GO.** The
-[0.3.0 preview](https://github.com/alukin/s7/releases/tag/v0.3.0) is the
-published download. These notes describe the 0.3.1 source and identify which
-results apply to the pinned local candidate.
+**Published December 29, 2026** from commit `9e36387`. Download the
+packages and `SHA256SUMS` from the
+[S7 0.3.1 release](https://github.com/alukin/s7/releases/tag/v0.3.1).
 
 ## Parameter and sampling-rate sweeps
 
@@ -21,10 +19,10 @@ axis. In the CLI use `--diagram-sweep` for saved axes, or supply
 `--sweep` and `--rates`.
 See [sweep runs and runnable examples](../examples/sweeps/README.md).
 
-Source changes after the pinned candidate add copyable sweep errors in
-Studio and opt-in sample alignment. **Snap off-grid element timings to
+Sweep errors in Studio can be copied from the Sweep window or the
+Problems panel. **Snap off-grid element timings to
 samples** in Studio and `--snap-timings` in the CLI adjust supported
-timings for each run and record the adjustments. The same source adds
+timings for each run and record the adjustments. The release adds
 visual sweeps to selected labs and examples, including a component-value
 sweep of RLC resonance and Q and a stepped-sine Bode measurement.
 See the [RLC guide](../examples/frequency_response/README.md).
@@ -50,7 +48,7 @@ See the [RLC guide](../examples/frequency_response/README.md).
 
 ## Installation and upgrade
 
-| Target | 0.3.1 candidate artifact |
+| Target | 0.3.1 artifact |
 | --- | --- |
 | Fedora 45 x86-64 | RPMs for `s7`, `s7-studio` and `s7-devel` |
 | Ubuntu 26.04 LTS amd64 | DEBs for `s7`, `s7-studio` and `s7-dev` |
@@ -66,20 +64,17 @@ boundary. See the [plugin SDK guide](PLUGIN_INTERFACE.md).
 
 ## Verification and limits
 
-- The pinned local candidate is `6b13af7aba3f798d11b26a69fc1f675282f840ef`.
-  Its Fedora Studio build passed the 318 configured checks, including
-  isolated tests and reruns. The Windows cross-build passed 229 of 230
-  CTests under Wine, with one POSIX-only skip.
+- Headless CI passed 229 CTest entries. The Fedora Studio build passed
+  319 entries across the full run and focused dependency reruns.
 - Fedora and Ubuntu passed fresh, minimal and 0.3.0 upgrade installs.
   Relocated Linux and Windows bundles passed 115 and 21 checks
   respectively. The Windows bundle includes PortAudio sound and was
   tested under Wine. Native Windows desktop rendering and physical-device
   qualification are outside that evidence.
-- The pinned package checksums and platform results apply to that candidate.
-  Later source results, including the F64/F128 step tests and RC relay
-  experiment, are recorded separately.
-  [Candidate evidence](RELEASE_0.3.1_WORKPLAN.md#local-candidate-6b13af7) ·
-  [Later numerical results](NUMERICAL_RESULTS_INDEX.md)
+- The Windows cross-build passed eight focused CTests under Wine. Both
+  portable bundles reproduced the binary128 sweep byte for byte.
+  [Release evidence](RELEASE_0.3.1_WORKPLAN.md#published-release-9e36387) ·
+  [Numerical results](NUMERICAL_RESULTS_INDEX.md)
 
 The [release contract](RELEASE_0.3.1.md) gives the mandatory gates and
 decision. [0.3.0 release notes](RELEASE_0.3.0_NOTES.md) cover the hardware,

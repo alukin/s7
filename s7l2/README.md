@@ -9,9 +9,9 @@ epigraph and acknowledgments with original book and paper references.
 This page covers the C++ reference implementation, building and running it.
 
 **Current source version: 0.3.1.** See the [0.3.1 release notes](docs/RELEASE_0.3.1_NOTES.md)
-for parameter and sampling-rate sweeps, binary128 support and candidate
-qualification. The published Linux and Windows downloads are in the
-[0.3.0 preview release](https://github.com/alukin/s7/releases/tag/v0.3.0).
+for parameter and sampling-rate sweeps, binary128 support and verification
+results. Download the Linux and Windows packages from the
+[0.3.1 release](https://github.com/alukin/s7/releases/tag/v0.3.1).
 
 Use the [installation guide](docs/INSTALL.md) to choose a package, install
 or extract it, and run a first diagram.

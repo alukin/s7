@@ -1,8 +1,8 @@
 # S7 Documentation Index (C++ implementation)
 
-[S7 0.3.1 release notes](RELEASE_0.3.1_NOTES.md) cover the current source
-and local qualification. Download the published
-[S7 0.3.0 preview](https://github.com/alukin/s7/releases/tag/v0.3.0) for Linux and Windows.
+[S7 0.3.1 release notes](RELEASE_0.3.1_NOTES.md) cover the changes and
+verification results. Download
+[S7 0.3.1](https://github.com/alukin/s7/releases/tag/v0.3.1) for Linux and Windows.
 S7 is still pre-MVP. Backward
 compatibility of APIs, file formats and protocols is not a goal yet: saved
 diagrams are updated with the format (`tools/update_diagrams.py`). Documents
@@ -40,7 +40,7 @@ implementation and Studio.
 | [RELEASE_0.3.0_NOTES.md](RELEASE_0.3.0_NOTES.md) | Published preview, verification and known limits |
 | [RELEASE_0.3.0.md](RELEASE_0.3.0.md), [qualification record](RELEASE_0.3.0_WORKPLAN.md), [GStreamer](RELEASE_0.3.0_GSTREAMER.md) | Hardware, SDR/audio/video labs, GStreamer and H8 capture/replay |
 | [RELEASE_0.3.0_RUNTIME_PARALLELISM.md](RELEASE_0.3.0_RUNTIME_PARALLELISM.md) | Facts, candidate approaches and open decisions for within-node parallel execution |
-| [0.3.1 release notes](RELEASE_0.3.1_NOTES.md), [release contract](RELEASE_0.3.1.md), [qualification ledger](RELEASE_0.3.1_WORKPLAN.md) | Parameter and sampling-rate sweeps, binary128, integration fixes and local qualification |
+| [0.3.1 release notes](RELEASE_0.3.1_NOTES.md), [release contract](RELEASE_0.3.1.md), [qualification ledger](RELEASE_0.3.1_WORKPLAN.md) | Parameter and sampling-rate sweeps, binary128, integration fixes and release qualification |
 | [RELEASE_0.4.0.md](RELEASE_0.4.0.md), [0.5.0](RELEASE_0.5.0.md), [0.6.0](RELEASE_0.6.0.md) | Native C++ generation, distributed coherence, ARM Linux deployment beta |
 | [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) | Longer-term backlog (phases 2–5) and the 0.1.x development record |
 | [SIMULATION_OBSERVATION_PERFORMANCE_PLAN.md](SIMULATION_OBSERVATION_PERFORMANCE_PLAN.md) | Probe/viewer overhead, runtime copy costs and hardware-boundary work |

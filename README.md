@@ -53,8 +53,8 @@ an AM detector and spectrum analysis.*
 
 > **The 0.3.1 release adds parameter and sampling-rate sweeps and binary128
 > numerical paths.** See the [0.3.1 release notes](s7l2/docs/RELEASE_0.3.1_NOTES.md)
-> for features and qualification status. Download the published
-> [0.3.0 preview](https://github.com/alukin/s7/releases/tag/v0.3.0) and follow
+> for features and verification results. Download
+> [S7 0.3.1](https://github.com/alukin/s7/releases/tag/v0.3.1) and follow
 > the [installation guide](s7l2/docs/INSTALL.md).
 > S7 follows its pre-1.0 compatibility policy. APIs, saved formats and protocols can change.
 
@@ -174,7 +174,7 @@ feature is not a released or qualified capability.
 | Milestone | Scope |
 | --- | --- |
 | [**0.3.0 — Bridge to hardware**](s7l2/docs/RELEASE_0.3.0_NOTES.md) | Published preview with 24 SDR labs, 12 audio labs, four video checks, GStreamer audio and video, and live capture and replay through the same models. |
-| [**0.3.1 — Sweeps and precision**](s7l2/docs/RELEASE_0.3.1_NOTES.md) | Regular release with parameter and sampling-rate sweeps, optional binary128, and Gauss–Legendre and trapezoid improvements. Final candidate qualification and publication are pending. |
+| [**0.3.1 — Sweeps and precision**](s7l2/docs/RELEASE_0.3.1_NOTES.md) | Released December 29, 2026 with parameter and sampling-rate sweeps, optional binary128, and Gauss–Legendre and trapezoid improvements. |
 | [**0.4.0 — Compile the diagram**](s7l2/docs/RELEASE_0.4.0.md) | Generate efficient, readable native C++ from an explicitly supported local model subset and compare its results with the dynamic reference runtime. |
 | [**0.5.0 — Distributed coherence**](s7l2/docs/RELEASE_0.5.0.md) | Relate physically acquired signals across independent clocks, with explicit drift, alignment and uncertainty; validate distributed acoustic and SDR sensing experiments. |
 | [**0.6.0 — Real-device beta**](s7l2/docs/RELEASE_0.6.0.md) | Preview of compiled DSP on **ARM Linux** with real microphone or SDR input, measuring latency, resources, data loss and recovery on named hardware. |

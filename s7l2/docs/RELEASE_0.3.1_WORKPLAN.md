@@ -100,14 +100,40 @@ Use the [release tooling](../tools/release/README.md) and [prior qualification](
 
 Update this ledger and the [release matrix](RELEASE_0.3.1.md) together. For each entry record revision, environment, exact commands, expected and observed results, evidence paths, open failures and next action. Tie final evidence to the candidate SHA and artifact hashes. Keep historical comparisons distinct from current results.
 
+### Published release 9e36387
+
+The maintainer approved publication of
+[`v0.3.1`](https://github.com/alukin/s7/releases/tag/v0.3.1) on December 29,
+2026. The tag points to `9e36387a0afa5ea9d06bb9e03fedfe18da8f39c1`.
+The public release contains eight binary artifacts and
+[`SHA256SUMS`](https://github.com/alukin/s7/releases/download/v0.3.1/SHA256SUMS).
+GitHub's digests matched the qualified local files.
+
+- [Headless CI](https://github.com/alukin/s7/actions/runs/52481561957)
+  passed 229 CTest entries. The Fedora Release build passed 319 entries
+  across the full suite, a separate transport check and 23 reruns with
+  the Python HTTP/2 test dependency available.
+- Fedora 45 and Ubuntu 26.04 each passed 33 fresh, 20 minimal and 30
+  0.3.0 upgrade checks. Installed Studio reproduced all 480 stereo PCM
+  frames in the GStreamer check on both distributions.
+- The Linux and Windows bundles passed 115 and 21 relocation checks.
+  Windows also passed eight focused CTests under Wine. Both portable
+  bundles reproduced the binary128 sweep byte for byte.
+- The `gauss`, `nonlinear`, `width` and `sweeps` release modes passed.
+  The F128 registry accepted 214 verified modes and five fixed-width roles.
+
+The development-host evidence is in
+`/home/al/projects/s7-031-release.sWQZFQTK/`. See
+`qualification-summary.json`, `checks/` and `github-published.json`.
+
 ### 2026-12-29 numerical development rerun
 
 The [numerical results index](NUMERICAL_RESULTS_INDEX.md) records the native
 Release rerun at `97c16da`, the added F64/F128 step tests, and the RC
 relay-feedback experiment. The [validation matrix](NUMERICAL_VALIDATION_MATRIX.md#release-precision-rerun)
-gives the commands and evidence locations. Use the
-[local candidate record](#local-candidate-6b13af7) for artifact qualification
-and the release decision.
+gives the commands and evidence locations. The
+[published release record](#published-release-9e36387) gives final
+artifact qualification and the release decision.
 
 ### 2026-12-28 development evidence
 

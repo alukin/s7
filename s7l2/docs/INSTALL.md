@@ -1,10 +1,8 @@
 # Install S7
 
-Download the published packages and `SHA256SUMS` from the
-[S7 0.3.0 preview release](https://github.com/alukin/s7/releases/tag/v0.3.0).
-For local testing of 0.3.1, use the candidate artifacts and checksum file
-provided by the maintainer. See the [0.3.1 release notes](RELEASE_0.3.1_NOTES.md)
-for qualification and availability.
+Download the packages and `SHA256SUMS` from the
+[S7 0.3.1 release](https://github.com/alukin/s7/releases/tag/v0.3.1).
+See the [release notes](RELEASE_0.3.1_NOTES.md) for the tested profiles.
 
 Before installing, compare the SHA-256 of each downloaded file with the
 entry for that filename in `SHA256SUMS`. Use `sha256sum FILE` on Linux or
@@ -34,7 +32,7 @@ From the download directory, use the command for your distribution to install
 Studio and the runtime. Set `s7_version` to the version of the files you have.
 
 ```sh
-s7_version=0.3.0  # Use 0.3.1 for the local candidate files.
+s7_version=0.3.1
 
 # Fedora 45
 sudo dnf install "./s7-${s7_version}-"*.rpm "./s7-studio-${s7_version}-"*.rpm
@@ -47,7 +45,7 @@ For a headless installation, omit the `s7-studio` file from the command. To
 add the SDK, include the matching `s7-devel` or `s7-dev` file. The same
 installation commands replace the former `s7-libs`, `s7-runtime`,
 `s7-hardware`, and `s7-analysis` packages when upgrading from 0.2.0.
-The 0.3.1 candidate was tested upgrading native 0.3.0 packages on both
+The 0.3.1 release was tested upgrading native 0.3.0 packages on both
 distributions. If you have the SDK installed, include its matching
 package in the upgrade.
 
@@ -66,7 +64,7 @@ to check a headless installation.
 Extract the archive into a directory you own and run Studio from there.
 
 ```sh
-s7_version=0.3.0  # Use 0.3.1 for the local candidate archive.
+s7_version=0.3.1
 tar -xzf "s7studio-${s7_version}-linux-x86_64.tar.gz"
 cd "s7studio-${s7_version}-linux-x86_64"
 ./s7studio --version

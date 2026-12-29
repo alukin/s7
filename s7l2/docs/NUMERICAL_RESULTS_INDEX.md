@@ -9,8 +9,8 @@ reports give the fixtures, tolerances, references and reproduction commands.
 Fedora 45 x86-64, GCC 16.2.1, Release. Runtime sources were at `97c16da`.
 The harmonic, Gauss and nonlinear checks used the clean revision. The new
 step tests and hybrid harness ran from the local development tree. The
-0.3.1 candidate and its release decision have their own
-[qualification record](RELEASE_0.3.1_WORKPLAN.md#local-candidate-6b13af7).
+published 0.3.1 revision and its checks have their own
+[qualification record](RELEASE_0.3.1_WORKPLAN.md#published-release-9e36387).
 
 | Check | Result | Details and reproduction |
 |---|---|---|

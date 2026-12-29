@@ -12,7 +12,7 @@ cross-compiles for MinGW-w64 (UCRT) against libstdc++ and MSYS2 UCRT64 dependenc
 Regression tests run under Wine; the target is Windows 10 or later. Cross-builds
 and Wine tests need no Windows machine; native device/desktop qualification uses
 Windows.
-See the [0.3.1 candidate evidence](RELEASE_0.3.1_WORKPLAN.md#local-candidate-6b13af7)
+See the [0.3.1 release evidence](RELEASE_0.3.1_WORKPLAN.md#published-release-9e36387)
 for Wine, relocation and F128 recording checks.
 
 In short, from the project root: `./build_for_windows --test` (fetches the sysroot on the first run, builds in `build-win/`, runs the tests), `./run_on_wine s7studio`, and `./build_for_windows --package` for `dist/s7-windows/`. The rest of this page is what these scripts do.
