@@ -188,5 +188,76 @@ Keep the feedback delay and add a zero-initialized delay to the input. The outpu
 Writing y[n] = u[n] + 0.5 y[n] gives an algebraic equation with solution y[n] = 2u[n]. That is a valid memoryless gain. It has lost the transient of the original system. S7 rejects a direct cyclic dependency between ordinary blocks because neither block has an input available to start evaluation.
 
 In FN09, compare the first four samples and locate the block that supplies the previous value in each loop. When moving a model across nodes, apply the [same causality check](/s7/distributed/) at each network boundary.`
+  },
+  {
+    id:'avk-6',lab:'FN01',
+    title:'The АВК-6 and the art of programming with wires',
+    description:'Follow two patch cords across a Kyiv-built analog computer, watch a spiral appear on its oscilloscope, then build the feedback loop in S7.',
+    body:`How do you take the friction out of a mechanical system? On the АВК-6, you can reach across the panel and pull out a wire.
+
+![A red АВК-6 with patch leads across two rows of computing modules and a small oscilloscope at the left](https://rw6ase.narod.ru/index1/cifra/komp/awk6_0.jpg)
+
+*The АВК-6 with a program on its front panel. [Photograph from the RW6ASE collection](https://rw6ase.narod.ru/index1/cifra/komp/awk6.html).*
+
+Here, voltages stand for physical quantities such as displacement and velocity. Which voltage means what is up to you.
+
+The АВК-6 (AVK-6) went into production in 1983. The Kyiv Radio Plant began manufacturing it in quantity in 1985. It put a signal generator, a set of computing modules and an oscilloscope on a single chassis just 66 cm wide. You could set up an experiment and see the answer without bringing another instrument to the bench.
+
+## Where does the machine keep the velocity?
+
+Imagine a weight hanging from a spring. Pull it down a little and let go. At that instant its velocity is zero, yet the spring is already accelerating it upwards. Later the weight passes through equilibrium. Now the spring contributes no restoring force, yet the weight keeps moving.
+
+Somewhere, our computer has to remember how fast the weight is moving.
+
+![Unpatched АВК-6 showing the computing blocks and their controls](https://rw6ase.narod.ru/index1/cifra/komp/awk6_2.jpg)
+
+*With the leads removed you can read the block diagrams printed around the sockets. [RW6ASE collection](https://rw6ase.narod.ru/index1/cifra/komp/awk6_2.jpg).*
+
+On the bench we give that job to an integrator. In a conventional op-amp integrator, the input voltage drives a current through a resistor. That current changes the charge on a capacitor. When the input falls to zero, the capacitor still holds its charge, at least until leakage catches up with us. That charge is the machine’s memory of the motion.
+
+![The S7 front-page illustration shows R feeding the inverting input, C returning from the output to that input and the other input grounded.](/s7/avk6.webp)
+
+*The circuit on our illustration is an idealized inverting integrator. Its output slope is −Vᵢₙ/(RC). Double either R or C and the same input gives half the slope. Here R is a resistor. You’ll meet the same letter with a different meaning in the S7 diagram below.*
+
+## Two integrators and two return wires
+
+Measure displacement **y** from equilibrium and call velocity **v**. Choose the voltage scales and account for the signs of the amplifiers. For a unit mass the patch then reads like this.
+
+1. Start at the summer. Its output is acceleration, **u − av − by**, where **u** is the applied force per unit mass.
+2. Integrate acceleration to get **v**. Integrate **v** to get **y**.
+3. Feed **y** back through gain **b** to a subtracting input. That wire gives us the spring.
+4. Feed **v** back through gain **a** to the other subtracting input. There is our friction.
+
+Turn down **a** and the weight swings longer. Disconnect that path altogether, set **u** to zero and the ideal model will swing forever. On a real bench you have just devised a rather sensitive test of your amplifiers and capacitors.
+
+## Put velocity on the vertical axis
+
+Connect **y** to the horizontal input of the scope and **v** to the vertical one. The spot now sweeps horizontally fastest near equilibrium and turns back at the extremes of displacement. With light damping, each turn fits inside the last.
+
+![Green phase trajectory on the built-in oscilloscope beside the patch leads](https://habrastorage.org/r/w1560/getpro/habr/upload_files/ab2/e64/7f3/ab2e647f36c4a4dcbafdc8d011e4bc9f.png)
+
+*The [experiment photographed on Habr](https://habr.com/ru/companies/timeweb/articles/1052834/) used a square-wave drive. The author reports that the spiral grew outwards. A still photograph alone cannot tell us which way the spot travelled.*
+
+That last detail matters. If the loops grow, first disconnect the drive and repeat the experiment from a known displacement. Check the polarity of the velocity feedback. Reverse that one connection and the force helps the weight along on every pass.
+
+## Move the experiment into S7
+
+Draw the same summer, two gains and two integrators in S7 Studio. Start with **y = 1**, **v = 0**, **b = 1** and no drive. Try **a = 0.2**, then **0**, then **−0.2**. Plot velocity against displacement. You should see an inward spiral, a circle and an outward spiral respectively in the continuous model.
+
+The middle case is the interesting one. If your digital circle slowly turns into a spiral, halve the integration step and try again. For example, with simultaneous forward Euler updates of length **h**, the next point is **(y + hv, v − hy)**. Square both coordinates and add them. The squared radius grows by a factor of **1 + h²** every step. We have built a perfectly good amplifier by accident.
+
+S7 lets us inspect which value each block sees. In this Euler example both integrators publish their stored values before either commits its next state. The summer can therefore compute acceleration from a consistent pair of values. The graph tells us what depends on what, while the integration rule tells us how the state changes.
+
+![A summer adds the input to half the previous output through a unit delay R](/s7/feedback.svg)
+
+The [little diagram on the front page](/s7/#feedback) makes the memory especially easy to find. **R** holds one previous sample. Give the input a single 1 followed by zeros, starting with empty memory, and the output goes **1, ½, ¼, ⅛…**. A delay remembers one value. An integrator accumulates the effect of its input. Both let us follow a wire all the way around a feedback loop and say where the next calculation starts.
+
+That is the part of analog computing we kept in S7. You can point to a wire and ask, “What would happen if I pulled this one out?” Then you can try it.
+
+### At the bench
+
+Open **FN01** in S7 Studio to try the one-sample loop. Read about integration error in [Why a stable simulation can be wrong](/s7/articles/stable-but-wrong/) and explore [how S7 evaluates feedback](/s7/causal-computation/engineering/).
+
+The [Kyiv Radio Plant advertisement](https://rw6ase.narod.ru/index1/cifra/komp/awk6_1.jpg) gives the dimensions and specifications. The [АВК-6 restoration article](https://habr.com/ru/companies/timeweb/articles/1052834/) includes developer Vladimir Fedorov’s account of production and the original two-integrator exercise.`
   }
 ];

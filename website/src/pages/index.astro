@@ -10,7 +10,7 @@ import am from "../../../screenshots/05-am-live-spectrum.png";
 import rlc from "../../../screenshots/11-rlc-bode.png";
 import chirp from "../../../screenshots/09-chirp-stft.png";
 import fourier from "../../../screenshots/13-fourier-synthesis.png";
-import {root,docs,release,download,href} from "../config";
+import {base,root,docs,release,download,href} from "../config";
 import Head from "../Head.astro";
 import Header from "../Header.astro";
 import Footer from "../Footer.astro";
@@ -162,13 +162,20 @@ const links = [
         <a class="text" href={href("distributed")}>different computers</a>,
         the diagram determines which values each block can use at each step.
       </p>
-      <img
-        class="feedback-diagram"
-        src={import.meta.env.BASE_URL.replace(/\/$/, "") + "/feedback.svg"}
-        width="600"
-        height="200"
-        alt="S7 feedback loop. The adder sums x[n] and half the previous output, returned through the one-sample delay R and a gain of 0.5."
-      />
+      <div class="wrap feedback-pair" id="feedback">
+        <img
+          class="feedback-diagram"
+          src={import.meta.env.BASE_URL.replace(/\/$/, "") + "/feedback.svg"}
+          width="600"
+          height="200"
+          alt="S7 feedback loop. The adder sums x[n] and half the previous output, returned through the one-sample delay R and a gain of 0.5."
+        />
+        <a class="avk-link text" href={href("articles/avk-6")}>
+          <img src={base + "avk6.webp"} width="1200" height="453"
+            alt="Illustration of an АВК-6 analog computer with an RC integrator and oscilloscope" />
+          Programming with wires · АВК-6 →
+        </a>
+      </div>
       <div class="strip">
         <div class="wrap features">
           {features.map(([d, title, body, path]) => (
