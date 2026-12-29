@@ -1,0 +1,224 @@
+---
+import { catalog } from "./catalog";
+const repo = "https://github.com/alukin/s7/blob/main/s7l2/education/";
+const reading: Record<string, string> = {
+  FN01: "https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/resources/mit6_003f11_chap1/",
+  SP03: "https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/resources/mit6_003f11_lec21/",
+  CT07: "https://ocw.mit.edu/courses/16-06-principles-of-automatic-control-fall-2012/resources/mit16_06f12_lecture_23/",
+  IN05: "https://ocw.mit.edu/courses/6-011-signals-systems-and-inference-spring-2018/resources/mit6_011s18lec24/",
+  SDR08:
+    "https://ocw.mit.edu/courses/6-02-introduction-to-eecs-ii-digital-communication-systems-fall-2012/pages/readings/",
+  SDR13:
+    "https://ocw.mit.edu/courses/6-450-principles-of-digital-communications-i-fall-2006/pages/lecture-notes/",
+  SDR20:
+    "https://ocw.mit.edu/courses/6-973-communication-system-design-spring-2006/pages/lecture-notes/",
+  AU08: "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/pages/lecture-notes/",
+  AU11: "https://ocw.mit.edu/courses/6-341-discrete-time-signal-processing-fall-2005/pages/lecture-notes/",
+};
+const tracks = [
+  {
+    name: "Signals, systems & control",
+    intro:
+      "Start with a one-sample delay. Build filters and feedback loops, then use noisy measurements to estimate a hidden signal.",
+    sources: "SOURCES.md",
+    pairs: [
+      [
+        "FN01",
+        "6.003 · Difference equations",
+        "Predict four outputs of a feedback loop before running it.",
+      ],
+      [
+        "SP03",
+        "6.003 · Sampling",
+        "Sample 10, 54 and 74 Hz tones at 64 Hz. Which phases make all three traces coincide?",
+      ],
+      [
+        "CT07",
+        "16.06 · Stability margins",
+        "Read gain and phase margins from a measured frequency response.",
+      ],
+      [
+        "IN05",
+        "6.011 · Matched filtering",
+        "Find a pulse in noise and see how the threshold changes the false alarm rate.",
+      ],
+    ],
+  },
+  {
+    name: "SDR & digital communications",
+    intro:
+      "Follow a signal from complex I/Q samples to decoded symbols. Start with recordings and simulation before moving to a radio bench.",
+    sources: "mit-sdr/SOURCES.md",
+    pairs: [
+      [
+        "SDR08",
+        "6.02 · Digital Communication Systems, ch. 14",
+        "Shift the receiver phase by 60° and compare two AM detectors on the same recording.",
+      ],
+      [
+        "SDR13",
+        "6.450 · Principles of Digital Communications I, ch. 5–6",
+        "Compare QPSK and 16-QAM constellations and measure error vector magnitude.",
+      ],
+      [
+        "SDR20",
+        "6.973 · Communication System Design, lectures 3–4",
+        "Lengthen an echo beyond the OFDM cyclic prefix. Inspect the bins that should be empty.",
+      ],
+    ],
+  },
+  {
+    name: "Audio DSP & effects",
+    intro:
+      "Start with WAV playback, then build an equalizer, delays and a guitar pedalboard. Compare what you hear with the timing and spectrum you measure.",
+    sources: "mit-audio/SOURCES.md",
+    pairs: [
+      [
+        "AU08",
+        "6.341 · Discrete-Time Signal Processing, lecture 4",
+        "Compare chorus and flanging. Freeze the flanger delay and inspect the result.",
+      ],
+      [
+        "AU11",
+        "6.341 · Discrete-Time Signal Processing, lecture 16",
+        "Run direct FIR and FFT convolution side by side. Halve the block size and measure the change in latency.",
+      ],
+    ],
+  },
+];
+---
+
+<section id="study" class="wrap">
+  <div class="label">Study</div>
+  <h2>84 labs to explore with MIT OpenCourseWare</h2>
+  <p>
+    Choose a free MIT reading, then open the matching S7 lab guide. In S7
+    Studio, select <strong>File → Open Labs…</strong> and find the lab by its
+    ID. Predict the result, run the diagram and compare the traces.
+  </p>
+  <p class="note">
+    S7 contributors designed these independent experiments around topics taught
+    at MIT. MIT has no affiliation with S7 and does not endorse it.
+  </p>
+  {tracks.map(({ name, intro, sources, pairs }, i) => {
+    const labs = catalog[i];
+    return (
+      <article>
+        <div>
+          <div class="label">{labs.length} labs</div>
+          <h3>{name}</h3>
+          <p>{intro}</p>
+          <a class="text" href={repo + sources}>
+            Course references ↗
+          </a>
+        </div>
+        <div>
+          {pairs.map(([id, course, task]) => (
+            <div class="lesson">
+              <a class="reading" href={reading[id]}>
+                MIT {course} ↗
+              </a>
+              <a
+                class="experiment"
+                href={repo + labs.find((l) => l.id === id)!.path}
+              >
+                <span>{id}</span>
+                {task}
+              </a>
+            </div>
+          ))}
+          <details>
+            <summary>Browse all {labs.length} labs</summary>
+            {labs.map((l) => (
+              <a class="experiment" href={repo + l.path}>
+                <span>{l.id}</span>
+                {l.title}
+              </a>
+            ))}
+          </details>
+        </div>
+      </article>
+    );
+  })}
+</section>
+<style>
+  h2 {
+    max-width: 24ch;
+  }
+  p {
+    max-width: 74ch;
+  }
+  .note {
+    margin-top: 12px;
+    font-size: 14px;
+  }
+  article {
+    display: grid;
+    grid-template-columns: 34% 1fr;
+    gap: 8%;
+    border-top: 1px solid var(--line);
+    margin-top: 42px;
+    padding-top: 36px;
+  }
+  h3 {
+    font-size: 26px;
+    line-height: 1.2;
+    margin: 10px 0 14px;
+  }
+  .text {
+    display: inline-block;
+    margin-top: 16px;
+    font-size: 14px;
+  }
+  .lesson {
+    margin-bottom: 22px;
+  }
+  .reading,
+  summary {
+    color: var(--blue);
+    font-weight: 570;
+    font-size: 15px;
+  }
+  .experiment {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-top: 6px;
+  }
+  span {
+    font:
+      13px "IBM Plex Mono",
+      monospace;
+    background: #edf3ff;
+    color: #123eae;
+    padding: 4px 7px;
+    min-width: 54px;
+    text-align: center;
+    border-radius: 4px;
+  }
+  summary {
+    cursor: pointer;
+    padding: 13px 0;
+  }
+  details {
+    border-block: 1px solid var(--line);
+  }
+  details a {
+    font-size: 15px;
+    padding: 6px 0;
+  }
+  details a:last-child {
+    margin-bottom: 12px;
+  }
+  a:hover,
+  summary:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (max-width: 780px) {
+    article {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+  }
+</style>

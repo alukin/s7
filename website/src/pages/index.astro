@@ -1,4 +1,5 @@
 ---
+import Study from "../Study.astro";
 import "@fontsource-variable/inter";
 import "@fontsource/ibm-plex-mono/400.css";
 import "../style.css";
@@ -79,7 +80,7 @@ const features = [
 ];
 const links = [
   ["First experiment", "s7l2/education/labs/FN01-unit-delay/README.md"],
-  ["Teaching labs · 84 experiments", "s7l2/education/index.md"],
+  ["Lab verification standard", "s7l2/education/LAB_STANDARD.md"],
   ["Headless runtime and build guide", "s7l2/README.md"],
   ["Distributed execution", "s7l2/docs/DISTRIBUTED_CAUSAL_SCHEDULE.md"],
   ["Formal model", "doc/S7_Formal_Model.md"],
@@ -114,7 +115,7 @@ const mark = import.meta.env.BASE_URL.replace(/\/$/, "") + "/s7.svg";
         </a>
         <nav id="nav">
           <a href="#examples">Examples</a>
-          <a href="#learn">Learn</a>
+          <a href="#study">Study</a>
           <a href={docs + "s7l2/README.md"}>Documentation ↗</a>
           <a href="#about">About</a>
         </nav>
@@ -234,9 +235,10 @@ const mark = import.meta.env.BASE_URL.replace(/\/$/, "") + "/s7.svg";
           Reproduce these experiments ↗
         </a>
       </section>
+      <Study />
       <section class="wrap pair" id="learn">
         <div>
-          <div class="label">Learning resources</div>
+          <div class="label">Getting started</div>
           <h2>
             Start with one
             <br />
