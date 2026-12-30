@@ -22,6 +22,12 @@ for(const url of urls){
     return matches[0];
   };
   one(e=>e.tag==='h1');
+  one(e=>e.tag==='nav'&&e.id==='nav');
+  assert(elements.some(e=>e.href==='/s7/scientific-foundation/'),url);
+  if(elements.some(e=>'data-paper' in e)){
+    assert(elements.some(e=>e.tag==='math'),url+' missing MathML');
+    assert(!elements.some(e=>e.class?.includes('katex-error')),url+' invalid equation');
+  }
   const title=one(e=>e.tag==='title').text;
   const desc=one(e=>e.name==='description').content;
   const image=one(e=>e.property==='og:image').content;

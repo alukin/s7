@@ -344,7 +344,11 @@ footer span {
     font-size: 14px;
   }
 }
-@media (max-width: 780px) {
+@media (min-width: 861px) and (max-width: 1080px) {
+  .bar {font-size:14px}
+  .bar nav {gap:15px}
+}
+@media (max-width: 860px) {
   .bar {
     height: 66px;
   }
@@ -370,6 +374,8 @@ footer span {
     z-index: 2;
     border-bottom: 1px solid var(--line);
   }
+}
+@media (max-width: 780px) {
   .split,
   .pair {
     grid-template-columns: 1fr;

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 322" fill="#102649" font-family="sans-serif" font-size="19" text-anchor="middle">
+  <defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path fill="#154fca" d="M0 0L6 3L0 6Z"/></marker></defs>
+  <rect x="17" y="12" width="206" height="64" rx="9" fill="#eff5ff" stroke="#91b1ee"/>
+  <rect x="257" y="12" width="206" height="64" rx="9" fill="#eff5ff" stroke="#91b1ee"/>
+  <rect x="17" y="129" width="206" height="64" rx="9" fill="#eff5ff" stroke="#91b1ee"/>
+  <rect x="257" y="129" width="206" height="64" rx="9" fill="#eff5ff" stroke="#91b1ee"/>
+  <rect x="17" y="246" width="206" height="64" rx="9" fill="#eff5ff" stroke="#91b1ee"/>
+  <rect x="257" y="246" width="206" height="64" rx="9" fill="#eff5ff" stroke="#91b1ee"/>
+  <path d="M84 76V128" stroke="#154fca" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <path d="M396 76V128" stroke="#154fca" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <path d="M186 76L294 128" stroke="#154fca" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <path d="M294 76L186 128" stroke="#154fca" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <path d="M120 193V245" stroke="#154fca" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <path d="M360 193V245" stroke="#154fca" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <text x="120" y="50">Stored state</text>
+  <text x="360" y="50">Current input</text>
+  <text x="120" y="167">Observation G</text>
+  <text x="360" y="167">Transition F</text>
+  <text x="120" y="284">Published output</text>
+  <text x="360" y="284">Next state</text>
+</svg>

@@ -28,3 +28,12 @@ anchor targets, canonical URLs, metadata, lab links, local repository paths and
 share images. It does not probe remote services. The sitemap lives at
 https://alukin.github.io/s7/sitemap.xml. GitHub Pages serves this project under
 /s7/, so a project-level robots.txt cannot control the host root.
+
+## Scientific foundation
+
+Register papers in src/foundation.ts and keep their Markdown under
+src/foundation/. The page template supplies the title and the section
+directory. Use level-two headings for the contents, inline dollar delimiters
+and separate double-dollar lines for displays. Split long equations with
+gathered or aligned. KaTeX generates HTML and MathML at build time.
+Use absolute links for external sources and /s7/ paths for local figures.

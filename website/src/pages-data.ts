@@ -1,3 +1,4 @@
+import {foundation} from './foundation';
 import {causality} from "./causality";
 import {topics} from './topics';
 import {labs,subjects,labPath} from './catalog';
@@ -121,7 +122,7 @@ const subjectsPages:Page[]=subjects.map(([prefix,slug,title,description],i)=>({
  slug,title,description,kind:'hub',parent:'study',body:lessons[i],
  links:labs.filter(l=>l.subject[0]===prefix).map(l=>l.slug)
 }));
-export const pages:Page[]=[...causality,...hubs,...subjectsPages,
+export const pages:Page[]=[...foundation,...causality,...hubs,...subjectsPages,
  ...articles.map(a=>({slug:essay(a.id),title:a.title,description:a.description,
  kind:'article' as const,parent:'articles',body:a.body,links:[labPath(a.lab),labs.find(l=>l.id===a.lab)!.subject[1]]})),
  ...labs.map(lab=>({

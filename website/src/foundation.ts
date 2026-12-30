@@ -1,0 +1,21 @@
+import type {Page} from './pages-data';
+import naturalNumbers from './foundation/natural-numbers.md?raw';
+
+const section='scientific-foundation';
+const papers:Page[]=[
+  {
+    slug:section+'/from-natural-numbers-to-dynamical-systems',
+    title:'From Natural Numbers to Dynamical Systems: The Mathematical Foundations of S7',
+    description:'Why can a simulated LC circuit gain energy? Follow two integer counters through causal feedback, numerical integration and a phase-error bound for an oscillator.',
+    parent:section, kind:'article', body:naturalNumbers
+  }
+];
+export const foundation:Page[]=[
+  {
+    slug:section, title:'Scientific foundation', kind:'hub',
+    description:'The mathematics behind S7, from the rules for a single step to the accuracy of a complete simulation.',
+    body:'How much of a machine’s state must we keep to predict what a probe will read? When does a feedback diagram have a unique next state? These articles develop the arguments and include calculations you can reproduce.',
+    links:papers.map(p=>p.slug)
+  },
+  ...papers
+];

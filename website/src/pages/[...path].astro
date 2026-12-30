@@ -3,6 +3,7 @@ import '@fontsource-variable/inter';
 import '@fontsource/ibm-plex-mono/400.css';
 import '../style.css';
 import '../reader.css';
+import 'katex/dist/katex.min.css';
 import Oscillator from "../Oscillator.astro";
 import Header from '../Header.astro';
 import Footer from '../Footer.astro';
@@ -27,7 +28,9 @@ if(group?.parent)crumbs.push(['Study','study']);
 if(group)crumbs.push([group.slug==='study'?'Study':group.slug==='articles'?'Articles':group.title,group.slug]);
 crumbs.push([lab?.id??title,slug]);
 const [intro,rest]=(page.body || audio[lab!.id]).split('<!-- loop -->');
-const body=render(intro,lab?.path);
+const paper=parent==='scientific-foundation';
+const contents:[string,string][]=[];
+const body=render(intro,lab?.path,paper?contents:undefined);
 const groupLabs=labs.filter(l=>l.subject===lab?.subject);
 const related=groupLabs.filter(l=>Math.abs(groupLabs.indexOf(l)-groupLabs.indexOf(lab!))===1);
 const readings=articles.filter(a=>a.lab===lab?.id);
@@ -40,7 +43,7 @@ const illustrations:Record<string,[string,string]>={
  'simulation':['07-lorenz-overview','A larger example in Studio pairs the Lorenz diagram with two time traces and a three-dimensional trajectory.'],
 };
 const illustration=illustrations[slug];
-const category=lab?topics[lab.id]??lab.subject[2]:kind==='article'?'Engineering article':slug==='download'?'Get S7':'S7 guide';
+const category=paper?'Scientific foundation':lab?topics[lab.id]??lab.subject[2]:kind==='article'?'Engineering article':slug==='download'?'Get S7':'S7 guide';
 const mit=lab?.id.startsWith('AU')?'6-341-discrete-time-signal-processing-fall-2005':lab?.id.startsWith('SDR')?'6-02-introduction-to-eecs-ii-digital-communication-systems-fall-2012':lab?.id.startsWith('CT')?'16-06-principles-of-automatic-control-fall-2012':lab?.id.startsWith('IN')?'6-011-signals-systems-and-inference-spring-2018':'6-003-signals-and-systems-fall-2011';
 ---
 <!doctype html>
@@ -48,7 +51,7 @@ const mit=lab?.id.startsWith('AU')?'6-341-discrete-time-signal-processing-fall-2
 <head><Head {slug} {title} {description} {kind} {crumbs}/></head>
 <body>
 <Header/>
-<main class="reader" data-lab={lab?.id}>
+<main class="reader" data-paper={paper||undefined} data-lab={lab?.id}>
 <div class="mast">
 <div class="wrap">
 <div class="trail" aria-label="Breadcrumbs" role="navigation">
@@ -63,6 +66,8 @@ const mit=lab?.id.startsWith('AU')?'6-341-discrete-time-signal-processing-fall-2
 <div class="wrap layout">
 <div class="column">
 {lab&&<aside class="openlab">In S7 Studio, choose <strong>File → Open Labs…</strong> and find <strong>{lab.id}</strong>. Keep the diagram and its data files together in a writable copy. <a href={href('download')}>Get Studio →</a></aside>}
+{paper&&<details class="mobile-contents"><summary>In this article</summary>
+{contents.map(([id,label])=><a href={'#'+id}>{label}</a>)}</details>}
 <div class="prose" set:html={body}/>
 {rest&&<><Oscillator engineering={slug.endsWith('/engineering')}/><div class="prose" set:html={render(rest)}/></>}
  {illustration&&<figure class="demo">
@@ -76,7 +81,7 @@ const mit=lab?.id.startsWith('AU')?'6-341-discrete-time-signal-processing-fall-2
 <a href={e.url}>Open the {e.title} model {e.url.startsWith('/')?'→':'↗'}</a>
 </div>)}
 {page.links?.length>0&&<div class="directory">
-<h2>{slug==='study'?'Choose a subject':slug==='articles'?'All articles':group?.slug==='study'?'Lab guides':'Explore further'}</h2>
+<h2>{slug==='study'?'Choose a subject':(slug==='articles'||slug==='scientific-foundation')?'All articles':group?.slug==='study'?'Lab guides':'Explore further'}</h2>
 {page.links.map(path=>{
  const entry=bySlug.get(path)!;
  return <a href={href(path)}><div><strong>{entry.title}</strong>{!entry.lab&&<p>{entry.description}</p>}</div><span>→</span></a>
@@ -88,6 +93,8 @@ const mit=lab?.id.startsWith('AU')?'6-341-discrete-time-signal-processing-fall-2
 </div>}
 </div>
 <aside class="side">
+{paper&&<div class="contents"><div class="label">In this article</div>
+{contents.map(([id,label])=><a href={'#'+id}>{label}</a>)}</div>}
 {lab&&<>
 <div class="label">Lab files</div>
 {lab.diagrams.map(d=><a href={docs+files+d}>{d} ↗</a>)}
@@ -96,7 +103,7 @@ const mit=lab?.id.startsWith('AU')?'6-341-discrete-time-signal-processing-fall-2
 <p>Independent S7 exercise. MIT does not sponsor or endorse S7.</p>
 </>}
 <div class="label">Explore S7</div>
-{[['causal-computation','Causal computation'],['study','Study guide'],['examples','Engineering examples'],['articles','Articles'],['simulation','Block diagrams'],['numerical-accuracy','Numerical accuracy'],['download','Download S7']].filter(([s])=>s!==slug).map(([s,name])=><a href={href(s)}>{name} →</a>)}
+{[['causal-computation','Causal computation'],['study','Study guide'],['examples','Engineering examples'],['articles','Articles'],['scientific-foundation','Scientific foundation'],['simulation','Block diagrams'],['numerical-accuracy','Numerical accuracy'],['download','Download S7']].filter(([s])=>s!==slug).map(([s,name])=><a href={href(s)}>{name} →</a>)}
 </aside>
 </div>
 </main>

@@ -44,3 +44,31 @@
 }
 @media(min-width:781px) and (max-width:940px){nav{gap:13px}.bar{font-size:14px}}
 .reader figure figcaption {line-height:1.6;color:var(--muted)}
+
+/* Scientific papers have full-size, locally typeset equations. */
+.reader[data-paper] .prose {font-size:clamp(17px,1.35vw,19px);line-height:1.78}
+[data-paper] .prose h2 {margin-top:2em;scroll-margin-top:1em;text-wrap:balance}
+[data-paper] .prose img {display:block;width:min(100%,550px);margin:2em auto;border:0}
+[data-paper] .katex {color:#102346;overflow-wrap:normal}
+[data-paper] .katex-display {
+  background:#f5f8ff;border-left:3px solid #3564ce;
+  margin:1.4em 0;padding:1em;overflow-x:auto;font-size:1.06em
+}
+[data-paper] .katex-display>.katex {width:max-content;min-width:100%}
+[data-paper] .prose table {font-size:16px}
+[data-paper] .prose th {min-width:7.5em}
+[data-paper] .prose td {min-width:6em}
+[data-paper] .side {position:sticky;top:1.5rem;max-height:calc(100vh - 3rem);overflow:auto}
+.contents a {line-height:1.35}
+.mobile-contents {display:none}
+@media(max-width:850px){
+  [data-paper] .side {position:static;max-height:none}
+  [data-paper] .contents {display:none}
+  .mobile-contents {display:block;margin-bottom:1.6em;padding:14px 16px;background:#eff4ff}
+  .mobile-contents summary {font-weight:600;cursor:pointer}
+  .mobile-contents a {display:block;margin:14px 0}
+  [data-paper] .katex-display {padding:1em .65em;font-size:1em}
+}
+@media(max-width:370px){
+  [data-paper] .katex-display {font-size:.92em;padding-inline:.12em}
+}
