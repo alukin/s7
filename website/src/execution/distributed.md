@@ -36,13 +36,20 @@ This is what S7 means by *heterogeneous distributed causal computing*. Different
 
 A step advances the computation. In a circuit model we also specify how much physical time that step represents. A slow network can make us wait longer to see the trace. Changing the capacitance changes the trace itself.
 
-## From simulation to a physical prototype
+## When the diagram becomes a prototype
 
-Suppose you have designed a voltage regulator and tested its controller against a simulated circuit. When you build the prototype, why write the controller a second time?
+**Since S7 0.3.0 you can run a diagram as a working prototype with real hardware.** Connect a radio or a sound card and you can hear what the diagram does.
 
-**Our goal for S7 0.4.0 is to generate code from diagrams.** We’re still exploring which parts of a diagram to compile and how the compiler should work.
+- The [stereo FM receiver](https://github.com/alukin/s7/blob/main/s7l2/examples/sdr/fm_receiver.s7diagram) takes I/Q samples from a software-defined radio through SoapySDR, demodulates the broadcast and plays the audio. We [tested it in Chernihiv](https://github.com/alukin/s7/blob/main/s7l2/examples/sdr/FM_RECEIVER.md) on 88.7 MHz.
+- The [guitar pedalboard](https://github.com/alukin/s7/blob/main/s7l2/education/mit-audio/AU12/pedalboard.s7diagram) lets you compare the dry signal with drive, tone and echo. The lab starts with a repeatable test signal. For the [live guitar test](https://github.com/alukin/s7/blob/main/s7l2/docs/HARDWARE_IO_LIVE_TESTS.md#bomge-live-guitar-acceptance-2026-12-15), we connected the signal chain to a sound card. Play a chord and you hear the result.
 
-One possible application is microcontroller firmware. Imagine using the controller you tested in S7 to regulate the physical circuit. The microcontroller would read the output voltage through its analog-to-digital converter and adjust the duty cycle of its PWM timer. You could then compare the prototype’s response to a sudden change in load with the response you saw in the simulation.
+## Why compile a diagram that already runs?
+
+Once the prototype works, an engineering question remains. How much processing power and memory does it need?
+
+**Our goal for S7 0.4.0 is to make implementations more efficient through diagram compilation and code generation.** The diagram already tells us which operations to perform and which results each one needs. A compiler could use that information to generate code tailored to the particular signal chain. We’re still exploring what to compile and how.
+
+One possible application is microcontroller firmware. Imagine testing a voltage regulator against a simulated circuit, then using the same controller on a microcontroller that reads the output voltage and adjusts a PWM timer. You could compare the physical circuit’s response to a sudden change in load with the response you saw in the simulation.
 
 ## Follow the circuit
 
