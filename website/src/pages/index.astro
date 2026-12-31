@@ -195,6 +195,44 @@ const links = [
           ))}
         </div>
       </div>
+      <section class="wrap pair" id="prototyping">
+        <div>
+          <div class="label">Hardware prototyping</div>
+          <h2>What does a diagram sound like?</h2>
+          <p>
+            In Chernihiv, we tuned an S7 diagram to 88.7 MHz and listened to
+            stereo FM. We plugged a guitar into a USB sound card and played
+            through an overdrive effect. Since S7 0.3.0, you can run a
+            prototype directly in Studio with real signals.
+          </p>
+          <div class="evidence">
+            <a class="text" href={docs + "s7l2/examples/sdr/fm_receiver.s7diagram"}>Open the stereo FM receiver diagram ↗</a>
+            <a class="text" href={docs + "s7l2/education/mit-audio/AU12/pedalboard.s7diagram"}>Open the guitar pedalboard diagram ↗</a>
+            <a class="text" href={docs + "s7l2/docs/HARDWARE_IO.md"}>Hardware setup and supported interfaces ↗</a>
+          </div>
+        </div>
+        <div>
+          <h3>Radio · SoapySDR</h3>
+          <p>
+            Feed live I/Q samples from a compatible radio into the diagram,
+            demodulate the signal and listen to the result.
+            <a class="text" href={docs + "s7l2/examples/sdr/FM_RECEIVER.md"}>Tune a local station ↗</a>
+          </p>
+          <h3>Audio · PipeWire</h3>
+          <p>
+            On Linux, route your sound card’s input through the effects
+            chain and back to its outputs. Compare the dry signal with
+            drive, tone and echo.
+            <a class="text" href={docs + "s7l2/education/mit-audio/AU12/README.md"}>Try the pedalboard lab ↗</a>
+          </p>
+          <h3>Audio and video · GStreamer</h3>
+          <p>
+            Connect S7 to a GStreamer pipeline on Linux to process audio
+            or work with whole video frames from a camera.
+            <a class="text" href={docs + "s7l2/s7gstreamer/README.md"}>Explore the media adapters ↗</a>
+          </p>
+        </div>
+      </section>
       <section class="wrap pair" id="accuracy">
         <div>
           <div class="label">Numerical correctness &amp; accuracy</div>
@@ -295,44 +333,6 @@ const links = [
         <a class="text" href={href("examples")}>
           Explore the engineering examples →
         </a>
-      </section>
-      <section class="wrap pair" id="prototyping">
-        <div>
-          <div class="label">Hardware prototyping</div>
-          <h2>What does a diagram sound like?</h2>
-          <p>
-            In Chernihiv, we tuned an S7 diagram to 88.7 MHz and listened to
-            stereo FM. We plugged a guitar into a USB sound card and played
-            through an overdrive effect. Since S7 0.3.0, you can run a
-            prototype directly in Studio with real signals.
-          </p>
-          <div class="evidence">
-            <a class="text" href={docs + "s7l2/examples/sdr/fm_receiver.s7diagram"}>Open the stereo FM receiver diagram ↗</a>
-            <a class="text" href={docs + "s7l2/education/mit-audio/AU12/pedalboard.s7diagram"}>Open the guitar pedalboard diagram ↗</a>
-            <a class="text" href={docs + "s7l2/docs/HARDWARE_IO.md"}>Hardware setup and supported interfaces ↗</a>
-          </div>
-        </div>
-        <div>
-          <h3>Radio · SoapySDR</h3>
-          <p>
-            Feed live I/Q samples from a compatible radio into the diagram,
-            demodulate the signal and listen to the result.
-            <a class="text" href={docs + "s7l2/examples/sdr/FM_RECEIVER.md"}>Tune a local station ↗</a>
-          </p>
-          <h3>Audio · PipeWire</h3>
-          <p>
-            On Linux, route your sound card’s input through the effects
-            chain and back to its outputs. Compare the dry signal with
-            drive, tone and echo.
-            <a class="text" href={docs + "s7l2/education/mit-audio/AU12/README.md"}>Try the pedalboard lab ↗</a>
-          </p>
-          <h3>Audio and video · GStreamer</h3>
-          <p>
-            Connect S7 to a GStreamer pipeline on Linux to process audio
-            or work with whole video frames from a camera.
-            <a class="text" href={docs + "s7l2/s7gstreamer/README.md"}>Explore the media adapters ↗</a>
-          </p>
-        </div>
       </section>
       <Study />
       <section class="wrap pair" id="learn">
