@@ -1,5 +1,6 @@
 import type {Page} from './pages-data';
 import naturalNumbers from './foundation/natural-numbers.md?raw';
+import references from './foundation/references.md?raw';
 
 const section='scientific-foundation';
 const papers:Page[]=[
@@ -8,6 +9,12 @@ const papers:Page[]=[
     title:'From Natural Numbers to Dynamical Systems: The Mathematical Foundations of S7',
     description:'Why can a simulated LC circuit gain energy? Follow two integer counters through causal feedback, numerical integration and a phase-error bound for an oscillator.',
     parent:section, kind:'article', body:naturalNumbers
+  },
+  {
+    slug:section+'/references',
+    title:'References and acknowledgements',
+    description:'The books, papers and lectures behind S7, with notes on how we used them and thanks to their authors.',
+    parent:section, kind:'article', body:references
   }
 ];
 export const foundation:Page[]=[
