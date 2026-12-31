@@ -81,9 +81,9 @@ const features = [
   ],
   [
     "M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3",
-    "Hardware I/O",
-    "Work with audio devices and software-defined radios.",
-    "s7l2/docs/HARDWARE_IO.md",
+    "Hardware prototyping",
+    "Tune an FM station, play a guitar through effects or process camera frames.",
+    href("") + "#prototyping",
   ],
 ];
 const links = [
@@ -134,6 +134,9 @@ const links = [
             <a class="proof text" href={href("causal-computation/engineering")}>
               For engineers · Inside the feedback loop →
             </a>
+            <a class="proof text" href="#prototyping">
+              Prototype with real hardware · Radio, audio and video ↓
+            </a>
             <a class="proof text" href="#accuracy">
               Numerical correctness &amp; accuracy ↓
             </a>
@@ -163,6 +166,7 @@ const links = [
         block diagrams in William McC. Siebert’s <cite><a class="text" href="https://mitpress.mit.edu/9780262690959/circuits-signals-and-systems/">Circuits, Signals, and Systems</a></cite>.
         On the patch panel, you connect computing elements with cords.
         In S7, you draw the connections, and the diagram itself becomes the program.
+        Connect it to real hardware and the same diagram can run as a working prototype.
       </p>
       <div class="wrap feedback-pair" id="feedback">
         <img
@@ -191,6 +195,44 @@ const links = [
           ))}
         </div>
       </div>
+      <section class="wrap pair" id="prototyping">
+        <div>
+          <div class="label">Hardware prototyping</div>
+          <h2>What does a diagram sound like?</h2>
+          <p>
+            In Chernihiv, we tuned an S7 diagram to 88.7 MHz and listened to
+            stereo FM. We plugged a guitar into a USB sound card and played
+            through an overdrive effect. Since S7 0.3.0, you can run a
+            prototype directly in Studio with real signals.
+          </p>
+          <div class="evidence">
+            <a class="text" href={docs + "s7l2/examples/sdr/fm_receiver.s7diagram"}>Open the stereo FM receiver diagram ↗</a>
+            <a class="text" href={docs + "s7l2/education/mit-audio/AU12/pedalboard.s7diagram"}>Open the guitar pedalboard diagram ↗</a>
+            <a class="text" href={docs + "s7l2/docs/HARDWARE_IO.md"}>Hardware setup and supported interfaces ↗</a>
+          </div>
+        </div>
+        <div>
+          <h3>Radio · SoapySDR</h3>
+          <p>
+            Feed live I/Q samples from a compatible radio into the diagram,
+            demodulate the signal and listen to the result.
+            <a class="text" href={docs + "s7l2/examples/sdr/FM_RECEIVER.md"}>Tune a local station ↗</a>
+          </p>
+          <h3>Audio · PipeWire</h3>
+          <p>
+            On Linux, route your sound card’s input through the effects
+            chain and back to its outputs. Compare the dry signal with
+            drive, tone and echo.
+            <a class="text" href={docs + "s7l2/education/mit-audio/AU12/README.md"}>Try the pedalboard lab ↗</a>
+          </p>
+          <h3>Audio and video · GStreamer</h3>
+          <p>
+            Connect S7 to a GStreamer pipeline on Linux to process audio
+            or work with whole video frames from a camera.
+            <a class="text" href={docs + "s7l2/s7gstreamer/README.md"}>Explore the media adapters ↗</a>
+          </p>
+        </div>
+      </section>
       <section class="wrap pair" id="accuracy">
         <div>
           <div class="label">Numerical correctness &amp; accuracy</div>
