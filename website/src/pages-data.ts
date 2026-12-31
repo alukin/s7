@@ -1,3 +1,6 @@
+import overview from './execution/distributed.md?raw';
+import localExecution from './execution/local-execution.md?raw';
+import distributedExecution from './execution/distributed-execution.md?raw';
 import {foundation} from './foundation';
 import {causality} from "./causality";
 import {topics} from './topics';
@@ -45,26 +48,17 @@ Run for two seconds at 10 Hz. The first sum is 1 V because the delay still holds
 
 Change the initial state to separate natural and forced response. To study numerical integration, keep the physical time constant fixed and vary the sample interval. For a distributed graph, identify which state makes each feedback loop causal before choosing node boundaries.`,
  links:[labPath('FN01'),labPath('FN02'),essay('causal-feedback'),essay('sample-rate-and-time'),'distributed']},
- {slug:'distributed',kind:'hub',title:'Distributed causal simulation across S7 nodes',
- description:'Plan a static single-rate diagram across headless runtimes, pair network streams explicitly and catch circular dependencies before deployment.',
- body:`## A two-node experiment
-
-Put a signal source and NetSink on one node. Pair the sink with a NetSource on the second node using the same stream ID. Connect the receiver to a filter or observer. Each node owns its local state. S7 plans the send before the corresponding receive.
-
-A return stream changes the problem. If each outgoing value depends directly on an incoming value from the other node, neither node can start. Include explicit causal memory on the feedback path if the model calls for it. Network transit time cannot define the initial state.
-
-## Check the plan offline
-
-From a working directory with your saved diagram, run the planner without contacting a device.
-
-~~~sh
-s7ctl check diagram.s7diagram --write planned.json
-~~~
-
-Inspect the planned graph and stream pairs before deployment. The supported scheduling profile is static and single-rate. A valid causal schedule does not guarantee a physical deadline or synchronized hardware clocks.
-
-[Read the scheduling contract and deployment procedure](${docs}s7l2/docs/DISTRIBUTED_CAUSAL_SCHEDULE.md).`,
- links:[essay('causal-feedback'),'simulation',labPath('SDR24')]},
+ {slug:'distributed',kind:'hub',title:'Cause and effect in S7',
+ description:'Follow the current around a feedback loop to see how S7 finds a starting point, orders calculations and shares work across computers.',
+ body:overview,links:[essay('causal-feedback'),'simulation',labPath('SDR24')]},
+ {slug:'distributed/local-execution',parent:'distributed',kind:'article',
+ title:'How S7 executes a diagram on one computer',
+ description:'Calculate two steps of a series RLC circuit, see why execution order preserves the result and explore a PWM voltage regulator.',
+ body:localExecution},
+ {slug:'distributed/distributed-execution',parent:'distributed',kind:'article',
+ title:'How S7 executes a diagram across computers',
+ description:'Trace two messages through a feedback loop and explore how the C++ reference runtime and an experimental Python node can work together.',
+ body:distributedExecution},
  {slug:'examples',kind:'hub',title:'Engineering simulation examples in S7 Studio',
  description:'Run six S7 examples covering nonlinear dynamics, feedback, AM radio, RLC circuits, spectrograms and Fourier synthesis. Inspect the traces in Studio.',
  body:`Open **File → Example Diagrams…** in Studio for the first five models. Double-click an observer to inspect its output. The final example is a teaching lab. These [Studio captures](${docs}screenshots/README.md) come from several S7 versions, so some controls may have moved.`,

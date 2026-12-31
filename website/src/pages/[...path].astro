@@ -28,7 +28,7 @@ if(group?.parent)crumbs.push(['Study','study']);
 if(group)crumbs.push([group.slug==='study'?'Study':group.slug==='articles'?'Articles':group.title,group.slug]);
 crumbs.push([lab?.id??title,slug]);
 const [intro,rest]=(page.body || audio[lab!.id]).split('<!-- loop -->');
-const paper=parent==='scientific-foundation';
+const paper=parent==='scientific-foundation'||slug==='distributed/local-execution';
 const contents:[string,string][]=[];
 const body=render(intro,lab?.path,paper?contents:undefined);
 const groupLabs=labs.filter(l=>l.subject===lab?.subject);
@@ -43,7 +43,7 @@ const illustrations:Record<string,[string,string]>={
  'simulation':['07-lorenz-overview','A larger example in Studio pairs the Lorenz diagram with two time traces and a three-dimensional trajectory.'],
 };
 const illustration=illustrations[slug];
-const category=paper?'Scientific foundation':lab?topics[lab.id]??lab.subject[2]:kind==='article'?'Engineering article':slug==='download'?'Get S7':'S7 guide';
+const category=parent==='scientific-foundation'?'Scientific foundation':lab?topics[lab.id]??lab.subject[2]:kind==='article'?'Engineering article':slug==='download'?'Get S7':'S7 guide';
 const mit=lab?.id.startsWith('AU')?'6-341-discrete-time-signal-processing-fall-2005':lab?.id.startsWith('SDR')?'6-02-introduction-to-eecs-ii-digital-communication-systems-fall-2012':lab?.id.startsWith('CT')?'16-06-principles-of-automatic-control-fall-2012':lab?.id.startsWith('IN')?'6-011-signals-systems-and-inference-spring-2018':'6-003-signals-and-systems-fall-2011';
 ---
 <!doctype html>
