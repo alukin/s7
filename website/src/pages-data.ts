@@ -1,3 +1,4 @@
+import aiDevelopment from './ai-assisted-development.md?raw';
 import overview from './execution/distributed.md?raw';
 import localExecution from './execution/local-execution.md?raw';
 import distributedExecution from './execution/distributed-execution.md?raw';
@@ -26,6 +27,10 @@ const gallery=[
 export const examples=gallery.map(([title,image,file,body])=>({title,image,body,
  url:file==='SP01'?href(labPath(file)):docs+'s7l2/examples/'+file+'.s7diagram'}));
 const hubs:Page[]=[
+ {slug:'articles/ai-assisted-development',kind:'article',parent:'articles',
+ title:'How I develop S7 with AI',
+ description:'Oleksiy Lukin on writing the core by hand, asking one AI to review another’s code and checking both against mathematics.',
+ body:aiDevelopment},
  {slug:'study',kind:'hub',title:'Study signals and systems with 84 S7 labs',
  description:'Choose a practical lab in signal processing, control, radio or audio. Use a free MIT OpenCourseWare reading and test your prediction in S7 Studio.',
  body:`## Where to start
@@ -66,7 +71,7 @@ Change the initial state to separate natural and forced response. To study numer
  {slug:'articles',kind:'hub',title:'Engineering articles and numerical experiments',
  description:'Read practical investigations of solver accuracy, sample rates, control design, radio receivers and audio effects. Reproduce each result with S7.',
  body:'Start with a measured result or a prediction. Each article links to the matching lab or research record so you can change the assumptions and repeat the experiment.',
- links:["causal-computation","causal-computation/engineering",...articles.map(a=>essay(a.id))]},
+ links:["causal-computation","causal-computation/engineering",...articles.map(a=>essay(a.id)),'articles/ai-assisted-development']},
  {slug:'numerical-accuracy',kind:'hub',title:'Numerical accuracy and solver verification',
  description:'Examine S7 integration error, precision and convergence against analytical references, including cases where two implementations agree on a wrong result.',
  body:`## Agreement is only the first check
