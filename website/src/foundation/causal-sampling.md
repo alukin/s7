@@ -6,7 +6,7 @@ Now shift the generator phase by half a cycle. The computer still receives zeros
 
 ![Opposite sinusoids and a grounded input give identical zero samples at intervals h.](/s7/sampling-null.svg)
 
-What could we promise an engineer who needs to reproduce the voltage within **one millivolt RMS**? We will start at the output connector, work backwards to a sampling rate and return to those zeros. They will tell us whether a more sophisticated reconstruction algorithm can improve the guarantee.
+What could we promise an engineer who needs to reproduce the voltage with **at most 0.1% relative RMS error**? We will start at the output connector, work backwards to a sampling rate and return to those zeros. They will tell us whether a more sophisticated reconstruction algorithm can improve the guarantee.
 
 [Download the five-page paper (PDF)](/s7/S7-sampling.pdf) · [Run the S7 Python example](https://github.com/alukin/s7/blob/main/s7py/examples/causal_sampling.py)
 
@@ -41,6 +41,19 @@ $$
 
 The cross-product alone misses the two power terms. Squaring the difference directly also avoids subtracting nearly equal large readings. The observer sends nothing back to the decoder. We can remove it after the bench test.
 
+### A scale-independent test
+
+For a nonzero reference, divide the error RMS by the reference RMS. We also report peak error relative to the largest absolute voltage in the record.
+
+$$
+\begin{aligned}
+r_2 &= \sigma_e/\sigma_x,\qquad Q=-20\log_{10}(r_2)\ \mathrm{dB},\\
+r_\infty &= \|e\|_\infty/\|x\|_\infty.
+\end{aligned}
+$$
+
+The 0.1% RMS target means $r_2\le 10^{-3}$ or at least 60 dB of reconstruction quality. Neither ratio divides by an instantaneous value, so zero crossings are harmless. For silence use an absolute noise floor. Include DC in both measurements and use the same time window throughout.
+
 ## 3. What can move between samples?
 
 Suppose the source is absolutely continuous with $|x'|\le M_1$ almost everywhere. The DAC command is the average derivative over a period. If the two samples are equal, a signal can climb at $M_1$ for half the interval and return at the same speed. The resulting triangular error has height $M_1h/2$ and RMS value $M_1h/\sqrt{12}$.
@@ -55,11 +68,13 @@ $$
 
 If $x'$ is absolutely continuous and $|x''|\le M_2$, comparison with the two parabolas $\pm M_2s(h-s)/2$ bounds the entire excursion. Squaring that envelope and averaging gives the second row below.
 
-| Available source constraint | Guaranteed RMS error ceiling |
-| --- | --- |
-| Peak slope $M_1$ | $M_1h/\sqrt{12}$ |
-| Peak second derivative $M_2$ | $M_2h^2/\sqrt{120}$ |
-| RMS second derivative $B$ | $Bh^2/\pi^2$ |
+| Available source constraint | Relative RMS ceiling | Relative peak ceiling |
+| --- | --- | --- |
+| Peak slope $M_1$ | $M_1h/(\sqrt{12}\,\sigma_x)$ | $M_1h/(2A)$ |
+| Peak second derivative $M_2$ | $M_2h^2/(\sqrt{120}\,\sigma_x)$ | $M_2h^2/(8A)$ |
+| RMS second derivative $B$ | $Bh^2/(\pi^2\sigma_x)$ | — |
+
+Here $A=\|x\|_\infty$. For a guarantee before acquisition, use independently established positive lower bounds on the denominators or bounds on the normalized derivatives. The dash marks a peak estimate we do not use here.
 
 Each row stands on its own. Doubling the rate halves the first ceiling and quarters the other two. A jump in slope invalidates the smoothness assumption behind the last two rows, even if the second derivative appears to be zero everywhere between switches.
 
@@ -77,10 +92,20 @@ $$
 \end{aligned}
 $$
 
-Cancel the common factor when it is nonzero, square and sum over intervals. Dividing by the record length gives the third row. For an RMS tolerance $\varepsilon$, a sufficient rate is
+Cancel the common factor when it is nonzero, square and sum over intervals. Divide the two squared integrals by the record length and take square roots. For nonzero $x$ we get
 
 $$
-\boxed{f_s\ge\frac1\pi\sqrt{\frac{B}{\varepsilon}}}.
+\begin{aligned}
+\sigma_e &\le \frac{h^2}{\pi^2}\sigma_{x''},\\
+r_2 &\le 4(f_2/f_s)^2,\qquad
+f_2=\frac1{2\pi}\sqrt{\frac{\sigma_{x''}}{\sigma_x}}.
+\end{aligned}
+$$
+
+For a pure sine, $f_2$ equals the tone frequency. For a general waveform it measures the RMS second derivative relative to signal strength, with no assumption of a spectral cutoff. If $f_2\le F$ is known, a sufficient sampling rate for $r_2\le\rho$ is
+
+$$
+\boxed{f_s\ge 2F/\sqrt{\rho}}.
 $$
 
 ### Could a better decoder use fewer samples?
@@ -100,11 +125,15 @@ $$
 
 At least one RMS error reaches $\sigma_g=Bh^2/\pi^2$. Our integrator meets that very bound for the whole class. **Even a decoder allowed to read the entire record cannot lower the worst-case error on this grid.**
 
-This minimax statement assumes exact samples, an ideal unrestricted circuit and only the stated smoothness and RMS constraint. Extra knowledge of the source can exclude the two worst cases. A particular waveform can be much easier to reconstruct.
+This minimax statement concerns **absolute RMS error** and assumes exact samples, an ideal unrestricted circuit and only the stated smoothness and RMS constraint. Extra knowledge of the source can exclude the two worst cases. A particular waveform can be much easier to reconstruct.
+
+### Why the relative guarantee needs a scale
+
+For $B>0$ the same pair $g,-g$ forces at least 100% relative RMS error on one member. A decoder that always returns zero achieves exactly 100% on every nonzero input. Thus the unrestricted class with only $\sigma_{x''}\le B$ has a worst-case relative optimum of 100% at any fixed grid spacing. The hidden sine simply gets weaker as the grid gets finer. To promise 60 dB we need more information, such as a bound on $f_2$.
 
 ## 5. Try it with the S7 integrator
 
-Use a 1 V peak, 1 kHz sine for one complete cycle. Here $B=(2\pi\cdot1000)^2/\sqrt{2}$ V/s². For one millivolt RMS the formula gives about 53.2 kHz, rounded upward. That rate protects the whole derivative class. The following experiment measures one member.
+Use a 1 V peak, 1 kHz sine for one complete cycle. Its RMS voltage is $1/\sqrt2$ V. A 60 dB target allows about 0.707 mV RMS error. With $F=1$ kHz the sufficient rate is 63.246 kHz rounded upward. We use 64 kHz so the record contains an integer number of sampling intervals.
 
 From the S7 repository root run
 
@@ -115,21 +144,21 @@ PYTHONPATH=. python3 examples/causal_sampling.py
 
 The [example](https://github.com/alukin/s7/blob/main/s7py/examples/causal_sampling.py) drives the actual **s7py EulerIntegrator** with a held slope for 1,024 fine steps per ADC interval. Forward Euler integrates a constant slope exactly in real arithmetic. Only the observer reads the reference sine between knots. The fine grid approximates its continuous mean square.
 
-| ADC rate | S7 RMS error | Analytic RMS error | Class ceiling |
-| --- | ---: | ---: | ---: |
-| 8 kHz | 39.284 mV | 39.284 mV | 44.194 mV |
-| 16 kHz | 9.921 mV | 9.921 mV | 11.049 mV |
-| 32 kHz | 2.487 mV | 2.487 mV | 2.762 mV |
-| 64 kHz | 0.622 mV | 0.622 mV | 0.691 mV |
+| ADC rate | S7 relative RMS | Analytic relative RMS | Relative ceiling | Quality |
+| --- | ---: | ---: | ---: | ---: |
+| 8 kHz | 5.55565% | 5.55565% | 6.25000% | 25.105 dB |
+| 16 kHz | 1.40303% | 1.40303% | 1.56250% | 37.059 dB |
+| 32 kHz | 0.35164% | 0.35164% | 0.390625% | 49.078 dB |
+| 64 kHz | 0.08797% | 0.08797% | 0.09765625% | 61.114 dB |
 
-For an independent check, integrate the squared sine, the squared chord and their product over the cycle. With phase increment $a=2\pi\cdot1000/f_s$, the mean square in V² for these rates is
+For an independent check, integrate the squared sine, the squared chord and their product over the cycle. With phase increment $a=2\pi\cdot1000/f_s$, the relative mean square for these rates is
 
 $$
-\sigma_e^2=\frac12+\frac{2+\cos a}{6}
--\left(\frac{\sin(a/2)}{a/2}\right)^2.
+r_2^2=1+\frac{2+\cos a}{3}
+-2\left(\frac{\sin(a/2)}{a/2}\right)^2.
 $$
 
-The script checks agreement to $10^{-10}$ V for these four runs, allowing for numerical integration and floating-point cancellation. It then repeats the opening experiment. At 4 kHz with 8 kHz sampling the RMS error rises to **0.707107 V**, although the errors at the sample instants remain essentially zero. These are numerical results from the Python element, with no physical converters in the experiment.
+The script checks the underlying RMS values to $10^{-10}$ V, allowing for numerical integration and floating-point cancellation. It then repeats the opening experiment. The 4 kHz sine sampled at 8 kHz gives **100% relative RMS error (0 dB)** even though the errors at the sampling instants are essentially zero. These are numerical results from the Python element, with no physical converters in the experiment.
 
 ## 6. Where Shannon fits
 
@@ -142,12 +171,13 @@ There is a substantial literature connecting these questions. [Michael Unser's r
 ADC voltage rounding and DAC slope rounding behave differently. If the ADC step is $\Delta_x$, interpolation of rounded endpoints adds at most $\Delta_x/2$ to the pointwise error. A persistent DAC slope error charges the capacitor throughout the run. With nearest-level rounding, slope step $\Delta_u$, no clipping and initialization at the first rounded sample, a conservative RMS budget is
 
 $$
-\sigma_{\rm total}\le E(h)+\frac{\Delta_x}{2}
-+\frac{T\Delta_u}{2\sqrt3},
+r_{2,\rm total}\le\frac{1}{\sigma_x}\left(E(h)+\frac{\Delta_x}{2}+\frac{T\Delta_u}{2\sqrt3}\right),
 $$
 
-where $E(h)$ is an applicable ideal ceiling. The last term comes from the RMS of a ramp of slope $\Delta_u/2$. It disappears if every commanded slope is exactly representable. Leakage, clock errors and acquisition noise require separate allowances. Dynamic range and SNR alone cannot supply $B$.
+where $E(h)$ is an ideal absolute RMS ceiling in volts. The last term comes from the RMS of a ramp of slope $\Delta_u/2$. It disappears if every commanded slope is exactly representable. Leakage, clock errors and acquisition noise require separate allowances. Dynamic range and SNR alone cannot supply $B$.
 
 Can the computer warn us that sampling is inadequate after we disconnect the observer? A second difference larger in magnitude than $M_2h^2$ contradicts an assumed peak second-derivative bound for exact samples. That flags an inconsistency. It cannot identify the cause. In our opening experiment every second difference is zero.
 
 The next question is which independent facts about the source would let a digital receiver certify a useful error tolerance from the samples it already has.
+
+[Continue to From Natural Numbers to Continuous Signals](/s7/scientific-foundation/from-natural-numbers-to-continuous-signals/) to see how a rational enclosure can certify a relative error target without knowing the exact reference RMS in advance.

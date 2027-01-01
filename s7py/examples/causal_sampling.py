@@ -4,7 +4,7 @@
 PYTHONPATH=. python3 examples/causal_sampling.py
 """
 from fractions import Fraction
-from math import cos, isclose, pi, sin, sqrt
+from math import cos, isclose, log10, pi, sin, sqrt
 
 from s7lib.integrators import EulerIntegrator
 
@@ -30,7 +30,8 @@ def measure(signal, fs, intervals, subdivisions=1024):
 
 def main():
     omega = 2 * pi * 1000
-    print("kHz    S7 (mV)    exact (mV)   bound (mV)")
+    reference = 1 / sqrt(2)  # 1 V peak sine, one complete cycle
+    print("kHz     RMS (%)   analytic (%)    ceiling (%)    Q (dB)")
     for n in (8, 16, 32, 64):
         fs = n * 1000
         rms = measure(lambda t: sin(omega * t), fs, n)
@@ -41,13 +42,16 @@ def main():
         # Allow for quadrature, roundoff and cancellation in the closed form.
         if not isclose(rms, exact, abs_tol=1e-10, rel_tol=0) or rms > bound:
             raise ArithmeticError((fs, rms, exact, bound))
-        print(f"{n:3} {1000*rms:11.6f} {1000*exact:12.6f} {1000*bound:12.6f}")
+        relative = rms / reference
+        quality = -20 * log10(relative)
+        print(f"{n:3} {100*relative:11.5f} {100*exact/reference:13.5f}"
+              f" {100*bound/reference:13.8f} {quality:10.3f}")
 
     # At the Nyquist boundary every knot is zero in exact arithmetic.
     hidden = measure(lambda t: sin(8000 * pi * t), 8000, 8)
     if abs(hidden - 1 / sqrt(2)) > 1e-10:
         raise ArithmeticError(hidden)
-    print(f"Hidden 4 kHz sine at 8 kHz sampling: {hidden:.9f} V RMS error")
+    print(f"Hidden 4 kHz sine at 8 kHz sampling: {hidden/reference:.2%} RMS error")
 
 
 if __name__ == "__main__":

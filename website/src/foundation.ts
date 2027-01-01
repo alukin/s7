@@ -15,7 +15,7 @@ const papers:Page[]=[
   {
     slug:section+'/causal-sampling',
     title:'Causal Sampling and Reconstruction: A Time-Domain Approach',
-    description:'How fast must we sample a voltage to reproduce it within one millivolt? Derive a sharp RMS error bound and test a DAC and one integrator in S7.',
+    description:'How fast must we sample a voltage to reproduce it with 0.1% relative RMS error? Derive a sharp RMS error bound and test a DAC and one integrator in S7.',
     parent:section, kind:'article', body:sampling
   },
   {
