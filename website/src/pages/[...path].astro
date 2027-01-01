@@ -43,7 +43,7 @@ const illustrations:Record<string,[string,string]>={
  'simulation':['07-lorenz-overview','A larger example in Studio pairs the Lorenz diagram with two time traces and a three-dimensional trajectory.'],
 };
 const illustration=illustrations[slug];
-const category=parent==='scientific-foundation'?'Scientific foundation':lab?topics[lab.id]??lab.subject[2]:kind==='article'?'Engineering article':slug==='download'?'Get S7':'S7 guide';
+const category=slug==='contact'?'S7 project':parent==='scientific-foundation'?'Scientific foundation':lab?topics[lab.id]??lab.subject[2]:kind==='article'?'Engineering article':slug==='download'?'Get S7':'S7 guide';
 const mit=lab?.id.startsWith('AU')?'6-341-discrete-time-signal-processing-fall-2005':lab?.id.startsWith('SDR')?'6-02-introduction-to-eecs-ii-digital-communication-systems-fall-2012':lab?.id.startsWith('CT')?'16-06-principles-of-automatic-control-fall-2012':lab?.id.startsWith('IN')?'6-011-signals-systems-and-inference-spring-2018':'6-003-signals-and-systems-fall-2011';
 ---
 <!doctype html>
@@ -68,6 +68,18 @@ const mit=lab?.id.startsWith('AU')?'6-341-discrete-time-signal-processing-fall-2
 {lab&&<aside class="openlab">In S7 Studio, choose <strong>File → Open Labs…</strong> and find <strong>{lab.id}</strong>. Keep the diagram and its data files together in a writable copy. <a href={href('download')}>Get Studio →</a></aside>}
 {paper&&<details class="mobile-contents"><summary>In this article</summary>
 {contents.map(([id,label])=><a href={'#'+id}>{label}</a>)}</details>}
+{slug==='contact'&&<section class="author" aria-labelledby="author-name">
+  <img src="/s7/oleksiy-lukin.jpg" width="120" height="120" alt="Oleksiy Lukin playing guitar"/>
+  <div>
+    <h2 id="author-name">Oleksiy Lukin</h2>
+    <p>S7 author · Electronics engineer, software developer and university lecturer</p>
+    <div class="author-links">
+      <a href="mailto:alukin@gmail.com">alukin@gmail.com</a>
+      <a href="https://www.linkedin.com/in/oleksiy-lukin/">LinkedIn ↗</a>
+      <a href="https://github.com/alukin">GitHub ↗</a>
+    </div>
+  </div>
+</section>}
 <div class="prose" set:html={body}/>
 {rest&&<><Oscillator engineering={slug.endsWith('/engineering')}/><div class="prose" set:html={render(rest)}/></>}
  {illustration&&<figure class="demo">

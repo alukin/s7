@@ -27,6 +27,21 @@ const gallery=[
 export const examples=gallery.map(([title,image,file,body])=>({title,image,body,
  url:file==='SP01'?href(labPath(file)):docs+'s7l2/examples/'+file+'.s7diagram'}));
 const hubs:Page[]=[
+ {slug:'contact',kind:'hub',title:'Contact & community',
+ description:'Have a question about S7, a result you want to challenge or an idea for a joint experiment? Get in touch with the author or join the discussion on GitHub.',
+ body:`## Research and teaching
+
+I wrote the first version of S7 in 1993. I still enjoy hearing what happens when someone takes a diagram from a textbook, runs it and gets an unexpected result.
+
+If you are using S7 in a course, building a radio receiver or comparing a simulation with a measurement, [send me an email](mailto:alukin@gmail.com). I welcome proposals for joint research, student projects and lab exercises.
+
+## Questions and contributions
+
+- [Ask a question in GitHub Discussions](https://github.com/alukin/s7/discussions) or share a diagram, a measurement or a different interpretation of a result.
+- [Report a bug or request a feature](https://github.com/alukin/s7/issues). For a bug, include your S7 version, operating system, the smallest diagram that reproduces it and what you expected to see.
+- [Explore the S7 repository](https://github.com/alukin/s7) to build the software, improve the documentation or contribute code.
+
+GitHub posts are public. Please remove credentials and private data from diagrams, logs and screenshots before sharing them.`},
  {slug:'articles/ai-assisted-development',kind:'article',parent:'articles',
  title:'How I develop S7 with AI',
  description:'Oleksiy Lukin on writing the core by hand, asking one AI to review another’s code and checking both against mathematics.',

@@ -344,11 +344,11 @@ footer span {
     font-size: 14px;
   }
 }
-@media (min-width: 861px) and (max-width: 1080px) {
+@media (min-width: 961px) and (max-width: 1150px) {
   .bar {font-size:14px}
   .bar nav {gap:15px}
 }
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   .bar {
     height: 66px;
   }
