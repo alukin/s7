@@ -1,6 +1,7 @@
 import type {Page} from './pages-data';
 import naturalNumbers from './foundation/natural-numbers.md?raw';
 import sampling from './foundation/causal-sampling.md?raw';
+import continuous from './foundation/continuous-signals.md?raw';
 import references from './foundation/references.md?raw';
 
 const section='scientific-foundation';
@@ -16,6 +17,12 @@ const papers:Page[]=[
     title:'Causal Sampling and Reconstruction: A Time-Domain Approach',
     description:'How fast must we sample a voltage to reproduce it within one millivolt? Derive a sharp RMS error bound and test a DAC and one integrator in S7.',
     parent:section, kind:'article', body:sampling
+  },
+  {
+    slug:section+'/from-natural-numbers-to-continuous-signals',
+    title:'From Natural Numbers to Continuous Signals',
+    description:'How can a finite list of integers describe a continuous voltage? Construct a pulse from integer comparisons and test it against a 60 dB error budget in S7.',
+    parent:section, kind:'article', body:continuous
   },
   {
     slug:section+'/references',

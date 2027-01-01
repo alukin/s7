@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 550 225" role="img" aria-labelledby="title">
+  <title id="title">Coarse and fine polygonal bounds on a shared grid</title>
+  <path fill="#d5f0ef" stroke="#006f70" stroke-width="2" d="M35 148 L275 16 L515 148 V184 L275 52 L35 184 Z"/>
+  <path fill="#9fb6cc" stroke="#152d43" stroke-width="2" d="M35 160 L155 86.5 L275 32.5 L395 86.5 L515 160 V172 L395 98.5 L275 44.5 L155 98.5 L35 172 Z"/>
+  <path stroke="#687a91" stroke-dasharray="3 4" d="M35 10V191 M155 10V191 M275 10V191 M395 10V191 M515 10V191"/>
+  <g fill="#152d43" font-family="sans-serif" font-size="17" text-anchor="middle">
+    <text x="35" y="212">0</text><text x="155" y="212">1/4</text><text x="275" y="212">1/2</text><text x="395" y="212">3/4</text><text x="515" y="212">1</text>
+  </g>
+</svg>
