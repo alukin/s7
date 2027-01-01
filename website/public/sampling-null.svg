@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 550 200" role="img" aria-labelledby="t">
+<title id="t">Two opposite sine waves cross zero at all five sample instants</title>
+<rect width="550" height="200" rx="10" fill="#f3f7fa"/>
+<path d="M55 100H495 M55 38V163 M165 38V163 M275 38V163 M385 38V163 M495 38V163" stroke="#bbcad8"/>
+<path d="M55 100 C92 6 128 6 165 100 S238 194 275 100 S348 6 385 100 S458 194 495 100" fill="none" stroke="#00766f" stroke-width="3"/>
+<path d="M55 100 C92 194 128 194 165 100 S238 6 275 100 S348 194 385 100 S458 6 495 100" fill="none" stroke="#a54d20" stroke-width="3" stroke-dasharray="7 4"/>
+<g fill="#102346" text-anchor="middle" font-family="sans-serif" font-size="16">
+<circle cx="55" cy="100" r="5"/><circle cx="165" cy="100" r="5"/><circle cx="275" cy="100" r="5"/><circle cx="385" cy="100" r="5"/><circle cx="495" cy="100" r="5"/>
+<text x="55" y="189">0</text><text x="165" y="189">h</text><text x="275" y="189">2h</text><text x="385" y="189">3h</text><text x="495" y="189">4h</text>
+<text x="110" y="21" fill="#00766f">g(t)</text><text x="220" y="21" fill="#a54d20">−g(t)</text><text x="27" y="105">0 V</text>
+</g></svg>

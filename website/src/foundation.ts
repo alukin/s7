@@ -1,5 +1,6 @@
 import type {Page} from './pages-data';
 import naturalNumbers from './foundation/natural-numbers.md?raw';
+import sampling from './foundation/causal-sampling.md?raw';
 import references from './foundation/references.md?raw';
 
 const section='scientific-foundation';
@@ -9,6 +10,12 @@ const papers:Page[]=[
     title:'From Natural Numbers to Dynamical Systems: The Mathematical Foundations of S7',
     description:'Why can a simulated LC circuit gain energy? Follow two integer counters through causal feedback, numerical integration and a phase-error bound for an oscillator.',
     parent:section, kind:'article', body:naturalNumbers
+  },
+  {
+    slug:section+'/causal-sampling',
+    title:'Causal Sampling and Reconstruction: A Time-Domain Approach',
+    description:'How fast must we sample a voltage to reproduce it within one millivolt? Derive a sharp RMS error bound and test a DAC and one integrator in S7.',
+    parent:section, kind:'article', body:sampling
   },
   {
     slug:section+'/references',
