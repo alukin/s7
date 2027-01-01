@@ -28,7 +28,7 @@ export const examples=gallery.map(([title,image,file,body])=>({title,image,body,
  url:file==='SP01'?href(labPath(file)):docs+'s7l2/examples/'+file+'.s7diagram'}));
 const hubs:Page[]=[
  {slug:'contact',kind:'hub',title:'Contact & community',
- description:'Have a question about S7, a result you want to challenge or an idea for a joint experiment? Get in touch with the author or join the discussion on GitHub.',
+ description:'Have a question about S7, a result you want to challenge or an idea for a joint experiment? Get in touch with the authors or join the discussion on GitHub.',
  body:`## Research and teaching
 
 I wrote the first version of S7 in 1993. I still enjoy hearing what happens when someone takes a diagram from a textbook, runs it and gets an unexpected result.
