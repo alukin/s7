@@ -1,3 +1,4 @@
+import whyS7 from './why-s7-is-not-another-simulink.md?raw';
 import aiDevelopment from './ai-assisted-development.md?raw';
 import overview from './execution/distributed.md?raw';
 import localExecution from './execution/local-execution.md?raw';
@@ -42,6 +43,10 @@ If you are using S7 in a course, building a radio receiver or comparing a simula
 - [Explore the S7 repository](https://github.com/alukin/s7) to build the software, improve the documentation or contribute code.
 
 GitHub posts are public. Please remove credentials and private data from diagrams, logs and screenshots before sharing them.`},
+ {slug:'articles/why-s7-is-not-another-simulink',kind:'article',parent:'articles',
+ title:'Why S7 is not another Simulink',
+ description:'Oleksiy Lukin traces S7 from a PWM regulator to a research question. How much mathematics can we build from simple causal Elements?',
+ body:whyS7,links:['distributed/local-execution','scientific-foundation/from-natural-numbers-to-dynamical-systems','distributed/distributed-execution']},
  {slug:'articles/ai-assisted-development',kind:'article',parent:'articles',
  title:'How I develop S7 with AI',
  description:'Oleksiy Lukin on writing the core by hand, asking one AI to review another’s code and checking both against mathematics.',
@@ -83,10 +88,10 @@ Change the initial state to separate natural and forced response. To study numer
  description:'Run six S7 examples covering nonlinear dynamics, feedback, AM radio, RLC circuits, spectrograms and Fourier synthesis. Inspect the traces in Studio.',
  body:`Open **File → Example Diagrams…** in Studio for the first five models. Double-click an observer to inspect its output. The final example is a teaching lab. These [Studio captures](${docs}screenshots/README.md) come from several S7 versions, so some controls may have moved.`,
  links:['simulation','study','articles']},
- {slug:'articles',kind:'hub',title:'Engineering articles and numerical experiments',
- description:'Read practical investigations of solver accuracy, sample rates, control design, radio receivers and audio effects. Reproduce each result with S7.',
- body:'Start with a measured result or a prediction. Each article links to the matching lab or research record so you can change the assumptions and repeat the experiment.',
- links:["causal-computation","causal-computation/engineering",...articles.map(a=>essay(a.id)),'articles/ai-assisted-development']},
+ {slug:'articles',kind:'hub',title:'Engineering articles',
+ description:'Explore the ideas behind S7, from analog computers and causal feedback to the way we build and test the software.',
+ body:'Start with the story of a PWM regulator, or follow the feedback loop in an interactive experiment.',
+ links:['articles/why-s7-is-not-another-simulink','causal-computation','causal-computation/engineering','articles/avk-6','articles/ai-assisted-development']},
  {slug:'numerical-accuracy',kind:'hub',title:'Numerical accuracy and solver verification',
  description:'Examine S7 integration error, precision and convergence against analytical references, including cases where two implementations agree on a wrong result.',
  body:`## Agreement is only the first check

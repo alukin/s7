@@ -28,7 +28,7 @@ if(group?.parent)crumbs.push(['Study','study']);
 if(group)crumbs.push([group.slug==='study'?'Study':group.slug==='articles'?'Articles':group.title,group.slug]);
 crumbs.push([lab?.id??title,slug]);
 const [intro,rest]=(page.body || audio[lab!.id]).split('<!-- loop -->');
-const paper=parent==='scientific-foundation'||slug==='distributed/local-execution';
+const paper=parent==='scientific-foundation'||slug==='distributed/local-execution'||slug==='articles/why-s7-is-not-another-simulink';
 const contents:[string,string][]=[];
 const body=render(intro,lab?.path,paper?contents:undefined);
 const groupLabs=labs.filter(l=>l.subject===lab?.subject);
