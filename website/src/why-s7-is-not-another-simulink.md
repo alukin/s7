@@ -12,7 +12,7 @@ My starting principle is **causality first**. Before I ask how fast the system r
 
 ## One line of Pascal
 
-I wrote the first version of S7 in the early 1990s, when I was a young doctoral student in the Department of Industrial Electronics at what is now [Chernihiv Polytechnic National University](https://stu.cn.ua/en/). My supervisor was Professor Oleksandr Ivanovich Denysov. My research topic was “Control by the model.”
+I wrote the first version of S7 in the early 1990s, when I was a young doctoral student in the Department of Industrial Electronics at what is now [Chernihiv Polytechnic National University](https://stu.cn.ua/en/). My supervisor was [Professor Oleksandr Ivanovich Denysov](https://esu.com.ua/article-21664). My research topic was “Control by the model.”
 
 At the time, [Docent Sergey Michilovich Sirenko](https://inel.stu.cn.ua/index.php/pro-kafedru/sotrudniki/na-kafedri-pratsyuvali) headed our department. He was studying nonlinear pulse-width modulation (PWM) regulators. He used Laplace transforms to derive long analytical expressions. Students wrote BASIC programs to tabulate the solutions. Those programs ran for hours.
 
